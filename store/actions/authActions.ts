@@ -8,17 +8,33 @@ export const AUTH_ACTIONS = {
 
 export interface User {
   id: string;
+  organization_id: string | null;
+  role_id: number;
+  first_name: string;
+  last_name: string;
   email: string;
-  name: string;
-  role: string;
-  tenant_id: string;
+  phone: string | null;
+  is_verified: boolean;
+  is_active: boolean;
+  compliance_completed: boolean;
+  last_login_at: string;
+  last_login_ip: string | null;
+  failed_login_attempts: number;
+  account_locked_until: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  role_name: string;
+  role_code: string;
 }
 
 export interface LoginSuccessAction {
   type: typeof AUTH_ACTIONS.LOGIN_SUCCESS;
   payload: {
     user: User;
-    token: string;
+    access_token: string;
+    refresh_token: string;
+    expires_in: number;
   };
 }
 
@@ -49,10 +65,15 @@ export type AuthActionTypes =
   | SetAuthErrorAction;
 
 // Action Creators
-export function loginSuccess(user: User, token: string): LoginSuccessAction {
+export function loginSuccess(
+  user: User,
+  access_token: string,
+  refresh_token: string,
+  expires_in: number
+): LoginSuccessAction {
   return {
     type: AUTH_ACTIONS.LOGIN_SUCCESS,
-    payload: { user, token },
+    payload: { user, access_token, refresh_token, expires_in },
   };
 }
 

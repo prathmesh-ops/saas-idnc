@@ -6,9 +6,10 @@ import { Mail, Lock, Eye, EyeOff, Sparkles, Shield, TrendingUp, Users, Zap, Chec
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useDispatch } from "react-redux";
-import { loginSuccess } from "@/store/actions/authActions";
+import { loginSuccess, setAuthLoading, setAuthError } from "@/store/actions/authActions";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { cn } from "@/lib/utils";
+import authService from "@/services/authService";
 
 const welcomeMessages = [
   "Welcome Back, Admin!",
@@ -72,49 +73,26 @@ export default function LoginPage() {
 
     setLoading(true);
     setError("");
+    dispatch(setAuthLoading(true));
 
     try {
-      // Mock authentication - replace with actual API
-      // For demo: superadmin@example.com = superadmin, others = regular users
-      let userRole = "user";
-      let userName = "User";
+      // Call real API
+      const response = await authService.login({ email, password });
       
-      if (email.toLowerCase().includes("superadmin")) {
-        userRole = "superadmin";
-        userName = "Super Admin";
-      } else {
-        userName = "Regular User";
-      }
+      const { user, access_token, refresh_token, expires_in } = response;
 
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-
-      const mockUser = {
-        id: "user_123",
-        email: email,
-        name: userName,
-        role: userRole,
-        tenant_id: tenant?.tenant_id || "tenant_default",
-      };
-
-      const mockToken = "mock_jwt_token_" + Date.now();
-
-      // Success
-      dispatch(loginSuccess(mockUser, mockToken));
+      // Dispatch login success to Redux
+      dispatch(loginSuccess(user, access_token, refresh_token, expires_in));
       
-      // Store token
-      if (rememberMe) {
-        localStorage.setItem("auth_token", mockToken);
-        localStorage.setItem("user_role", userRole);
-      } else {
-        sessionStorage.setItem("auth_token", mockToken);
-        sessionStorage.setItem("user_role", userRole);
-      }
+      // Clear error state
+      dispatch(setAuthError(null));
 
       // Redirect based on role
       setTimeout(() => {
-        if (userRole === "superadmin") {
+        if (user.role_code === "super_admin") {
           router.push("/admin/dashboard");
+        } else if (user.organization_id) {
+          router.push("/dnc/dashboard");
         } else {
           router.push("/admin/dashboard");
         }
@@ -125,14 +103,13 @@ export default function LoginPage() {
       setShake(true);
       setTimeout(() => setShake(false), 500);
       
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError("An error occurred. Please try again.");
-      }
+      const errorMessage = err instanceof Error ? err.message : "An error occurred. Please try again.";
+      setError(errorMessage);
+      dispatch(setAuthError(errorMessage));
       
       setPassword("");
       setLoading(false);
+      dispatch(setAuthLoading(false));
 
       if (failedAttempts >= 2) {
         setError("Too many failed attempts. Please try again later.");
