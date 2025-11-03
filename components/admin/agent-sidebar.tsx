@@ -1,0 +1,234 @@
+"use client";
+
+import { X, Save, User, Mail, Phone } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Input } from "@/components/ui/input";
+
+export interface AgentFormValues {
+  id?: string;
+  agent_name: string;
+  email: string;
+  phone?: string;
+  status?: "active" | "inactive";
+}
+
+export const emptyAgentValues: AgentFormValues = {
+  agent_name: "",
+  email: "",
+  phone: "",
+  status: "active",
+};
+
+interface AgentSidebarProps {
+  open: boolean;
+  onClose: () => void;
+  mode: "add" | "edit" | "view";
+  values?: AgentFormValues;
+  onSave: (values: AgentFormValues) => void;
+}
+
+export function AgentSidebar({
+  open,
+  onClose,
+  mode,
+  values = emptyAgentValues,
+  onSave,
+}: AgentSidebarProps) {
+  const [formValues, setFormValues] = useState<AgentFormValues>(values);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    setFormValues(values);
+  }, [values, open]);
+
+  useEffect(() => {
+    if (open) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "unset";
+    }
+    return () => {
+      document.body.style.overflow = "unset";
+    };
+  }, [open]);
+
+  const validate = () => {
+    const newErrors: Record<string, string> = {};
+
+    if (!formValues.agent_name.trim()) {
+      newErrors.agent_name = "Agent name is required";
+    }
+
+    if (!formValues.email.trim()) {
+      newErrors.email = "Email is required";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formValues.email)) {
+      newErrors.email = "Invalid email format";
+    }
+
+    if (formValues.phone && !/^\+?[\d\s\-()]+$/.test(formValues.phone)) {
+      newErrors.phone = "Invalid phone format";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSave = () => {
+    if (validate()) {
+      onSave(formValues);
+      onClose();
+    }
+  };
+
+  const isReadOnly = mode === "view";
+
+  if (!open) return null;
+
+  return (
+    <>
+      {/* Backdrop */}
+      <div
+        className="fixed inset-0 bg-black/50 z-50 transition-opacity"
+        onClick={onClose}
+      />
+
+      {/* Sidebar */}
+      <div className="fixed right-0 top-0 bottom-0 w-full md:w-[500px] bg-background z-50 shadow-2xl transform transition-transform duration-300 overflow-y-auto">
+        {/* Header */}
+        <div className="sticky top-0 bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-6 shadow-lg z-10">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-bold">
+                {mode === "add" && "Add Agent"}
+                {mode === "edit" && "Edit Agent"}
+                {mode === "view" && "Agent Details"}
+              </h2>
+              <p className="text-sm text-blue-100 mt-1">
+                {mode === "add" && "Create a new agent profile"}
+                {mode === "edit" && "Update agent information"}
+                {mode === "view" && "View agent information"}
+              </p>
+            </div>
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-white/20 rounded-lg transition-colors"
+              aria-label="Close"
+            >
+              <X className="w-6 h-6" />
+            </button>
+          </div>
+        </div>
+
+        {/* Form */}
+        <div className="p-6 space-y-6">
+          {/* Agent Name */}
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              <div className="flex items-center gap-2">
+                <User className="w-4 h-4 text-muted-foreground" />
+                <span>Agent Name *</span>
+              </div>
+            </label>
+            <Input
+              type="text"
+              value={formValues.agent_name}
+              onChange={(e) =>
+                setFormValues({ ...formValues, agent_name: e.target.value })
+              }
+              placeholder="Enter agent name"
+              disabled={isReadOnly}
+              className={errors.agent_name ? "border-red-500" : ""}
+            />
+            {errors.agent_name && (
+              <p className="text-sm text-red-500 mt-1">{errors.agent_name}</p>
+            )}
+          </div>
+
+          {/* Email */}
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              <div className="flex items-center gap-2">
+                <Mail className="w-4 h-4 text-muted-foreground" />
+                <span>Email *</span>
+              </div>
+            </label>
+            <Input
+              type="email"
+              value={formValues.email}
+              onChange={(e) =>
+                setFormValues({ ...formValues, email: e.target.value })
+              }
+              placeholder="agent@example.com"
+              disabled={isReadOnly}
+              className={errors.email ? "border-red-500" : ""}
+            />
+            {errors.email && (
+              <p className="text-sm text-red-500 mt-1">{errors.email}</p>
+            )}
+          </div>
+
+          {/* Phone */}
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              <div className="flex items-center gap-2">
+                <Phone className="w-4 h-4 text-muted-foreground" />
+                <span>Phone (Optional)</span>
+              </div>
+            </label>
+            <Input
+              type="tel"
+              value={formValues.phone || ""}
+              onChange={(e) =>
+                setFormValues({ ...formValues, phone: e.target.value })
+              }
+              placeholder="+1 (555) 123-4567"
+              disabled={isReadOnly}
+              className={errors.phone ? "border-red-500" : ""}
+            />
+            {errors.phone && (
+              <p className="text-sm text-red-500 mt-1">{errors.phone}</p>
+            )}
+          </div>
+
+          {/* Status */}
+          <div>
+            <label className="block text-sm font-medium mb-2">Status</label>
+            <select
+              value={formValues.status}
+              onChange={(e) =>
+                setFormValues({
+                  ...formValues,
+                  status: e.target.value as "active" | "inactive",
+                })
+              }
+              disabled={isReadOnly}
+              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
+            >
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+
+          {/* Actions */}
+          {!isReadOnly && (
+            <div className="flex gap-3 pt-4 border-t">
+              <button
+                onClick={handleSave}
+                className="flex-1 bg-primary text-primary-foreground px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+              >
+                <Save className="w-5 h-5" />
+                {mode === "add" ? "Create Agent" : "Save Changes"}
+              </button>
+              <button
+                onClick={onClose}
+                className="px-6 py-3 border rounded-lg font-semibold hover:bg-muted transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}

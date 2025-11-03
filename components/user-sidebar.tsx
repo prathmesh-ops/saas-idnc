@@ -1,0 +1,85 @@
+"use client";
+
+import { Plus, Search, FileText, Home } from "lucide-react";
+
+interface UserSidebarProps {
+  activeView: string;
+  onViewChange: (view: string) => void;
+}
+
+export function UserSidebar({ activeView, onViewChange }: UserSidebarProps) {
+  const menuItems = [
+    {
+      id: "home",
+      label: "Home",
+      icon: Home,
+      gradient: "from-slate-500 to-slate-600",
+    },
+    {
+      id: "add",
+      label: "Add to IDNC",
+      icon: Plus,
+      gradient: "from-blue-500 to-indigo-600",
+    },
+    {
+      id: "verify",
+      label: "Verify Numbers",
+      icon: Search,
+      gradient: "from-emerald-500 to-teal-600",
+    },
+    {
+      id: "entries",
+      label: "My Entries",
+      icon: FileText,
+      gradient: "from-purple-500 to-pink-600",
+    },
+  ];
+
+  return (
+    <div className="w-64 bg-white border-r border-gray-200 h-full overflow-y-auto">
+      <div className="p-6">
+        <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">
+          Navigation
+        </h2>
+        <nav className="space-y-2">
+          {menuItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeView === item.id;
+            
+            return (
+              <button
+                key={item.id}
+                onClick={() => onViewChange(item.id)}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
+                  isActive
+                    ? `bg-gradient-to-r ${item.gradient} text-white shadow-lg`
+                    : "text-gray-700 hover:bg-gray-100"
+                }`}
+              >
+                <Icon className="w-5 h-5" />
+                <span className="font-medium">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Quick Stats */}
+      <div className="p-6 border-t border-gray-200">
+        <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">
+          Quick Stats
+        </h3>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-gray-600">Total Entries</span>
+            <span className="text-sm font-bold text-gray-900">0</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-gray-600">This Month</span>
+            <span className="text-sm font-bold text-gray-900">0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
