@@ -114,7 +114,7 @@ export default function DashboardPage() {
               {topOrganizations.map((org) => (
                 <div
                   key={org.id}
-                  className="flex items-center justify-between rounded-lg border border-border p-4 hover:bg-accent hover:shadow-md transition-all cursor-pointer"
+                  className="flex items-center justify-between rounded-lg border border-border p-4 hover:bg-accent/20 hover:shadow-md transition-all cursor-pointer"
                   onClick={() => router.push(`/admin/organizations/${org.id}`)}
                 >
                   <div className="flex-1">

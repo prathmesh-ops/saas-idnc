@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Bell, User, LogOut, Settings, ChevronDown } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Bell, User, LogOut, Settings, ChevronDown, Sun, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSelector, useDispatch } from "react-redux";
 import { RootState } from "@/store";
@@ -11,8 +11,22 @@ import { cn } from "@/lib/utils";
 export function TopNavbar() {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const { user } = useSelector((state: RootState) => state.auth);
   const dispatch = useDispatch();
+
+  useEffect(() => {
+    const savedTheme = localStorage.getItem("theme") as "light" | "dark" || "light";
+    setTheme(savedTheme);
+    document.documentElement.classList.toggle("dark", savedTheme === "dark");
+  }, []);
+
+  const toggleTheme = () => {
+    const newTheme = theme === "light" ? "dark" : "light";
+    setTheme(newTheme);
+    localStorage.setItem("theme", newTheme);
+    document.documentElement.classList.toggle("dark", newTheme === "dark");
+  };
 
   const handleLogout = () => {
     dispatch(logout());
@@ -26,26 +40,41 @@ export function TopNavbar() {
   ];
 
   return (
-    <header className="fixed left-64 right-0 top-0 z-30 h-16 border-b border-border bg-background">
-      <div className="flex h-full items-center justify-between px-6">
+    <header className="fixed left-0 md:left-64 right-0 top-0 z-30 h-16 border-b border-border bg-background">
+      <div className="flex h-full items-center justify-between px-3 md:px-6">
         {/* Search or breadcrumb can go here */}
         <div className="flex-1">
-          <h1 className="text-lg font-semibold text-foreground">Super Admin Panel</h1>
+          <h1 className="text-base md:text-lg font-semibold text-foreground">Super Admin Panel</h1>
         </div>
 
         {/* Right side actions */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 md:gap-4">
+          {/* Theme Toggle */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleTheme}
+            className="hover:bg-accent/20"
+            title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+          >
+            {theme === "light" ? (
+              <Moon className="h-5 w-5" />
+            ) : (
+              <Sun className="h-5 w-5" />
+            )}
+          </Button>
+
           {/* Notifications */}
           <div className="relative">
             <Button
               variant="ghost"
               size="icon"
               onClick={() => setShowNotifications(!showNotifications)}
-              className="relative !hover:bg-accent/20 !hover:text-accent-foreground"
+              className="relative hover:bg-accent/20"
             >
               <Bell className="h-5 w-5" />
               {notifications.some((n) => n.unread) && (
-                <span className="absolute right-1 top-1 h-2 w-2 rounded-full !bg-destructive !hover:bg-destructive/80" />
+                <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive" />
               )}
             </Button>
 
@@ -55,7 +84,7 @@ export function TopNavbar() {
                   className="fixed inset-0 z-40"
                   onClick={() => setShowNotifications(false)}
                 />
-                <div className="absolute right-0 top-12 z-50 w-80 rounded-lg border border-border bg-card shadow-lg">
+                <div className="absolute right-0 top-12 z-50 w-72 md:w-80 rounded-lg border border-border bg-card shadow-lg">
                   <div className="border-b border-border p-4">
                     <h3 className="font-semibold text-foreground">Notifications</h3>
                   </div>

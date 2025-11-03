@@ -19,9 +19,6 @@ export default function Home() {
             <a href="#features" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
               Features
             </a>
-            <a href="#pricing" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
-              Pricing
-            </a>
             <a href="#about" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
               About
             </a>
@@ -115,113 +112,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Pricing Section */}
-      <section id="pricing" className="container mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-32">
-        <div className="text-center space-y-4 mb-16">
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold">
-            Simple Pricing
-          </h2>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Choose the plan that works best for you
-          </p>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-          <Card>
-            <CardHeader>
-              <CardTitle>Starter</CardTitle>
-              <CardDescription>Perfect for trying out</CardDescription>
-              <div className="mt-4">
-                <span className="text-4xl font-bold">$9</span>
-                <span className="text-muted-foreground">/month</span>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center gap-2">
-                <Check className="h-5 w-5 text-success" />
-                <span className="text-sm">Up to 10 projects</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Check className="h-5 w-5 text-success" />
-                <span className="text-sm">Basic analytics</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Check className="h-5 w-5 text-success" />
-                <span className="text-sm">Email support</span>
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button variant="outline" className="w-full">Get Started</Button>
-            </CardFooter>
-          </Card>
-
-          <Card className="border-primary shadow-lg scale-105">
-            <CardHeader>
-              <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary w-fit mb-2">
-                Popular
-              </div>
-              <CardTitle>Pro</CardTitle>
-              <CardDescription>For growing teams</CardDescription>
-              <div className="mt-4">
-                <span className="text-4xl font-bold">$29</span>
-                <span className="text-muted-foreground">/month</span>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center gap-2">
-                <Check className="h-5 w-5 text-success" />
-                <span className="text-sm">Unlimited projects</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Check className="h-5 w-5 text-success" />
-                <span className="text-sm">Advanced analytics</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Check className="h-5 w-5 text-success" />
-                <span className="text-sm">Priority support</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Check className="h-5 w-5 text-success" />
-                <span className="text-sm">Custom integrations</span>
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button className="w-full">Get Started</Button>
-            </CardFooter>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Enterprise</CardTitle>
-              <CardDescription>For large organizations</CardDescription>
-              <div className="mt-4">
-                <span className="text-4xl font-bold">$99</span>
-                <span className="text-muted-foreground">/month</span>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center gap-2">
-                <Check className="h-5 w-5 text-success" />
-                <span className="text-sm">Everything in Pro</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Check className="h-5 w-5 text-success" />
-                <span className="text-sm">Dedicated support</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Check className="h-5 w-5 text-success" />
-                <span className="text-sm">SLA guarantee</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Check className="h-5 w-5 text-success" />
-                <span className="text-sm">Custom training</span>
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button variant="outline" className="w-full">Contact Sales</Button>
-            </CardFooter>
-          </Card>
-        </div>
-      </section>
 
       {/* CTA Section */}
       <section className="container mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-32 bg-muted/50">
@@ -254,7 +144,6 @@ export default function Home() {
               <h3 className="font-semibold mb-4">Product</h3>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li><a href="#" className="hover:text-foreground transition-colors">Features</a></li>
-                <li><a href="#" className="hover:text-foreground transition-colors">Pricing</a></li>
                 <li><a href="#" className="hover:text-foreground transition-colors">Security</a></li>
               </ul>
             </div>

@@ -5,7 +5,11 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { TenantProvider } from "@/app/tenant/TenantContext";
 import { ReduxProvider } from "@/store/ReduxProvider";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
+const inter = Inter({ 
+  subsets: ["latin"], 
+  variable: "--font-sans",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "SaaS IDNC - Multi-Tenant Platform",
@@ -18,11 +22,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={inter.variable}>
+    <html lang="en" suppressHydrationWarning className={inter.variable}>
+      
+      <body className="font-sans antialiased">
         <ReduxProvider>
           <TenantProvider>
-            <ThemeProvider defaultTheme="system" storageKey="saas-idnc-theme">
+            <ThemeProvider defaultTheme="system" storageKey="theme">
               {children}
             </ThemeProvider>
           </TenantProvider>

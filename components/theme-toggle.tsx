@@ -23,26 +23,24 @@ export function ThemeToggle() {
   }
 
   const toggleTheme = () => {
-    if (theme === "light") {
-      setTheme("dark");
-    } else if (theme === "dark") {
-      setTheme("system");
-    } else {
-      setTheme("light");
-    }
+    setTheme(theme === "dark" ? "light" : "dark");
   };
 
   return (
-    <Button variant="ghost" size="icon" onClick={toggleTheme} className="w-9 h-9">
+    <Button 
+      variant="ghost" 
+      size="icon" 
+      onClick={toggleTheme} 
+      className="w-9 h-9"
+      title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+    >
       {theme === "dark" ? (
-        <Moon className="h-4 w-4" />
-      ) : theme === "light" ? (
         <Sun className="h-4 w-4" />
       ) : (
-        <Sun className="h-4 w-4 opacity-50" />
+        <Moon className="h-4 w-4" />
       )}
       <span className="sr-only">
-        {theme === "dark" ? "Dark mode" : theme === "light" ? "Light mode" : "System theme"}
+        {theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
       </span>
     </Button>
   );
