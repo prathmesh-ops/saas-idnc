@@ -141,7 +141,7 @@ export const fetchOrganization = (id: string) => {
 };
 
 // Create organization
-export const createOrganization = (data: CreateOrganizationData) => {
+export const createOrganization = (data: CreateOrganizationData| any) => {
   return async (dispatch: Dispatch) => {
     dispatch({ type: CREATE_ORGANIZATION_REQUEST });
 

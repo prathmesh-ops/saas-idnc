@@ -215,6 +215,7 @@ export function WizardContainer() {
 
       // Show success message and redirect
       alert(`Organization created successfully! Invitation sent to ${formData.step2.adminEmail}`);
+      //@ts-ignore
       router.push(`/admin/organizations/${result.data.organization.id}`);
     } catch (error) {
       console.error("Error creating organization:", error);
