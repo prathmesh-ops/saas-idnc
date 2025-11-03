@@ -230,7 +230,7 @@ export function WizardContainer() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [currentStep, formData]);
+  }, [currentStep, formData, handleCancel, handleNext, handleSubmit]);
 
   return (
     <div className="min-h-screen bg-background py-8">

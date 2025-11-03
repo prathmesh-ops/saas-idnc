@@ -54,7 +54,7 @@ export function AgentAIInsights({ agents }: AgentAIInsightsProps) {
       type: "warning",
       icon: AlertTriangle,
       title: "Inactive Agents Detected",
-      description: `${inactiveAgents.length} agents haven't been active in the last 24 hours. Consider reaching out for engagement.`,
+      description: `${inactiveAgents.length} agents haven&apos;t been active in the last 24 hours. Consider reaching out for engagement.`,
       color: "text-orange-600",
       bgColor: "bg-orange-50",
     },
@@ -77,8 +77,8 @@ export function AgentAIInsights({ agents }: AgentAIInsightsProps) {
           <h3 className="text-lg font-bold text-purple-900">AI Analysis</h3>
         </div>
         <p className="text-sm text-purple-700 leading-relaxed">
-          Based on your agent data, we've identified key patterns and recommendations
-          to help optimize your team's performance and engagement.
+          Based on your agent data, we&apos;ve identified key patterns and recommendations
+          to help optimize your team&apos;s performance and engagement.
         </p>
       </div>
 

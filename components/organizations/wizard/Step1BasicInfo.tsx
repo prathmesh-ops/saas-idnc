@@ -26,7 +26,7 @@ export function Step1BasicInfo({ data, onChange, errors }: Step1BasicInfoProps) 
       const generated = generateSlug(data.name);
       onChange({ slug: generated });
     }
-  }, [data.name]);
+  }, [data.name, data.slug, onChange]);
 
   // Check slug availability (debounced)
   useEffect(() => {

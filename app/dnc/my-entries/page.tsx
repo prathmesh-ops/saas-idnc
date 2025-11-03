@@ -89,7 +89,7 @@ export default function MyEntriesPage() {
             ) : entries.length === 0 ? (
               <div className="text-center py-12">
                 <p className="text-muted-foreground mb-4">
-                  You haven't added any entries to IDNC yet
+                  You haven&apos;t added any entries to IDNC yet
                 </p>
                 <button
                   onClick={() => router.push("/dnc/add-entry")}

@@ -79,7 +79,7 @@ export default function AddEntryPage() {
                 Add to Internal DNC
               </h1>
               <p className="text-muted-foreground mt-1">
-                Submit a phone number to your organization's Do Not Call list
+                Submit a phone number to your organization&apos;s Do Not Call list
               </p>
             </div>
             <a

@@ -150,8 +150,14 @@ export async function POST(request: NextRequest) {
 }
 
 // Initialize with mock data on first load
-export function initializeMockData(mockOrgs: Organization[]) {
+// Note: This function is not exported as Next.js API routes should only export HTTP handlers
+function initializeMockData(mockOrgs: Organization[]) {
   if (organizations.length === 0) {
     organizations = [...mockOrgs];
   }
+}
+
+// Auto-initialize if needed
+if (organizations.length === 0) {
+  // You can call initializeMockData here if you have default data
 }

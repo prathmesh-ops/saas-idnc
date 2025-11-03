@@ -187,7 +187,7 @@ export default function DNCDashboard() {
                 <span className="text-amber-700 text-sm font-bold">3</span>
               </div>
               <p className="text-sm leading-relaxed text-gray-700">
-                Keep your IDNC entries up to date to ensure you're not contacted on unwanted numbers
+                Keep your IDNC entries up to date to ensure you&apos;re not contacted on unwanted numbers
               </p>
             </div>
           </div>

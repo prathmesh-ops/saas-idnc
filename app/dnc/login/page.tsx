@@ -191,7 +191,7 @@ export default function DNCLoginPage() {
             >
               {isLogin ? (
                 <>
-                  Don't have an account? 
+                  Don&apos;t have an account? 
                   <span className="text-[hsl(var(--primary))] font-semibold ml-1">Sign up</span>
                 </>
               ) : (

@@ -124,9 +124,9 @@ export function TopNavbar() {
               </div>
               <div className="hidden text-left md:block">
                 <p className="text-sm font-medium text-foreground">
-                  {user?.name || "Admin User"}
+                  {user ? `${user.first_name} ${user.last_name}` : "Admin User"}
                 </p>
-                <p className="text-xs text-muted-foreground">{user?.role || "Super Admin"}</p>
+                <p className="text-xs text-muted-foreground">{user?.role_name || "Super Admin"}</p>
               </div>
               <ChevronDown className="h-4 w-4 text-muted-foreground" />
             </Button>
@@ -139,7 +139,9 @@ export function TopNavbar() {
                 />
                 <div className="absolute right-0 top-12 z-50 w-56 rounded-lg border border-border bg-card shadow-lg">
                   <div className="border-b border-border p-4">
-                    <p className="font-medium text-foreground">{user?.name || "Admin User"}</p>
+                    <p className="font-medium text-foreground">
+                      {user ? `${user.first_name} ${user.last_name}` : "Admin User"}
+                    </p>
                     <p className="text-sm text-muted-foreground">{user?.email || "admin@example.com"}</p>
                   </div>
                   <div className="p-2">

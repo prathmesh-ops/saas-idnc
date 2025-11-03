@@ -42,7 +42,7 @@ export default function ForgotPasswordPage() {
           <div className="space-y-2">
             <h2 className="text-2xl font-bold text-foreground">Check Your Email</h2>
             <p className="text-muted-foreground">
-              We've sent a password reset link to <strong>{email}</strong>
+              We&apos;ve sent a password reset link to <strong>{email}</strong>
             </p>
           </div>
           <Link href="/login">
@@ -62,7 +62,7 @@ export default function ForgotPasswordPage() {
         <div className="space-y-2 text-center">
           <h2 className="text-3xl font-bold text-foreground">Reset Your Password</h2>
           <p className="text-muted-foreground">
-            Enter your email address and we'll send you a link to reset your password
+            Enter your email address and we&apos;ll send you a link to reset your password
           </p>
         </div>
 

@@ -237,7 +237,7 @@ export default function VerifyPage() {
               <span>•</span>
               <span>
                 This tool checks against the National DNC Registry and your
-                organization's internal DNC list
+                organization&apos;s internal DNC list
               </span>
             </li>
             <li className="flex items-start gap-2">
