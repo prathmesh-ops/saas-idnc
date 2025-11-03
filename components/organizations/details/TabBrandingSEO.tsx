@@ -12,12 +12,12 @@ interface TabBrandingSEOProps {
   organization: Organization;
 }
 
-export function TabBrandingSEO({ organization }: TabBrandingSEOProps) {
+export function TabBrandingSEO({ organization }: TabBrandingSEOProps | any) {
   const [formData, setFormData] = useState(organization.branding);
   const [hasChanges, setHasChanges] = useState(false);
 
   const updateField = (field: string, value: any) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+    setFormData((prev: any) => ({ ...prev, [field]: value }));
     setHasChanges(true);
   };
 
@@ -44,7 +44,7 @@ export function TabBrandingSEO({ organization }: TabBrandingSEOProps) {
   };
 
   const removeKeyword = (keyword: string) => {
-    updateField("metaKeywords", formData.metaKeywords.filter((k) => k !== keyword));
+    updateField("metaKeywords", formData.metaKeywords.filter((k: string) => k !== keyword));
   };
 
   return (
@@ -171,7 +171,7 @@ export function TabBrandingSEO({ organization }: TabBrandingSEOProps) {
               }}
             />
             <div className="flex flex-wrap gap-2">
-              {formData.metaKeywords.map((keyword) => (
+              {formData.metaKeywords.map((keyword: string) => (
                 <span key={keyword} className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-sm text-primary">
                   {keyword}
                   <button onClick={() => removeKeyword(keyword)} className="hover:text-destructive">

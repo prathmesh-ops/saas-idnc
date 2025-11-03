@@ -8,10 +8,10 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface TabOverviewProps {
-  organization: Organization;
+  organization: Organization | any;
 }
 
-export function TabOverview({ organization }: TabOverviewProps) {
+export function TabOverview({ organization }: TabOverviewProps | any) {
   const [copied, setCopied] = useState(false);
 
   const copyToClipboard = (text: string) => {

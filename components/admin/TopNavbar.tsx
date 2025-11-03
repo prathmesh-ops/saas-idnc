@@ -30,7 +30,7 @@ export function TopNavbar() {
 
   const handleLogout = () => {
     dispatch(logout());
-    window.location.href = "/login";
+    window.location.href = "/";
   };
 
   const notifications = [

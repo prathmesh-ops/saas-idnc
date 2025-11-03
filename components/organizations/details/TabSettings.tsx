@@ -12,7 +12,7 @@ interface TabSettingsProps {
   organization: Organization;
 }
 
-export function TabSettings({ organization }: TabSettingsProps) {
+export function TabSettings({ organization }: TabSettingsProps | any) {
   const [expandedSections, setExpandedSections] = useState<string[]>(["general"]);
 
   const toggleSection = (section: string) => {

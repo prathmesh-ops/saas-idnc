@@ -10,8 +10,9 @@ import { Step3BrandingTheme } from "./Step3BrandingTheme";
 import { Step4Provisioning } from "./Step4Provisioning";
 import { Step5Review } from "./Step5Review";
 import { WizardNavigation } from "./WizardNavigation";
-import { useDispatch } from "react-redux";
-import { addOrganization } from "@/store/actions/adminActions";
+import { useDispatch, useSelector } from "react-redux";
+import { createOrganization } from "@/store/actions/organizationActions";
+import { RootState, AppDispatch } from "@/store";
 import { useTenant } from "@/app/tenant/TenantContext";
 
 const DRAFT_KEY = "org_wizard_draft";
@@ -58,8 +59,11 @@ const initialFormData: WizardFormData = {
 export function WizardContainer() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
   const { tenant } = useTenant();
+  const { createLoading, createError } = useSelector(
+    (state: RootState) => state.organizations
+  );
 
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState<WizardFormData>(initialFormData);
@@ -184,30 +188,34 @@ export function WizardContainer() {
     if (!validateStep(5)) return;
 
     try {
-      const response = await fetch("/api/organizations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          formData,
-          tenant_id: tenant?.tenant_id,
-        }),
-      });
+      // Map form data to API format
+      const organizationData = {
+        organizationName: formData.step1.name,
+        subdomain: formData.step1.slug,
+        customDomain: `${formData.step1.slug}.com`,
+        contactNumber: formData.step2.adminPhone || "0000000000",
+        address: "Address not provided",
+        country: "USA",
+        timezone: "America/New_York",
+        logoUrl: formData.step3.logo || "https://example.com/logo.png",
+        primaryColor: formData.step3.primaryColor,
+        secondaryColor: formData.step3.secondaryColor,
+        faviconUrl: formData.step3.favicon || "https://example.com/favicon.ico",
+        tagline: formData.step3.metaTitle || "Your trusted partner in compliance",
+        description: formData.step1.description || "Full description of the organization",
+        subscriptionPlanId: 2, // Default to Starter plan
+        adminName: formData.step2.adminName,
+        adminEmail: formData.step2.adminEmail,
+      };
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to create organization");
-      }
+      const result = await dispatch(createOrganization(organizationData));
 
       // Clear draft
       localStorage.removeItem(DRAFT_KEY);
 
-      // Add to Redux store
-      dispatch(addOrganization(data.organization));
-
       // Show success message and redirect
       alert(`Organization created successfully! Invitation sent to ${formData.step2.adminEmail}`);
-      router.push(`/admin/organizations/${data.organization.id}`);
+      router.push(`/admin/organizations/${result.data.organization.id}`);
     } catch (error) {
       console.error("Error creating organization:", error);
       alert(error instanceof Error ? error.message : "Failed to create organization");

@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, Users, Activity, TrendingUp, Eye } from "lucide-react";
+import { useDispatch, useSelector } from "react-redux";
+import { Building2, Users, Activity, TrendingUp, Eye, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { SlideOutPanel } from "@/components/admin/SlideOutPanel";
+import { fetchOrganizations } from "@/store/actions/organizationActions";
+import { RootState, AppDispatch } from "@/store";
 
 const metrics = [
   {
@@ -42,13 +45,6 @@ const metrics = [
   },
 ];
 
-const topOrganizations = [
-  { id: 1, name: "Acme Corporation", domain: "acme.com", users: 245, activity: 1250, status: "active" },
-  { id: 2, name: "TechStart Inc", domain: "techstart.com", users: 189, activity: 980, status: "active" },
-  { id: 3, name: "Global Solutions", domain: "globalsol.com", users: 156, activity: 750, status: "active" },
-  { id: 4, name: "Innovation Labs", domain: "innovate.io", users: 134, activity: 620, status: "active" },
-  { id: 5, name: "Digital Dynamics", domain: "digidyn.com", users: 98, activity: 450, status: "active" },
-];
 
 const recentActivity = [
   { id: 1, user: "John Doe", action: "Created organization", target: "Acme Corp", time: "5 minutes ago" },
@@ -60,7 +56,58 @@ const recentActivity = [
 
 export default function DashboardPage() {
   const router = useRouter();
+  const dispatch = useDispatch<AppDispatch>();
   const [selectedPanel, setSelectedPanel] = useState<string | null>(null);
+  
+  const { organizations, loading, error, pagination } = useSelector(
+    (state: RootState) => state.organizations
+  );
+
+  useEffect(() => {
+    dispatch(fetchOrganizations(1, 10));
+  }, [dispatch]);
+
+  // Calculate metrics from real data
+  const totalOrganizations = pagination?.totalRecords || 0;
+  const activeOrganizations = organizations.filter(org => org.status === "active").length;
+  const totalAgents = organizations.reduce((sum, org) => sum + (org.agents_count || 0), 0);
+  const totalIdncNumbers = organizations.reduce((sum, org) => sum + (org.idnc_numbers_count || 0), 0);
+
+  // Update metrics with real data
+  const updatedMetrics = [
+    {
+      id: "organizations",
+      title: "Total Organizations",
+      value: totalOrganizations.toString(),
+      change: "+12%",
+      icon: Building2,
+      color: "text-primary",
+    },
+    {
+      id: "users",
+      title: "Total Agents",
+      value: totalAgents.toString(),
+      change: "+8%",
+      icon: Users,
+      color: "text-success",
+    },
+    {
+      id: "activity",
+      title: "IDNC Numbers",
+      value: totalIdncNumbers.toString(),
+      change: "+23%",
+      icon: Activity,
+      color: "text-warning",
+    },
+    {
+      id: "growth",
+      title: "Active Orgs",
+      value: activeOrganizations.toString(),
+      change: "+5%",
+      icon: TrendingUp,
+      color: "text-accent",
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -71,7 +118,7 @@ export default function DashboardPage() {
 
       {/* Metrics */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {metrics.map((metric) => (
+        {updatedMetrics.map((metric) => (
           <Card
             key={metric.id}
             className="cursor-pointer transition-shadow hover:shadow-lg"
@@ -98,7 +145,7 @@ export default function DashboardPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center justify-between">
-              <span>Top Organizations by Activity</span>
+              <span>Organizations</span>
               <Button
                 variant="ghost"
                 size="sm"
@@ -110,24 +157,48 @@ export default function DashboardPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {topOrganizations.map((org) => (
-                <div
-                  key={org.id}
-                  className="flex items-center justify-between rounded-lg border border-border p-4 hover:bg-accent/20 hover:shadow-md transition-all cursor-pointer"
-                  onClick={() => router.push(`/admin/organizations/${org.id}`)}
-                >
-                  <div className="flex-1">
-                    <p className="font-medium text-primary hover:underline">{org.name}</p>
-                    <p className="text-sm text-muted-foreground">{org.domain}</p>
+            {loading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : error ? (
+              <div className="text-center py-8 text-destructive">
+                <p>Error loading organizations</p>
+                <p className="text-sm text-muted-foreground">{error}</p>
+              </div>
+            ) : organizations.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <p>No organizations found</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {organizations.slice(0, 5).map((org) => (
+                  <div
+                    key={org.id}
+                    className="flex items-center justify-between rounded-lg border border-border p-4 hover:bg-accent/20 hover:shadow-md transition-all cursor-pointer"
+                    onClick={() => router.push(`/admin/organizations/${org.id}`)}
+                  >
+                    <div className="flex-1">
+                      <p className="font-medium text-primary hover:underline">{org.organization_name}</p>
+                      <p className="text-sm text-muted-foreground">{org.custom_domain}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-medium text-foreground">{org.agents_count || 0} agents</p>
+                      <p className="text-xs text-muted-foreground">{org.idnc_numbers_count || 0} numbers</p>
+                      <span className={`inline-block mt-1 rounded-full px-2 py-0.5 text-xs font-medium ${
+                        org.status === "active" 
+                          ? "bg-success/10 text-success" 
+                          : org.status === "pending_activation"
+                          ? "bg-warning/10 text-warning"
+                          : "bg-muted text-muted-foreground"
+                      }`}>
+                        {org.status}
+                      </span>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <p className="text-sm font-medium text-foreground">{org.users} users</p>
-                    <p className="text-xs text-muted-foreground">{org.activity} activities</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -164,42 +235,63 @@ export default function DashboardPage() {
         title="All Organizations"
         width="lg"
       >
-        <div className="space-y-4">
-          {topOrganizations.map((org) => (
-            <div
-              key={org.id}
-              className="rounded-lg border border-border p-6 hover:bg-accent"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <h3 className="text-lg font-semibold text-foreground">{org.name}</h3>
-                  <p className="text-sm text-muted-foreground">{org.domain}</p>
+        {loading ? (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {organizations.map((org) => (
+              <div
+                key={org.id}
+                className="rounded-lg border border-border p-6 hover:bg-accent"
+              >
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold text-foreground">{org.organization_name}</h3>
+                    <p className="text-sm text-muted-foreground">{org.custom_domain}</p>
+                    <p className="text-xs text-muted-foreground mt-1">ID: {org.organization_id}</p>
+                  </div>
+                  <span className={`rounded-full px-3 py-1 text-xs font-medium ${
+                    org.status === "active" 
+                      ? "bg-success/10 text-success" 
+                      : org.status === "pending_activation"
+                      ? "bg-warning/10 text-warning"
+                      : "bg-muted text-muted-foreground"
+                  }`}>
+                    {org.status}
+                  </span>
                 </div>
-                <span className="rounded-full bg-success/10 px-3 py-1 text-xs font-medium text-success">
-                  {org.status}
-                </span>
-              </div>
-              <div className="mt-4 grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-muted-foreground">Total Users</p>
-                  <p className="text-2xl font-bold text-foreground">{org.users}</p>
+                <div className="mt-4 grid grid-cols-3 gap-4">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Agents</p>
+                    <p className="text-2xl font-bold text-foreground">{org.agents_count || 0}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">IDNC Numbers</p>
+                    <p className="text-2xl font-bold text-foreground">{org.idnc_numbers_count || 0}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Plan</p>
+                    <p className="text-lg font-bold text-foreground">{org.plan_name || "N/A"}</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Activity Count</p>
-                  <p className="text-2xl font-bold text-foreground">{org.activity}</p>
+                <div className="mt-4 flex gap-2">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => router.push(`/admin/organizations/${org.id}`)}
+                  >
+                    View Details
+                  </Button>
+                  <Button variant="ghost" size="sm">
+                    Settings
+                  </Button>
                 </div>
               </div>
-              <div className="mt-4 flex gap-2">
-                <Button variant="outline" size="sm">
-                  View Details
-                </Button>
-                <Button variant="ghost" size="sm">
-                  Settings
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </SlideOutPanel>
     </div>
   );

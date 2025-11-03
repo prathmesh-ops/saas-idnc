@@ -2,16 +2,15 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, MoreVertical, Eye, UserPlus, Edit, Trash2, AlertTriangle, X, Mail, User, CheckCircle, Clock, XCircle } from "lucide-react";
+import { Plus, MoreVertical, Eye, UserPlus, Edit, Trash2, AlertTriangle, X, Mail, User, CheckCircle, Clock, XCircle, Loader2, RefreshCw } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useSelector, useDispatch } from "react-redux";
-import { RootState } from "@/store";
-import { setOrganizations, deleteOrganization, suspendOrganization, activateOrganization } from "@/store/actions/adminActions";
-import { mockOrganizations } from "@/lib/data/mockOrganizations";
-import { Organization } from "@/lib/types/organization";
+import { RootState, AppDispatch } from "@/store";
+import { fetchOrganizations, deleteOrganization as deleteOrgAction, updateOrganization } from "@/store/actions/organizationActions";
+import type { Organization as APIOrganization } from "@/store/actions/organizationActions";
 
 interface AdminInvite {
   id: string;
@@ -23,8 +22,10 @@ interface AdminInvite {
 
 export default function OrganizationsPage() {
   const router = useRouter();
-  const dispatch = useDispatch();
-  const { organizations } = useSelector((state: RootState) => state.admin);
+  const dispatch = useDispatch<AppDispatch>();
+  const { organizations, loading, error, pagination, deleteLoading, updateLoading } = useSelector(
+    (state: RootState) => state.organizations
+  );
   
   const [actionMenu, setActionMenu] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -33,43 +34,48 @@ export default function OrganizationsPage() {
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
+  const [isRefreshing, setIsRefreshing] = useState(false);
   
   // Invite Admin Sidebar
   const [inviteSidebarOpen, setInviteSidebarOpen] = useState(false);
-  const [selectedOrgForInvite, setSelectedOrgForInvite] = useState<Organization | null>(null);
+  const [selectedOrgForInvite, setSelectedOrgForInvite] = useState<APIOrganization | null>(null);
   const [invites, setInvites] = useState<AdminInvite[]>([]);
   const [inviteForm, setInviteForm] = useState({ name: "", email: "" });
   
   // Confirmation Dialogs
-  const [suspendDialog, setSuspendDialog] = useState<Organization | null>(null);
-  const [deleteDialog, setDeleteDialog] = useState<Organization | null>(null);
+  const [suspendDialog, setSuspendDialog] = useState<APIOrganization | null>(null);
+  const [deleteDialog, setDeleteDialog] = useState<APIOrganization | null>(null);
 
+  // Fetch organizations on mount
   useEffect(() => {
-    if (organizations.length === 0) {
-      dispatch(setOrganizations(mockOrganizations));
-    }
-  }, [dispatch, organizations.length]);
+    dispatch(fetchOrganizations(currentPage, itemsPerPage));
+  }, [dispatch, currentPage]);
+
+  // Refresh organizations
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await dispatch(fetchOrganizations(currentPage, itemsPerPage));
+    setIsRefreshing(false);
+  };
 
   const filteredOrgs = organizations.filter((org) => {
-    const matchesSearch = org.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      org.slug.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      org.admin.email.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = org.organization_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      org.subdomain.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      org.custom_domain.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatus = statusFilter === "all" || org.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
-  // Pagination calculations
-  const totalPages = Math.ceil(filteredOrgs.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = startIndex + itemsPerPage;
-  const paginatedOrgs = filteredOrgs.slice(startIndex, endIndex);
+  // Use API pagination
+  const totalPages = pagination?.totalPages || 1;
+  const paginatedOrgs = filteredOrgs;
 
   // Reset to page 1 when filters change
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, statusFilter]);
 
-  const handleInviteAdmin = (org: Organization) => {
+  const handleInviteAdmin = (org: APIOrganization) => {
     setSelectedOrgForInvite(org);
     // Load existing invites for this org (mock data)
     setInvites([
@@ -99,17 +105,33 @@ export default function OrganizationsPage() {
     setInvites(invites.filter((inv) => inv.id !== inviteId));
   };
 
-  const handleSuspendOrg = () => {
+  const handleSuspendOrg = async () => {
     if (suspendDialog) {
-      dispatch(suspendOrganization(suspendDialog.id));
-      setSuspendDialog(null);
+      try {
+        await dispatch(updateOrganization(suspendDialog.id, { status: "suspended" }));
+        setSuspendDialog(null);
+      } catch (error) {
+        console.error("Failed to suspend organization:", error);
+      }
     }
   };
 
-  const handleDeleteOrg = () => {
+  const handleActivateOrg = async (orgId: string) => {
+    try {
+      await dispatch(updateOrganization(orgId, { status: "active" }));
+    } catch (error) {
+      console.error("Failed to activate organization:", error);
+    }
+  };
+
+  const handleDeleteOrg = async () => {
     if (deleteDialog) {
-      dispatch(deleteOrganization(deleteDialog.id));
-      setDeleteDialog(null);
+      try {
+        await dispatch(deleteOrgAction(deleteDialog.id));
+        setDeleteDialog(null);
+      } catch (error) {
+        console.error("Failed to delete organization:", error);
+      }
     }
   };
 
@@ -128,10 +150,20 @@ export default function OrganizationsPage() {
           <h1 className="text-3xl font-bold text-foreground">Organization Management</h1>
           <p className="text-muted-foreground">Manage all organizations and their settings</p>
         </div>
-        <Button onClick={() => router.push("/admin/organizations/new")} className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700">
-          <Plus className="mr-2 h-4 w-4" />
-          Create Organization
-        </Button>
+        <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            onClick={handleRefresh}
+            disabled={isRefreshing || loading}
+          >
+            <RefreshCw className={cn("mr-2 h-4 w-4", isRefreshing && "animate-spin")} />
+            Refresh
+          </Button>
+          <Button onClick={() => router.push("/admin/organizations/new")} className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700">
+            <Plus className="mr-2 h-4 w-4" />
+            Create Organization
+          </Button>
+        </div>
       </div>
 
       {/* Summary Cards */}
@@ -141,7 +173,7 @@ export default function OrganizationsPage() {
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Organizations</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-foreground">{organizations.length}</div>
+            <div className="text-3xl font-bold text-foreground">{pagination?.totalRecords || 0}</div>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-green-500 hover:shadow-lg transition-shadow">
@@ -160,16 +192,18 @@ export default function OrganizationsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-foreground">
-              {organizations.reduce((sum, org) => sum + org.stats.totalAgents, 0)}
+              {organizations.reduce((sum, org) => sum + (org.agents_count || 0), 0)}
             </div>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-orange-500 hover:shadow-lg transition-shadow">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Admins</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">IDNC Numbers</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-foreground">{organizations.length}</div>
+            <div className="text-3xl font-bold text-foreground">
+              {organizations.reduce((sum, org) => sum + (org.idnc_numbers_count || 0), 0)}
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -189,56 +223,86 @@ export default function OrganizationsPage() {
         >
           <option value="all">All Status</option>
           <option value="active">Active</option>
-          <option value="pending">Pending</option>
+          <option value="pending_activation">Pending Activation</option>
           <option value="suspended">Suspended</option>
-          <option value="provisioning">Provisioning</option>
+          <option value="inactive">Inactive</option>
         </select>
       </div>
 
       {/* Organizations Table */}
       <Card>
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="border-b border-border bg-muted/50">
-                <tr>
-                  <th className="px-6 py-4 text-left text-sm font-medium text-foreground">Organization</th>
-                  <th className="px-6 py-4 text-left text-sm font-medium text-foreground">Admin Email</th>
-                  <th className="px-6 py-4 text-left text-sm font-medium text-foreground">Status</th>
-                  <th className="px-6 py-4 text-left text-sm font-medium text-foreground">Tenant URL</th>
-                  <th className="px-6 py-4 text-left text-sm font-medium text-foreground">Agents</th>
-                  <th className="px-6 py-4 text-left text-sm font-medium text-foreground">Created</th>
-                  <th className="px-6 py-4 text-left text-sm font-medium text-foreground">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {paginatedOrgs.map((org) => (
-                  <tr key={org.id} className="hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => router.push(`/admin/organizations/${org.id}`)}>
-                    <td className="px-6 py-4">
-                      <div className="font-medium text-primary hover:underline">{org.name}</div>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-muted-foreground">{org.admin.email}</td>
-                    <td className="px-6 py-4">
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium",
-                          org.status === "active" && "bg-green-100 text-green-700",
-                          org.status === "pending" && "bg-yellow-100 text-yellow-700",
-                          org.status === "suspended" && "bg-red-100 text-red-700",
-                          org.status === "provisioning" && "bg-blue-100 text-blue-700"
-                        )}
-                      >
-                        {org.status === "provisioning" && (
-                          <span className="h-2 w-2 animate-pulse rounded-full bg-blue-600" />
-                        )}
-                        {org.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-muted-foreground">{org.tenant.subdomain}</td>
-                    <td className="px-6 py-4 text-sm text-foreground">{org.stats.totalAgents}</td>
-                    <td className="px-6 py-4 text-sm text-muted-foreground">
-                      {new Date(org.createdAt).toLocaleDateString()}
-                    </td>
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : error ? (
+            <div className="text-center py-12 text-destructive">
+              <p className="font-semibold">Error loading organizations</p>
+              <p className="text-sm text-muted-foreground mt-2">{error}</p>
+              <Button onClick={handleRefresh} variant="outline" className="mt-4">
+                Try Again
+              </Button>
+            </div>
+          ) : paginatedOrgs.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              <p>No organizations found</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="border-b border-border bg-muted/50">
+                  <tr>
+                    <th className="px-6 py-4 text-left text-sm font-medium text-foreground">Organization</th>
+                    <th className="px-6 py-4 text-left text-sm font-medium text-foreground">Domain</th>
+                    <th className="px-6 py-4 text-left text-sm font-medium text-foreground">Status</th>
+                    <th className="px-6 py-4 text-left text-sm font-medium text-foreground">Subdomain</th>
+                    <th className="px-6 py-4 text-left text-sm font-medium text-foreground">Agents</th>
+                    <th className="px-6 py-4 text-left text-sm font-medium text-foreground">Plan</th>
+                    <th className="px-6 py-4 text-left text-sm font-medium text-foreground">Created</th>
+                    <th className="px-6 py-4 text-left text-sm font-medium text-foreground">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {paginatedOrgs.map((org) => (
+                    <tr key={org.id} className="hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => router.push(`/admin/organizations/${org.id}`)}>
+                      <td className="px-6 py-4">
+                        <div className="font-medium text-primary hover:underline">{org.organization_name}</div>
+                        <div className="text-xs text-muted-foreground">{org.organization_id}</div>
+                      </td>
+                      <td className="px-6 py-4 text-sm text-muted-foreground">{org.custom_domain}</td>
+                      <td className="px-6 py-4">
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium",
+                            org.status === "active" && "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
+                            org.status === "pending_activation" && "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400",
+                            org.status === "suspended" && "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
+                            org.status === "inactive" && "bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400"
+                          )}
+                        >
+                          {org.status === "pending_activation" && (
+                            <Clock className="h-3 w-3" />
+                          )}
+                          {org.status === "active" && (
+                            <CheckCircle className="h-3 w-3" />
+                          )}
+                          {org.status === "suspended" && (
+                            <XCircle className="h-3 w-3" />
+                          )}
+                          {org.status.replace('_', ' ')}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-sm text-muted-foreground">{org.subdomain}</td>
+                      <td className="px-6 py-4 text-sm text-foreground">{org.agents_count || 0}</td>
+                      <td className="px-6 py-4 text-sm text-muted-foreground">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                          {org.plan_name || "N/A"}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-sm text-muted-foreground">
+                        {new Date(org.created_at).toLocaleDateString()}
+                      </td>
                     <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
                       <div className="relative">
                         <Button
@@ -289,16 +353,17 @@ export default function OrganizationsPage() {
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+                </tbody>
+              </table>
+            </div>
+          )}
 
           {/* Pagination */}
-          {totalPages > 1 && (
+          {!loading && totalPages > 1 && (
             <div className="border-t border-border p-4">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="text-sm text-muted-foreground">
-                  Showing {startIndex + 1} to {Math.min(endIndex, filteredOrgs.length)} of {filteredOrgs.length} organizations
+                  Page {currentPage} of {totalPages} ({pagination?.totalRecords || 0} total organizations)
                 </div>
                 <div className="flex items-center gap-2">
                   <Button
@@ -358,7 +423,7 @@ export default function OrganizationsPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-2xl font-bold">Invite Admin</h2>
-                  <p className="text-sm text-blue-100 mt-1">{selectedOrgForInvite?.name}</p>
+                  <p className="text-sm text-blue-100 mt-1">{selectedOrgForInvite?.organization_name}</p>
                 </div>
                 <button onClick={() => setInviteSidebarOpen(false)} className="p-2 hover:bg-white/20 rounded-lg transition-colors">
                   <X className="w-6 h-6" />
@@ -467,7 +532,7 @@ export default function OrganizationsPage() {
               <h3 className="text-xl font-bold">Suspend Organization</h3>
             </div>
             <p className="text-muted-foreground mb-6">
-              Are you sure you want to suspend <strong>{suspendDialog.name}</strong>? 
+              Are you sure you want to suspend <strong>{suspendDialog.organization_name}</strong>? 
               This will temporarily disable access for all users in this organization.
             </p>
             <div className="flex gap-3">
@@ -493,7 +558,7 @@ export default function OrganizationsPage() {
               <h3 className="text-xl font-bold">Delete Organization</h3>
             </div>
             <p className="text-muted-foreground mb-6">
-              Are you sure you want to delete <strong>{deleteDialog.name}</strong>? 
+              Are you sure you want to delete <strong>{deleteDialog.organization_name}</strong>? 
               This action cannot be undone and will permanently remove all data associated with this organization.
             </p>
             <div className="flex gap-3">

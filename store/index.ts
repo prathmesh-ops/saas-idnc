@@ -1,14 +1,16 @@
-import { createStore, combineReducers, applyMiddleware, Store } from "redux";
+import { createStore, combineReducers, applyMiddleware, Store, Dispatch, AnyAction } from "redux";
 import { tenantReducer, TenantState } from "./reducers/tenantReducer";
 import { authReducer, AuthState } from "./reducers/authReducer";
 import { settingsReducer, SettingsState } from "./reducers/settingsReducer";
 import { adminReducer, AdminState } from "./reducers/adminReducer";
+import organizationReducer from "./reducers/organizationReducer";
 
 export interface RootState {
   tenant: TenantState;
   auth: AuthState;
   settings: SettingsState;
   admin: AdminState;
+  organizations: ReturnType<typeof organizationReducer>;
 }
 
 const rootReducer = combineReducers<RootState>({
@@ -16,7 +18,16 @@ const rootReducer = combineReducers<RootState>({
   auth: authReducer,
   settings: settingsReducer,
   admin: adminReducer,
+  organizations: organizationReducer,
 });
+
+// Thunk middleware to handle async actions
+const thunk = (store: Store) => (next: any) => (action: any) => {
+  if (typeof action === "function") {
+    return action(store.dispatch, store.getState);
+  }
+  return next(action);
+};
 
 // Simple logger middleware for development
 const logger = (store: Store) => (next: any) => (action: any) => {
@@ -34,10 +45,14 @@ export function configureStore(preloadedState?: Partial<RootState>) {
   return createStore(
     rootReducer,
     preloadedState as any,
-    applyMiddleware(logger as any)
+    applyMiddleware(thunk as any, logger as any)
   );
 }
 
 export const store = configureStore();
 
-export type AppDispatch = typeof store.dispatch;
+// Enhanced AppDispatch type that supports thunk actions
+export type AppDispatch = typeof store.dispatch & {
+  <T>(action: T): T;
+  <R>(asyncAction: (dispatch: Dispatch<AnyAction>, getState: () => RootState) => R): R;
+};
