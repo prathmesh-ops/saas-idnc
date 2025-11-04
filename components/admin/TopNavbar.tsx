@@ -17,7 +17,7 @@ export function TopNavbar() {
   const dispatch = useDispatch();
   const router=useRouter();
 console.log(user,"user");
-const userInfo=JSON.parse(localStorage.getItem("user") || "{}");
+const userInfo=typeof window !== "undefined" ? JSON.parse(localStorage.getItem("user") || "{}") : null;
 console.log(userInfo,"userInfo");
   useEffect(() => {
     const savedTheme = localStorage.getItem("theme") as "light" | "dark" || "light";
