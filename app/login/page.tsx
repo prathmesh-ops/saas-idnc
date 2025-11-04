@@ -134,7 +134,7 @@ export default function LoginPage() {
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 backdrop-blur-sm">
               <Shield className="h-6 w-6" />
             </div>
-            <span className="text-2xl font-semibold tracking-tight">{tenant?.name || "Admin Portal"}</span>
+            <span className="text-2xl font-semibold tracking-tight">DNC Shield</span>
           </div>
 
           {/* Welcome Message */}
