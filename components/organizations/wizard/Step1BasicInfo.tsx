@@ -22,11 +22,13 @@ export function Step1BasicInfo({ data, onChange, errors }: Step1BasicInfoProps) 
 
   // Auto-generate slug from name
   useEffect(() => {
-    if (data.name && !data.slug) {
-      const generated = generateSlug(data.name);
-      onChange({ slug: generated });
-    }
-  }, [data.name, data.slug, onChange]);
+  // Only auto-generate if slug is explicitly undefined (not empty string)
+  if (data.name && data.slug === undefined) {
+    const generated = generateSlug(data.name);
+    onChange({ slug: generated });
+  }
+}, [data.name, data.slug, onChange]);
+
 
   // Check slug availability (debounced)
   useEffect(() => {

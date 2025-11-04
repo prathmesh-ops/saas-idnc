@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { TenantProvider } from "@/app/tenant/TenantContext";
 import { ReduxProvider } from "@/store/ReduxProvider";
 import { ToastContainer } from "react-toastify";
+import { BrandingProvider } from "./BrandingContext";
 
 const inter = Inter({ 
   subsets: ["latin"], 
@@ -71,21 +72,23 @@ export default function DNCLayout({
       <body className="font-sans antialiased">
         <ReduxProvider>
           <TenantProvider>
-            <ThemeProvider defaultTheme="system" storageKey="dnc-theme">
-              {children}
-              <ToastContainer
-                position="top-right"
-                autoClose={3000}
-                hideProgressBar={false}
-                newestOnTop={false}
-                closeOnClick
-                rtl={false}
-                pauseOnFocusLoss
-                draggable
-                pauseOnHover
-                theme="light"
-              />
-            </ThemeProvider>
+            <BrandingProvider>
+              <ThemeProvider defaultTheme="system" storageKey="dnc-theme">
+                {children}
+                <ToastContainer
+                  position="top-right"
+                  autoClose={3000}
+                  hideProgressBar={false}
+                  newestOnTop={false}
+                  closeOnClick
+                  rtl={false}
+                  pauseOnFocusLoss
+                  draggable
+                  pauseOnHover
+                  theme="light"
+                />
+              </ThemeProvider>
+            </BrandingProvider>
           </TenantProvider>
         </ReduxProvider>
       </body>

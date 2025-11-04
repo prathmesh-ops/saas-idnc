@@ -4,9 +4,21 @@ import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { Users, Handshake, GitBranch } from "lucide-react";
 import Link from "next/link";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { useBranding } from "./BrandingContext";
+import Image from "next/image";
 
 export default function DNCLandingPage() {
   const router = useRouter();
+  const { branding, loading } = useBranding();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center">
+        <div className="text-white text-xl">Loading...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
@@ -16,10 +28,21 @@ export default function DNCLandingPage() {
           <div className="flex items-center justify-between">
             {/* Logo */}
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 bg-purple-600 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-xl">□</span>
-              </div>
-              <span className="text-white text-xl font-semibold">Product</span>
+              {branding?.logoUrl ? (
+                <Image 
+                  src={branding.logoUrl} 
+                  alt={branding.organizationName} 
+                  width={32} 
+                  height={32} 
+                  className="rounded-lg"
+                  unoptimized
+                />
+              ) : (
+                <div className="w-8 h-8 bg-purple-600 rounded-lg flex items-center justify-center">
+                  <span className="text-white font-bold text-xl">□</span>
+                </div>
+              )}
+              <span className="text-white text-xl font-semibold">{branding?.organizationName || "Product"}</span>
             </div>
 
             {/* Navigation */}
@@ -27,14 +50,23 @@ export default function DNCLandingPage() {
               <Link href="#" className="text-gray-300 hover:text-white transition-colors">Home</Link>
               <Link href="#" className="text-gray-300 hover:text-white transition-colors">About</Link>
               <Link href="#" className="text-gray-300 hover:text-white transition-colors">Features</Link>
-              <Link href="#" className="text-gray-300 hover:text-white transition-colors">Pricing</Link>
-              <Link href="#" className="text-gray-300 hover:text-white transition-colors">Blog</Link>
             </div>
 
             {/* CTA Button */}
-            <Button className="bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-full px-6">
-              Get a demo
-            </Button>
+            <div className="flex items-center gap-4">
+              <ThemeToggle/>
+              <Link href="/dnc/login" className="text-gray-300 hover:text-white transition-colors">
+                <Button 
+                  className="text-white font-semibold rounded-full px-6"
+                  style={{ 
+                    backgroundColor: branding?.primaryColor ,
+                    borderColor: branding?.primaryColor 
+                  }}
+                >
+                  Sign In
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
       </nav>
@@ -44,13 +76,19 @@ export default function DNCLandingPage() {
         <div className="container mx-auto px-6">
           <div className="text-center max-w-4xl mx-auto mb-16">
             <h1 className="text-5xl lg:text-6xl font-bold mb-6 leading-tight text-gray-100">
-              A CRM dashboard for engineering teams
+              {branding?.tagline || "A CRM dashboard for engineering teams"}
             </h1>
             <p className="text-lg text-gray-400 mb-8 max-w-2xl mx-auto">
-              Lorem ipsum dolor sit amet consectetur. Gravida convallis orci ultrices non. Ultricies tempor at ut cursus mi. Aliquam amet amet vitae orci ac penatibus consectetur.
+              {branding?.description || "Lorem ipsum dolor sit amet consectetur. Gravida convallis orci ultrices non. Ultricies tempor at ut cursus mi. Aliquam amet amet vitae orci ac penatibus consectetur."}
             </p>
             <div className="flex items-center justify-center gap-4">
-              <Button className="bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-full px-8 py-6 text-lg">
+              <Button 
+                className="text-white font-semibold rounded-full px-8 py-6 text-lg"
+                style={{ 
+                  backgroundColor: branding?.primaryColor || '#8b5cf6',
+                  borderColor: branding?.primaryColor || '#8b5cf6'
+                }}
+              >
                 Get a demo
               </Button>
               <Button variant="outline" className="border-gray-600 text-gray-300 hover:bg-slate-800 rounded-full px-8 py-6 text-lg">

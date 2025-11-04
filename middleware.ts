@@ -11,9 +11,7 @@ export async function middleware(request: NextRequest) {
   // DNC Tenant: any other subdomain (*.onpointsoft.com) -> /dnc routes
   
   // Check if it's the super admin domain
-  const isSuperAdminDomain = domain === "idnc.onpointsoft.com" || 
-                             domain === "localhost" || 
-                             domain === "127.0.0.1";
+  const isSuperAdminDomain = domain === "idnc.onpointsoft.com"
   
   // Check if it's a DNC tenant domain (any subdomain except idnc)
   const isDNCTenantDomain = domain.endsWith(".onpointsoft.com") && 

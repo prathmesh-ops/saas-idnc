@@ -61,6 +61,24 @@ const organizationService = {
   deleteOrganization: async (id: string): Promise<void> => {
     await api.delete(`/api/v1/organizations/${id}`);
   },
+
+  // Get organization info by custom domain (public endpoint)
+  getOrganizationByDomain: async (customDomain: string): Promise<OrganizationBrandingInfo> => {
+    const response = await api.get(`/api/v1/public/organizations/info?customDomain=${customDomain}`);
+    return response.data.data;
+  },
 };
+
+export interface OrganizationBrandingInfo {
+  organizationName: string;
+  subdomain: string;
+  customDomain: string;
+  logoUrl: string;
+  primaryColor: string;
+  secondaryColor: string;
+  faviconUrl: string;
+  tagline: string;
+  description: string;
+}
 
 export default organizationService;

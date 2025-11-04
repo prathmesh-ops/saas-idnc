@@ -136,44 +136,9 @@ export function WizardContainer() {
   }, [isEditMode, currentOrganization, isLoadingOrg]);
 
   // Load draft on mount (only if not in edit mode)
-  useEffect(() => {
-    if (!isEditMode) {
-      const draft = localStorage.getItem(DRAFT_KEY);
-      if (draft) {
-        try {
-          const parsed: WizardDraft = JSON.parse(draft);
-          if (parsed.expiresAt > Date.now()) {
-            setFormData(parsed.formData);
-            setCurrentStep(parsed.currentStep);
-            setShowDraftRecovered(true);
-            setTimeout(() => setShowDraftRecovered(false), 5000);
-          } else {
-            localStorage.removeItem(DRAFT_KEY);
-          }
-        } catch (error) {
-          console.error("Error loading draft:", error);
-          localStorage.removeItem(DRAFT_KEY);
-        }
-      }
-    }
-  }, [isEditMode]);
+  
 
   // Auto-save draft every 30 seconds
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (formData.step1.name || formData.step2.adminEmail) {
-        const draft: WizardDraft = {
-          timestamp: Date.now(),
-          currentStep,
-          formData,
-          expiresAt: Date.now() + DRAFT_EXPIRY,
-        };
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-      }
-    }, 30000);
-
-    return () => clearInterval(interval);
-  }, [formData, currentStep]);
 
   const updateStepData = (step: number, data: any) => {
     setFormData((prev) => ({
@@ -184,6 +149,7 @@ export function WizardContainer() {
 
   const validateStep = (step: number): boolean => {
     const newErrors: Record<string, string> = {};
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     switch (step) {
       case 1:
@@ -202,6 +168,9 @@ export function WizardContainer() {
         if (!formData.step2.adminEmail) {
           newErrors.adminEmail = "Admin email is required";
         }
+        if(!emailRegex.test(formData.step2.adminEmail)){
+          newErrors.adminEmail = "Admin email is required";
+        };
         break;
 
       case 3:

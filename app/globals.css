@@ -15,6 +15,10 @@
     --primary-foreground: 210 40% 98% !important;
     --secondary: 210 40% 96.1% !important;
     --secondary-foreground: 222.2 47.4% 11.2% !important;
+    
+    /* Dynamic organization branding colors */
+    --primary-color: #3B82F6;
+    --secondary-color: #10B981;
     --muted: 210 40% 96.1% !important;
     --muted-foreground: 215.4 16.3% 46.9% !important;
     --accent: 210 40% 96.1% !important;
