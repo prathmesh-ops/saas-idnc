@@ -19,13 +19,14 @@
 **URL**: Any subdomain except `idnc` (e.g., `https://vinuu.onpointsoft.com/`, `https://tenant1.onpointsoft.com/`)
 
 - **Purpose**: DNC management
-- **Default Route**: `/dnc` (auto-redirect from `/`)
+- **URL Behavior**: Root shows DNC content, but URL stays clean (no `/dnc` visible)
 - **Tenant ID**: `dnc_{subdomain}` (e.g., `dnc_vinuu`, `dnc_tenant1`)
 - **Branding**: DNC Shield
 - **Assets**:
   - Favicon: `/dnc-favicon.ico` ✅
   - Logo: `/dnc-logo.png` ✅
   - Theme Color: `#FF5722`
+- **Note**: Uses URL rewriting, not redirects
 
 ## What Was Done
 
@@ -73,7 +74,9 @@ User can navigate to: /admin/dashboard, /login, etc.
 ```
 User visits: https://vinuu.onpointsoft.com/ (or any subdomain)
     ↓
-Redirects to: /dnc
+URL rewrites to: /dnc (internally)
+    ↓
+Browser shows: https://vinuu.onpointsoft.com/ (clean URL)
     ↓
 Shows: DNC Shield interface
     ↓

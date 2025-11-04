@@ -42,15 +42,29 @@ export async function middleware(request: NextRequest) {
   
   if (isDNCTenantDomain) {
     // DNC tenant domain (any subdomain except idnc)
-    // If accessing root or admin routes, redirect to /dnc
-    if (url.pathname === "/" || url.pathname === "" || url.pathname.startsWith("/admin")) {
-      return NextResponse.redirect(new URL("/dnc", request.url));
-    }
-    
     // Extract subdomain for tenant identification
     const subdomain = domain.split(".")[0];
     
-    // Set tenant_id for DNC tenant
+    // Rewrite root path to /dnc without changing the URL
+    if (url.pathname === "/" || url.pathname === "") {
+      url.pathname = "/dnc";
+      const response = NextResponse.rewrite(url);
+      response.cookies.set("tenant_id", `dnc_${subdomain}`, {
+        httpOnly: false,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24, // 24 hours
+      });
+      return response;
+    }
+    
+    // Block admin routes on DNC domain
+    if (url.pathname.startsWith("/admin")) {
+      url.pathname = "/dnc";
+      return NextResponse.rewrite(url);
+    }
+    
+    // For all other DNC routes, just set the cookie
     const response = NextResponse.next();
     response.cookies.set("tenant_id", `dnc_${subdomain}`, {
       httpOnly: false,

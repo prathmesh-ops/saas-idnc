@@ -57,10 +57,11 @@ The application supports two separate domains with different routing and brandin
 - Theme Color: #FF5722 (Orange/Red)
 
 **Behavior**:
-- Root URL (`/`) redirects to `/dnc`
-- Any `/admin/*` routes redirect to `/dnc`
+- Root URL (`/`) rewrites to `/dnc` (URL stays clean without /dnc)
+- Any `/admin/*` routes rewrite to `/dnc`
 - Sets cookie: `tenant_id=dnc_{subdomain}` (e.g., `dnc_vinuu`, `dnc_tenant1`)
 - Automatically detects any subdomain except `idnc`
+- **Important**: Uses URL rewriting, not redirects, so browser shows clean URL
 
 ## Implementation Details
 
@@ -93,15 +94,23 @@ if (isSuperAdminDomain) {
 
 // DNC Tenant Domain (any subdomain except idnc)
 if (isDNCTenantDomain) {
-  // Redirect root to DNC
-  if (url.pathname === "/" || url.pathname.startsWith("/admin")) {
-    return NextResponse.redirect(new URL("/dnc", request.url));
-  }
-  
-  // Extract subdomain for tenant identification
   const subdomain = domain.split(".")[0];
   
-  // Set DNC tenant with subdomain
+  // Rewrite root path to /dnc without changing the URL
+  if (url.pathname === "/") {
+    url.pathname = "/dnc";
+    const response = NextResponse.rewrite(url);
+    response.cookies.set("tenant_id", `dnc_${subdomain}`, {...});
+    return response;
+  }
+  
+  // Block admin routes on DNC domain
+  if (url.pathname.startsWith("/admin")) {
+    url.pathname = "/dnc";
+    return NextResponse.rewrite(url);
+  }
+  
+  // For other routes, set cookie
   response.cookies.set("tenant_id", `dnc_${subdomain}`, {...});
 }
 ```
