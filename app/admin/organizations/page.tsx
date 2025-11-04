@@ -147,21 +147,13 @@ export default function OrganizationsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Organization Management</h1>
+          <h1 className="text-3xl font-bold text-foreground">Organization Configuration</h1>
           <p className="text-muted-foreground">Manage all organizations and their settings</p>
         </div>
         <div className="flex gap-2">
-          <Button 
-            variant="outline" 
-            onClick={handleRefresh}
-            disabled={isRefreshing || loading}
-          >
-            <RefreshCw className={cn("mr-2 h-4 w-4", isRefreshing && "animate-spin")} />
-            Refresh
-          </Button>
           <Button onClick={() => router.push("/admin/organizations/new")} className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white">
             <Plus className="mr-2 h-4 w-4" />
-            Create Organization
+            Add Organization
           </Button>
         </div>
       </div>

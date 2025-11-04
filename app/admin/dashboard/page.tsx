@@ -3,107 +3,99 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
-import { Building2, Users, Activity, TrendingUp, Eye, Loader2 } from "lucide-react";
+import { Building2, Users, Activity, TrendingUp, Eye, Loader2, RefreshCw } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { SlideOutPanel } from "@/components/admin/SlideOutPanel";
-import { fetchOrganizations } from "@/store/actions/organizationActions";
+import { fetchDashboardData } from "@/store/actions/dashboardActions";
 import { RootState, AppDispatch } from "@/store";
+import { toast } from "react-toastify";
 
-const metrics = [
-  {
-    id: "organizations",
-    title: "Total Organizations",
-    value: "24",
-    change: "+12%",
-    icon: Building2,
-    color: "text-primary",
-  },
-  {
-    id: "users",
-    title: "Active Users",
-    value: "1,429",
-    change: "+8%",
-    icon: Users,
-    color: "text-success",
-  },
-  {
-    id: "activity",
-    title: "Daily Activity",
-    value: "3,842",
-    change: "+23%",
-    icon: Activity,
-    color: "text-warning",
-  },
-  {
-    id: "growth",
-    title: "Growth Rate",
-    value: "18.2%",
-    change: "+5%",
-    icon: TrendingUp,
-    color: "text-accent",
-  },
-];
+// Helper function to format time ago
+const formatTimeAgo = (timestamp: string) => {
+  const now = new Date();
+  const past = new Date(timestamp);
+  const diffMs = now.getTime() - past.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+  const diffDays = Math.floor(diffMs / 86400000);
 
-
-const recentActivity = [
-  { id: 1, user: "John Doe", action: "Created organization", target: "Acme Corp", time: "5 minutes ago" },
-  { id: 2, user: "Jane Smith", action: "Updated role", target: "Admin Role", time: "15 minutes ago" },
-  { id: 3, user: "Mike Johnson", action: "Invited user", target: "user@example.com", time: "1 hour ago" },
-  { id: 4, user: "Sarah Wilson", action: "Deleted organization", target: "Old Corp", time: "2 hours ago" },
-  { id: 5, user: "Tom Brown", action: "Modified permissions", target: "Editor Role", time: "3 hours ago" },
-];
+  if (diffMins < 60) return `${diffMins} minute${diffMins !== 1 ? 's' : ''} ago`;
+  if (diffHours < 24) return `${diffHours} hour${diffHours !== 1 ? 's' : ''} ago`;
+  return `${diffDays} day${diffDays !== 1 ? 's' : ''} ago`;
+};
 
 export default function DashboardPage() {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const [selectedPanel, setSelectedPanel] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   
-  const { organizations, loading, error, pagination } = useSelector(
-    (state: RootState) => state.organizations
+  const { data, loading, error } = useSelector(
+    (state: RootState) => state.dashboard
   );
 
   useEffect(() => {
-    dispatch(fetchOrganizations(1, 10));
-  }, [dispatch]);
+    loadDashboardData();
+  }, []);
 
-  // Calculate metrics from real data
-  const totalOrganizations = pagination?.totalRecords || 0;
-  const activeOrganizations = organizations.filter(org => org.status === "active").length;
-  const totalAgents = organizations.reduce((sum, org) => sum + (org.agents_count || 0), 0);
-  const totalIdncNumbers = organizations.reduce((sum, org) => sum + (org.idnc_numbers_count || 0), 0);
+  const loadDashboardData = async () => {
+    try {
+      await dispatch(fetchDashboardData());
+    } catch (error) {
+      console.error("Failed to load dashboard data:", error);
+      toast.error("Failed to load dashboard data");
+    }
+  };
 
-  // Update metrics with real data
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    try {
+      await dispatch(fetchDashboardData());
+      toast.success("Dashboard refreshed successfully");
+    } catch (error) {
+      toast.error("Failed to refresh dashboard");
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  // Get data from API
+  const statistics = data?.statistics;
+  const organizations = data?.organizations || [];
+  const recentActivity = data?.recentActivity || [];
+
+  // Update metrics with real data from API
   const updatedMetrics = [
     {
       id: "organizations",
       title: "Total Organizations",
-      value: totalOrganizations.toString(),
-      change: "+12%",
+      value: statistics?.totalOrganizations?.count?.toString() || "0",
+      change: `${(statistics?.totalOrganizations?.percentChange || 0) >= 0 ? '+' : ''}${statistics?.totalOrganizations?.percentChange || 0}%`,
       icon: Building2,
       color: "text-primary",
     },
     {
       id: "users",
       title: "Total Agents",
-      value: totalAgents.toString(),
-      change: "+8%",
+      value: statistics?.totalAgents?.count?.toString() || "0",
+      change: `${(statistics?.totalAgents?.percentChange || 0) >= 0 ? '+' : ''}${statistics?.totalAgents?.percentChange || 0}%`,
       icon: Users,
       color: "text-success",
     },
     {
       id: "activity",
       title: "IDNC Numbers",
-      value: totalIdncNumbers.toString(),
-      change: "+23%",
+      value: statistics?.idncNumbers?.count?.toString() || "0",
+      change: `${(statistics?.idncNumbers?.percentChange || 0) >= 0 ? '+' : ''}${statistics?.idncNumbers?.percentChange || 0}%`,
       icon: Activity,
       color: "text-warning",
     },
     {
       id: "growth",
-      title: "Active Orgs",
-      value: activeOrganizations.toString(),
-      change: "+5%",
+      title: "Active Organizations",
+      value: statistics?.activeOrganizations?.count?.toString() || "0",
+      change: `${(statistics?.activeOrganizations?.percentChange || 0) >= 0 ? '+' : ''}${statistics?.activeOrganizations?.percentChange || 0}%`,
       icon: TrendingUp,
       color: "text-accent",
     },
@@ -111,9 +103,11 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-foreground">Dashboard</h1>
-        <p className="text-muted-foreground">Overview of your platform activity</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-foreground">Dashboard</h1>
+          <p className="text-muted-foreground">Overview of your platform activity</p>
+        </div>
       </div>
 
       {/* Metrics */}
@@ -132,7 +126,7 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="text-3xl font-bold text-foreground">{metric.value}</div>
-              <p className="text-xs text-success">
+              <p className={`text-xs ${metric.change.startsWith('+') ? 'text-success' : metric.change.startsWith('-') ? 'text-destructive' : 'text-muted-foreground'}`}>
                 {metric.change} from last month
               </p>
             </CardContent>
@@ -180,7 +174,7 @@ export default function DashboardPage() {
                   >
                     <div className="flex-1">
                       <p className="font-medium text-primary hover:underline">{org.organization_name}</p>
-                      <p className="text-sm text-muted-foreground">{org.custom_domain}</p>
+                      <p className="text-sm text-muted-foreground">{org.subdomain}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-sm font-medium text-foreground">{org.agents_count || 0} agents</p>
@@ -190,9 +184,11 @@ export default function DashboardPage() {
                           ? "bg-success/10 text-success" 
                           : org.status === "pending_activation"
                           ? "bg-warning/10 text-warning"
+                          : org.status === "suspended"
+                          ? "bg-destructive/10 text-destructive"
                           : "bg-muted text-muted-foreground"
                       }`}>
-                        {org.status}
+                        {org.status.replace('_', ' ')}
                       </span>
                     </div>
                   </div>
@@ -218,8 +214,8 @@ export default function DashboardPage() {
                     <p className="text-sm text-foreground">
                       <span className="font-medium">{activity.user}</span> {activity.action}
                     </p>
-                    <p className="text-sm text-muted-foreground">{activity.target}</p>
-                    <p className="text-xs text-muted-foreground">{activity.time}</p>
+                    <p className="text-sm text-muted-foreground">{activity.details}</p>
+                    <p className="text-xs text-muted-foreground">{formatTimeAgo(activity.timestamp)}</p>
                   </div>
                 </div>
               ))}
@@ -249,17 +245,19 @@ export default function DashboardPage() {
                 <div className="flex items-start justify-between">
                   <div>
                     <h3 className="text-lg font-semibold text-foreground">{org.organization_name}</h3>
-                    <p className="text-sm text-muted-foreground">{org.custom_domain}</p>
-                    <p className="text-xs text-muted-foreground mt-1">ID: {org.organization_id}</p>
+                    <p className="text-sm text-muted-foreground">{org.subdomain}</p>
+                    <p className="text-xs text-muted-foreground mt-1">ID: {org.id}</p>
                   </div>
                   <span className={`rounded-full px-3 py-1 text-xs font-medium ${
                     org.status === "active" 
                       ? "bg-success/10 text-success" 
                       : org.status === "pending_activation"
                       ? "bg-warning/10 text-warning"
+                      : org.status === "suspended"
+                      ? "bg-destructive/10 text-destructive"
                       : "bg-muted text-muted-foreground"
                   }`}>
-                    {org.status}
+                    {org.status.replace('_', ' ')}
                   </span>
                 </div>
                 <div className="mt-4 grid grid-cols-3 gap-4">
@@ -272,8 +270,8 @@ export default function DashboardPage() {
                     <p className="text-2xl font-bold text-foreground">{org.idnc_numbers_count || 0}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Plan</p>
-                    <p className="text-lg font-bold text-foreground">{org.plan_name || "N/A"}</p>
+                    <p className="text-sm text-muted-foreground">Status</p>
+                    <p className="text-sm font-medium text-foreground capitalize">{org.status.replace('_', ' ')}</p>
                   </div>
                 </div>
                 <div className="mt-4 flex gap-2">

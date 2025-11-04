@@ -4,40 +4,77 @@ import type { NextRequest } from "next/server";
 export async function middleware(request: NextRequest) {
   const hostname = request.headers.get("host") || "";
   const domain = hostname.split(":")[0]; // Remove port if present
+  const url = request.nextUrl;
 
-  // Check if tenant_id cookie already exists
-  const existingTenantId = request.cookies.get("tenant_id")?.value;
-
-  // If no tenant cookie or domain changed, resolve tenant
-  if (!existingTenantId) {
-    // In production, you would call your backend API here
-    // For now, we'll use a simple domain-to-tenant mapping
-    // Example: tenant1.yourdomain.com -> tenant_1
+  // Domain-based routing
+  // Super Admin: idnc.onpointsoft.com or localhost -> /admin routes
+  // DNC Tenant: any other subdomain (*.onpointsoft.com) -> /dnc routes
+  
+  // Check if it's the super admin domain
+  const isSuperAdminDomain = domain === "idnc.onpointsoft.com" || 
+                             domain === "localhost" || 
+                             domain === "127.0.0.1";
+  
+  // Check if it's a DNC tenant domain (any subdomain except idnc)
+  const isDNCTenantDomain = domain.endsWith(".onpointsoft.com") && 
+                            !domain.startsWith("idnc.");
+  
+  if (isSuperAdminDomain) {
+    // Super admin domain
+    // Allow root path "/" to work normally (landing page)
+    // Only redirect if explicitly trying to access admin without full path
     
-    const tenantId = await resolveTenantFromDomain(domain);
+    // If trying to access /dnc routes on super admin domain, redirect to admin
+    if (url.pathname.startsWith("/dnc")) {
+      return NextResponse.redirect(new URL("/admin/dashboard", request.url));
+    }
     
+    // Set tenant_id for super admin
     const response = NextResponse.next();
-    
-    // Set tenant_id cookie for server components to read
-    response.cookies.set("tenant_id", tenantId, {
-      httpOnly: false, // Allow client-side access for TenantContext
+    response.cookies.set("tenant_id", "super_admin", {
+      httpOnly: false,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       maxAge: 60 * 60 * 24, // 24 hours
     });
+    return response;
+  }
+  
+  if (isDNCTenantDomain) {
+    // DNC tenant domain (any subdomain except idnc)
+    // If accessing root or admin routes, redirect to /dnc
+    if (url.pathname === "/" || url.pathname === "" || url.pathname.startsWith("/admin")) {
+      return NextResponse.redirect(new URL("/dnc", request.url));
+    }
     
+    // Extract subdomain for tenant identification
+    const subdomain = domain.split(".")[0];
+    
+    // Set tenant_id for DNC tenant
+    const response = NextResponse.next();
+    response.cookies.set("tenant_id", `dnc_${subdomain}`, {
+      httpOnly: false,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 60 * 60 * 24, // 24 hours
+    });
     return response;
   }
 
-  return NextResponse.next();
+  // Default behavior for other domains
+  const tenantId = await resolveTenantFromDomain(domain);
+  const response = NextResponse.next();
+  response.cookies.set("tenant_id", tenantId, {
+    httpOnly: false,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 60 * 60 * 24, // 24 hours
+  });
+  
+  return response;
 }
 
 async function resolveTenantFromDomain(domain: string): Promise<string> {
-  // In production, call your backend API:
-  // const response = await fetch(`${process.env.API_URL}/api/tenant/resolve?domain=${domain}`);
-  // const data = await response.json();
-  // return data.tenant_id;
-  
   // For development/demo purposes, map domains to tenant IDs
   const tenantMap: Record<string, string> = {
     "localhost": "tenant_default",

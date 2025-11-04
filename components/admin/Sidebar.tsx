@@ -8,7 +8,7 @@ import { useTenant } from "@/app/tenant/TenantContext";
 
 const navigation = [
   { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
-  { name: "Organization Management", href: "/admin/organizations", icon: Building2 },
+  { name: "Organization Configuration", href: "/admin/organizations", icon: Building2 },
   { name: "Role Management", href: "/admin/roles", icon: Shield },
   { name: "Activity Logs", href: "/admin/activity", icon: Activity },
 ];
