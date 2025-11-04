@@ -1,307 +1,185 @@
 "use client";
 
-import { useTenant } from "@/app/tenant/TenantContext";
+import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
-import { Shield, FileCheck, Search } from "lucide-react";
+import { Shield, Zap, Lock, MessageCircle, Code, BarChart3, ShieldCheck, Clock } from "lucide-react";
+import Link from "next/link";
 
 export default function DNCLandingPage() {
-  const { tenant, loading } = useTenant();
   const router = useRouter();
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen relative overflow-hidden">
-      {/* Decorative background elements to match Auth theme */}
-      <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-rose-400 to-transparent opacity-40 rounded-bl-full pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-80 h-80 bg-gradient-to-tr from-yellow-400 to-transparent opacity-30 rounded-tr-full pointer-events-none" />
-      
+    <div className="min-h-screen bg-background">
+      {/* Navbar */}
+      <nav className="bg-gradient-to-r from-purple-700 to-purple-600 text-white">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            {/* Logo */}
+            <div className="flex items-center gap-2">
+              <Shield className="h-8 w-8" />
+              <span className="text-2xl font-bold">Codext</span>
+            </div>
+
+            {/* Navigation */}
+            <div className="hidden md:flex items-center gap-8">
+              <Link href="#" className="hover:text-purple-200 transition-colors">Home</Link>
+              <Link href="#" className="hover:text-purple-200 transition-colors">Services</Link>
+              <Link href="#" className="hover:text-purple-200 transition-colors">Pricing</Link>
+              <Link href="#" className="hover:text-purple-200 transition-colors">Testimonials</Link>
+              <Link href="#" className="hover:text-purple-200 transition-colors">Blog</Link>
+            </div>
+
+            {/* CTA Button */}
+            <Button className="bg-cyan-400 hover:bg-cyan-500 text-gray-900 font-semibold">
+              Free Trial
+            </Button>
+          </div>
+        </div>
+      </nav>
+
       {/* Hero Section */}
-      <section className="relative overflow-hidden py-20 md:py-32 px-4 mt-12 md:mt-16">
-        <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
-        <div className="max-w-6xl mx-auto text-center relative z-10">
-          <div className="max-w-4xl mx-auto text-center">
-            {tenant?.logo && (
-              <img
-                src={tenant.logo}
-                alt={tenant.name}
-                className="h-16 md:h-20 mx-auto mb-8 object-contain"
-              />
-            )}
-            <h1 className="text-4xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-              {tenant?.name || "DNC Shield Pro"}
-            </h1>
-            <p className="text-xl md:text-2xl text-muted-foreground mb-8">
-              Internal Do Not Call Registry Management System
-            </p>
-            <p className="text-lg text-muted-foreground mb-12 max-w-2xl mx-auto">
-              Ensure TCPA compliance with our comprehensive DNC management
-              platform. Verify phone numbers, manage internal lists, and track
-              compliance effortlessly.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <button
-                onClick={() => router.push("/dnc/dashboard")}
-                className="bg-primary text-primary-foreground px-8 py-4 rounded-lg text-lg font-semibold hover:opacity-90 transition-opacity shadow-lg"
-              >
-                Go to Dashboard
-              </button>
-              <button
-                onClick={() => router.push("/dnc/verify")}
-                className="bg-card border-2 border-primary text-foreground px-8 py-4 rounded-lg text-lg font-semibold hover:bg-primary/10 transition-colors"
-              >
-                Verify a Number
-              </button>
+      <section className="relative overflow-hidden bg-gradient-to-br from-purple-700 via-purple-600 to-purple-800 text-white py-20">
+        <div className="container mx-auto px-4">
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            {/* Left Content */}
+            <div className="max-w-xl">
+              <h1 className="text-5xl lg:text-6xl font-bold mb-6 leading-tight">
+                Codext one of <br />
+                the best system <br />
+                in SAAS.
+              </h1>
+              <p className="text-lg text-purple-100 mb-8">
+                Slate helps you see how many more days you need to work to reach your financial goal for the month and year. A nulla nulla enim ipsum dolor sit. Aliqu leu, sed laoreet ex.
+              </p>
+              <Button className="bg-cyan-400 hover:bg-cyan-500 text-gray-900 font-semibold px-8 py-6 text-lg">
+                Try & Live Demo
+              </Button>
+            </div>
+
+            {/* Right - 3D Isometric Illustration */}
+            <div className="relative">
+              <div className="relative z-10">
+                {/* Placeholder for isometric illustration */}
+                <div className="bg-purple-500/30 rounded-3xl p-8 backdrop-blur-sm border border-purple-400/30">
+                  <div className="aspect-square bg-gradient-to-br from-purple-400 to-pink-400 rounded-2xl flex items-center justify-center">
+                    <div className="text-center">
+                      <Shield className="h-32 w-32 mx-auto mb-4 opacity-50" />
+                      <p className="text-sm opacity-75">3D Isometric Illustration</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-        
-        {/* Decorative Elements */}
-        <div className="absolute top-0 left-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
-        <div className="absolute bottom-0 right-0 w-96 h-96 bg-accent/5 rounded-full blur-3xl translate-x-1/2 translate-y-1/2"></div>
       </section>
 
-      {/* Features Section */}
-      <section className="py-20 bg-muted/30">
+      {/* Features Section - It's helpful for operating system */}
+      <section className="py-20 bg-white dark:bg-gray-900">
+        <div className="container mx-auto px-4">
+          <div className="grid lg:grid-cols-2 gap-16 items-center">
+            {/* Left - Illustration */}
+            <div className="relative">
+              <div className="bg-purple-100 dark:bg-purple-900/20 rounded-3xl p-8">
+                <div className="aspect-square bg-gradient-to-br from-purple-400 to-blue-400 rounded-2xl flex items-center justify-center">
+                  <div className="text-center text-white">
+                    <BarChart3 className="h-32 w-32 mx-auto mb-4 opacity-75" />
+                    <p className="text-sm">Analytics Illustration</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right - Features List */}
+            <div>
+              <h2 className="text-4xl font-bold mb-8 text-gray-900 dark:text-white">
+                It's helpful for operating <br />
+                system
+              </h2>
+              <div className="space-y-6">
+                <FeatureItem
+                  icon={<Zap className="h-6 w-6 text-orange-500" />}
+                  title="Ultra fast & Secure"
+                  description="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc orci purus, eleifend eu dui vitae"
+                />
+                <FeatureItem
+                  icon={<Lock className="h-6 w-6 text-green-500" />}
+                  title="Allows customization"
+                  description="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc orci purus, eleifend eu dui vitae"
+                />
+                <FeatureItem
+                  icon={<MessageCircle className="h-6 w-6 text-blue-500" />}
+                  title="Smart contract"
+                  description="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc orci purus, eleifend eu dui vitae"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Best Features Section */}
+      <section className="py-20 bg-gray-50 dark:bg-gray-800">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">
-              Powerful DNC Management Features
+            <h2 className="text-4xl font-bold mb-4 text-gray-900 dark:text-white">
+              We Provides best Feature <br />
+              for customer
             </h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Everything you need to maintain TCPA compliance and manage your
-              internal Do Not Call registry
-            </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-6xl mx-auto">
             <FeatureCard
-              icon="🔍"
-              title="Phone Verification"
-              description="Instantly verify phone numbers against National DNC Registry and your internal lists"
-              link="/dnc/verify"
+              icon={<Code className="h-12 w-12 text-purple-600" />}
+              title="Clean Code"
+              description="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc orci purus"
+              bgColor="bg-purple-100 dark:bg-purple-900/20"
+              buttonColor="bg-purple-600"
             />
             <FeatureCard
-              icon="📋"
-              title="DNC Entry Management"
-              description="Easily add, update, and manage phone numbers in your internal DNC registry"
-              link="/dnc/add-entry"
+              icon={<BarChart3 className="h-12 w-12 text-orange-600" />}
+              title="Data Analytic"
+              description="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc orci purus"
+              bgColor="bg-orange-100 dark:bg-orange-900/20"
+              buttonColor="bg-orange-600"
             />
             <FeatureCard
-              icon="📊"
-              title="Analytics Dashboard"
-              description="Real-time insights into DNC entries, compliance rates, and agent activity"
-              link="/dnc/dashboard"
+              icon={<ShieldCheck className="h-12 w-12 text-cyan-600" />}
+              title="Fully Secured"
+              description="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc orci purus"
+              bgColor="bg-cyan-100 dark:bg-cyan-900/20"
+              buttonColor="bg-cyan-600"
             />
             <FeatureCard
-              icon="👥"
-              title="Agent Management"
-              description="Track agent compliance, onboarding status, and DNC submission history"
-              link="/dnc/dashboard"
-            />
-            <FeatureCard
-              icon="✅"
-              title="Compliance Tracking"
-              description="Monitor TCPA compliance with detailed records and acceptance logs"
-              link="/dnc/dashboard"
-            />
-            <FeatureCard
-              icon="📈"
-              title="Activity Logs"
-              description="Complete audit trail of all DNC activities for compliance reporting"
-              link="/dnc/dashboard"
+              icon={<Clock className="h-12 w-12 text-pink-600" />}
+              title="24/7 Support"
+              description="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc orci purus"
+              bgColor="bg-pink-100 dark:bg-pink-900/20"
+              buttonColor="bg-pink-600"
             />
           </div>
         </div>
       </section>
+    </div>
+  );
+}
 
-      {/* Stats Section */}
-      <section className="py-20">
-        <div className="container mx-auto px-4">
-          <div className="max-w-5xl mx-auto">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
-              <StatCard
-                number="100%"
-                label="TCPA Compliant"
-                description="Full compliance with federal regulations"
-              />
-              <StatCard
-                number="24/7"
-                label="Real-Time Verification"
-                description="Instant DNC status checks"
-              />
-              <StatCard
-                number="Unlimited"
-                label="DNC Entries"
-                description="No limits on registry size"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works Section */}
-      <section className="py-20 bg-muted/30">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">
-              How It Works
-            </h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Simple, streamlined process for DNC management
-            </p>
-          </div>
-
-          <div className="max-w-4xl mx-auto">
-            <div className="space-y-8">
-              <ProcessStep
-                number="1"
-                title="Verify Phone Numbers"
-                description="Check any phone number against the National DNC Registry and your internal lists before making calls"
-              />
-              <ProcessStep
-                number="2"
-                title="Add to Internal Registry"
-                description="Customers can request to be added to your internal DNC list. Agents submit entries with complete contact information"
-              />
-              <ProcessStep
-                number="3"
-                title="Automatic Compliance"
-                description="System automatically prevents calls to registered numbers and maintains compliance records"
-              />
-              <ProcessStep
-                number="4"
-                title="Track & Report"
-                description="Monitor all DNC activity with detailed logs and generate compliance reports"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="py-20 bg-gradient-to-br from-primary/10 to-accent/10">
-        <div className="container mx-auto px-4">
-          <div className="max-w-3xl mx-auto text-center">
-            <h2 className="text-3xl md:text-4xl font-bold mb-6">
-              Ready to Get Started?
-            </h2>
-            <p className="text-lg text-muted-foreground mb-8">
-              Access your DNC dashboard or verify a phone number right now
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <button
-                onClick={() => router.push("/dnc/dashboard")}
-                className="bg-primary text-primary-foreground px-8 py-4 rounded-lg text-lg font-semibold hover:opacity-90 transition-opacity shadow-lg"
-              >
-                Access Dashboard
-              </button>
-              <button
-                onClick={() => router.push("/dnc/verify")}
-                className="bg-card border-2 border-primary text-foreground px-8 py-4 rounded-lg text-lg font-semibold hover:bg-primary/10 transition-colors"
-              >
-                Verify Number
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="border-t py-12 bg-card">
-        <div className="container mx-auto px-4">
-          <div className="max-w-6xl mx-auto">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
-              <div>
-                <h3 className="font-semibold mb-4">Quick Links</h3>
-                <ul className="space-y-2 text-sm text-muted-foreground">
-                  <li>
-                    <a href="/dnc/dashboard" className="hover:text-primary">
-                      Dashboard
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/dnc/verify" className="hover:text-primary">
-                      Verify Number
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/dnc/add-entry" className="hover:text-primary">
-                      Add Entry
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/dnc/my-entries" className="hover:text-primary">
-                      My Entries
-                    </a>
-                  </li>
-                </ul>
-              </div>
-              <div>
-                <h3 className="font-semibold mb-4">Resources</h3>
-                <ul className="space-y-2 text-sm text-muted-foreground">
-                  <li>
-                    <a
-                      href="https://www.fcc.gov/tcpa"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:text-primary"
-                    >
-                      TCPA Guidelines
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="https://www.donotcall.gov/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:text-primary"
-                    >
-                      National DNC Registry
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" className="hover:text-primary">
-                      Documentation
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" className="hover:text-primary">
-                      Support
-                    </a>
-                  </li>
-                </ul>
-              </div>
-              <div>
-                <h3 className="font-semibold mb-4">Contact</h3>
-                <ul className="space-y-2 text-sm text-muted-foreground">
-                  <li>Email: support@{tenant?.domain || "example.com"}</li>
-                  <li>Phone: (555) 123-4567</li>
-                  <li>Hours: 24/7 Support</li>
-                </ul>
-              </div>
-            </div>
-            <div className="border-t pt-8 text-center text-sm text-muted-foreground">
-              <p>
-                © {new Date().getFullYear()} {tenant?.name || "DNC Shield Pro"}
-                . All rights reserved.
-              </p>
-              <p className="mt-2">
-                TCPA Compliant | Secure | Reliable
-              </p>
-            </div>
-          </div>
-        </div>
-      </footer>
+function FeatureItem({
+  icon,
+  title,
+  description,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="flex items-start gap-4">
+      <div className="flex-shrink-0 mt-1">{icon}</div>
+      <div>
+        <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">{title}</h3>
+        <p className="text-gray-600 dark:text-gray-300 text-sm">{description}</p>
+      </div>
     </div>
   );
 }
@@ -310,67 +188,25 @@ function FeatureCard({
   icon,
   title,
   description,
-  link,
+  bgColor,
+  buttonColor,
 }: {
-  icon: string;
+  icon: React.ReactNode;
   title: string;
   description: string;
-  link: string;
-}) {
-  const router = useRouter();
-
-  return (
-    <div
-      onClick={() => router.push(link)}
-      className="bg-card border rounded-lg p-6 hover:shadow-lg transition-all cursor-pointer hover:border-primary group"
-    >
-      <div className="text-4xl mb-4">{icon}</div>
-      <h3 className="text-xl font-semibold mb-3 group-hover:text-primary transition-colors">
-        {title}
-      </h3>
-      <p className="text-muted-foreground text-sm">{description}</p>
-    </div>
-  );
-}
-
-function StatCard({
-  number,
-  label,
-  description,
-}: {
-  number: string;
-  label: string;
-  description: string;
+  bgColor: string;
+  buttonColor: string;
 }) {
   return (
-    <div className="bg-card border rounded-lg p-8">
-      <div className="text-4xl md:text-5xl font-bold text-primary mb-2">
-        {number}
+    <div className="bg-white dark:bg-gray-900 rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all">
+      <div className={`${bgColor} w-20 h-20 rounded-2xl flex items-center justify-center mb-6`}>
+        {icon}
       </div>
-      <div className="text-xl font-semibold mb-2">{label}</div>
-      <p className="text-sm text-muted-foreground">{description}</p>
-    </div>
-  );
-}
-
-function ProcessStep({
-  number,
-  title,
-  description,
-}: {
-  number: string;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="flex gap-6 items-start">
-      <div className="flex-shrink-0 w-12 h-12 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xl font-bold">
-        {number}
-      </div>
-      <div className="flex-1">
-        <h3 className="text-xl font-semibold mb-2">{title}</h3>
-        <p className="text-muted-foreground">{description}</p>
-      </div>
+      <h3 className="text-xl font-bold mb-4 text-gray-900 dark:text-white">{title}</h3>
+      <p className="text-gray-600 dark:text-gray-300 text-sm mb-6">{description}</p>
+      <Button className={`${buttonColor} hover:opacity-90 text-white w-full`}>
+        Learn More
+      </Button>
     </div>
   );
 }

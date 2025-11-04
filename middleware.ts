@@ -45,8 +45,25 @@ export async function middleware(request: NextRequest) {
     // Extract subdomain for tenant identification
     const subdomain = domain.split(".")[0];
     
-    // Rewrite root path to /dnc without changing the URL
+    // List of DNC routes that should be rewritten
+    const dncRoutes = [
+      "/dashboard",
+      "/login",
+      "/verify",
+      "/my-entries",
+      "/add-entry",
+      "/admin",
+      "/agent"
+    ];
+    
+    // Check if the path matches a DNC route (without /dnc prefix)
+    const isDNCRoute = dncRoutes.some(route => 
+      url.pathname === route || url.pathname.startsWith(route + "/")
+    );
+    
+    // Rewrite clean URLs to /dnc/* routes
     if (url.pathname === "/" || url.pathname === "") {
+      // Root path -> /dnc
       url.pathname = "/dnc";
       const response = NextResponse.rewrite(url);
       response.cookies.set("tenant_id", `dnc_${subdomain}`, {
@@ -56,15 +73,35 @@ export async function middleware(request: NextRequest) {
         maxAge: 60 * 60 * 24, // 24 hours
       });
       return response;
-    }
-    
-    // Block admin routes on DNC domain
-    if (url.pathname.startsWith("/admin")) {
+    } else if (isDNCRoute) {
+      // Rewrite /dashboard -> /dnc/dashboard, /login -> /dnc/login, etc.
+      const rewritePath = `/dnc${url.pathname}`;
+      url.pathname = rewritePath;
+      const response = NextResponse.rewrite(url);
+      response.cookies.set("tenant_id", `dnc_${subdomain}`, {
+        httpOnly: false,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24, // 24 hours
+      });
+      return response;
+    } else if (url.pathname.startsWith("/dnc")) {
+      // If someone directly accesses /dnc/*, allow it but set cookie
+      const response = NextResponse.next();
+      response.cookies.set("tenant_id", `dnc_${subdomain}`, {
+        httpOnly: false,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24, // 24 hours
+      });
+      return response;
+    } else if (url.pathname.startsWith("/admin")) {
+      // Block admin routes on DNC domain
       url.pathname = "/dnc";
       return NextResponse.rewrite(url);
     }
     
-    // For all other DNC routes, just set the cookie
+    // For all other routes, just set the cookie
     const response = NextResponse.next();
     response.cookies.set("tenant_id", `dnc_${subdomain}`, {
       httpOnly: false,

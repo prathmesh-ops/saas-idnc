@@ -19,14 +19,18 @@
 **URL**: Any subdomain except `idnc` (e.g., `https://vinuu.onpointsoft.com/`, `https://tenant1.onpointsoft.com/`)
 
 - **Purpose**: DNC management
-- **URL Behavior**: Root shows DNC content, but URL stays clean (no `/dnc` visible)
+- **URL Behavior**: All URLs are clean without `/dnc` prefix
+  - `vinuu.onpointsoft.com/` → Homepage
+  - `vinuu.onpointsoft.com/dashboard` → Dashboard
+  - `vinuu.onpointsoft.com/login` → Login
+  - `vinuu.onpointsoft.com/verify` → Verification
 - **Tenant ID**: `dnc_{subdomain}` (e.g., `dnc_vinuu`, `dnc_tenant1`)
 - **Branding**: DNC Shield
 - **Assets**:
   - Favicon: `/dnc-favicon.ico` ✅
   - Logo: `/dnc-logo.png` ✅
   - Theme Color: `#FF5722`
-- **Note**: Uses URL rewriting, not redirects
+- **Note**: Uses URL rewriting - `/dashboard` internally serves `/dnc/dashboard`
 
 ## What Was Done
 
