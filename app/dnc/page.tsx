@@ -2,71 +2,106 @@
 
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
-import { Shield, Zap, Lock, MessageCircle, Code, BarChart3, ShieldCheck, Clock } from "lucide-react";
+import { Users, Handshake, GitBranch } from "lucide-react";
 import Link from "next/link";
 
 export default function DNCLandingPage() {
   const router = useRouter();
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
       {/* Navbar */}
-      <nav className="bg-gradient-to-r from-purple-700 to-purple-600 text-white">
-        <div className="container mx-auto px-4 py-4">
+      <nav className="bg-slate-900/50 backdrop-blur-sm border-b border-slate-700/50">
+        <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             {/* Logo */}
             <div className="flex items-center gap-2">
-              <Shield className="h-8 w-8" />
-              <span className="text-2xl font-bold">Codext</span>
+              <div className="w-8 h-8 bg-purple-600 rounded-lg flex items-center justify-center">
+                <span className="text-white font-bold text-xl">□</span>
+              </div>
+              <span className="text-white text-xl font-semibold">Product</span>
             </div>
 
             {/* Navigation */}
             <div className="hidden md:flex items-center gap-8">
-              <Link href="#" className="hover:text-purple-200 transition-colors">Home</Link>
-              <Link href="#" className="hover:text-purple-200 transition-colors">Services</Link>
-              <Link href="#" className="hover:text-purple-200 transition-colors">Pricing</Link>
-              <Link href="#" className="hover:text-purple-200 transition-colors">Testimonials</Link>
-              <Link href="#" className="hover:text-purple-200 transition-colors">Blog</Link>
+              <Link href="#" className="text-gray-300 hover:text-white transition-colors">Home</Link>
+              <Link href="#" className="text-gray-300 hover:text-white transition-colors">About</Link>
+              <Link href="#" className="text-gray-300 hover:text-white transition-colors">Features</Link>
+              <Link href="#" className="text-gray-300 hover:text-white transition-colors">Pricing</Link>
+              <Link href="#" className="text-gray-300 hover:text-white transition-colors">Blog</Link>
             </div>
 
             {/* CTA Button */}
-            <Button className="bg-cyan-400 hover:bg-cyan-500 text-gray-900 font-semibold">
-              Free Trial
+            <Button className="bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-full px-6">
+              Get a demo
             </Button>
           </div>
         </div>
       </nav>
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-purple-700 via-purple-600 to-purple-800 text-white py-20">
-        <div className="container mx-auto px-4">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            {/* Left Content */}
-            <div className="max-w-xl">
-              <h1 className="text-5xl lg:text-6xl font-bold mb-6 leading-tight">
-                Codext one of <br />
-                the best system <br />
-                in SAAS.
-              </h1>
-              <p className="text-lg text-purple-100 mb-8">
-                Slate helps you see how many more days you need to work to reach your financial goal for the month and year. A nulla nulla enim ipsum dolor sit. Aliqu leu, sed laoreet ex.
-              </p>
-              <Button className="bg-cyan-400 hover:bg-cyan-500 text-gray-900 font-semibold px-8 py-6 text-lg">
-                Try & Live Demo
+      <section className="relative overflow-hidden text-white py-24">
+        <div className="container mx-auto px-6">
+          <div className="text-center max-w-4xl mx-auto mb-16">
+            <h1 className="text-5xl lg:text-6xl font-bold mb-6 leading-tight text-gray-100">
+              A CRM dashboard for engineering teams
+            </h1>
+            <p className="text-lg text-gray-400 mb-8 max-w-2xl mx-auto">
+              Lorem ipsum dolor sit amet consectetur. Gravida convallis orci ultrices non. Ultricies tempor at ut cursus mi. Aliquam amet amet vitae orci ac penatibus consectetur.
+            </p>
+            <div className="flex items-center justify-center gap-4">
+              <Button className="bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-full px-8 py-6 text-lg">
+                Get a demo
+              </Button>
+              <Button variant="outline" className="border-gray-600 text-gray-300 hover:bg-slate-800 rounded-full px-8 py-6 text-lg">
+                View pricing
               </Button>
             </div>
+          </div>
 
-            {/* Right - 3D Isometric Illustration */}
-            <div className="relative">
-              <div className="relative z-10">
-                {/* Placeholder for isometric illustration */}
-                <div className="bg-purple-500/30 rounded-3xl p-8 backdrop-blur-sm border border-purple-400/30">
-                  <div className="aspect-square bg-gradient-to-br from-purple-400 to-pink-400 rounded-2xl flex items-center justify-center">
-                    <div className="text-center">
-                      <Shield className="h-32 w-32 mx-auto mb-4 opacity-50" />
-                      <p className="text-sm opacity-75">3D Isometric Illustration</p>
-                    </div>
+          {/* Dashboard Preview */}
+          <div className="max-w-3xl mx-auto">
+            <div className="bg-slate-800/50 backdrop-blur-sm rounded-2xl p-6 border border-slate-700/50 shadow-2xl">
+              {/* Dashboard Header */}
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-gradient-to-br from-pink-400 to-purple-500 rounded-full"></div>
+                  <div>
+                    <h3 className="text-white font-semibold">Hello Sajeeb!</h3>
+                    <p className="text-gray-400 text-sm">We hope you're having a great night</p>
                   </div>
+                </div>
+                <div className="flex items-center gap-2 bg-slate-700/50 px-4 py-2 rounded-lg">
+                  <span className="text-gray-300 text-sm">Today</span>
+                </div>
+              </div>
+
+              {/* Stats Grid */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <div className="bg-slate-700/30 rounded-xl p-4">
+                  <div className="text-purple-400 text-sm mb-1">Total Revenue +5%</div>
+                  <div className="text-white text-2xl font-bold">$59,158</div>
+                </div>
+                <div className="bg-slate-700/30 rounded-xl p-4">
+                  <div className="text-purple-400 text-sm mb-1">Products +11%</div>
+                  <div className="text-white text-2xl font-bold">2,984</div>
+                </div>
+                <div className="bg-slate-700/30 rounded-xl p-4">
+                  <div className="text-cyan-400 text-sm mb-1">Conversations -3%</div>
+                  <div className="text-white text-2xl font-bold">698</div>
+                </div>
+                <div className="bg-slate-700/30 rounded-xl p-4">
+                  <div className="text-pink-400 text-sm mb-1">Feedbacks +11%</div>
+                  <div className="text-white text-2xl font-bold">$658</div>
+                </div>
+              </div>
+
+              {/* Chart Placeholder */}
+              <div className="bg-slate-700/20 rounded-xl p-4 h-48 flex items-end justify-between gap-2">
+                <div className="flex-1 h-full relative">
+                  <svg className="w-full h-full" viewBox="0 0 400 150" preserveAspectRatio="none">
+                    <path d="M 0 100 Q 50 80, 100 90 T 200 70 T 300 85 T 400 75" stroke="#8b5cf6" strokeWidth="3" fill="none" />
+                  </svg>
                 </div>
               </div>
             </div>
@@ -74,88 +109,34 @@ export default function DNCLandingPage() {
         </div>
       </section>
 
-      {/* Features Section - It's helpful for operating system */}
-      <section className="py-20 bg-white dark:bg-gray-900">
-        <div className="container mx-auto px-4">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
-            {/* Left - Illustration */}
-            <div className="relative">
-              <div className="bg-purple-100 dark:bg-purple-900/20 rounded-3xl p-8">
-                <div className="aspect-square bg-gradient-to-br from-purple-400 to-blue-400 rounded-2xl flex items-center justify-center">
-                  <div className="text-center text-white">
-                    <BarChart3 className="h-32 w-32 mx-auto mb-4 opacity-75" />
-                    <p className="text-sm">Analytics Illustration</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right - Features List */}
-            <div>
-              <h2 className="text-4xl font-bold mb-8 text-gray-900 dark:text-white">
-                It's helpful for operating <br />
-                system
-              </h2>
-              <div className="space-y-6">
-                <FeatureItem
-                  icon={<Zap className="h-6 w-6 text-orange-500" />}
-                  title="Ultra fast & Secure"
-                  description="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc orci purus, eleifend eu dui vitae"
-                />
-                <FeatureItem
-                  icon={<Lock className="h-6 w-6 text-green-500" />}
-                  title="Allows customization"
-                  description="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc orci purus, eleifend eu dui vitae"
-                />
-                <FeatureItem
-                  icon={<MessageCircle className="h-6 w-6 text-blue-500" />}
-                  title="Smart contract"
-                  description="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc orci purus, eleifend eu dui vitae"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Best Features Section */}
-      <section className="py-20 bg-gray-50 dark:bg-gray-800">
-        <div className="container mx-auto px-4">
+      {/* Features Section */}
+      <section className="py-20 bg-slate-900">
+        <div className="container mx-auto px-6">
           <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold mb-4 text-gray-900 dark:text-white">
-              We Provides best Feature <br />
-              for customer
+            <h2 className="text-4xl lg:text-5xl font-bold mb-6 text-gray-100">
+              Powerful features to help you <br />
+              manage all your leads
             </h2>
+            <p className="text-gray-400 max-w-2xl mx-auto">
+              Apsum dolor sit amet consectetur. Aliquam elementum elementum in ultrices. Dui maecenas ut eros turpis ultrices metus morbi aliquet vel.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-6xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
             <FeatureCard
-              icon={<Code className="h-12 w-12 text-purple-600" />}
-              title="Clean Code"
-              description="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc orci purus"
-              bgColor="bg-purple-100 dark:bg-purple-900/20"
-              buttonColor="bg-purple-600"
+              icon={<Users className="h-12 w-12 text-purple-400" />}
+              title="User information"
+              description="Ipsum dolor sit amet consectetur adipiscing elit."
             />
             <FeatureCard
-              icon={<BarChart3 className="h-12 w-12 text-orange-600" />}
-              title="Data Analytic"
-              description="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc orci purus"
-              bgColor="bg-orange-100 dark:bg-orange-900/20"
-              buttonColor="bg-orange-600"
+              icon={<Handshake className="h-12 w-12 text-purple-400" />}
+              title="Deal tracking"
+              description="Ipsum dolor sit amet consectetur adipiscing elit."
             />
             <FeatureCard
-              icon={<ShieldCheck className="h-12 w-12 text-cyan-600" />}
-              title="Fully Secured"
-              description="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc orci purus"
-              bgColor="bg-cyan-100 dark:bg-cyan-900/20"
-              buttonColor="bg-cyan-600"
-            />
-            <FeatureCard
-              icon={<Clock className="h-12 w-12 text-pink-600" />}
-              title="24/7 Support"
-              description="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc orci purus"
-              bgColor="bg-pink-100 dark:bg-pink-900/20"
-              buttonColor="bg-pink-600"
+              icon={<GitBranch className="h-12 w-12 text-purple-400" />}
+              title="Pipeline management"
+              description="Ipsum dolor sit amet consectetur adipiscing elit."
             />
           </div>
         </div>
@@ -188,25 +169,18 @@ function FeatureCard({
   icon,
   title,
   description,
-  bgColor,
-  buttonColor,
 }: {
   icon: React.ReactNode;
   title: string;
   description: string;
-  bgColor: string;
-  buttonColor: string;
 }) {
   return (
-    <div className="bg-white dark:bg-gray-900 rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all">
-      <div className={`${bgColor} w-20 h-20 rounded-2xl flex items-center justify-center mb-6`}>
+    <div className="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-2xl p-8 hover:bg-slate-800/70 transition-all">
+      <div className="mb-6">
         {icon}
       </div>
-      <h3 className="text-xl font-bold mb-4 text-gray-900 dark:text-white">{title}</h3>
-      <p className="text-gray-600 dark:text-gray-300 text-sm mb-6">{description}</p>
-      <Button className={`${buttonColor} hover:opacity-90 text-white w-full`}>
-        Learn More
-      </Button>
+      <h3 className="text-xl font-bold mb-4 text-white">{title}</h3>
+      <p className="text-gray-400 text-sm">{description}</p>
     </div>
   );
 }
