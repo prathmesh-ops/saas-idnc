@@ -7,6 +7,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { RootState } from "@/store";
 import { logout } from "@/store/actions/authActions";
 import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
 
 export function TopNavbar() {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -14,7 +15,10 @@ export function TopNavbar() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const { user } = useSelector((state: RootState) => state.auth);
   const dispatch = useDispatch();
-
+  const router=useRouter();
+console.log(user,"user");
+const userInfo=JSON.parse(localStorage.getItem("user") || "{}");
+console.log(userInfo,"userInfo");
   useEffect(() => {
     const savedTheme = localStorage.getItem("theme") as "light" | "dark" || "light";
     setTheme(savedTheme);
@@ -30,7 +34,8 @@ export function TopNavbar() {
 
   const handleLogout = () => {
     dispatch(logout());
-    window.location.href = "/";
+    router.push("/");
+    localStorage.clear();
   };
 
   const notifications = [
@@ -124,9 +129,9 @@ export function TopNavbar() {
               </div>
               <div className="hidden text-left md:block">
                 <p className="text-sm font-medium text-foreground">
-                  {user ? `${user.first_name} ${user.last_name}` : "Admin User"}
+                  {userInfo ? `${userInfo.first_name} ${userInfo.last_name}` : "Admin User"}
                 </p>
-                <p className="text-xs text-muted-foreground">{user?.role_name || "Super Admin"}</p>
+                <p className="text-xs text-muted-foreground">{userInfo?.role_name || "Super Admin"}</p>
               </div>
               <ChevronDown className="h-4 w-4 text-muted-foreground" />
             </Button>
@@ -140,20 +145,15 @@ export function TopNavbar() {
                 <div className="absolute right-0 top-12 z-50 w-56 rounded-lg border border-border bg-card shadow-lg">
                   <div className="border-b border-border p-4">
                     <p className="font-medium text-foreground">
-                      {user ? `${user.first_name} ${user.last_name}` : "Admin User"}
+                      {userInfo ? `${userInfo?.first_name} ${userInfo?.last_name}` : "Admin User"}
                     </p>
-                    <p className="text-sm text-muted-foreground">{user?.email || "admin@example.com"}</p>
+                    <p className="text-sm text-muted-foreground">{userInfo?.email || "admin@example.com"}</p>
                   </div>
                   <div className="p-2">
-                    <button
-                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground hover:bg-accent/20"
-                    >
-                      <Settings className="h-4 w-4" />
-                      Settings
-                    </button>
+                   
                     <button
                       onClick={handleLogout}
-                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-destructive hover:bg-accent/20"
+                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-destructive hover:bg-accent/20 dark:text-white"
                     >
                       <LogOut className="h-4 w-4" />
                       Sign Out

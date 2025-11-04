@@ -285,7 +285,7 @@ export default function OrganizationsPage() {
         <>
           <div className="fixed inset-0 bg-black/50 z-40" onClick={() => setInviteSidebarOpen(false)} />
           <div className="fixed right-0 top-0 bottom-0 w-full md:w-[500px] bg-background z-50 shadow-2xl overflow-y-auto">
-            <div className="sticky top-0 bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-6 shadow-lg z-10">
+            <div className="sticky top-0 bg-gradient-to-r from-cyan-800 to-indigo-600 text-white p-6 shadow-lg z-10">
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-2xl font-bold">Invite Admin</h2>

@@ -10,6 +10,7 @@ import { loginSuccess, setAuthLoading, setAuthError } from "@/store/actions/auth
 import { useTenant } from "@/app/tenant/TenantContext";
 import { cn } from "@/lib/utils";
 import authService from "@/services/authService";
+import { toast } from "react-toastify";
 
 const welcomeMessages = [
   "Welcome Back",
@@ -42,10 +43,7 @@ export default function LoginPage() {
 
   // Rotating welcome messages
   useEffect(() => {
-    const interval = setInterval(() => {
       setCurrentMessageIndex((prev) => (prev + 1) % welcomeMessages.length);
-    }, 5000);
-    return () => clearInterval(interval);
   }, []);
 
   // Email validation
@@ -88,7 +86,7 @@ export default function LoginPage() {
       dispatch(setAuthError(null));
 
       // Redirect based on role
-      setTimeout(() => {
+  toast.success("Login successful");
         if (user.role_code === "super_admin") {
           router.push("/admin/dashboard");
         } else if (user.organization_id) {
@@ -96,12 +94,12 @@ export default function LoginPage() {
         } else {
           router.push("/admin/dashboard");
         }
-      }, 500);
 
+        
     } catch (err) {
       setFailedAttempts((prev) => prev + 1);
       setShake(true);
-      setTimeout(() => setShake(false), 500);
+      setTimeout(() => setShake(false), 100);
       
       const errorMessage = err instanceof Error ? err.message : "An error occurred. Please try again.";
       setError(errorMessage);

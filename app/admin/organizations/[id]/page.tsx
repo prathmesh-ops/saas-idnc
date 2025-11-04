@@ -34,6 +34,43 @@ export default function OrganizationDetailsPage() {
     }
   }, [params.id, dispatch]);
 
+  // Transform API data to match UI structure
+  const transformedOrganization = currentOrganization ? {
+    ...currentOrganization,
+    name: currentOrganization.organization_name,
+    slug: currentOrganization.subdomain,
+    createdAt: currentOrganization.created_at,
+    description: currentOrganization.description || currentOrganization.tagline,
+    admin: {
+      name: "Admin User", // Default - can be fetched from API if available
+      email: "admin@" + currentOrganization.custom_domain,
+      phone: currentOrganization.contact_number,
+      status: "active",
+      lastLogin: null,
+    },
+    tenant: {
+      subdomain: currentOrganization.subdomain + ".yourdomain.com",
+      customDomain: currentOrganization.custom_domain,
+      sslStatus: "active",
+    },
+    stats: {
+      totalAgents: currentOrganization.agents_count || 0,
+      activeAgents: currentOrganization.agents_count || 0,
+      pendingInvites: 0,
+      storageUsed: 0,
+      storageQuota: 10,
+    },
+    branding: {
+      logo: currentOrganization.logo_url,
+      favicon: currentOrganization.favicon_url,
+      primaryColor: currentOrganization.primary_color,
+      secondaryColor: currentOrganization.secondary_color,
+      metaTitle: currentOrganization.tagline || currentOrganization.organization_name,
+      metaDescription: currentOrganization.description || "",
+      metaKeywords: [],
+    },
+  } : null;
+
   if (loading) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
@@ -52,7 +89,7 @@ export default function OrganizationDetailsPage() {
     );
   }
 
-  if (!currentOrganization) {
+  if (!transformedOrganization) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <p className="text-muted-foreground">Organization not found</p>
@@ -104,9 +141,9 @@ export default function OrganizationDetailsPage() {
               <ArrowLeft className="h-5 w-5" />
             </Button>
             <div>
-              <h1 className="text-3xl font-bold text-foreground">{currentOrganization.organization_name}</h1>
-              <p className="text-muted-foreground">{currentOrganization.subdomain}</p>
-              <p className="text-xs text-muted-foreground">{currentOrganization.organization_id}</p>
+              <h1 className="text-3xl font-bold text-foreground">{transformedOrganization.organization_name}</h1>
+              <p className="text-muted-foreground">{transformedOrganization.subdomain}</p>
+              <p className="text-xs text-muted-foreground">{transformedOrganization.organization_id}</p>
             </div>
           </div>
         </div>
@@ -115,23 +152,23 @@ export default function OrganizationDetailsPage() {
           <span
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium",
-              currentOrganization.status === "active" && "bg-success/10 text-success",
-              currentOrganization.status === "pending_activation" && "bg-warning/10 text-warning",
-              currentOrganization.status === "suspended" && "bg-destructive/10 text-destructive",
-              currentOrganization.status === "inactive" && "bg-muted text-muted-foreground"
+              transformedOrganization.status === "active" && "bg-success/10 text-success",
+              transformedOrganization.status === "pending_activation" && "bg-warning/10 text-warning",
+              transformedOrganization.status === "suspended" && "bg-destructive/10 text-destructive",
+              transformedOrganization.status === "inactive" && "bg-muted text-muted-foreground"
             )}
           >
-            {currentOrganization.status === "pending_activation" && (
+            {transformedOrganization.status === "pending_activation" && (
               <span className="h-2 w-2 animate-pulse rounded-full bg-warning" />
             )}
-            {currentOrganization.status.replace('_', ' ')}
+            {transformedOrganization.status.replace('_', ' ')}
           </span>
         </div>
       </div>
 
       {/* Action Buttons */}
       <div className="flex gap-3">
-        <Button variant="outline" onClick={() => router.push(`/admin/organizations/new?edit=${currentOrganization.id}`)}>
+        <Button variant="outline" onClick={() => router.push(`/admin/organizations/new?edit=${transformedOrganization.id}`)}>
           <Edit className="mr-2 h-4 w-4" />
           Edit
         </Button>
@@ -149,7 +186,7 @@ export default function OrganizationDetailsPage() {
           ) : (
             <Power className="mr-2 h-4 w-4" />
           )}
-          {currentOrganization.status === "suspended" ? "Activate" : "Suspend"}
+          {transformedOrganization.status === "suspended" ? "Activate" : "Suspend"}
         </Button>
         <Button 
           variant="outline" 
@@ -171,11 +208,11 @@ export default function OrganizationDetailsPage() {
 
       {/* Tab Content */}
       <div className="mt-6">
-        {activeTab === "overview" && <TabOverview organization={currentOrganization} />}
-        {activeTab === "agents" && <TabAgents organization={currentOrganization} />}
-        {activeTab === "branding" && <TabBrandingSEO organization={currentOrganization} />}
-        {activeTab === "settings" && <TabSettings organization={currentOrganization} />}
-        {activeTab === "activity" && <TabActivity organization={currentOrganization} />}
+        {activeTab === "overview" && <TabOverview organization={transformedOrganization} />}
+        {activeTab === "agents" && <TabAgents organization={transformedOrganization} />}
+        {activeTab === "branding" && <TabBrandingSEO organization={transformedOrganization} />}
+        {activeTab === "settings" && <TabSettings organization={transformedOrganization} />}
+        {activeTab === "activity" && <TabActivity organization={transformedOrganization} />}
       </div>
     </div>
   );

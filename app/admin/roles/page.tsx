@@ -163,7 +163,7 @@ export default function RolesPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Super Admins List */}
         <Card>
-          <CardHeader className="bg-gradient-to-r from-purple-50 to-indigo-50 border-b">
+          <CardHeader className="bg-gradient-to-r from-purple-50 to-indigo-50 dark:bg-gradient-to-r dark:from-purple-900 dark:to-indigo-900 border-b">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-purple-100 rounded-lg">
                 <Crown className="w-5 h-5 text-purple-600" />
@@ -203,7 +203,7 @@ export default function RolesPage() {
 
         {/* Sub Super Admins List */}
         <Card>
-          <CardHeader className="bg-gradient-to-r from-blue-50 to-cyan-50 border-b">
+          <CardHeader className="bg-gradient-to-r from-blue-50 to-cyan-50 dark:bg-gradient-to-r dark:from-blue-900 dark:to-cyan-900 border-b">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-blue-100 rounded-lg">
                 <UserCog className="w-5 h-5 text-blue-600" />

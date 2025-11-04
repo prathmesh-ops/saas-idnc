@@ -159,7 +159,7 @@ export default function OrganizationsPage() {
             <RefreshCw className={cn("mr-2 h-4 w-4", isRefreshing && "animate-spin")} />
             Refresh
           </Button>
-          <Button onClick={() => router.push("/admin/organizations/new")} className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700">
+          <Button onClick={() => router.push("/admin/organizations/new")} className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white">
             <Plus className="mr-2 h-4 w-4" />
             Create Organization
           </Button>
@@ -419,10 +419,10 @@ export default function OrganizationsPage() {
         <>
           <div className="fixed inset-0 bg-black/50 z-40" onClick={() => setInviteSidebarOpen(false)} />
           <div className="fixed right-0 top-0 bottom-0 w-full md:w-[500px] bg-background z-50 shadow-2xl overflow-y-auto">
-            <div className="sticky top-0 bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-6 shadow-lg z-10">
+            <div className="sticky top-0 bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-6 shadow-lg z-10 dark:bg-gradient-to-r dark:from-blue-900 dark:to-indigo-900">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-2xl font-bold">Invite Admin</h2>
+                  <h2 className="text-2xl font-bold text-white dark:text-white">Invite Admin</h2>
                   <p className="text-sm text-blue-100 mt-1">{selectedOrgForInvite?.organization_name}</p>
                 </div>
                 <button onClick={() => setInviteSidebarOpen(false)} className="p-2 hover:bg-white/20 rounded-lg transition-colors">
@@ -433,8 +433,8 @@ export default function OrganizationsPage() {
 
             <div className="p-6 space-y-6">
               {/* Invite Form */}
-              <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
-                <h3 className="font-semibold text-blue-900 mb-4">Send New Invite</h3>
+              <div className="bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-800 rounded-xl p-4">
+                <h3 className="font-semibold text-blue-900 dark:text-blue-100 mb-4">Send New Invite</h3>
                 <div className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium mb-2">
@@ -472,11 +472,11 @@ export default function OrganizationsPage() {
               </div>
 
               {/* Existing Invites */}
-              <div>
+              <div className="bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-800 rounded-xl p-4">
                 <h3 className="font-semibold text-foreground mb-4">Admin Invites ({invites.length})</h3>
                 <div className="space-y-3">
                   {invites.map((invite) => (
-                    <div key={invite.id} className="bg-card border rounded-lg p-4">
+                    <div key={invite.id} className="bg-gradient-to-r from-blue-50 to-blue-100 dark:bg-gradient-to-r dark:from-blue-900 dark:to-blue-800 border rounded-lg p-4">
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-1">
@@ -524,12 +524,12 @@ export default function OrganizationsPage() {
       {/* Suspend Confirmation Dialog */}
       {suspendDialog && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 max-w-md w-full shadow-2xl">
             <div className="flex items-center gap-3 mb-4">
               <div className="p-3 bg-orange-100 rounded-full">
                 <AlertTriangle className="w-6 h-6 text-orange-600" />
               </div>
-              <h3 className="text-xl font-bold">Suspend Organization</h3>
+              <h3 className="text-xl font-bold text-gray-900 dark:text-white">Suspend Organization</h3>
             </div>
             <p className="text-muted-foreground mb-6">
               Are you sure you want to suspend <strong>{suspendDialog.organization_name}</strong>? 
@@ -550,12 +550,12 @@ export default function OrganizationsPage() {
       {/* Delete Confirmation Dialog */}
       {deleteDialog && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 max-w-md w-full shadow-2xl">
             <div className="flex items-center gap-3 mb-4">
               <div className="p-3 bg-red-100 rounded-full">
                 <Trash2 className="w-6 h-6 text-red-600" />
               </div>
-              <h3 className="text-xl font-bold">Delete Organization</h3>
+              <h3 className="text-xl font-bold text-gray-900 dark:text-white">Delete Organization</h3>
             </div>
             <p className="text-muted-foreground mb-6">
               Are you sure you want to delete <strong>{deleteDialog.organization_name}</strong>? 

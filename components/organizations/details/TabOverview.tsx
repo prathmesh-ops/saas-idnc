@@ -20,7 +20,7 @@ export function TabOverview({ organization }: TabOverviewProps | any) {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const storagePercentage = (organization.stats.storageUsed / organization.stats.storageQuota) * 100;
+  const storagePercentage = (organization.stats?.storageUsed / organization.stats?.storageQuota) * 100;
 
   return (
     <div className="space-y-6">
