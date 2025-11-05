@@ -49,9 +49,9 @@ export default function DNCLandingPage() {
 
             {/* Desktop Navigation */}
             <div className="hidden md:flex items-center gap-8">
-              <Link href="#product" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Product</Link>
-              <Link href="#template" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Template</Link>
-              <Link href="#blog" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Blog</Link>
+              <Link href="#features" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Features</Link>
+              <Link href="#compliance" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Compliance</Link>
+              <Link href="#solutions" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Solutions</Link>
               <Link href="#pricing" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Pricing</Link>
             </div>
 
@@ -67,7 +67,7 @@ export default function DNCLandingPage() {
                   className="font-medium rounded-lg px-6 text-white"
                   style={{ backgroundColor: primaryColor }}
                 >
-                  Start Free
+                  Start Free Trial
                 </Button>
               </Link>
             </div>
@@ -93,30 +93,30 @@ export default function DNCLandingPage() {
             {/* Left Column - Content */}
             <div>
               <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold text-gray-900 mb-6 leading-tight">
-                Product Growth Solution in Single Platform,
+                DNC Compliance Made Simple,
               </h1>
               <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6" style={{ color: primaryColor }}>
-                We are here to make easy your business payments
+                Protect Your Business from Non-Compliant Calls
               </h2>
               <p className="text-gray-600 text-lg mb-8 max-w-xl">
-                Never off-brand, never off-message. Unlimited brands, unlimited users, one simple price.
+                IDNC is your all-in-one compliance and verification platform ensuring your agents follow Do Not Call regulations while protecting you from TCPA penalties.
               </p>
               <p className="text-gray-500 mb-8">
-                Grow your business with our all-in-one platform. Simplify complexity.
+                Verify numbers instantly, manage internal DNC registries, and stay compliant with U.S. telecommunication laws.
               </p>
               
               {/* Email Signup */}
               <div className="flex flex-col sm:flex-row gap-4 mb-8">
                 <input
                   type="email"
-                  placeholder="info@shaair.ai"
+                  placeholder="Enter your email"
                   className="flex-1 px-6 py-4 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-900"
                 />
                 <Button 
                   className="px-8 py-4 rounded-lg text-white font-semibold text-base"
                   style={{ backgroundColor: primaryColor }}
                 >
-                  Submit
+                  Get Demo
                 </Button>
               </div>
 
@@ -124,11 +124,11 @@ export default function DNCLandingPage() {
               <div className="flex flex-wrap gap-6 text-sm text-gray-600">
                 <div className="flex items-center gap-2">
                   <Check className="h-5 w-5" style={{ color: primaryColor }} />
-                  <span>Free Register</span>
+                  <span>TCPA Compliant</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Check className="h-5 w-5" style={{ color: primaryColor }} />
-                  <span>Great Service</span>
+                  <span>Real-Time Verification</span>
                 </div>
               </div>
             </div>
@@ -144,40 +144,40 @@ export default function DNCLandingPage() {
                     {/* Card 1 */}
                     <div className="bg-gradient-to-br from-purple-50 to-white rounded-xl p-4 border border-purple-100">
                       <div className="flex items-start justify-between mb-2">
-                        <div className="text-xs text-gray-500 font-medium">Total Sales</div>
+                        <div className="text-xs text-gray-500 font-medium">Verified Numbers</div>
                         <TrendingUp className="h-4 w-4 text-green-500" />
                       </div>
-                      <div className="text-2xl font-bold text-gray-900 mb-1">$2.57</div>
+                      <div className="text-2xl font-bold text-gray-900 mb-1">2.5K</div>
                       <div className="text-xs text-green-500">+12.5%</div>
                     </div>
 
                     {/* Card 2 */}
                     <div className="bg-gradient-to-br from-blue-50 to-white rounded-xl p-4 border border-blue-100">
                       <div className="flex items-start justify-between mb-2">
-                        <div className="text-xs text-gray-500 font-medium">Revenue</div>
+                        <div className="text-xs text-gray-500 font-medium">Organizations</div>
                         <BarChart3 className="h-4 w-4 text-blue-500" />
                       </div>
-                      <div className="text-2xl font-bold text-gray-900 mb-1">$1.89</div>
+                      <div className="text-2xl font-bold text-gray-900 mb-1">189</div>
                       <div className="text-xs text-blue-500">+8.2%</div>
                     </div>
 
                     {/* Card 3 */}
                     <div className="bg-gradient-to-br from-orange-50 to-white rounded-xl p-4 border border-orange-100">
                       <div className="flex items-start justify-between mb-2">
-                        <div className="text-xs text-gray-500 font-medium">Growth</div>
+                        <div className="text-xs text-gray-500 font-medium">Compliance Rate</div>
                         <Zap className="h-4 w-4 text-orange-500" />
                       </div>
-                      <div className="text-2xl font-bold text-gray-900 mb-1">7.00</div>
+                      <div className="text-2xl font-bold text-gray-900 mb-1">98%</div>
                       <div className="text-xs text-orange-500">+15.3%</div>
                     </div>
 
                     {/* Card 4 */}
                     <div className="bg-gradient-to-br from-green-50 to-white rounded-xl p-4 border border-green-100">
                       <div className="flex items-start justify-between mb-2">
-                        <div className="text-xs text-gray-500 font-medium">Users</div>
+                        <div className="text-xs text-gray-500 font-medium">Active Agents</div>
                         <Users className="h-4 w-4 text-green-500" />
                       </div>
-                      <div className="text-2xl font-bold text-gray-900 mb-1">12.57</div>
+                      <div className="text-2xl font-bold text-gray-900 mb-1">1.2K</div>
                       <div className="text-xs text-green-500">+9.1%</div>
                     </div>
                   </div>
@@ -192,10 +192,10 @@ export default function DNCLandingPage() {
 
                 {/* Floating Elements */}
                 <div className="absolute -top-6 -right-6 bg-white rounded-xl shadow-lg p-4 border border-gray-100 transform rotate-6">
-                  <div className="text-xs text-gray-500 mb-1">Project Discovery Call</div>
-                  <div className="text-sm font-semibold text-gray-900">Confirm the plan is great and</div>
-                  <div className="text-xs text-gray-400 mt-2">they align with the idea. Improving</div>
-                  <div className="text-xs text-gray-400">user loyalty significantly.</div>
+                  <div className="text-xs text-gray-500 mb-1">Real-Time Verification</div>
+                  <div className="text-sm font-semibold text-gray-900">Instant DNC check against</div>
+                  <div className="text-xs text-gray-400 mt-2">internal registries and TCPA rules.</div>
+                  <div className="text-xs text-gray-400">Preventing costly compliance violations.</div>
                 </div>
 
                 <div className="absolute -bottom-6 -left-6 bg-white rounded-xl shadow-lg p-4 border border-gray-100 transform -rotate-3">
@@ -203,7 +203,7 @@ export default function DNCLandingPage() {
                     <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-pink-400"></div>
                     <div>
                       <div className="text-sm font-semibold text-gray-900">Sarah Johnson</div>
-                      <div className="text-xs text-gray-500">Premium User</div>
+                      <div className="text-xs text-gray-500">Verified Agent</div>
                     </div>
                   </div>
                 </div>
@@ -213,30 +213,19 @@ export default function DNCLandingPage() {
         </div>
       </section>
 
-      {/* Trusted By Section */}
-      <section className="py-12 bg-gray-50">
-        <div className="container mx-auto px-6">
-          <p className="text-center text-gray-500 text-sm mb-8">Over 32k+ software businesses growing with AR Shaair</p>
-          <div className="flex flex-wrap justify-center items-center gap-12 opacity-50">
-            {['OpenCapital', 'ORACLE', 'Morpheus', 'SAMSUNG', 'monday.com', 'segment', 'PROTONE'].map((brand) => (
-              <div key={brand} className="text-gray-400 font-bold text-xl">{brand}</div>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* Features Section with Curved Line */}
       <section className="py-20 bg-gradient-to-br from-purple-50 via-blue-50 to-white relative overflow-hidden">
         <div className="container mx-auto px-6">
           <div className="mb-16 max-w-2xl">
             <span className="inline-block px-4 py-1 text-xs font-semibold rounded-full mb-4" style={{ backgroundColor: 'rgba(99, 102, 241, 0.1)', color: primaryColor }}>
-              CHOOSE DIMENSION ACROSS THE WORLD
+              COMPREHENSIVE COMPLIANCE SOLUTION
             </span>
             <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-              We have best team and best process
+              Automated compliance with multi-level management
             </h2>
             <p className="text-gray-600 text-lg mb-8">
-              Yet bed any for travelling assistance indulgence unpleasing. Not thoughts all exercise blessing. Indulgence way everything.
+              Protect your organization from TCPA penalties with real-time number verification, internal DNC registry management, and comprehensive agent activity tracking.
             </p>
             <Button 
               className="px-8 py-6 rounded-full text-white font-semibold"
@@ -268,12 +257,12 @@ export default function DNCLandingPage() {
 
             <div className="absolute top-12 left-[35%] transform -translate-x-1/2">
               <div className="bg-white rounded-xl shadow-xl p-6 w-72 border border-gray-100">
-                <h3 className="font-bold text-gray-900 mb-2">Project Discovery Call</h3>
+                <h3 className="font-bold text-gray-900 mb-2">Internal DNC Repository</h3>
                 <p className="text-sm text-gray-600 mb-3">
-                  Confirm the plan is great and they align with the idea. Improving user loyalty significantly.
+                  Build and maintain organization-level registry of flagged numbers with bulk upload capabilities.
                 </p>
                 <p className="text-xs text-gray-500">
-                  user. Connection has our impossible own. Connection has our impossible.
+                  Comprehensive tracking with activity logs and compliance history.
                 </p>
               </div>
             </div>
@@ -286,12 +275,12 @@ export default function DNCLandingPage() {
 
             <div className="absolute top-4 right-[20%] transform translate-x-1/2">
               <div className="bg-white rounded-xl shadow-xl p-6 w-72 border border-gray-100">
-                <h3 className="font-bold text-gray-900 mb-2">Project Discovery Call</h3>
+                <h3 className="font-bold text-gray-900 mb-2">Multi-Level Management</h3>
                 <p className="text-sm text-gray-600 mb-3">
-                  Confirm the plan is great and they align with the idea. Improving user loyalty significantly.
+                  Super Admin, Organization Admin, and Agent levels with complete visibility and control over compliance operations.
                 </p>
                 <p className="text-xs text-gray-500">
-                  user. Connection has our impossible own. Connection has our impossible.
+                  Scalable SaaS architecture for multiple organizations.
                 </p>
               </div>
             </div>
@@ -329,7 +318,7 @@ export default function DNCLandingPage() {
                 <span className="text-white text-xl font-bold">{branding?.organizationName || "AR SHAAIR"}</span>
               </div>
               <p className="text-gray-400 mb-6 max-w-sm">
-                {branding?.description || "Product growth solution in single platform. We are here to make easy your business payments."}
+                {branding?.description || "IDNC - Internal Do Not Call compliance and verification platform. Ensuring legal protection, operational transparency, and improved agent efficiency."}
               </p>
               <div className="flex gap-4">
                 <a href="#" className="w-10 h-10 rounded-full bg-gray-800 hover:bg-gray-700 flex items-center justify-center transition-colors">

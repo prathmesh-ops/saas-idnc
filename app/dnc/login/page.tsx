@@ -6,7 +6,7 @@ import { toast } from "react-toastify";
 import { useBranding } from "../BrandingContext";
 import Image from "next/image";
 import Link from "next/link";
-import { Eye, EyeOff, CreditCard, TrendingUp, Zap } from "lucide-react";
+import { Eye, EyeOff, Shield, CheckCircle, Users, Building2, TrendingUp, Lock, FileCheck, BarChart3 } from "lucide-react";
 
 export default function DNCLoginPage() {
   const router = useRouter();
@@ -108,7 +108,7 @@ export default function DNCLoginPage() {
           <p className="text-gray-600 mb-8">
             Don't have an account?{" "}
             <Link href="/dnc/register" className="font-semibold hover:underline" style={{ color: primaryColor }}>
-              Create now
+              Sign up
             </Link>
           </p>
 
@@ -126,7 +126,7 @@ export default function DNCLoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="example@gmail.com"
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent text-gray-900"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent text-gray-900 bg-gray-50"
                 onFocus={(e) => e.target.style.borderColor = primaryColor}
                 onBlur={(e) => e.target.style.borderColor = '#d1d5db'}
                 required
@@ -141,7 +141,7 @@ export default function DNCLoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent text-gray-900 pr-12"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent text-gray-900 pr-12 bg-gray-50"
                   onFocus={(e) => e.target.style.borderColor = primaryColor}
                   onBlur={(e) => e.target.style.borderColor = '#d1d5db'}
                   required
@@ -161,8 +161,9 @@ export default function DNCLoginPage() {
                 <input
                   type="checkbox"
                   checked={rememberMe}
+                  name="checkbox"
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 rounded border-gray-300"
+                  className="w-4 h-4 rounded border-gray-300 bg-gray-50 focus:ring-2 focus:ring-offset-0 focus:ring-offset-gray-50 focus:ring-transparent"
                   style={{ accentColor: primaryColor }}
                 />
                 <span className="text-sm text-gray-600">Remember me</span>
@@ -184,77 +185,110 @@ export default function DNCLoginPage() {
         </div>
       </div>
 
-      {/* Right Side - Animated Feature Cards */}
+      {/* Right Side - Professional IDNC Platform Overview */}
       <div 
-        className="hidden lg:flex lg:w-1/2 relative overflow-hidden items-start pt-8 justify-center p-12"
+        className="hidden lg:flex lg:w-1/2 relative overflow-hidden flex-col justify-center p-16"
         style={{ background: `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)` }}
       >
-        <div className="absolute top-20 right-20 w-64 h-64 bg-white/10 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-20 left-20 w-80 h-80 bg-white/10 rounded-full blur-3xl"></div>
+        <div className="absolute top-20 right-20 w-96 h-96 bg-white/10 rounded-full blur-3xl"></div>
+        <div className="absolute bottom-20 left-20 w-96 h-96 bg-white/10 rounded-full blur-3xl"></div>
 
-        <div className="relative w-full max-w-lg">
-          <div 
-            className={`absolute inset-0 transition-all duration-700 ease-in-out ${
-              activeCard === 0 ? 'translate-x-0 opacity-100 z-10' : '-translate-x-full opacity-0 z-0'
-            }`}
-          >
-            <div className="bg-white rounded-2xl p-8 shadow-2xl">
-              <h2 className="text-3xl font-bold text-gray-900 mb-4">Reach financial goals faster</h2>
-              <p className="text-gray-600 mb-6">Use your Venus card around the world with no hidden fees. Hold, transfer and spend money.</p>
-              <div className="relative mb-6">
-                <div 
-                  className="w-full h-48 rounded-xl p-6 text-white relative overflow-hidden transform rotate-3 hover:rotate-0 transition-transform"
-                  style={{ background: `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)` }}
-                >
-                  <div className="flex justify-between items-start mb-8">
-                    <CreditCard className="w-10 h-10" />
-                    <div className="text-right">
-                      <div className="text-xs opacity-75 mb-1">Balance</div>
-                      <div className="text-2xl font-bold">$350.40</div>
-                    </div>
-                  </div>
-                  <div className="absolute bottom-6 left-6">
-                    <div className="text-sm opacity-75 mb-1">Card Number</div>
-                    <div className="text-lg font-mono">2132 **** **** ****</div>
-                  </div>
-                  <div className="absolute bottom-6 right-6">
-                    <div className="text-xs opacity-75">Earnings</div>
-                    <div className="text-lg font-semibold">$350.40</div>
-                  </div>
+        <div className="relative z-10 text-white space-y-8">
+          {/* Header */}
+          <div className="mb-8">
+            <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm px-4 py-2 rounded-full mb-4">
+              <Shield className="w-4 h-4" />
+              <span className="text-sm font-semibold">IDNC Platform</span>
+            </div>
+            <h2 className="text-4xl font-bold mb-4 leading-tight">
+              Scalable Compliance & Verification Platform
+            </h2>
+            <p className="text-white/90 text-lg">
+              Ensure your agents follow Do Not Call regulations while protecting your organization from TCPA penalties.
+            </p>
+          </div>
+
+          {/* Key Stakeholders */}
+          <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20">
+            <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
+              <Users className="w-5 h-5" />
+              Multi-Level Management
+            </h3>
+            <div className="space-y-3">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <Building2 className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="font-semibold text-sm">Super Admin</div>
+                  <div className="text-white/80 text-xs">Manage organizations, subscriptions & analytics</div>
                 </div>
               </div>
-              <button className="w-full py-3 rounded-lg text-white font-semibold hover:opacity-90 transition-opacity" style={{ backgroundColor: primaryColor }}>
-                Learn more
-              </button>
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <Shield className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="font-semibold text-sm">Organization Admin</div>
+                  <div className="text-white/80 text-xs">Control agents, DNC registry & compliance</div>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <Users className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="font-semibold text-sm">Agent</div>
+                  <div className="text-white/80 text-xs">Verify numbers & ensure call compliance</div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div 
-            className={`absolute inset-0 transition-all duration-700 ease-in-out ${
-              activeCard === 1 ? 'translate-x-0 opacity-100 z-10' : 'translate-x-full opacity-0 z-0'
-            }`}
-          >
-            <div className="bg-white rounded-2xl p-8 shadow-2xl">
-              <h2 className="text-3xl font-bold text-gray-900 mb-4">Introducing new features</h2>
-              <p className="text-gray-600 mb-8">Analyzing previous trends ensures that businesses always make the right decision.</p>
-              <div className="grid grid-cols-3 gap-4 mb-6">
-                <div className="bg-gradient-to-br from-purple-50 to-blue-50 rounded-xl p-4 text-center">
-                  <TrendingUp className="w-8 h-8 mx-auto mb-2" style={{ color: primaryColor }} />
-                  <div className="text-xs text-gray-600">Analytics</div>
-                </div>
-                <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-4 text-center">
-                  <Zap className="w-8 h-8 mx-auto mb-2" style={{ color: secondaryColor }} />
-                  <div className="text-xs text-gray-600">Fast</div>
-                </div>
-                <div className="bg-gradient-to-br from-orange-50 to-red-50 rounded-xl p-4 text-center">
-                  <CreditCard className="w-8 h-8 mx-auto mb-2 text-orange-600" />
-                  <div className="text-xs text-gray-600">Secure</div>
-                </div>
+          {/* Key Benefits */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/20">
+              <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center mb-3">
+                <CheckCircle className="w-5 h-5" />
               </div>
-              <div className="flex justify-center gap-2">
-                <button onClick={() => setActiveCard(0)} className={`w-2 h-2 rounded-full transition-all ${activeCard === 0 ? 'w-8' : 'bg-gray-300'}`} style={{ backgroundColor: activeCard === 0 ? primaryColor : undefined }} />
-                <button onClick={() => setActiveCard(1)} className={`w-2 h-2 rounded-full transition-all ${activeCard === 1 ? 'w-8' : 'bg-gray-300'}`} style={{ backgroundColor: activeCard === 1 ? primaryColor : undefined }} />
+              <div className="font-semibold mb-1">Prevent Penalties</div>
+              <div className="text-white/80 text-xs">Avoid TCPA fines with automated compliance</div>
+            </div>
+            <div className="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/20">
+              <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center mb-3">
+                <Lock className="w-5 h-5" />
               </div>
+              <div className="font-semibold mb-1">Internal Registry</div>
+              <div className="text-white/80 text-xs">Maintain organization-level DNC database</div>
+            </div>
+            <div className="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/20">
+              <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center mb-3">
+                <TrendingUp className="w-5 h-5" />
+              </div>
+              <div className="font-semibold mb-1">Real-Time Verification</div>
+              <div className="text-white/80 text-xs">Instant number checks before calling</div>
+            </div>
+            <div className="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/20">
+              <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center mb-3">
+                <BarChart3 className="w-5 h-5" />
+              </div>
+              <div className="font-semibold mb-1">Activity Tracking</div>
+              <div className="text-white/80 text-xs">Monitor agent performance & compliance</div>
+            </div>
+          </div>
+
+          {/* Industries */}
+          <div className="bg-white/10 backdrop-blur-md rounded-xl p-5 border border-white/20">
+            <div className="flex items-center gap-2 mb-3">
+              <FileCheck className="w-5 h-5" />
+              <h3 className="font-bold">Trusted Across Industries</h3>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {['Real Estate', 'Insurance', 'Finance', 'Telemarketing', 'Mortgage'].map((industry) => (
+                <span key={industry} className="px-3 py-1 bg-white/20 rounded-full text-xs font-medium">
+                  {industry}
+                </span>
+              ))}
             </div>
           </div>
         </div>
