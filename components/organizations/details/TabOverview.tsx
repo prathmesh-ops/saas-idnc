@@ -111,26 +111,7 @@ export function TabOverview({ organization }: TabOverviewProps | any) {
             <CardTitle className="text-base">Tenant Access</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div>
-              <p className="text-xs text-muted-foreground">Subdomain URL</p>
-              <div className="flex items-center gap-2">
-                <p className="flex-1 truncate font-mono text-sm text-primary">
-                  {organization.tenant.subdomain}
-                </p>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-6 w-6"
-                  onClick={() => copyToClipboard(`https://${organization.tenant.subdomain}`)}
-                >
-                  {copied ? (
-                    <CheckCircle className="h-4 w-4 text-success" />
-                  ) : (
-                    <Copy className="h-4 w-4" />
-                  )}
-                </Button>
-              </div>
-            </div>
+           
             {organization.tenant.customDomain && (
               <div>
                 <p className="text-xs text-muted-foreground">Custom Domain</p>

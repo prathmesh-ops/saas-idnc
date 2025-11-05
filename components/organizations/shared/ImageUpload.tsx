@@ -1,22 +1,30 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { Upload, X, AlertCircle, CheckCircle } from "lucide-react";
+import { Upload, X, AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ImageData } from "@/lib/types/organization";
 import { convertToBase64, getImageDimensions } from "@/lib/utils/imageUtils";
 import { validateImage } from "@/lib/utils/validation";
+import { uploadFile } from "@/services/storageService";
 
 interface ImageUploadProps {
   label: string;
   accept: string;
   maxSize: number;
   recommended?: { width: number; height: number };
-  value: ImageData | null;
-  onChange: (image: ImageData | null) => void;
+  value: ImageData | string | null;
+  onChange: (image: ImageData | string | null) => void;
   error?: string;
   required?: boolean;
+  // S3 Upload options
+  uploadToS3?: boolean;
+  organizationId?: string;
+  imageType?: 'logos';
+  accessToken?: string;
+  onUploadComplete?: (url: string) => void;
+  isEdit?: boolean;
 }
 
 export function ImageUpload({
@@ -28,9 +36,17 @@ export function ImageUpload({
   onChange,
   error,
   required = false,
+  uploadToS3 = false,
+  organizationId,
+  imageType,
+  accessToken,
+  onUploadComplete,
+  isEdit = true
 }: ImageUploadProps) {
   const [dragActive, setDragActive] = useState(false);
   const [dimensionWarning, setDimensionWarning] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<string>("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleDrag = (e: React.DragEvent) => {
@@ -60,37 +76,14 @@ export function ImageUpload({
 
   const handleFile = async (file: File) => {
     setDimensionWarning(null);
+    setUploadProgress("");
 
-    // Validate file type and size
-    const allowedTypes = accept.split(",").map((type) => {
-      if (type.startsWith(".")) {
-        return `image/${type.substring(1)}`;
-      }
-      return type;
-    });
-
-    const validation = validateImage(file, maxSize, allowedTypes);
-    if (!validation.valid) {
-      onChange(null);
-      return;
-    }
-
+    debugger;
     try {
-      // Convert to Base64
+      // Convert to Base64 for preview
       const preview = await convertToBase64(file);
 
       // Check dimensions if recommended size provided
-      if (recommended) {
-        const dimensions = await getImageDimensions(file);
-        if (
-          dimensions.width !== recommended.width ||
-          dimensions.height !== recommended.height
-        ) {
-          setDimensionWarning(
-            `Recommended size: ${recommended.width}x${recommended.height}px. Actual: ${dimensions.width}x${dimensions.height}px`
-          );
-        }
-      }
 
       const imageData: ImageData = {
         file,
@@ -101,6 +94,37 @@ export function ImageUpload({
       };
 
       onChange(imageData);
+console.log(uploadToS3,organizationId,imageType,accessToken,">>>>>>>>>>")
+      // Upload to S3 if enabled
+      if (uploadToS3 && organizationId && imageType && accessToken) {
+        setUploading(true);
+        setUploadProgress("Uploading to cloud storage...");
+        
+        try {
+          const fileExtension = file.name.split('.').pop();
+          const key = `organizations/${imageType}/${organizationId}-${imageType}1.${fileExtension}`;
+          
+          const fileUrl = await uploadFile(file, key, accessToken);
+          
+          setUploadProgress("Upload complete!");
+          
+          // Call the callback with the uploaded URL
+          if (onUploadComplete) {
+            onUploadComplete(fileUrl);
+          }
+          
+          // Update image data with the URL
+          onChange({
+            ...imageData,
+            url: fileUrl,
+          });
+        } catch (uploadError) {
+          console.error("S3 upload failed:", uploadError);
+          setUploadProgress("Upload failed. Using local preview.");
+        } finally {
+          setUploading(false);
+        }
+      }
     } catch (err) {
       console.error("Error processing image:", err);
       onChange(null);
@@ -162,8 +186,8 @@ export function ImageUpload({
           <div className="flex items-start gap-4">
             <div className="flex-shrink-0">
               <img
-                src={value.preview}
-                alt={value.name}
+                src={typeof value === 'string' ? value : value.preview}
+                alt={typeof value === 'string' ? 'Uploaded image' : value.name}
                 className="h-20 w-20 rounded-lg object-cover border border-border"
               />
             </div>
@@ -171,28 +195,40 @@ export function ImageUpload({
               <div className="flex items-start justify-between gap-2">
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-foreground truncate">
-                    {value.name}
+                    {typeof value === 'string' ? 'Uploaded image' : value.name}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {formatFileSize(value.size)}
+                    {typeof value === 'string' ? 'From cloud storage' : formatFileSize(value.size)}
                   </p>
                 </div>
-                <Button
+                {isEdit && <Button
                   variant="ghost"
                   size="icon"
                   onClick={handleRemove}
                   className="flex-shrink-0"
                 >
                   <X className="h-4 w-4" />
-                </Button>
+                </Button>}
               </div>
-              {dimensionWarning && (
+              {uploading && isEdit && (
+                <div className="flex items-center gap-2 mt-2 text-xs text-primary">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>{uploadProgress}</span>
+                </div>
+              )}
+              {!uploading && dimensionWarning && isEdit && (
                 <div className="flex items-start gap-2 mt-2 text-xs text-warning">
                   <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" />
                   <span>{dimensionWarning}</span>
                 </div>
               )}
-              {!dimensionWarning && !error && (
+              {!uploading && !dimensionWarning && !error && uploadProgress && isEdit && (
+                <div className="flex items-center gap-2 mt-2 text-xs text-success">
+                  <CheckCircle className="h-4 w-4" />
+                  <span>{uploadProgress}</span>
+                </div>
+              )}
+              {!uploading && !dimensionWarning && !error && !uploadProgress && isEdit && (
                 <div className="flex items-center gap-2 mt-2 text-xs text-success">
                   <CheckCircle className="h-4 w-4" />
                   <span>Image uploaded successfully</span>

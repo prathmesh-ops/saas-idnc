@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Organization } from "@/lib/types/organization";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,15 @@ interface TabBrandingSEOProps {
 export function TabBrandingSEO({ organization }: TabBrandingSEOProps | any) {
   const [formData, setFormData] = useState(organization.branding);
   const [hasChanges, setHasChanges] = useState(false);
+  const [accessToken, setAccessToken] = useState<string>("");
+  console.log("organization", organization);
+  // Get access token from localStorage
+  useEffect(() => {
+    const token = localStorage.getItem("access_token");
+    if (token) {
+      setAccessToken(token);
+    }
+  }, []);
 
   const updateField = (field: string, value: any) => {
     setFormData((prev: any) => ({ ...prev, [field]: value }));
@@ -83,6 +92,16 @@ export function TabBrandingSEO({ organization }: TabBrandingSEOProps | any) {
             value={formData.logo || null}
             onChange={(logo) => updateField("logo", logo)}
             required
+            // S3 Upload
+            uploadToS3={true}
+            organizationId={organization.id}
+            imageType="logos"
+            accessToken={accessToken}
+            isEdit={false}
+            onUploadComplete={(url) => {
+              console.log("Logo uploaded to S3:", url);
+              updateField("logoUrl", url);
+            }}
           />
 
           <ImageUpload
@@ -93,6 +112,16 @@ export function TabBrandingSEO({ organization }: TabBrandingSEOProps | any) {
             value={formData.favicon || null}
             onChange={(favicon) => updateField("favicon", favicon)}
             required
+            // S3 Upload
+            uploadToS3={true}
+            organizationId={organization.id}
+            imageType="logos"
+            accessToken={accessToken}
+            isEdit={false}
+            onUploadComplete={(url) => {
+              console.log("Favicon uploaded to S3:", url);
+              updateField("faviconUrl", url);
+            }}
           />
 
           <div className="space-y-2">
@@ -188,6 +217,8 @@ export function TabBrandingSEO({ organization }: TabBrandingSEOProps | any) {
             maxSize={5 * 1024 * 1024}
             recommended={{ width: 1200, height: 630 }}
             value={formData.ogImage || null}
+            imageType="logos"
+            isEdit={false}
             onChange={(ogImage) => updateField("ogImage", ogImage)}
           />
         </div>
@@ -201,7 +232,7 @@ export function TabBrandingSEO({ organization }: TabBrandingSEOProps | any) {
               <p className="mb-2 text-xs font-medium text-muted-foreground">Portal Header</p>
               <div className="rounded-md p-4" style={{ backgroundColor: formData.primaryColor + "20" }}>
                 {formData.logo ? (
-                  <img src={formData.logo.preview} alt="Logo" className="h-12 object-contain" />
+                  <img src={formData.logo} alt="Logo" className="h-12 object-contain" />
                 ) : (
                   <div className="h-12 flex items-center text-sm text-muted-foreground">Logo preview</div>
                 )}

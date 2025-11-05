@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
+import { useBranding } from "../BrandingContext";
+import { DashboardLayout } from "@/components/dnc/DashboardLayout";
+import { UserSidebar } from "@/components/user-sidebar";
 
 interface DNCEntry {
   id: string;
@@ -20,9 +23,11 @@ interface DNCEntry {
 export default function MyEntriesPage() {
   const router = useRouter();
   const { tenant } = useTenant();
+  const { branding } = useBranding();
   const [entries, setEntries] = useState<DNCEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [activeView, setActiveView] = useState("entries");
 
   useEffect(() => {
     fetchEntries();
@@ -58,20 +63,12 @@ export default function MyEntriesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background/70 backdrop-blur py-8 px-4 relative overflow-hidden">
-      {/* Decorative backgrounds */}
-      <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-rose-400 to-transparent opacity-40 rounded-bl-full pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-80 h-80 bg-gradient-to-tr from-yellow-400 to-transparent opacity-30 rounded-tr-full pointer-events-none" />
-
-      <div className="max-w-6xl mx-auto relative z-10">
-        <button
-          onClick={() => router.push("/dnc/dashboard")}
-          className="mb-4 flex items-center gap-2 text-primary hover:text-primary/80 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Dashboard
-        </button>
-
+    <DashboardLayout
+      title="My IDNC Entries"
+      subtitle={`${entries.length} ${entries.length === 1 ? "entry" : "entries"} registered`}
+      sidebar={<UserSidebar activeView={activeView} onViewChange={setActiveView} />}
+    >
+      <div className="max-w-6xl mx-auto">
         <div className="bg-card shadow-lg border border-border rounded-2xl overflow-hidden">
           <div className="p-6 border-b">
             <h1 className="text-2xl font-bold">My IDNC Entries</h1>
@@ -174,6 +171,6 @@ export default function MyEntriesPage() {
           </div>
         </div>
       )}
-    </div>
+    </DashboardLayout>
   );
 }

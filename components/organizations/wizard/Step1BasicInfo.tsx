@@ -7,6 +7,7 @@ import { WizardFormData } from "@/lib/types/organization";
 import { generateSlug, checkSlugAvailability } from "@/lib/utils/slugGenerator";
 import { useSelector } from "react-redux";
 import { RootState } from "@/store";
+import { useSearchParams } from "next/navigation";
 
 interface Step1BasicInfoProps {
   data: WizardFormData["step1"];
@@ -19,7 +20,10 @@ export function Step1BasicInfo({ data, onChange, errors }: Step1BasicInfoProps) 
   const [slugChecking, setSlugChecking] = useState(false);
   const [slugAvailable, setSlugAvailable] = useState<boolean | null>(null);
   const [slugSuggestions, setSlugSuggestions] = useState<string[]>([]);
+  const searchParams = useSearchParams();
 
+ const editId = searchParams.get("edit");
+  const isEditMode = !!editId;
   // Auto-generate slug from name
   useEffect(() => {
   // Only auto-generate if slug is explicitly undefined (not empty string)
@@ -88,6 +92,7 @@ export function Step1BasicInfo({ data, onChange, errors }: Step1BasicInfoProps) 
           <Input
             placeholder="organization-slug"
             value={data.slug}
+            disabled={isEditMode}
             onChange={(e) => onChange({ slug: e.target.value.toLowerCase() })}
             className={errors.slug || (slugAvailable === false) ? "border-destructive" : ""}
           />

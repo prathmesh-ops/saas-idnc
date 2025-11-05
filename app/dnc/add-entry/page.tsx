@@ -2,12 +2,17 @@
 
 import { useState } from "react";
 import { useTenant } from "@/app/tenant/TenantContext";
+import { useBranding } from "../BrandingContext";
+import { DashboardLayout } from "@/components/dnc/DashboardLayout";
+import { UserSidebar } from "@/components/user-sidebar";
 
 export default function AddEntryPage() {
   const { tenant } = useTenant();
+  const { branding } = useBranding();
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [activeView, setActiveView] = useState("add");
   const [formData, setFormData] = useState({
     phone_number: "",
     first_name: "",
@@ -69,31 +74,12 @@ export default function AddEntryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-foreground">
-                Add to Internal DNC
-              </h1>
-              <p className="text-muted-foreground mt-1">
-                Submit a phone number to your organization&apos;s Do Not Call list
-              </p>
-            </div>
-            <a
-              href="/dnc/dashboard"
-              className="text-primary hover:underline font-medium"
-            >
-              ← Back to Dashboard
-            </a>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="container mx-auto px-4 py-8 max-w-3xl">
+    <DashboardLayout
+      title="Add to Internal DNC"
+      subtitle="Submit phone numbers to your organization's Do Not Call list"
+      sidebar={<UserSidebar activeView={activeView} onViewChange={setActiveView} />}
+    >
+      <div className="max-w-3xl mx-auto">
         {/* Success Message */}
         {success && (
           <div className="bg-green-50 border border-green-200 text-green-800 rounded-lg p-4 mb-6">
@@ -305,7 +291,7 @@ export default function AddEntryPage() {
             </li>
           </ul>
         </div>
-      </main>
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }

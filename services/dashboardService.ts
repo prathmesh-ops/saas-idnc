@@ -28,6 +28,7 @@ export interface DashboardOrganization {
   status: "active" | "pending_activation" | "suspended" | "inactive";
   agents_count: number;
   idnc_numbers_count: number;
+  logo_url?: string; // Optional field for organization logo
 }
 
 export interface DashboardActivity {

@@ -10,6 +10,7 @@ import { SlideOutPanel } from "@/components/admin/SlideOutPanel";
 import { fetchDashboardData } from "@/store/actions/dashboardActions";
 import { RootState, AppDispatch } from "@/store";
 import { toast } from "react-toastify";
+import Image from "next/image";
 
 // Helper function to format time ago
 const formatTimeAgo = (timestamp: string) => {
@@ -172,6 +173,9 @@ export default function DashboardPage() {
                     className="flex items-center justify-between rounded-lg border border-border p-4 hover:bg-accent/20 hover:shadow-md transition-all cursor-pointer"
                     onClick={() => router.push(`/admin/organizations/${org.id}`)}
                   >
+                    {/* <div>
+                      <Image src={org.logo_url || '/placeholder.png'} alt={org.organization_name} width={50} height={50} />
+                    </div> */}
                     <div className="flex-1">
                       <p className="font-medium text-primary hover:underline">{org.organization_name}</p>
                       <p className="text-sm text-muted-foreground">{org.subdomain}</p>

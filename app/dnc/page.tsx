@@ -2,9 +2,8 @@
 
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
-import { Users, Handshake, GitBranch } from "lucide-react";
+import { TrendingUp, BarChart3, Users, Shield, Check, ArrowRight, Menu, Star, Zap, Lock, Globe } from "lucide-react";
 import Link from "next/link";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { useBranding } from "./BrandingContext";
 import Image from "next/image";
 
@@ -14,132 +13,199 @@ export default function DNCLandingPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center">
-        <div className="text-white text-xl">Loading...</div>
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-gray-900 text-xl">Loading...</div>
       </div>
     );
   }
 
+  const primaryColor = branding?.primaryColor || '#6366f1';
+  const secondaryColor = branding?.secondaryColor || '#8b5cf6';
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+    <div className="min-h-screen bg-white">
       {/* Navbar */}
-      <nav className="bg-slate-900/50 backdrop-blur-sm border-b border-slate-700/50">
+      <nav className="border-b border-gray-100 bg-white/80 backdrop-blur-sm sticky top-0 z-50">
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             {/* Logo */}
             <div className="flex items-center gap-2">
-              {branding?.logoUrl ? (
+              {branding?.logoUrl && typeof branding.logoUrl === 'string' ? (
                 <Image 
                   src={branding.logoUrl} 
-                  alt={branding.organizationName} 
+                  alt={branding.organizationName || "Logo"} 
                   width={32} 
                   height={32} 
                   className="rounded-lg"
                   unoptimized
                 />
               ) : (
-                <div className="w-8 h-8 bg-purple-600 rounded-lg flex items-center justify-center">
-                  <span className="text-white font-bold text-xl">□</span>
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: primaryColor }}>
+                  <Shield className="h-5 w-5 text-white" />
                 </div>
               )}
-              <span className="text-white text-xl font-semibold">{branding?.organizationName || "Product"}</span>
+              <span className="text-gray-900 text-xl font-bold">{branding?.organizationName || "AR SHAAIR"}</span>
             </div>
 
-            {/* Navigation */}
+            {/* Desktop Navigation */}
             <div className="hidden md:flex items-center gap-8">
-              <Link href="#" className="text-gray-300 hover:text-white transition-colors">Home</Link>
-              <Link href="#" className="text-gray-300 hover:text-white transition-colors">About</Link>
-              <Link href="#" className="text-gray-300 hover:text-white transition-colors">Features</Link>
+              <Link href="#product" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Product</Link>
+              <Link href="#template" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Template</Link>
+              <Link href="#blog" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Blog</Link>
+              <Link href="#pricing" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Pricing</Link>
             </div>
 
-            {/* CTA Button */}
-            <div className="flex items-center gap-4">
-              <ThemeToggle/>
-              <Link href="/dnc/login" className="text-gray-300 hover:text-white transition-colors">
-                <Button 
-                  className="text-white font-semibold rounded-full px-6"
-                  style={{ 
-                    backgroundColor: branding?.primaryColor ,
-                    borderColor: branding?.primaryColor 
-                  }}
-                >
+            {/* CTA Buttons */}
+            <div className="hidden md:flex items-center gap-4">
+              <Link href="/dnc/login">
+                <Button variant="ghost" className="font-medium text-gray-700 hover:text-gray-900">
                   Sign In
                 </Button>
               </Link>
+              <Link href="/dnc/register">
+                <Button 
+                  className="font-medium rounded-lg px-6 text-white"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  Start Free
+                </Button>
+              </Link>
+            </div>
+
+            {/* Mobile Menu Button */}
+            <div className="md:hidden">
+              <button className="text-gray-600 hover:text-gray-900">
+                <Menu className="h-6 w-6" />
+              </button>
             </div>
           </div>
         </div>
       </nav>
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden text-white py-24">
-        <div className="container mx-auto px-6">
-          <div className="text-center max-w-4xl mx-auto mb-16">
-            <h1 className="text-5xl lg:text-6xl font-bold mb-6 leading-tight text-gray-100">
-              {branding?.tagline || "A CRM dashboard for engineering teams"}
-            </h1>
-            <p className="text-lg text-gray-400 mb-8 max-w-2xl mx-auto">
-              {branding?.description || "Lorem ipsum dolor sit amet consectetur. Gravida convallis orci ultrices non. Ultricies tempor at ut cursus mi. Aliquam amet amet vitae orci ac penatibus consectetur."}
-            </p>
-            <div className="flex items-center justify-center gap-4">
-              <Button 
-                className="text-white font-semibold rounded-full px-8 py-6 text-lg"
-                style={{ 
-                  backgroundColor: branding?.primaryColor || '#8b5cf6',
-                  borderColor: branding?.primaryColor || '#8b5cf6'
-                }}
-              >
-                Get a demo
-              </Button>
-              <Button variant="outline" className="border-gray-600 text-gray-300 hover:bg-slate-800 rounded-full px-8 py-6 text-lg">
-                View pricing
-              </Button>
-            </div>
-          </div>
+      <section className="relative overflow-hidden pt-20 pb-16 md:pt-32 md:pb-24">
+        {/* Background decorative elements */}
+        <div className="absolute top-20 right-0 w-96 h-96 bg-purple-100 rounded-full blur-3xl opacity-30"></div>
+        <div className="absolute bottom-0 left-0 w-96 h-96 bg-blue-100 rounded-full blur-3xl opacity-30"></div>
+        
+        <div className="container mx-auto px-6 relative z-10">
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            {/* Left Column - Content */}
+            <div>
+              <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold text-gray-900 mb-6 leading-tight">
+                Product Growth Solution in Single Platform,
+              </h1>
+              <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6" style={{ color: primaryColor }}>
+                We are here to make easy your business payments
+              </h2>
+              <p className="text-gray-600 text-lg mb-8 max-w-xl">
+                Never off-brand, never off-message. Unlimited brands, unlimited users, one simple price.
+              </p>
+              <p className="text-gray-500 mb-8">
+                Grow your business with our all-in-one platform. Simplify complexity.
+              </p>
+              
+              {/* Email Signup */}
+              <div className="flex flex-col sm:flex-row gap-4 mb-8">
+                <input
+                  type="email"
+                  placeholder="info@shaair.ai"
+                  className="flex-1 px-6 py-4 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-900"
+                />
+                <Button 
+                  className="px-8 py-4 rounded-lg text-white font-semibold text-base"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  Submit
+                </Button>
+              </div>
 
-          {/* Dashboard Preview */}
-          <div className="max-w-3xl mx-auto">
-            <div className="bg-slate-800/50 backdrop-blur-sm rounded-2xl p-6 border border-slate-700/50 shadow-2xl">
-              {/* Dashboard Header */}
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-gradient-to-br from-pink-400 to-purple-500 rounded-full"></div>
-                  <div>
-                    <h3 className="text-white font-semibold">Hello Sajeeb!</h3>
-                    <p className="text-gray-400 text-sm">We hope you're having a great night</p>
+              {/* Features */}
+              <div className="flex flex-wrap gap-6 text-sm text-gray-600">
+                <div className="flex items-center gap-2">
+                  <Check className="h-5 w-5" style={{ color: primaryColor }} />
+                  <span>Free Register</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Check className="h-5 w-5" style={{ color: primaryColor }} />
+                  <span>Great Service</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column - Dashboard Preview */}
+            <div className="relative">
+              {/* Floating Cards */}
+              <div className="relative">
+                {/* Main Dashboard Card */}
+                <div className="bg-white rounded-2xl shadow-2xl p-6 border border-gray-100">
+                  {/* Stats Cards */}
+                  <div className="grid grid-cols-2 gap-4 mb-6">
+                    {/* Card 1 */}
+                    <div className="bg-gradient-to-br from-purple-50 to-white rounded-xl p-4 border border-purple-100">
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="text-xs text-gray-500 font-medium">Total Sales</div>
+                        <TrendingUp className="h-4 w-4 text-green-500" />
+                      </div>
+                      <div className="text-2xl font-bold text-gray-900 mb-1">$2.57</div>
+                      <div className="text-xs text-green-500">+12.5%</div>
+                    </div>
+
+                    {/* Card 2 */}
+                    <div className="bg-gradient-to-br from-blue-50 to-white rounded-xl p-4 border border-blue-100">
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="text-xs text-gray-500 font-medium">Revenue</div>
+                        <BarChart3 className="h-4 w-4 text-blue-500" />
+                      </div>
+                      <div className="text-2xl font-bold text-gray-900 mb-1">$1.89</div>
+                      <div className="text-xs text-blue-500">+8.2%</div>
+                    </div>
+
+                    {/* Card 3 */}
+                    <div className="bg-gradient-to-br from-orange-50 to-white rounded-xl p-4 border border-orange-100">
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="text-xs text-gray-500 font-medium">Growth</div>
+                        <Zap className="h-4 w-4 text-orange-500" />
+                      </div>
+                      <div className="text-2xl font-bold text-gray-900 mb-1">7.00</div>
+                      <div className="text-xs text-orange-500">+15.3%</div>
+                    </div>
+
+                    {/* Card 4 */}
+                    <div className="bg-gradient-to-br from-green-50 to-white rounded-xl p-4 border border-green-100">
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="text-xs text-gray-500 font-medium">Users</div>
+                        <Users className="h-4 w-4 text-green-500" />
+                      </div>
+                      <div className="text-2xl font-bold text-gray-900 mb-1">12.57</div>
+                      <div className="text-xs text-green-500">+9.1%</div>
+                    </div>
+                  </div>
+
+                  {/* Chart Area */}
+                  <div className="bg-gradient-to-br from-gray-50 to-white rounded-xl p-4 border border-gray-100 h-40 flex items-end justify-between gap-2">
+                    {[40, 70, 45, 80, 60, 90, 55, 75].map((height, i) => (
+                      <div key={i} className="flex-1 bg-gradient-to-t from-purple-500 to-purple-300 rounded-t" style={{ height: `${height}%` }}></div>
+                    ))}
                   </div>
                 </div>
-                <div className="flex items-center gap-2 bg-slate-700/50 px-4 py-2 rounded-lg">
-                  <span className="text-gray-300 text-sm">Today</span>
-                </div>
-              </div>
 
-              {/* Stats Grid */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                <div className="bg-slate-700/30 rounded-xl p-4">
-                  <div className="text-purple-400 text-sm mb-1">Total Revenue +5%</div>
-                  <div className="text-white text-2xl font-bold">$59,158</div>
+                {/* Floating Elements */}
+                <div className="absolute -top-6 -right-6 bg-white rounded-xl shadow-lg p-4 border border-gray-100 transform rotate-6">
+                  <div className="text-xs text-gray-500 mb-1">Project Discovery Call</div>
+                  <div className="text-sm font-semibold text-gray-900">Confirm the plan is great and</div>
+                  <div className="text-xs text-gray-400 mt-2">they align with the idea. Improving</div>
+                  <div className="text-xs text-gray-400">user loyalty significantly.</div>
                 </div>
-                <div className="bg-slate-700/30 rounded-xl p-4">
-                  <div className="text-purple-400 text-sm mb-1">Products +11%</div>
-                  <div className="text-white text-2xl font-bold">2,984</div>
-                </div>
-                <div className="bg-slate-700/30 rounded-xl p-4">
-                  <div className="text-cyan-400 text-sm mb-1">Conversations -3%</div>
-                  <div className="text-white text-2xl font-bold">698</div>
-                </div>
-                <div className="bg-slate-700/30 rounded-xl p-4">
-                  <div className="text-pink-400 text-sm mb-1">Feedbacks +11%</div>
-                  <div className="text-white text-2xl font-bold">$658</div>
-                </div>
-              </div>
 
-              {/* Chart Placeholder */}
-              <div className="bg-slate-700/20 rounded-xl p-4 h-48 flex items-end justify-between gap-2">
-                <div className="flex-1 h-full relative">
-                  <svg className="w-full h-full" viewBox="0 0 400 150" preserveAspectRatio="none">
-                    <path d="M 0 100 Q 50 80, 100 90 T 200 70 T 300 85 T 400 75" stroke="#8b5cf6" strokeWidth="3" fill="none" />
-                  </svg>
+                <div className="absolute -bottom-6 -left-6 bg-white rounded-xl shadow-lg p-4 border border-gray-100 transform -rotate-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-pink-400"></div>
+                    <div>
+                      <div className="text-sm font-semibold text-gray-900">Sarah Johnson</div>
+                      <div className="text-xs text-gray-500">Premium User</div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -147,38 +213,195 @@ export default function DNCLandingPage() {
         </div>
       </section>
 
-      {/* Features Section */}
-      <section className="py-20 bg-slate-900">
+      {/* Trusted By Section */}
+      <section className="py-12 bg-gray-50">
         <div className="container mx-auto px-6">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl lg:text-5xl font-bold mb-6 text-gray-100">
-              Powerful features to help you <br />
-              manage all your leads
-            </h2>
-            <p className="text-gray-400 max-w-2xl mx-auto">
-              Apsum dolor sit amet consectetur. Aliquam elementum elementum in ultrices. Dui maecenas ut eros turpis ultrices metus morbi aliquet vel.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-            <FeatureCard
-              icon={<Users className="h-12 w-12 text-purple-400" />}
-              title="User information"
-              description="Ipsum dolor sit amet consectetur adipiscing elit."
-            />
-            <FeatureCard
-              icon={<Handshake className="h-12 w-12 text-purple-400" />}
-              title="Deal tracking"
-              description="Ipsum dolor sit amet consectetur adipiscing elit."
-            />
-            <FeatureCard
-              icon={<GitBranch className="h-12 w-12 text-purple-400" />}
-              title="Pipeline management"
-              description="Ipsum dolor sit amet consectetur adipiscing elit."
-            />
+          <p className="text-center text-gray-500 text-sm mb-8">Over 32k+ software businesses growing with AR Shaair</p>
+          <div className="flex flex-wrap justify-center items-center gap-12 opacity-50">
+            {['OpenCapital', 'ORACLE', 'Morpheus', 'SAMSUNG', 'monday.com', 'segment', 'PROTONE'].map((brand) => (
+              <div key={brand} className="text-gray-400 font-bold text-xl">{brand}</div>
+            ))}
           </div>
         </div>
       </section>
+
+      {/* Features Section with Curved Line */}
+      <section className="py-20 bg-gradient-to-br from-purple-50 via-blue-50 to-white relative overflow-hidden">
+        <div className="container mx-auto px-6">
+          <div className="mb-16 max-w-2xl">
+            <span className="inline-block px-4 py-1 text-xs font-semibold rounded-full mb-4" style={{ backgroundColor: 'rgba(99, 102, 241, 0.1)', color: primaryColor }}>
+              CHOOSE DIMENSION ACROSS THE WORLD
+            </span>
+            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
+              We have best team and best process
+            </h2>
+            <p className="text-gray-600 text-lg mb-8">
+              Yet bed any for travelling assistance indulgence unpleasing. Not thoughts all exercise blessing. Indulgence way everything.
+            </p>
+            <Button 
+              className="px-8 py-6 rounded-full text-white font-semibold"
+              style={{ backgroundColor: primaryColor }}
+            >
+              Get Started
+            </Button>
+          </div>
+
+          {/* Curved Line with Cards */}
+          <div className="relative h-96 mt-20">
+            {/* SVG Curved Line */}
+            <svg className="absolute inset-0 w-full h-full" viewBox="0 0 1200 400" preserveAspectRatio="none">
+              <path
+                d="M 0 200 Q 200 100, 400 150 T 800 100 T 1200 150"
+                fill="none"
+                stroke={primaryColor}
+                strokeWidth="3"
+                opacity="0.6"
+              />
+            </svg>
+
+            {/* Floating Cards on the Curve */}
+            <div className="absolute top-32 left-[15%] transform -translate-x-1/2">
+              <div className="w-12 h-12 rounded-full border-4 border-white shadow-lg flex items-center justify-center" style={{ backgroundColor: primaryColor }}>
+                <div className="w-3 h-3 rounded-full bg-white"></div>
+              </div>
+            </div>
+
+            <div className="absolute top-12 left-[35%] transform -translate-x-1/2">
+              <div className="bg-white rounded-xl shadow-xl p-6 w-72 border border-gray-100">
+                <h3 className="font-bold text-gray-900 mb-2">Project Discovery Call</h3>
+                <p className="text-sm text-gray-600 mb-3">
+                  Confirm the plan is great and they align with the idea. Improving user loyalty significantly.
+                </p>
+                <p className="text-xs text-gray-500">
+                  user. Connection has our impossible own. Connection has our impossible.
+                </p>
+              </div>
+            </div>
+
+            <div className="absolute top-20 left-[55%] transform -translate-x-1/2">
+              <div className="w-12 h-12 rounded-full border-4 border-white shadow-lg flex items-center justify-center bg-gray-200">
+                <div className="w-3 h-3 rounded-full bg-gray-400"></div>
+              </div>
+            </div>
+
+            <div className="absolute top-4 right-[20%] transform translate-x-1/2">
+              <div className="bg-white rounded-xl shadow-xl p-6 w-72 border border-gray-100">
+                <h3 className="font-bold text-gray-900 mb-2">Project Discovery Call</h3>
+                <p className="text-sm text-gray-600 mb-3">
+                  Confirm the plan is great and they align with the idea. Improving user loyalty significantly.
+                </p>
+                <p className="text-xs text-gray-500">
+                  user. Connection has our impossible own. Connection has our impossible.
+                </p>
+              </div>
+            </div>
+
+            <div className="absolute top-16 right-[5%]">
+              <div className="w-12 h-12 rounded-full border-4 border-white shadow-lg flex items-center justify-center bg-gray-200">
+                <div className="w-3 h-3 rounded-full bg-gray-400"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-gray-900 text-gray-300 pt-16 pb-8">
+        <div className="container mx-auto px-6">
+          <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-8 mb-12">
+            {/* Company Info */}
+            <div className="lg:col-span-2">
+              <div className="flex items-center gap-2 mb-4">
+                {branding?.logoUrl && typeof branding.logoUrl === 'string' ? (
+                  <Image 
+                    src={branding.logoUrl} 
+                    alt={branding.organizationName || "Logo"} 
+                    width={32} 
+                    height={32} 
+                    className="rounded-lg"
+                    unoptimized
+                  />
+                ) : (
+                  <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: primaryColor }}>
+                    <Shield className="h-5 w-5 text-white" />
+                  </div>
+                )}
+                <span className="text-white text-xl font-bold">{branding?.organizationName || "AR SHAAIR"}</span>
+              </div>
+              <p className="text-gray-400 mb-6 max-w-sm">
+                {branding?.description || "Product growth solution in single platform. We are here to make easy your business payments."}
+              </p>
+              <div className="flex gap-4">
+                <a href="#" className="w-10 h-10 rounded-full bg-gray-800 hover:bg-gray-700 flex items-center justify-center transition-colors">
+                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                  </svg>
+                </a>
+                <a href="#" className="w-10 h-10 rounded-full bg-gray-800 hover:bg-gray-700 flex items-center justify-center transition-colors">
+                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/>
+                  </svg>
+                </a>
+                <a href="#" className="w-10 h-10 rounded-full bg-gray-800 hover:bg-gray-700 flex items-center justify-center transition-colors">
+                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+                  </svg>
+                </a>
+                <a href="#" className="w-10 h-10 rounded-full bg-gray-800 hover:bg-gray-700 flex items-center justify-center transition-colors">
+                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/>
+                  </svg>
+                </a>
+              </div>
+            </div>
+
+            {/* Product Links */}
+            <div>
+              <h3 className="text-white font-semibold mb-4">Product</h3>
+              <ul className="space-y-3">
+                <li><Link href="#" className="hover:text-white transition-colors">Features</Link></li>
+                <li><Link href="#" className="hover:text-white transition-colors">Pricing</Link></li>
+                <li><Link href="#" className="hover:text-white transition-colors">Integrations</Link></li>
+                <li><Link href="#" className="hover:text-white transition-colors">Updates</Link></li>
+              </ul>
+            </div>
+
+            {/* Company Links */}
+            <div>
+              <h3 className="text-white font-semibold mb-4">Company</h3>
+              <ul className="space-y-3">
+                <li><Link href="#" className="hover:text-white transition-colors">About</Link></li>
+                <li><Link href="#" className="hover:text-white transition-colors">Blog</Link></li>
+                <li><Link href="#" className="hover:text-white transition-colors">Careers</Link></li>
+                <li><Link href="#" className="hover:text-white transition-colors">Contact</Link></li>
+              </ul>
+            </div>
+
+            {/* Resources Links */}
+            <div>
+              <h3 className="text-white font-semibold mb-4">Resources</h3>
+              <ul className="space-y-3">
+                <li><Link href="#" className="hover:text-white transition-colors">Documentation</Link></li>
+                <li><Link href="#" className="hover:text-white transition-colors">Help Center</Link></li>
+                <li><Link href="#" className="hover:text-white transition-colors">Community</Link></li>
+                <li><Link href="#" className="hover:text-white transition-colors">API Reference</Link></li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Bottom Bar */}
+          <div className="border-t border-gray-800 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+            <p className="text-gray-400 text-sm">
+              © {new Date().getFullYear()} {branding?.organizationName || "AR SHAAIR"}. All rights reserved.
+            </p>
+            <div className="flex gap-6 text-sm">
+              <Link href="#" className="hover:text-white transition-colors">Privacy Policy</Link>
+              <Link href="#" className="hover:text-white transition-colors">Terms of Service</Link>
+              <Link href="#" className="hover:text-white transition-colors">Cookie Policy</Link>
+            </div>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
@@ -194,31 +417,11 @@ function FeatureItem({
 }) {
   return (
     <div className="flex items-start gap-4">
-      <div className="flex-shrink-0 mt-1">{icon}</div>
+      <div className="flex-shrink-0 mt-1 p-3 bg-purple-50 rounded-lg">{icon}</div>
       <div>
-        <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">{title}</h3>
-        <p className="text-gray-600 dark:text-gray-300 text-sm">{description}</p>
+        <h3 className="text-xl font-semibold mb-2 text-gray-900">{title}</h3>
+        <p className="text-gray-600 leading-relaxed">{description}</p>
       </div>
-    </div>
-  );
-}
-
-function FeatureCard({
-  icon,
-  title,
-  description,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-2xl p-8 hover:bg-slate-800/70 transition-all">
-      <div className="mb-6">
-        {icon}
-      </div>
-      <h3 className="text-xl font-bold mb-4 text-white">{title}</h3>
-      <p className="text-gray-400 text-sm">{description}</p>
     </div>
   );
 }

@@ -64,7 +64,7 @@ export function TabSettings({ organization }: TabSettingsProps | any) {
       </Card>
 
       {/* Access & Security */}
-      <Card>
+      {/* <Card>
         <CardHeader
           className="cursor-pointer hover:bg-accent/20/50"
           onClick={() => toggleSection("security")}
@@ -98,7 +98,7 @@ export function TabSettings({ organization }: TabSettingsProps | any) {
             <Button>Save Changes</Button>
           </CardContent>
         )}
-      </Card>
+      </Card> */}
 
       {/* Custom Domain */}
       <Card>

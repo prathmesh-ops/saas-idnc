@@ -52,7 +52,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function DNCLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
@@ -67,17 +67,27 @@ export default function DNCLayout({
         
         {/* Additional meta tags for DNC */}
         <meta name="application-name" content="DNC Shield" />
-        <meta name="theme-color" content="#FF5722" />
+        <meta name="theme-color" content="#8b5cf6" />
+        
+        {/* Preconnect to external domains */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        
+        {/* Font Awesome */}
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
       </head>
-      <body className="font-sans antialiased">
+      <body className={`${inter.variable} font-sans antialiased`}>
         <ReduxProvider>
           <TenantProvider>
             <BrandingProvider>
-              <ThemeProvider defaultTheme="system" storageKey="dnc-theme">
+              <ThemeProvider 
+                defaultTheme="system"
+                storageKey="dnc-theme"
+              >
                 {children}
                 <ToastContainer
                   position="top-right"
-                  autoClose={3000}
+                  autoClose={5000}
                   hideProgressBar={false}
                   newestOnTop={false}
                   closeOnClick
@@ -85,7 +95,7 @@ export default function DNCLayout({
                   pauseOnFocusLoss
                   draggable
                   pauseOnHover
-                  theme="light"
+                  theme="dark"
                 />
               </ThemeProvider>
             </BrandingProvider>

@@ -35,7 +35,7 @@ export function ProgressIndicator({ currentStep, totalSteps }: ProgressIndicator
                   !isCurrent && !isCompleted && "bg-muted text-muted-foreground"
                 )}
                 style={{
-                  clipPath: isLast
+                  clipPath:   isLast
                     ? "polygon(0 0, 100% 0, 100% 100%, 0 100%)"
                     : "polygon(0 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 0 100%, 20px 50%)",
                   marginLeft: index === 0 ? "0" : "-20px",

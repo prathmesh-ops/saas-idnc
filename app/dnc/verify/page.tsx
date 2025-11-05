@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { useTenant } from "@/app/tenant/TenantContext";
+import { useBranding } from "../BrandingContext";
+import { DashboardLayout } from "@/components/dnc/DashboardLayout";
+import { UserSidebar } from "@/components/user-sidebar";
 
 interface VerificationResult {
   phone_number: string;
@@ -16,10 +19,12 @@ interface VerificationResult {
 
 export default function VerifyPage() {
   const { tenant } = useTenant();
+  const { branding } = useBranding();
   const [phoneNumber, setPhoneNumber] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<VerificationResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [activeView, setActiveView] = useState("verify");
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,31 +65,12 @@ export default function VerifyPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-foreground">
-                DNC Verification
-              </h1>
-              <p className="text-muted-foreground mt-1">
-                Check if a phone number is on the Do Not Call registry
-              </p>
-            </div>
-            <a
-              href="/dnc/dashboard"
-              className="text-primary hover:underline font-medium"
-            >
-              ← Back to Dashboard
-            </a>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="container mx-auto px-4 py-8 max-w-2xl">
+    <DashboardLayout
+      title="DNC Verification"
+      subtitle="Check phone numbers against DNC registry"
+      sidebar={<UserSidebar activeView={activeView} onViewChange={setActiveView} />}
+    >
+      <div className="max-w-2xl mx-auto">
         {/* Verification Form */}
         <div className="bg-card border rounded-lg p-8 mb-6">
           <form onSubmit={handleVerify} className="space-y-6">
@@ -255,7 +241,7 @@ export default function VerifyPage() {
             </li>
           </ul>
         </div>
-      </main>
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }

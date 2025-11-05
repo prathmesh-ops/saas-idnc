@@ -228,21 +228,34 @@ export function WizardContainer() {
       const organizationData = {
         organizationName: formData.step1.name,
         subdomain: formData.step1.slug,
-        customDomain: `${formData.step1.slug}.com`,
-        contactNumber: formData.step2.adminPhone || "0000000000",
-        address: "Address not provided",
-        country: "USA",
-        timezone: "America/New_York",
-        logoUrl: formData.step3.logo || "https://example.com/logo.png",
+        customDomain: formData.step1.slug ? `${formData.step1.slug}.onpointsoft.com` : undefined,
+        contactNumber: formData.step2.adminPhone || undefined,
+        address: currentOrganization?.address || undefined,
+        country: currentOrganization?.country || "USA",
+        timezone: currentOrganization?.timezone || "America/New_York",
+        // Use actual uploaded S3 URLs or existing URLs
+        logoUrl: typeof formData.step3.logo === 'string' 
+          ? formData.step3.logo 
+          : formData.step3.logo?.url || currentOrganization?.logo_url || undefined,
         primaryColor: formData.step3.primaryColor,
         secondaryColor: formData.step3.secondaryColor,
-        faviconUrl: formData.step3.favicon || "https://example.com/favicon.ico",
-        tagline: formData.step3.metaTitle || "Your trusted partner in compliance",
-        description: formData.step1.description || "Full description of the organization",
-        subscriptionPlanId: 2, // Default to Starter plan
+        // Use actual uploaded S3 URLs or existing URLs
+        faviconUrl: typeof formData.step3.favicon === 'string'
+          ? formData.step3.favicon
+          : formData.step3.favicon?.url || currentOrganization?.favicon_url || undefined,
+        tagline: formData.step3.metaTitle || currentOrganization?.tagline || undefined,
+        description: formData.step1.description || currentOrganization?.description || undefined,
+        subscriptionPlanId: currentOrganization?.subscription_plan_id || 2, // Default to Starter plan
         adminName: formData.step2.adminName,
         adminEmail: formData.step2.adminEmail,
       };
+
+      // Remove undefined values to avoid overwriting with null
+      Object.keys(organizationData).forEach(key => {
+        if (organizationData[key] === undefined) {
+          delete organizationData[key];
+        }
+      });
 
       if (isEditMode && editId) {
         // Update existing organization
@@ -351,6 +364,7 @@ export function WizardContainer() {
               data={formData.step3}
               onChange={(data) => updateStepData(3, data)}
               errors={errors}
+              organizationId={editId}
             />
           )}
           {currentStep === 4 && (
