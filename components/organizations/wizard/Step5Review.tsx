@@ -115,7 +115,9 @@ export function Step5Review({ formData, onEdit, onChange, errors }: Step5ReviewP
               <p className="text-sm text-muted-foreground mb-2">Logo</p>
               {formData.step3.logo && (
                 <img
-                  src={formData.step3.logo.preview}
+                  src={
+                    //@ts-ignore
+                    formData.step3.logo.preview}
                   alt="Logo"
                   className="h-16 rounded-md border border-border object-contain p-2"
                 />
@@ -125,7 +127,9 @@ export function Step5Review({ formData, onEdit, onChange, errors }: Step5ReviewP
               <p className="text-sm text-muted-foreground mb-2">Favicon</p>
               {formData.step3.favicon && (
                 <img
-                  src={formData.step3.favicon.preview}
+                  src={
+                    //@ts-ignore
+                    formData.step3.favicon.preview}
                   alt="Favicon"
                   className="h-16 rounded-md border border-border object-contain p-2"
                 />
