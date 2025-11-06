@@ -84,18 +84,31 @@ export interface Pagination {
 }
 
 // Fetch all organizations
-export const fetchOrganizations = (page: number = 1, limit: number = 10) => {
+export const fetchOrganizations = (
+  page: number = 1, 
+  limit: number = 10,
+  search?: string,
+  status?: string
+) => {
   return async (dispatch: Dispatch) => {
     dispatch({ type: FETCH_ORGANIZATIONS_REQUEST });
 
     try {
-      const response = await api.get(`/api/v1/organizations?page=${page}&limit=${limit}`);
+      let url = `/organizations?page=${page}&limit=${limit}`;
+      if (search && search.trim()) {
+        url += `&search=${encodeURIComponent(search)}`;
+      }
+      if (status && status !== 'all') {
+        url += `&status=${status}`;
+      }
       
+      const response = await api.get(url);
+      console.log(response,"response")
       dispatch({
         type: FETCH_ORGANIZATIONS_SUCCESS,
         payload: {
-          organizations: response.data.data,
-          pagination: response.data.pagination,
+          organizations: response.data,
+          pagination: response.pagination,
         },
       });
 
@@ -119,11 +132,11 @@ export const fetchOrganization = (id: string) => {
     dispatch({ type: FETCH_ORGANIZATION_REQUEST });
 
     try {
-      const response = await api.get(`/api/v1/organizations/${id}`);
+      const response = await api.get(`/organizations/${id}`);
       
       dispatch({
         type: FETCH_ORGANIZATION_SUCCESS,
-        payload: response.data,
+        payload: response,
       });
 
       return response.data;
@@ -146,7 +159,7 @@ export const createOrganization = (data: CreateOrganizationData| any) => {
     dispatch({ type: CREATE_ORGANIZATION_REQUEST });
 
     try {
-      const response = await api.post("/api/v1/organizations", data);
+      const response = await api.post("/organizations", data);
       
       dispatch({
         type: CREATE_ORGANIZATION_SUCCESS,
@@ -173,7 +186,7 @@ export const updateOrganization = (id: string, data: UpdateOrganizationData) => 
     dispatch({ type: UPDATE_ORGANIZATION_REQUEST });
 
     try {
-      const response = await api.patch(`/api/v1/organizations/${id}`, data);
+      const response = await api.patch(`/organizations/${id}`, data);
       
       dispatch({
         type: UPDATE_ORGANIZATION_SUCCESS,
@@ -200,7 +213,7 @@ export const deleteOrganization = (id: string) => {
     dispatch({ type: DELETE_ORGANIZATION_REQUEST });
 
     try {
-      await api.delete(`/api/v1/organizations/${id}`);
+      await api.delete(`/organizations/${id}`);
       
       dispatch({
         type: DELETE_ORGANIZATION_SUCCESS,

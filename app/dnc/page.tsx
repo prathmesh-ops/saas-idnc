@@ -10,7 +10,7 @@ import Image from "next/image";
 export default function DNCLandingPage() {
   const router = useRouter();
   const { branding, loading } = useBranding();
-
+console.log(branding,"branding");
   if (loading) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">

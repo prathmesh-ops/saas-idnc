@@ -1,0 +1,142 @@
+import api from './api';
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+  user: {
+    id: number;
+    email: string;
+    role_id: number;
+    role_code: string;
+    organization_id: number | null;
+    organization_name?: string;
+    first_name?: string;
+    last_name?: string;
+    phone?: string;
+    status: string;
+    created_at: string;
+    updated_at: string;
+  };
+}
+
+export interface RegisterRequest {
+  fullName: string;
+  email: string;
+  password: string;
+  organizationName: string;
+}
+
+class DNCAuthService {
+  /**
+   * Login user
+   */
+  async login(credentials: LoginRequest): Promise<LoginResponse> {
+    try {
+      const response = await api.post<LoginResponse>('/auth/login', credentials);
+      
+      // Store tokens in localStorage
+      if (response.access_token) {
+        localStorage.setItem('access_token', response.access_token);
+        localStorage.setItem('refresh_token', response.refresh_token);
+        localStorage.setItem('user', JSON.stringify(response.user));
+      }
+      
+      return response;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Login failed');
+    }
+  }
+
+  /**
+   * Register new user/organization
+   */
+  async register(data: RegisterRequest): Promise<LoginResponse> {
+    try {
+      const response = await api.post<LoginResponse>('/auth/register', {
+        email: data.email,
+        password: data.password,
+        first_name: data.fullName.split(' ')[0],
+        last_name: data.fullName.split(' ').slice(1).join(' ') || '',
+        organization_name: data.organizationName,
+      });
+      
+      // Store tokens in localStorage
+      if (response.access_token) {
+        localStorage.setItem('access_token', response.access_token);
+        localStorage.setItem('refresh_token', response.refresh_token);
+        localStorage.setItem('user', JSON.stringify(response.user));
+      }
+      
+      return response;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Registration failed');
+    }
+  }
+
+  /**
+   * Logout user
+   */
+  logout(): void {
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
+    localStorage.removeItem('user');
+  }
+
+  /**
+   * Get current user from localStorage
+   */
+  getCurrentUser(): LoginResponse['user'] | null {
+    const userStr = localStorage.getItem('user');
+    if (!userStr) return null;
+    
+    try {
+      return JSON.parse(userStr);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Get access token
+   */
+  getAccessToken(): string | null {
+    return localStorage.getItem('access_token');
+  }
+
+  /**
+   * Check if user is authenticated
+   */
+  isAuthenticated(): boolean {
+    return !!this.getAccessToken();
+  }
+
+  /**
+   * Refresh access token
+   */
+  async refreshToken(): Promise<string> {
+    try {
+      const refreshToken = localStorage.getItem('refresh_token');
+      if (!refreshToken) {
+        throw new Error('No refresh token available');
+      }
+
+      const response = await api.post<{ access_token: string }>('/auth/refresh', {
+        refresh_token: refreshToken,
+      });
+
+      localStorage.setItem('access_token', response.access_token);
+      return response.access_token;
+    } catch (error: any) {
+      this.logout();
+      throw new Error(error.response?.data?.message || 'Token refresh failed');
+    }
+  }
+}
+
+export default new DNCAuthService();

@@ -64,8 +64,18 @@ const organizationService = {
 
   // Get organization info by custom domain (public endpoint)
   getOrganizationByDomain: async (customDomain: string): Promise<OrganizationBrandingInfo> => {
-    const response = await api.get(`/api/v1/public/organizations/info?customDomain=${customDomain}`);
-    return response.data.data;
+    const response = await api.get(`/public/organizations/info?customDomain=${customDomain}`);
+    console.log("Raw API Response:", response.data);
+    
+    // Handle different possible response structures
+    const data = response.data.data || response.data;
+    
+    // Ensure we return a valid object even if API returns unexpected structure
+    if (!data || typeof data !== 'object') {
+      throw new Error("Invalid API response structure");
+    }
+    
+    return data;
   },
 };
 

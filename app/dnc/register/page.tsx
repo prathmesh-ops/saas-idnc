@@ -65,18 +65,27 @@ export default function DNCRegisterPage() {
     }
 
     try {
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      // Import auth service dynamically to avoid SSR issues
+      const { default: dncAuthService } = await import("@/services/dncAuthService");
       
-      // Mock registration success
-      sessionStorage.setItem("auth_token", "mock_token_" + Date.now());
-      sessionStorage.setItem("user_role", "agent");
-      sessionStorage.setItem("user_email", formData.email);
-      sessionStorage.setItem("user_name", formData.fullName);
+      const response = await dncAuthService.register({
+        fullName: formData.fullName,
+        email: formData.email,
+        password: formData.password,
+        organizationName: formData.organizationName,
+      });
       
       toast.success("Registration successful! Welcome to IDNC");
-      router.push("/dnc/agent/dashboard");
-    } catch (err) {
-      const errorMessage = "Registration failed. Please try again.";
+      
+      // Redirect based on role
+      const userRole = response.user.role_code;
+      if (userRole === "organization_admin" || userRole === "admin") {
+        router.push("/dnc/admin/dashboard");
+      } else {
+        router.push("/dnc/agent/dashboard");
+      }
+    } catch (err: any) {
+      const errorMessage = err.message || "Registration failed. Please try again.";
       setError(errorMessage);
       toast.error(errorMessage);
     } finally {

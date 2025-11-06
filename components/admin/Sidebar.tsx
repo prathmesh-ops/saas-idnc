@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { LayoutDashboard, Building2, Shield, Activity, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/app/tenant/TenantContext";
+import Image from "next/image";
 
 const navigation = [
   { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
@@ -22,9 +23,16 @@ export function Sidebar() {
       <div className="flex h-full flex-col">
         {/* Logo */}
         <div className="flex h-16 items-center gap-2 border-b border-border px-6">
-          <Sparkles className="h-6 w-6 text-primary" />
+          <Image
+            src="/logo.png"
+            alt="Logo"
+            width={46}
+            height={46}
+            className="rounded-full"
+            unoptimized
+          />
           <span className="text-lg font-bold text-foreground">
-            {tenant?.name || "Admin Panel"}
+            {"DNC Shield"}
           </span>
         </div>
 

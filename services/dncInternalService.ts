@@ -1,0 +1,250 @@
+import api from './api';
+
+export interface DNCEntry {
+  id: number;
+  consumer_name?: string;
+  first_name?: string;
+  last_name?: string;
+  phone_number: string;
+  email?: string;
+  added_by: string;
+  agent_id?: number;
+  date_added: string;
+  status: "active" | "removed";
+  removed_at?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DNCEntriesListResponse {
+  data: DNCEntry[];
+  pagination: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
+}
+
+export interface CreateDNCEntryRequest {
+  consumer_first_name?: string;
+  consumer_last_name?: string;
+  phone_1: string;
+  phone_2: string;
+  created_by_name?: string;
+  created_by_email?: string;
+  remarks?: string;
+}
+
+export interface UpdateDNCEntryRequest {
+  consumer_first_name?: string;
+  consumer_last_name?: string;
+  phone_1?: string;
+  phone_2?: string;
+  created_by_name?: string;
+  created_by_email?: string;
+  remarks?: string;
+  status?: "active" | "removed";
+}
+
+export interface BulkUploadRequest {
+  entries: Array<{
+    first_name?: string;
+    last_name?: string;
+    phone_number: string;
+    email?: string;
+  }>;
+}
+
+class DNCInternalService {
+  /**
+   * Get all DNC entries
+   */
+  async getEntries(page: number = 1, limit: number = 50, search?: string, agentId?: string, status?: string): Promise<DNCEntriesListResponse> {
+    try {
+      let url = `/dnc/entries?page=${page}&limit=${limit}`;
+      if (search) url += `&search=${encodeURIComponent(search)}`;
+      if (agentId && agentId !== 'all') url += `&agentId=${agentId}`;
+      if (status && status !== 'all') url += `&status=${status}`;
+      
+      const response = await api.get<DNCEntriesListResponse>(url);
+      return response;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to fetch DNC entries');
+    }
+  }
+
+  /**
+   * Get single DNC entry by ID
+   */
+  async getEntryById(id: number): Promise<DNCEntry> {
+    try {
+      const response = await api.get<{ success: boolean; data: DNCEntry }>(`/dnc/entries/${id}`);
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to fetch DNC entry');
+    }
+  }
+
+  /**
+   * Verify if a phone number is in DNC
+   */
+  async checkNumber(phoneNumber: string): Promise<{
+    success: boolean;
+    data: {
+      isDnc: boolean;
+      entry?: any;
+    };
+  }> {
+    try {
+      const response = await api.get<{
+        success: boolean;
+        data: { isDnc: boolean; entry?: any };
+      }>(`/dnc/check/${phoneNumber}`);
+      return response;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to check number');
+    }
+  }
+
+  /**
+   * Create new DNC entry
+   */
+  async createEntry(data: CreateDNCEntryRequest): Promise<DNCEntry> {
+    try {
+      const response = await api.post<{ success: boolean; message: string; data: DNCEntry }>('/dnc/entries', data);
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to create DNC entry');
+    }
+  }
+
+  /**
+   * Update DNC entry
+   */
+  async updateEntry(id: number, data: UpdateDNCEntryRequest): Promise<DNCEntry> {
+    try {
+      const response = await api.patch<{ success: boolean; message: string; data: DNCEntry }>(`/dnc/entries/${id}`, data);
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to update DNC entry');
+    }
+  }
+
+  /**
+   * Delete/Remove DNC entry
+   */
+  async deleteEntry(id: number): Promise<void> {
+    try {
+      await api.delete(`/dnc/entries/${id}`);
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to delete DNC entry');
+    }
+  }
+
+  /**
+   * Bulk upload DNC entries
+   */
+  async bulkUpload(data: BulkUploadRequest): Promise<{
+    success: number;
+    failed: number;
+    errors?: Array<{ row: number; error: string }>;
+  }> {
+    try {
+      const response = await api.post<{
+        success: number;
+        failed: number;
+        errors?: Array<{ row: number; error: string }>;
+      }>('/dnc-entries/bulk-upload', data);
+      return response;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to bulk upload');
+    }
+  }
+
+  /**
+   * Get DNC statistics
+   */
+  async getDNCStats(): Promise<{
+    total: number;
+    active: number;
+    removed: number;
+    recentAdditions: number;
+    thisWeekCount: number;
+    thisMonthCount: number;
+  }> {
+    try {
+      const response = await api.get<{
+        success: boolean;
+        data: {
+          totalEntries: number;
+          active: number;
+          removed: number;
+          addedToday: number;
+          addedThisWeek: number;
+          addedThisMonth: number;
+        };
+      }>('/dnc/stats');
+      
+      return {
+        total: response.data.totalEntries,
+        active: response.data.active,
+        removed: response.data.removed,
+        recentAdditions: response.data.addedToday,
+        thisWeekCount: response.data.addedThisWeek,
+        thisMonthCount: response.data.addedThisMonth,
+      };
+    } catch (error: any) {
+      // Fallback to calculating from entries if stats endpoint fails
+      try {
+        const response = await this.getEntries();
+        const entries = response.data || [];
+      
+      const total = entries.length;
+      const active = entries.filter((e) => e.status === "active").length;
+      const removed = entries.filter((e) => e.status === "removed").length;
+      const oneDayAgo = new Date(Date.now() - 86400000);
+      const oneWeekAgo = new Date(Date.now() - 7 * 86400000);
+      const oneMonthAgo = new Date(Date.now() - 30 * 86400000);
+      const recentAdditions = entries.filter((e) => new Date(e.created_at) > oneDayAgo).length;
+      const thisWeekCount = entries.filter((e) => new Date(e.created_at) > oneWeekAgo).length;
+      const thisMonthCount = entries.filter((e) => new Date(e.created_at) > oneMonthAgo).length;
+
+        return {
+          total,
+          active,
+          removed,
+          recentAdditions,
+          thisWeekCount,
+          thisMonthCount,
+        };
+      } catch (fallbackError: any) {
+        throw new Error(error.response?.data?.message || 'Failed to fetch DNC stats');
+      }
+    }
+  }
+
+  /**
+   * Export DNC entries to CSV
+   */
+  async exportToCSV(agentId?: string, status?: string, startDate?: string, endDate?: string): Promise<Blob> {
+    try {
+      let url = '/dnc/export?';
+      const params = [];
+      if (agentId && agentId !== 'all') params.push(`agentId=${agentId}`);
+      if (status && status !== 'all') params.push(`status=${status}`);
+      if (startDate) params.push(`startDate=${startDate}`);
+      if (endDate) params.push(`endDate=${endDate}`);
+      url += params.join('&');
+      
+      const response = await api.get(url, {
+        responseType: 'blob',
+      });
+      return response;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to export DNC entries');
+    }
+  }
+}
+
+export default new DNCInternalService();

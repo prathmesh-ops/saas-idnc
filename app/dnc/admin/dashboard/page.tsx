@@ -27,22 +27,26 @@ export default function AdminDashboardPage() {
 
   const fetchAdminStats = async () => {
     try {
-      // Fetch agents
-      const agentsRes = await fetch("/api/dnc/agents");
-      const agentsData = await agentsRes.json();
-
-      // Fetch entries
-      const entriesRes = await fetch("/api/dnc/entries");
-      const entriesData = await entriesRes.json();
-
+      // Import services dynamically
+      const { default: dncDashboardService } = await import("@/services/dncDashboardService");
+      
+      const dashboardData = await dncDashboardService.getAdminDashboard();
+      
       setStats({
-        totalAgents: agentsData.total || 0,
-        totalEntries: entriesData.total || 0,
-        activeToday: 0,
-        complianceRate: 95,
+        totalAgents: dashboardData.stats.totalAgents || 0,
+        totalEntries: dashboardData.stats.totalEntries || 0,
+        activeToday: dashboardData.stats.activeToday || 0,
+        complianceRate: dashboardData.stats.complianceRate || 95,
       });
     } catch (error) {
       console.error("Failed to fetch admin stats:", error);
+      // Fallback to mock data on error
+      setStats({
+        totalAgents: 0,
+        totalEntries: 0,
+        activeToday: 0,
+        complianceRate: 95,
+      });
     }
   };
 

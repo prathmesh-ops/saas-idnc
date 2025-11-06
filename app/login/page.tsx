@@ -263,16 +263,8 @@ export default function LoginPage() {
             </div>
 
             {/* Options Row */}
-            <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-primary"
-                />
-                <span className="text-sm text-foreground">Remember me</span>
-              </label>
+            <div className="flex items-center justify-end">
+              
               <a href="/forgot-password" className="text-sm text-primary hover:underline">
                 Forgot Password?
               </a>

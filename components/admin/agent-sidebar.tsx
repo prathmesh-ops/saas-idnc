@@ -80,7 +80,7 @@ export function AgentSidebar({
     }
   };
 
-  const isReadOnly = mode === "view";
+  const isReadOnly = mode === "view" ;
 
   if (!open) return null;
 
@@ -159,7 +159,7 @@ export function AgentSidebar({
                 setFormValues({ ...formValues, email: e.target.value })
               }
               placeholder="agent@example.com"
-              disabled={isReadOnly}
+              disabled={isReadOnly || mode === "edit"}
               className={errors.email ? "border-red-500" : ""}
             />
             {errors.email && (

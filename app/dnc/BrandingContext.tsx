@@ -55,10 +55,22 @@ export function BrandingProvider({ children }: { children: React.ReactNode }) {
         }
 
         const brandingData = await organizationService.getOrganizationByDomain(customDomain);
-        setBranding(brandingData);
+        console.log("API Response:", brandingData);
         
-        // Apply dynamic theme colors to CSS variables
-        applyBrandingTheme(brandingData);
+        // Validate that brandingData has required properties
+        if (brandingData && typeof brandingData === 'object') {
+          // Merge with defaults to ensure all properties exist
+          const validatedBranding = {
+            ...DEFAULT_BRANDING,
+            ...brandingData,
+          };
+          setBranding(validatedBranding);
+          applyBrandingTheme(validatedBranding);
+        } else {
+          console.warn("Invalid branding data received, using defaults");
+          setBranding(DEFAULT_BRANDING);
+          applyBrandingTheme(DEFAULT_BRANDING);
+        }
         
       } catch (err) {
         console.error("Error fetching branding:", err);
@@ -82,6 +94,11 @@ export function BrandingProvider({ children }: { children: React.ReactNode }) {
 
 // Apply branding theme dynamically
 function applyBrandingTheme(brandingData: OrganizationBrandingInfo) {
+  if (!brandingData) {
+    console.warn("No branding data provided to applyBrandingTheme");
+    return;
+  }
+  
   // Apply primary color
   if (brandingData.primaryColor) {
     document.documentElement.style.setProperty('--primary-color', brandingData.primaryColor);

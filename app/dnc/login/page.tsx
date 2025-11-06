@@ -6,7 +6,18 @@ import { toast } from "react-toastify";
 import { useBranding } from "../BrandingContext";
 import Image from "next/image";
 import Link from "next/link";
-import { Eye, EyeOff, Shield, CheckCircle, Users, Building2, TrendingUp, Lock, FileCheck, BarChart3 } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  Shield,
+  CheckCircle,
+  Users,
+  Building2,
+  TrendingUp,
+  Lock,
+  FileCheck,
+  BarChart3,
+} from "lucide-react";
 
 export default function DNCLoginPage() {
   const router = useRouter();
@@ -35,8 +46,8 @@ export default function DNCLoginPage() {
     );
   }
 
-  const primaryColor = branding?.primaryColor || '#065f46';
-  const secondaryColor = branding?.secondaryColor || '#047857';
+  const primaryColor = branding?.primaryColor || "#065f46";
+  const secondaryColor = branding?.secondaryColor || "#047857";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,25 +55,33 @@ export default function DNCLoginPage() {
     setError("");
 
     try {
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      let userRole = "agent";
-      if (email.toLowerCase().includes("admin")) {
-        userRole = "admin";
-      }
-      sessionStorage.setItem("auth_token", "mock_token_" + Date.now());
-      sessionStorage.setItem("user_role", userRole);
-      sessionStorage.setItem("user_email", email);
+      // Import auth service dynamically to avoid SSR issues
+      const { default: dncAuthService } = await import(
+        "@/services/dncAuthService"
+      );
+
+      const response = await dncAuthService.login({
+        email,
+        password,
+      });
+
+      // Store remember me preference
       if (rememberMe) {
         localStorage.setItem("remember_me", "true");
       }
-      toast.success("Login successful");
-      if (userRole === "admin") {
+
+      toast.success("Login successful!");
+
+      // Redirect based on role
+      const userRole = response.user.role_code;
+      if (userRole === "organization_admin" || userRole === "admin") {
         router.push("/dnc/admin/dashboard");
       } else {
         router.push("/dnc/agent/dashboard");
       }
-    } catch (err) {
-      const errorMessage = "Login failed. Please try again.";
+    } catch (err: any) {
+      const errorMessage =
+        err.message || "Login failed. Please check your credentials.";
       setError(errorMessage);
       toast.error(errorMessage);
     } finally {
@@ -76,28 +95,48 @@ export default function DNCLoginPage() {
       <div className="w-full lg:w-1/2 flex flex-col justify-center px-8 md:px-16 lg:px-24 py-12">
         <div className="mb-12">
           <div className="flex items-center gap-3 mb-2">
-            {branding?.logoUrl && typeof branding.logoUrl === 'string' ? (
-              <Image 
-                src={branding.logoUrl} 
-                alt={branding.organizationName || "Logo"} 
-                width={40} 
-                height={40} 
+            {branding?.logoUrl && typeof branding.logoUrl === "string" ? (
+              <Image
+                src={branding.logoUrl}
+                alt={branding.organizationName || "Logo"}
+                width={40}
+                height={40}
                 className="rounded-lg"
                 unoptimized
               />
             ) : (
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: primaryColor }}>
-                <span className="text-white font-bold text-xl">{branding?.organizationName?.charAt(0) || "S"}</span>
+              <div
+                className="w-10 h-10 rounded-lg flex items-center justify-center"
+                style={{ backgroundColor: primaryColor }}
+              >
+                <span className="text-white font-bold text-xl">
+                  {branding?.organizationName?.charAt(0) || "S"}
+                </span>
               </div>
             )}
-            <span className="text-2xl font-bold text-gray-900">{branding?.organizationName || "Solara"}</span>
+            <span className="text-2xl font-bold text-gray-900">
+              {branding?.organizationName || "Solara"}
+            </span>
           </div>
         </div>
 
         <div className="absolute top-8 right-8 hidden lg:block">
-          <Link href="#" className="flex items-center gap-2 text-gray-600 hover:text-gray-900">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <Link
+            href="#"
+            className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
+          >
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
             </svg>
             <span>Support</span>
           </Link>
@@ -107,7 +146,11 @@ export default function DNCLoginPage() {
           <h1 className="text-4xl font-bold text-gray-900 mb-2">Sign in</h1>
           <p className="text-gray-600 mb-8">
             Don't have an account?{" "}
-            <Link href="/dnc/register" className="font-semibold hover:underline" style={{ color: primaryColor }}>
+            <Link
+              href="/dnc/register"
+              className="font-semibold hover:underline"
+              style={{ color: primaryColor }}
+            >
               Sign up
             </Link>
           </p>
@@ -120,21 +163,25 @@ export default function DNCLoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">E-mail</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                E-mail
+              </label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="example@gmail.com"
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent text-gray-900 bg-gray-50"
-                onFocus={(e) => e.target.style.borderColor = primaryColor}
-                onBlur={(e) => e.target.style.borderColor = '#d1d5db'}
+                onFocus={(e) => (e.target.style.borderColor = primaryColor)}
+                onBlur={(e) => (e.target.style.borderColor = "#d1d5db")}
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Password
+              </label>
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
@@ -142,8 +189,8 @@ export default function DNCLoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••"
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent text-gray-900 pr-12 bg-gray-50"
-                  onFocus={(e) => e.target.style.borderColor = primaryColor}
-                  onBlur={(e) => e.target.style.borderColor = '#d1d5db'}
+                  onFocus={(e) => (e.target.style.borderColor = primaryColor)}
+                  onBlur={(e) => (e.target.style.borderColor = "#d1d5db")}
                   required
                 />
                 <button
@@ -151,24 +198,21 @@ export default function DNCLoginPage() {
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                 >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  {showPassword ? (
+                    <EyeOff className="w-5 h-5" />
+                  ) : (
+                    <Eye className="w-5 h-5" />
+                  )}
                 </button>
               </div>
             </div>
 
-            <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  name="checkbox"
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 rounded border-gray-300 bg-gray-50 focus:ring-2 focus:ring-offset-0 focus:ring-offset-gray-50 focus:ring-transparent"
-                  style={{ accentColor: primaryColor }}
-                />
-                <span className="text-sm text-gray-600">Remember me</span>
-              </label>
-              <Link href="#" className="text-sm hover:underline" style={{ color: primaryColor }}>
+            <div className="flex items-center justify-end">
+              <Link
+                href="#"
+                className="text-sm hover:underline"
+                style={{ color: primaryColor }}
+              >
                 Forgot Password?
               </Link>
             </div>
@@ -186,9 +230,11 @@ export default function DNCLoginPage() {
       </div>
 
       {/* Right Side - Professional IDNC Platform Overview */}
-      <div 
+      <div
         className="hidden lg:flex lg:w-1/2 relative overflow-hidden flex-col justify-center p-16"
-        style={{ background: `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)` }}
+        style={{
+          background: `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`,
+        }}
       >
         <div className="absolute top-20 right-20 w-96 h-96 bg-white/10 rounded-full blur-3xl"></div>
         <div className="absolute bottom-20 left-20 w-96 h-96 bg-white/10 rounded-full blur-3xl"></div>
@@ -200,17 +246,18 @@ export default function DNCLoginPage() {
               <Shield className="w-4 h-4" />
               <span className="text-sm font-semibold">IDNC Platform</span>
             </div>
-            <h2 className="text-4xl font-bold mb-4 leading-tight">
+            <h2 className="text-4xl font-bold mb-4 leading-tight text-white">
               Scalable Compliance & Verification Platform
             </h2>
             <p className="text-white/90 text-lg">
-              Ensure your agents follow Do Not Call regulations while protecting your organization from TCPA penalties.
+              Ensure your agents follow Do Not Call regulations while protecting
+              your organization from TCPA penalties.
             </p>
           </div>
 
           {/* Key Stakeholders */}
           <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20">
-            <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
+            <h3 className="text-xl font-bold mb-4 flex items-center gap-2 text-white">
               <Users className="w-5 h-5" />
               Multi-Level Management
             </h3>
@@ -221,7 +268,9 @@ export default function DNCLoginPage() {
                 </div>
                 <div>
                   <div className="font-semibold text-sm">Super Admin</div>
-                  <div className="text-white/80 text-xs">Manage organizations, subscriptions & analytics</div>
+                  <div className="text-white/80 text-xs">
+                    Manage organizations, subscriptions & analytics
+                  </div>
                 </div>
               </div>
               <div className="flex items-start gap-3">
@@ -229,8 +278,12 @@ export default function DNCLoginPage() {
                   <Shield className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="font-semibold text-sm">Organization Admin</div>
-                  <div className="text-white/80 text-xs">Control agents, DNC registry & compliance</div>
+                  <div className="font-semibold text-sm">
+                    Organization Admin
+                  </div>
+                  <div className="text-white/80 text-xs">
+                    Control agents, DNC registry & compliance
+                  </div>
                 </div>
               </div>
               <div className="flex items-start gap-3">
@@ -239,7 +292,9 @@ export default function DNCLoginPage() {
                 </div>
                 <div>
                   <div className="font-semibold text-sm">Agent</div>
-                  <div className="text-white/80 text-xs">Verify numbers & ensure call compliance</div>
+                  <div className="text-white/80 text-xs">
+                    Verify numbers & ensure call compliance
+                  </div>
                 </div>
               </div>
             </div>
@@ -252,28 +307,36 @@ export default function DNCLoginPage() {
                 <CheckCircle className="w-5 h-5" />
               </div>
               <div className="font-semibold mb-1">Prevent Penalties</div>
-              <div className="text-white/80 text-xs">Avoid TCPA fines with automated compliance</div>
+              <div className="text-white/80 text-xs">
+                Avoid TCPA fines with automated compliance
+              </div>
             </div>
             <div className="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/20">
               <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center mb-3">
                 <Lock className="w-5 h-5" />
               </div>
               <div className="font-semibold mb-1">Internal Registry</div>
-              <div className="text-white/80 text-xs">Maintain organization-level DNC database</div>
+              <div className="text-white/80 text-xs">
+                Maintain organization-level DNC database
+              </div>
             </div>
             <div className="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/20">
               <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center mb-3">
                 <TrendingUp className="w-5 h-5" />
               </div>
               <div className="font-semibold mb-1">Real-Time Verification</div>
-              <div className="text-white/80 text-xs">Instant number checks before calling</div>
+              <div className="text-white/80 text-xs">
+                Instant number checks before calling
+              </div>
             </div>
             <div className="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/20">
               <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center mb-3">
                 <BarChart3 className="w-5 h-5" />
               </div>
               <div className="font-semibold mb-1">Activity Tracking</div>
-              <div className="text-white/80 text-xs">Monitor agent performance & compliance</div>
+              <div className="text-white/80 text-xs">
+                Monitor agent performance & compliance
+              </div>
             </div>
           </div>
 
@@ -281,11 +344,22 @@ export default function DNCLoginPage() {
           <div className="bg-white/10 backdrop-blur-md rounded-xl p-5 border border-white/20">
             <div className="flex items-center gap-2 mb-3">
               <FileCheck className="w-5 h-5" />
-              <h3 className="font-bold">Trusted Across Industries</h3>
+              <h3 className="font-bold text-white">
+                Trusted Across Industries
+              </h3>
             </div>
             <div className="flex flex-wrap gap-2">
-              {['Real Estate', 'Insurance', 'Finance', 'Telemarketing', 'Mortgage'].map((industry) => (
-                <span key={industry} className="px-3 py-1 bg-white/20 rounded-full text-xs font-medium">
+              {[
+                "Real Estate",
+                "Insurance",
+                "Finance",
+                "Telemarketing",
+                "Mortgage",
+              ].map((industry) => (
+                <span
+                  key={industry}
+                  className="px-3 py-1 bg-white/20 rounded-full text-xs font-medium"
+                >
                   {industry}
                 </span>
               ))}

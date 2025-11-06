@@ -2,16 +2,37 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { Shield, LogOut, Menu, Plus, Eye, Edit, UserX, Users, Activity, TrendingUp, Clock } from "lucide-react";
+import {
+  Plus,
+  Eye,
+  Edit,
+  UserX,
+  UserCheck,
+  Users,
+  Activity,
+  TrendingUp,
+  Clock,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
+import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { StatCard } from "@/components/admin/stat-card";
-import { GlobalFilter, GlobalFilterState } from "@/components/admin/global-filter";
-import { AgentSidebar, AgentFormValues, emptyAgentValues } from "@/components/admin/agent-sidebar";
+import {
+  GlobalFilter,
+  GlobalFilterState,
+} from "@/components/admin/global-filter";
+import {
+  AgentSidebar,
+  AgentFormValues,
+  emptyAgentValues,
+} from "@/components/admin/agent-sidebar";
 import { AIInsightsButton } from "@/components/admin/ai-insights-button";
 import { AIInsightsSheet } from "@/components/admin/ai-insights-sheet";
 import { AgentAIInsights } from "@/components/admin/agent-ai-insights";
 import { formatDistanceToNow } from "date-fns";
+import { toast } from "react-toastify";
 
 interface Agent {
   id: string;
@@ -32,20 +53,32 @@ export default function AgentManagementPage() {
   const { tenant } = useTenant();
   const [agents, setAgents] = useState<Agent[]>([]);
   const [loading, setLoading] = useState(true);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  
+  const [activeView, setActiveView] = useState("agents");
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalAgents, setTotalAgents] = useState(0);
+  const [pageLimit] = useState(10);
+
   // Sidebar state
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sidebarMode, setSidebarMode] = useState<"add" | "edit" | "view">("add");
-  const [editValues, setEditValues] = useState<AgentFormValues | undefined>(undefined);
-  
+  const [sidebarMode, setSidebarMode] = useState<"add" | "edit" | "view">(
+    "add"
+  );
+  const [editValues, setEditValues] = useState<AgentFormValues | undefined>(
+    undefined
+  );
+
   // Dialog state
-  const [disableDialogOpen, setDisableDialogOpen] = useState(false);
-  const [agentToDisable, setAgentToDisable] = useState<Agent | null>(null);
-  
+  const [statusDialogOpen, setStatusDialogOpen] = useState(false);
+  const [agentToUpdate, setAgentToUpdate] = useState<Agent | null>(null);
+  const [statusAction, setStatusAction] = useState<"activate" | "disable">(
+    "disable"
+  );
+
   // AI Insights state
   const [aiInsightsOpen, setAiInsightsOpen] = useState(false);
-  
+
   // Filter state
   const [globalFilters, setGlobalFilters] = useState<GlobalFilterState>({
     search: "",
@@ -56,48 +89,69 @@ export default function AgentManagementPage() {
 
   useEffect(() => {
     fetchAgents();
-  }, []);
+  }, [currentPage]);
 
   const fetchAgents = async () => {
     try {
       setLoading(true);
-      const response = await fetch("/api/dnc/agents");
-      const data = await response.json();
-      
-      // Enhance agents with mock data for demo
-      const enhancedAgents = (data.agents || []).map((agent: any) => ({
-        ...agent,
-        total_entries: agent.total_entries || Math.floor(Math.random() * 50) + 10,
-        last_activity: agent.last_activity || new Date(Date.now() - Math.random() * 7 * 86400000).toISOString(),
-        phone: agent.phone || `+1 (555) ${Math.floor(Math.random() * 900) + 100}-${Math.floor(Math.random() * 9000) + 1000}`,
+      // Import service dynamically
+      const { default: dncAgentsService } = await import(
+        "@/services/dncAgentsService"
+      );
+      const response = await dncAgentsService.getAgents(currentPage, pageLimit);
+      console.log(response, "response");
+
+      // Map API response to component interface
+      const mappedAgents: Agent[] = (response.data || []).map((agent: any) => ({
+        id: agent.id.toString(),
+        agent_id: agent.id,
+        agent_name: `${agent.first_name} ${agent.last_name}`,
+        email: agent.email,
+        phone: agent.phone || "-",
+        total_entries: 0, // API doesn't provide this yet
+        last_activity: agent.updated_at,
+        status: (agent.is_active ? "active" : "inactive") as
+          | "active"
+          | "inactive",
+        compliance_accepted: false, // API doesn't provide this yet
+        created_at: agent.created_at,
+        updated_at: agent.updated_at,
       }));
-      
-      setAgents(enhancedAgents);
+
+      setAgents(mappedAgents);
+      setTotalPages(response.pagination.totalPages);
+      setTotalAgents(response.pagination.total);
     } catch (error) {
       console.error("Failed to fetch agents:", error);
+      toast.error("Failed to load agents");
     } finally {
       setLoading(false);
     }
   };
 
-  // Calculate statistics
+  // Calculate statistics (for current page only, as we don't have all agents loaded)
   const stats = useMemo(() => {
-    const activeAgents = agents.filter((a) => (a.status || "active") === "active").length;
+    const activeAgents = agents.filter(
+      (a) => (a.status || "active") === "active"
+    ).length;
     const inactiveAgents = agents.filter((a) => a.status === "inactive").length;
     const totalEntries = agents.reduce((sum, a) => sum + a.total_entries, 0);
-    const averageEntries = agents.length > 0 ? Math.round(totalEntries / agents.length) : 0;
+    const averageEntries =
+      agents.length > 0 ? Math.round(totalEntries / agents.length) : 0;
     const oneDayAgo = new Date(Date.now() - 86400000);
-    const recentActivityCount = agents.filter((a) => new Date(a.last_activity) > oneDayAgo).length;
+    const recentActivityCount = agents.filter(
+      (a) => new Date(a.last_activity) > oneDayAgo
+    ).length;
 
     return {
-      totalAgents: agents.length,
+      totalAgents: totalAgents, // Use total from API pagination
       activeAgents,
       inactiveAgents,
       totalEntries,
       averageEntries,
       recentActivityCount,
     };
-  }, [agents]);
+  }, [agents, totalAgents]);
 
   // Filter agents
   const filteredAgents = useMemo(() => {
@@ -105,9 +159,15 @@ export default function AgentManagementPage() {
       // Search filter
       const matchesSearch =
         globalFilters.search === "" ||
-        agent.agent_name.toLowerCase().includes(globalFilters.search.toLowerCase()) ||
-        agent.email.toLowerCase().includes(globalFilters.search.toLowerCase()) ||
-        agent.agent_id.toLowerCase().includes(globalFilters.search.toLowerCase());
+        agent.agent_name
+          .toLowerCase()
+          .includes(globalFilters.search.toLowerCase()) ||
+        agent.email
+          .toLowerCase()
+          .includes(globalFilters.search.toLowerCase()) ||
+        agent.agent_id
+          .toLowerCase()
+          .includes(globalFilters.search.toLowerCase());
 
       // Status filter
       const matchesStatus =
@@ -117,7 +177,12 @@ export default function AgentManagementPage() {
       // Date range filter (last activity)
       let matchesDateRange = true;
       if (globalFilters.dateRange !== "all") {
-        const days = globalFilters.dateRange === "7days" ? 7 : globalFilters.dateRange === "30days" ? 30 : 90;
+        const days =
+          globalFilters.dateRange === "7days"
+            ? 7
+            : globalFilters.dateRange === "30days"
+            ? 30
+            : 90;
         const cutoffDate = new Date(Date.now() - days * 86400000);
         matchesDateRange = new Date(agent.last_activity) > cutoffDate;
       }
@@ -158,126 +223,98 @@ export default function AgentManagementPage() {
   };
 
   const handleDisableAgent = (agent: Agent) => {
-    setAgentToDisable(agent);
-    setDisableDialogOpen(true);
+    setAgentToUpdate(agent);
+    setStatusAction("disable");
+    setStatusDialogOpen(true);
   };
 
-  const confirmDisableAgent = async () => {
-    if (!agentToDisable) return;
-    
+  const handleActivateAgent = (agent: Agent) => {
+    setAgentToUpdate(agent);
+    setStatusAction("activate");
+    setStatusDialogOpen(true);
+  };
+
+  const confirmStatusChange = async () => {
+    if (!agentToUpdate) return;
+
     try {
-      // API call to disable agent
-      console.log("Disabling agent:", agentToDisable.id);
-      
-      // Update local state
-      setAgents((prev) =>
-        prev.map((a) =>
-          a.id === agentToDisable.id ? { ...a, status: "inactive" } : a
-        )
+      const { default: dncAgentsService } = await import(
+        "@/services/dncAgentsService"
       );
-      
-      setDisableDialogOpen(false);
-      setAgentToDisable(null);
-    } catch (error) {
-      console.error("Failed to disable agent:", error);
+
+      const newStatus = statusAction === "activate" ? "active" : "inactive";
+
+      // Update agent status
+      await dncAgentsService.updateAgent(parseInt(agentToUpdate.id), {
+        status: newStatus,
+      });
+
+      toast.success(
+        `Agent ${
+          statusAction === "activate" ? "activated" : "disabled"
+        } successfully`
+      );
+      await fetchAgents(); // Refresh list
+
+      setStatusDialogOpen(false);
+      setAgentToUpdate(null);
+    } catch (error: any) {
+      console.error(`Failed to ${statusAction} agent:`, error);
+      toast.error(error.message || `Failed to ${statusAction} agent`);
     }
   };
 
   const handleSaveAgent = async (values: AgentFormValues) => {
     try {
+      const { default: dncAgentsService } = await import(
+        "@/services/dncAgentsService"
+      );
+
       if (sidebarMode === "add") {
         // Create new agent
-        const newAgent: Agent = {
-          id: `agent_${Date.now()}`,
-          agent_id: `AGT${Math.floor(Math.random() * 10000)}`,
+        await dncAgentsService.createAgent({
           agent_name: values.agent_name,
           email: values.email,
           phone: values.phone,
-          total_entries: 0,
-          last_activity: new Date().toISOString(),
-          status: values.status || "active",
-          compliance_accepted: false,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        };
-        setAgents((prev) => [...prev, newAgent]);
+          password: "TempPassword123!", // TODO: Generate or prompt for password
+        });
+        setSidebarOpen(false);
+
+        toast.success("Agent created successfully");
+        await fetchAgents(); // Refresh list
       } else if (sidebarMode === "edit") {
         // Update existing agent
-        setAgents((prev) =>
-          prev.map((a) =>
-            a.id === values.id
-              ? {
-                  ...a,
-                  agent_name: values.agent_name,
-                  email: values.email,
-                  phone: values.phone,
-                  status: values.status || "active",
-                  updated_at: new Date().toISOString(),
-                }
-              : a
-          )
-        );
+        await dncAgentsService.updateAgent(parseInt(values.id || "0"), {
+          agentName: values.agent_name,
+          phone: values.phone,
+          status: values.status,
+        });
+        setSidebarOpen(false);
+
+        toast.success("Agent updated successfully");
+        await fetchAgents(); // Refresh list
       }
-      
+    } catch (error: any) {
       setSidebarOpen(false);
-    } catch (error) {
       console.error("Failed to save agent:", error);
+      toast.error(error.message || "Failed to save agent");
+    }
+  };
+
+  const handleViewChange = (view: string) => {
+    setActiveView(view);
+    if (view !== "agents") {
+      router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`);
     }
   };
 
   return (
-    <div className="h-screen bg-background flex flex-col relative overflow-hidden">
-      {/* Decorative backgrounds */}
-      <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-rose-400 to-transparent opacity-40 rounded-bl-full pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-80 h-80 bg-gradient-to-tr from-yellow-400 to-transparent opacity-30 rounded-tr-full pointer-events-none" />
-
-      {/* Header */}
-      <header className="bg-white border-b border-gray-200 shadow-lg z-20 flex-shrink-0">
-        <div className="px-3 py-3 md:px-8 md:py-5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 md:gap-4 min-w-0 flex-1">
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden flex-shrink-0 p-2 hover:bg-gray-100 rounded-lg"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-            <div className="relative flex-shrink-0 hidden sm:block">
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl blur-sm opacity-50"></div>
-              <div className="relative p-2 md:p-3 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl shadow-xl">
-                <Shield className="w-5 h-5 md:w-7 md:h-7 text-white" />
-              </div>
-            </div>
-            <div className="min-w-0 flex-1">
-              <h1 className="text-base sm:text-lg md:text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent truncate">
-                Agent Management
-              </h1>
-              <p className="text-xs md:text-sm text-gray-600 font-medium hidden sm:block">
-                Manage agents and permissions
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={() => router.push("/dnc/login")}
-            className="gap-1 md:gap-2 bg-gradient-to-r from-red-50 to-rose-50 border border-red-200 text-red-600 hover:bg-red-50 px-3 py-2 rounded-xl font-semibold text-xs md:text-sm flex items-center"
-          >
-            <LogOut className="w-3 h-3 md:w-4 md:h-4" />
-            <span className="hidden sm:inline">Sign Out</span>
-          </button>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <div className="flex flex-1 overflow-hidden">
-        <div className="hidden md:block flex-shrink-0">
-          <AdminSidebar
-            activeView="agents"
-            onViewChange={(view) =>
-              router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`)
-            }
-          />
-        </div>
-
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-background/70 backdrop-blur">
+    <>
+    <DashboardLayout
+      title="Agent Management"
+      subtitle="Manage agents and permissions"
+      sidebar={<AdminSidebar activeView={activeView} onViewChange={handleViewChange} />}
+    >
           <div className="max-w-7xl mx-auto space-y-6">
             {/* Statistics Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
@@ -337,7 +374,10 @@ export default function AgentManagementPage() {
             <GlobalFilter
               filters={globalFilters}
               onFiltersChange={setGlobalFilters}
-              availableAgents={agents.map((a) => ({ id: a.id, name: a.agent_name }))}
+              availableAgents={agents.map((a) => ({
+                id: a.id,
+                name: a.agent_name,
+              }))}
               showAgentFilter={false}
             />
 
@@ -346,7 +386,7 @@ export default function AgentManagementPage() {
               <div>
                 <h2 className="text-2xl font-bold text-foreground">Agents</h2>
                 <p className="text-sm text-muted-foreground">
-                  {filteredAgents.length} agents found
+                  {filteredAgents.length} of {agents.length} agents on this page
                 </p>
               </div>
               <button
@@ -360,6 +400,26 @@ export default function AgentManagementPage() {
 
             {/* Agents Table */}
             <div className="bg-card border rounded-2xl overflow-hidden shadow-lg">
+              {/* Table Header with Count */}
+              <div className="p-4 border-b bg-muted/30">
+                <div className="flex justify-between items-center">
+                  <p className="text-sm text-muted-foreground">
+                    Showing{" "}
+                    <span className="font-semibold text-foreground">
+                      {(currentPage - 1) * pageLimit + 1}
+                    </span>{" "}
+                    to{" "}
+                    <span className="font-semibold text-foreground">
+                      {Math.min(currentPage * pageLimit, totalAgents)}
+                    </span>{" "}
+                    of{" "}
+                    <span className="font-semibold text-foreground">
+                      {totalAgents}
+                    </span>{" "}
+                    agents
+                  </p>
+                </div>
+              </div>
               {loading ? (
                 <div className="p-12 text-center">
                   <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
@@ -380,15 +440,23 @@ export default function AgentManagementPage() {
                   <table className="w-full">
                     <thead className="bg-muted">
                       <tr>
-                        <th className="text-left p-4 font-semibold">Agent ID</th>
+                        <th className="text-left p-4 font-semibold">
+                          Agent ID
+                        </th>
                         <th className="text-left p-4 font-semibold">Name</th>
                         <th className="text-left p-4 font-semibold">Email</th>
                         <th className="text-left p-4 font-semibold">Phone</th>
                         <th className="text-left p-4 font-semibold">Entries</th>
-                        <th className="text-left p-4 font-semibold">Last Activity</th>
+                        <th className="text-left p-4 font-semibold">
+                          Last Activity
+                        </th>
                         <th className="text-left p-4 font-semibold">Status</th>
-                        <th className="text-left p-4 font-semibold">Compliance</th>
-                        <th className="text-right p-4 font-semibold">Actions</th>
+                        <th className="text-left p-4 font-semibold">
+                          Compliance
+                        </th>
+                        <th className="text-right p-4 font-semibold">
+                          Actions
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -397,8 +465,12 @@ export default function AgentManagementPage() {
                           key={agent.id}
                           className="border-t hover:bg-muted/50 transition-colors"
                         >
-                          <td className="p-4 font-mono text-sm">{agent.agent_id}</td>
-                          <td className="p-4 font-medium">{agent.agent_name}</td>
+                          <td className="p-4 font-mono text-sm">
+                            {agent.agent_id}
+                          </td>
+                          <td className="p-4 font-medium">
+                            {agent.agent_name}
+                          </td>
                           <td className="p-4 text-sm">{agent.email}</td>
                           <td className="p-4 text-sm">{agent.phone || "-"}</td>
                           <td className="p-4">
@@ -407,9 +479,12 @@ export default function AgentManagementPage() {
                             </span>
                           </td>
                           <td className="p-4 text-sm">
-                            {formatDistanceToNow(new Date(agent.last_activity), {
-                              addSuffix: true,
-                            })}
+                            {formatDistanceToNow(
+                              new Date(agent.last_activity),
+                              {
+                                addSuffix: true,
+                              }
+                            )}
                           </td>
                           <td className="p-4">
                             <span
@@ -424,9 +499,13 @@ export default function AgentManagementPage() {
                           </td>
                           <td className="p-4">
                             {agent.compliance_accepted ? (
-                              <span className="text-green-600 text-sm">✓ Accepted</span>
+                              <span className="text-green-600 text-sm">
+                                ✓ Accepted
+                              </span>
                             ) : (
-                              <span className="text-orange-600 text-sm">⚠ Pending</span>
+                              <span className="text-orange-600 text-sm">
+                                ⚠ Pending
+                              </span>
                             )}
                           </td>
                           <td className="p-4 text-right">
@@ -445,13 +524,23 @@ export default function AgentManagementPage() {
                               >
                                 <Edit className="w-4 h-4 text-green-600" />
                               </button>
-                              <button
-                                onClick={() => handleDisableAgent(agent)}
-                                className="p-2 hover:bg-muted rounded-lg transition-colors"
-                                title="Disable"
-                              >
-                                <UserX className="w-4 h-4 text-red-600" />
-                              </button>
+                              {(agent.status || "active") === "active" ? (
+                                <button
+                                  onClick={() => handleDisableAgent(agent)}
+                                  className="p-2 hover:bg-muted rounded-lg transition-colors"
+                                  title="Disable"
+                                >
+                                  <UserX className="w-4 h-4 text-red-600" />
+                                </button>
+                              ) : (
+                                <button
+                                  onClick={() => handleActivateAgent(agent)}
+                                  className="p-2 hover:bg-muted rounded-lg transition-colors"
+                                  title="Activate"
+                                >
+                                  <UserCheck className="w-4 h-4 text-green-600" />
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -460,58 +549,85 @@ export default function AgentManagementPage() {
                   </table>
                 </div>
               )}
+
+              {/* Pagination Controls */}
+              {!loading && filteredAgents.length > 0 && (
+                <div className="p-4 border-t bg-muted/30">
+                  <div className="flex items-center justify-between">
+                    <div className="text-sm text-muted-foreground">
+                      Page {currentPage} of {totalPages}
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() =>
+                          setCurrentPage((prev) => Math.max(1, prev - 1))
+                        }
+                        disabled={currentPage === 1}
+                        className="px-4 py-2 border rounded-lg font-semibold hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                        Previous
+                      </button>
+                      <button
+                        onClick={() =>
+                          setCurrentPage((prev) =>
+                            Math.min(totalPages, prev + 1)
+                          )
+                        }
+                        disabled={currentPage === totalPages}
+                        className="px-4 py-2 border rounded-lg font-semibold hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                      >
+                        Next
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
-        </main>
-      </div>
-
-      {/* Mobile Sidebar */}
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 bg-black/50 z-50 md:hidden"
-          onClick={() => setMobileMenuOpen(false)}
-        >
-          <div className="w-72 bg-white h-full" onClick={(e) => e.stopPropagation()}>
-            <AdminSidebar
-              activeView="agents"
-              onViewChange={(view) => {
-                router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`);
-                setMobileMenuOpen(false);
-              }}
-            />
-          </div>
-        </div>
-      )}
-
       {/* Agent Sidebar */}
-      <AgentSidebar
-        open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        mode={sidebarMode}
-        values={editValues}
-        onSave={handleSaveAgent}
-      />
+      
 
-      {/* Disable Agent Dialog */}
-      {disableDialogOpen && agentToDisable && (
+      {/* Status Change Dialog */}
+      {statusDialogOpen && agentToUpdate && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl">
-            <h3 className="text-xl font-bold mb-4">Disable Agent</h3>
+            <h3 className="text-xl font-bold mb-4">
+              {statusAction === "activate" ? "Activate Agent" : "Disable Agent"}
+            </h3>
             <p className="text-muted-foreground mb-6">
-              Are you sure you want to disable <strong>{agentToDisable.agent_name}</strong>?
-              They will no longer be able to access the system.
+              {statusAction === "activate" ? (
+                <>
+                  Are you sure you want to activate{" "}
+                  <strong>{agentToUpdate.agent_name}</strong>? They will be able
+                  to access the system again.
+                </>
+              ) : (
+                <>
+                  Are you sure you want to disable{" "}
+                  <strong>{agentToUpdate.agent_name}</strong>? They will no
+                  longer be able to access the system.
+                </>
+              )}
             </p>
             <div className="flex gap-3">
               <button
-                onClick={confirmDisableAgent}
-                className="flex-1 bg-red-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-red-700 transition-colors"
+                onClick={confirmStatusChange}
+                className={`flex-1 text-white px-4 py-2 rounded-lg font-semibold transition-colors ${
+                  statusAction === "activate"
+                    ? "bg-green-600 hover:bg-green-700"
+                    : "bg-red-600 hover:bg-red-700"
+                }`}
               >
-                Disable Agent
+                {statusAction === "activate"
+                  ? "Activate Agent"
+                  : "Disable Agent"}
               </button>
               <button
                 onClick={() => {
-                  setDisableDialogOpen(false);
-                  setAgentToDisable(null);
+                  setStatusDialogOpen(false);
+                  setAgentToUpdate(null);
                 }}
                 className="flex-1 border px-4 py-2 rounded-lg font-semibold hover:bg-muted transition-colors"
               >
@@ -523,7 +639,6 @@ export default function AgentManagementPage() {
       )}
 
       {/* AI Insights */}
-      <AIInsightsButton onClick={() => setAiInsightsOpen(true)} count={4} />
       <AIInsightsSheet
         open={aiInsightsOpen}
         onClose={() => setAiInsightsOpen(false)}
@@ -531,6 +646,14 @@ export default function AgentManagementPage() {
       >
         <AgentAIInsights agents={agents} />
       </AIInsightsSheet>
-    </div>
+    </DashboardLayout>
+    <AgentSidebar
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        mode={sidebarMode}
+        values={editValues}
+        onSave={handleSaveAgent}
+      />
+    </>
   );
 }

@@ -6,19 +6,31 @@ import { Input } from "@/components/ui/input";
 
 export interface InternalDNCFormValues {
   id?: string;
-  consumer_name: string;
-  phone_number: string;
-  added_by: string;
+  consumer_first_name: string;
+  consumer_last_name: string;
+  phone_1: string;
+  phone_2: string;
+  created_by_name: string;
+  created_by_email: string;
+  remarks: string;
+  created_at: string;
   status?: "active" | "removed";
   date_added?: string;
   removed_at?: string;
 }
 
 export const emptyInternalDNCValues: InternalDNCFormValues = {
-  consumer_name: "",
-  phone_number: "",
-  added_by: "",
+  consumer_first_name: "",
+  consumer_last_name: "",
+  phone_1: "",
+  phone_2: "",
+  created_by_name: "",
+  created_by_email: "",
+  remarks: "",
+  created_at: "",
   status: "active",
+  date_added: "",
+  removed_at: "",
 };
 
 interface InternalDNCSidebarProps {
@@ -58,19 +70,21 @@ export function InternalDNCSidebar({
 
   const validate = () => {
     const newErrors: Record<string, string> = {};
-
-    if (!formValues.consumer_name.trim()) {
-      newErrors.consumer_name = "Consumer name is required";
+    debugger;
+    if (!formValues.consumer_first_name.trim()) {
+      newErrors.consumer_first_name = "Consumer first name is required";
+    }
+    if (!formValues.consumer_last_name.trim()) {
+      newErrors.consumer_last_name = "Consumer last name is required";
+    }
+    if (!formValues.phone_1.trim()) {
+      newErrors.phone_1 = "Phone number is required";
+    } else if (!/^\+?[\d\s\-()]+$/.test(formValues.phone_1)) {
+      newErrors.phone_1 = "Invalid phone format";
     }
 
-    if (!formValues.phone_number.trim()) {
-      newErrors.phone_number = "Phone number is required";
-    } else if (!/^\+?[\d\s\-()]+$/.test(formValues.phone_number)) {
-      newErrors.phone_number = "Invalid phone format";
-    }
-
-    if (!formValues.added_by.trim()) {
-      newErrors.added_by = "Agent is required";
+    if (!formValues.created_by_name.trim()) {
+      newErrors.created_by_name = "Agent is required";
     }
 
     setErrors(newErrors);
@@ -78,6 +92,7 @@ export function InternalDNCSidebar({
   };
 
   const handleSave = () => {
+    console.log(formValues, validate(), "formValues");
     if (validate()) {
       onSave(formValues);
       onClose();
@@ -102,7 +117,7 @@ export function InternalDNCSidebar({
         <div className="sticky top-0 bg-gradient-to-r from-emerald-600 to-teal-600 text-white p-6 shadow-lg z-10">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-2xl font-bold">
+              <h2 className="text-2xl font-bold text-white">
                 {mode === "add" && "Add DNC Entry"}
                 {mode === "edit" && "Edit DNC Entry"}
                 {mode === "view" && "DNC Entry Details"}
@@ -130,21 +145,54 @@ export function InternalDNCSidebar({
             <label className="block text-sm font-medium mb-2">
               <div className="flex items-center gap-2">
                 <User className="w-4 h-4 text-muted-foreground" />
-                <span>Consumer Name *</span>
+                <span>Consumer First Name *</span>
               </div>
             </label>
             <Input
               type="text"
-              value={formValues.consumer_name}
+              value={formValues.consumer_first_name}
               onChange={(e) =>
-                setFormValues({ ...formValues, consumer_name: e.target.value })
+                setFormValues({
+                  ...formValues,
+                  consumer_first_name: e.target.value,
+                })
               }
               placeholder="Enter consumer name"
               disabled={isReadOnly}
               className={errors.consumer_name ? "border-red-500" : ""}
             />
             {errors.consumer_name && (
-              <p className="text-sm text-red-500 mt-1">{errors.consumer_name}</p>
+              <p className="text-sm text-red-500 mt-1">
+                {errors.consumer_name}
+              </p>
+            )}
+          </div>
+
+          {/* Consumer Name */}
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              <div className="flex items-center gap-2">
+                <User className="w-4 h-4 text-muted-foreground" />
+                <span>Consumer Last Name *</span>
+              </div>
+            </label>
+            <Input
+              type="text"
+              value={formValues.consumer_last_name}
+              onChange={(e) =>
+                setFormValues({
+                  ...formValues,
+                  consumer_last_name: e.target.value,
+                })
+              }
+              placeholder="Enter consumer name"
+              disabled={isReadOnly}
+              className={errors.consumer_name ? "border-red-500" : ""}
+            />
+            {errors.consumer_name && (
+              <p className="text-sm text-red-500 mt-1">
+                {errors.consumer_name}
+              </p>
             )}
           </div>
 
@@ -153,14 +201,14 @@ export function InternalDNCSidebar({
             <label className="block text-sm font-medium mb-2">
               <div className="flex items-center gap-2">
                 <Phone className="w-4 h-4 text-muted-foreground" />
-                <span>Phone Number *</span>
+                <span>Phone Number-1 *</span>
               </div>
             </label>
             <Input
               type="tel"
-              value={formValues.phone_number}
+              value={formValues.phone_1}
               onChange={(e) =>
-                setFormValues({ ...formValues, phone_number: e.target.value })
+                setFormValues({ ...formValues, phone_1: e.target.value })
               }
               placeholder="+1 (555) 123-4567"
               disabled={isReadOnly}
@@ -170,7 +218,28 @@ export function InternalDNCSidebar({
               <p className="text-sm text-red-500 mt-1">{errors.phone_number}</p>
             )}
           </div>
-
+          {/* Phone Number */}
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              <div className="flex items-center gap-2">
+                <Phone className="w-4 h-4 text-muted-foreground" />
+                <span>Phone Number-2 *</span>
+              </div>
+            </label>
+            <Input
+              type="tel"
+              value={formValues.phone_2}
+              onChange={(e) =>
+                setFormValues({ ...formValues, phone_2: e.target.value })
+              }
+              placeholder="+1 (555) 123-4567"
+              disabled={isReadOnly}
+              className={errors.phone_number ? "border-red-500" : ""}
+            />
+            {errors.phone_number && (
+              <p className="text-sm text-red-500 mt-1">{errors.phone_number}</p>
+            )}
+          </div>
           {/* Added By */}
           <div>
             <label className="block text-sm font-medium mb-2">
@@ -180,13 +249,16 @@ export function InternalDNCSidebar({
               </div>
             </label>
             <select
-              value={formValues.added_by}
+              value={formValues.created_by_name}
               onChange={(e) =>
-                setFormValues({ ...formValues, added_by: e.target.value })
+                setFormValues({
+                  ...formValues,
+                  created_by_name: e.target.value,
+                })
               }
               disabled={isReadOnly}
               className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background ${
-                errors.added_by ? "border-red-500" : ""
+                errors.created_by_name ? "border-red-500" : ""
               }`}
             >
               <option value="">Select agent</option>
@@ -196,8 +268,10 @@ export function InternalDNCSidebar({
                 </option>
               ))}
             </select>
-            {errors.added_by && (
-              <p className="text-sm text-red-500 mt-1">{errors.added_by}</p>
+            {errors.created_by_name && (
+              <p className="text-sm text-red-500 mt-1">
+                {errors.created_by_name}
+              </p>
             )}
           </div>
 

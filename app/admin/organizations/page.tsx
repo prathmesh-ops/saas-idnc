@@ -29,6 +29,7 @@ export default function OrganizationsPage() {
   
   const [actionMenu, setActionMenu] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   
   // Pagination
@@ -46,34 +47,37 @@ export default function OrganizationsPage() {
   const [suspendDialog, setSuspendDialog] = useState<APIOrganization | null>(null);
   const [deleteDialog, setDeleteDialog] = useState<APIOrganization | null>(null);
 
-  // Fetch organizations on mount
+  // Debounce search input
   useEffect(() => {
-    dispatch(fetchOrganizations(currentPage, itemsPerPage));
-  }, [dispatch, currentPage]);
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Fetch organizations on mount and when filters change
+  useEffect(() => {
+    dispatch(fetchOrganizations(currentPage, itemsPerPage, debouncedSearch, statusFilter));
+  }, [dispatch, currentPage, debouncedSearch, statusFilter]);
 
   // Refresh organizations
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    await dispatch(fetchOrganizations(currentPage, itemsPerPage));
+    await dispatch(fetchOrganizations(currentPage, itemsPerPage, debouncedSearch, statusFilter));
     setIsRefreshing(false);
   };
 
-  const filteredOrgs = organizations.filter((org) => {
-    const matchesSearch = org.organization_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      org.subdomain.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      org.custom_domain.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = statusFilter === "all" || org.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
-
-  // Use API pagination
+  // Use server-side filtered and paginated data
   const totalPages = pagination?.totalPages || 1;
-  const paginatedOrgs = filteredOrgs;
+  const totalRecords = pagination?.totalRecords || 0;
+  const paginatedOrgs = organizations;
 
   // Reset to page 1 when filters change
   useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, statusFilter]);
+    if (currentPage !== 1) {
+      setCurrentPage(1);
+    }
+  }, [debouncedSearch, statusFilter]);
 
   const handleInviteAdmin = (org: APIOrganization) => {
     setSelectedOrgForInvite(org);
@@ -236,7 +240,7 @@ export default function OrganizationsPage() {
                 Try Again
               </Button>
             </div>
-          ) : paginatedOrgs.length === 0 ? (
+          ) : paginatedOrgs?.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
               <p>No organizations found</p>
             </div>
@@ -256,7 +260,7 @@ export default function OrganizationsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {paginatedOrgs.map((org) => (
+                  {paginatedOrgs?.map((org:any) => (
                     <tr key={org.id} className="hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => router.push(`/admin/organizations/${org.id}`)}>
                       <td className="px-6 py-4">
                         <div className="font-medium text-primary hover:underline">{org.organization_name}</div>
@@ -351,11 +355,11 @@ export default function OrganizationsPage() {
           )}
 
           {/* Pagination */}
-          {!loading && totalPages > 1 && (
+          {!loading && paginatedOrgs && paginatedOrgs.length > 0 && (
             <div className="border-t border-border p-4">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="text-sm text-muted-foreground">
-                  Page {currentPage} of {totalPages} ({pagination?.totalRecords || 0} total organizations)
+                  Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, totalRecords)} of {totalRecords} organizations
                 </div>
                 <div className="flex items-center gap-2">
                   <Button
@@ -366,31 +370,9 @@ export default function OrganizationsPage() {
                   >
                     Previous
                   </Button>
-                  <div className="flex items-center gap-1">
-                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
-                      // Show first page, last page, current page, and pages around current
-                      if (
-                        page === 1 ||
-                        page === totalPages ||
-                        (page >= currentPage - 1 && page <= currentPage + 1)
-                      ) {
-                        return (
-                          <Button
-                            key={page}
-                            variant={currentPage === page ? "default" : "outline"}
-                            size="sm"
-                            onClick={() => setCurrentPage(page)}
-                            className="w-10"
-                          >
-                            {page}
-                          </Button>
-                        );
-                      } else if (page === currentPage - 2 || page === currentPage + 2) {
-                        return <span key={page} className="px-2">...</span>;
-                      }
-                      return null;
-                    })}
-                  </div>
+                  <span className="text-sm font-medium px-4">
+                    Page {currentPage} of {totalPages}
+                  </span>
                   <Button
                     variant="outline"
                     size="sm"

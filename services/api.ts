@@ -68,4 +68,28 @@ apiClient.interceptors.response.use(
   }
 );
 
-export default apiClient;
+// API wrapper with proper typing
+const api = {
+  get: async <T = any>(url: string, config?: any) => {
+    const response = await apiClient.get<T>(`/api/v1${url}`, config);
+    return response.data;
+  },
+  post: async <T = any>(url: string, data?: any, config?: any) => {
+    const response = await apiClient.post<T>(`/api/v1${url}`, data, config);
+    return response.data;
+  },
+  put: async <T = any>(url: string, data?: any, config?: any) => {
+    const response = await apiClient.put<T>(`/api/v1${url}`, data, config);
+    return response.data;
+  },
+  patch: async <T = any>(url: string, data?: any, config?: any) => {
+    const response = await apiClient.patch<T>(`/api/v1${url}`, data, config);
+    return response.data;
+  },
+  delete: async <T = any>(url: string, config?: any) => {
+    const response = await apiClient.delete<T>(`/api/v1${url}`, config);
+    return response.data;
+  },
+};
+
+export default api;

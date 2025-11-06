@@ -27,20 +27,20 @@ class AuthService {
   /**
    * Login user with email and password
    */
-  async login(credentials: LoginRequest): Promise<LoginResponse> {
+  async login(credentials: LoginRequest): Promise<any> {
     try {
-      const response = await apiClient.post<LoginResponse>(
-        "/api/v1/auth/login",
+      const response = await apiClient.post<any>(
+        "/auth/login",
         credentials
       );
 
       // Store tokens in localStorage
-      const { access_token, refresh_token, user } = response.data;
+      const { access_token, refresh_token, user } = response;
       localStorage.setItem("access_token", access_token);
       localStorage.setItem("refresh_token", refresh_token);
       localStorage.setItem("user", JSON.stringify(user));
 
-      return response.data;
+      return response;
     } catch (error: any) {
       throw new Error(
         error.response?.data?.message || "Login failed. Please try again."
@@ -69,9 +69,9 @@ class AuthService {
   /**
    * Refresh access token
    */
-  async refreshToken(refreshToken: string): Promise<RefreshTokenResponse> {
+  async refreshToken(refreshToken: string): Promise<any> {
     try {
-      const response = await apiClient.post<RefreshTokenResponse>(
+      const response = await apiClient.post<any>(
         "/api/v1/auth/refresh",
         { refresh_token: refreshToken }
       );
