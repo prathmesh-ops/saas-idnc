@@ -103,48 +103,88 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Dashboard</h1>
-          <p className="text-muted-foreground">Overview of your platform activity</p>
+    <div className="min-h-screen relative overflow-hidden">
+      <div className="relative space-y-8 p-8">
+        {/* Premium Header with Glassmorphism */}
+        <div className="relative rounded-3xl border border-white/20 bg-white/10 dark:bg-black/10 backdrop-blur-xl p-4 shadow-2xl">
+          <div className="flex items-center justify-between">
+            <div className="space-y-3">
+              <div className="flex items-center justify-center gap-4">
+                <div className="p-2 rounded-2xl bg-gradient-to-br from-primary/20 to-purple-600/20 dark:from-primary/30 dark:to-purple-600/30 backdrop-blur-sm">
+                  <TrendingUp className="h-10 w-10 text-primary" />
+                </div>
+                <div>
+                  <h1 className="text-3xl font-medium text-muted-foreground tracking-wider leading-relaxed">
+                    Dashboard
+                  </h1>
+                  <p className="text-muted-foreground text-lg font-medium">Welcome back! Here's what's happening with your platform.</p>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
 
-      {/* Metrics */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {updatedMetrics.map((metric) => (
-          <Card
-            key={metric.id}
-            className="cursor-pointer transition-shadow hover:shadow-lg"
-            onClick={() => setSelectedPanel(metric.id)}
-          >
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                {metric.title}
-              </CardTitle>
-              <metric.icon className={`h-5 w-5 ${metric.color}`} />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-foreground">{metric.value}</div>
-              <p className={`text-xs ${metric.change.startsWith('+') ? 'text-success' : metric.change.startsWith('-') ? 'text-destructive' : 'text-muted-foreground'}`}>
-                {metric.change} from last month
-              </p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+        {/* Premium Metrics Cards */}
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          {updatedMetrics.map((metric, index) => {
+            const colorMap: Record<string, { from: string; to: string; text: string; shadow: string }> = {
+              'text-primary': { from: 'from-blue-500/5', to: 'to-blue-600/5', text: 'text-blue-600 dark:text-blue-400', shadow: 'group-hover:shadow-blue-500/50' },
+              'text-success': { from: 'from-emerald-500/5', to: 'to-emerald-600/5', text: 'text-emerald-600 dark:text-emerald-400', shadow: 'group-hover:shadow-emerald-500/50' },
+              'text-warning': { from: 'from-orange-500/5', to: 'to-orange-600/5', text: 'text-orange-600 dark:text-orange-400', shadow: 'group-hover:shadow-orange-500/50' },
+              'text-accent': { from: 'from-purple-500/5', to: 'to-purple-600/5', text: 'text-purple-600 dark:text-purple-400', shadow: 'group-hover:shadow-purple-500/50' },
+            };
+            const colors = colorMap[metric.color] || colorMap['text-primary'];
+            
+            return (
+              <Card
+                key={metric.id}
+                className={`group relative overflow-hidden cursor-pointer transition-all duration-500 hover:shadow-2xl hover:scale-110 hover:-translate-y-2 border-2 border-gray-200 hover:border-${metric.color.split('-')[1]}-500/50 bg-gradient-to-br ${colors.from} via-card to-card dark:${colors.from.replace('/5', '/10')} dark:via-card dark:to-card/80 backdrop-blur-sm`}
+                onClick={() => setSelectedPanel(metric.id)}
+                style={{ animationDelay: `${index * 100}ms` }}
+              >
+                <div className="absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-${metric.color.split('-')[1]}-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                <CardHeader className="flex flex-row items-center justify-between pb-4 relative z-10">
+                  <CardTitle className={`text-sm font-bold text-muted-foreground group-hover:${colors.text} transition-colors uppercase tracking-wider`}>
+                    {metric.title}
+                  </CardTitle>
+                  <div className={`p-4 rounded-2xl bg-gradient-to-br from-${metric.color.split('-')[1]}-500/20 to-${metric.color.split('-')[1]}-600/10 dark:from-${metric.color.split('-')[1]}-500/30 dark:to-${metric.color.split('-')[1]}-600/20 transition-all shadow-lg ${colors.shadow}`}>
+                    <metric.icon className={`h-7 w-7 ${colors.text} group-hover:scale-105 transition-all duration-500`} />
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-3 relative z-10">
+                  <div className={`text-5xl font-black text-foreground tracking-tighter group-hover:${colors.text} transition-colors`}>{metric.value}</div>
+                  <div className="flex items-center gap-2">
+                    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
+                      metric.change.startsWith('+') 
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' 
+                        : metric.change.startsWith('-') 
+                        ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' 
+                        : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400'
+                    }`}>
+                      {metric.change}
+                    </span>
+                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">from last month</span>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Top Organizations */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center justify-between">
-              <span>Organizations</span>
+        <div className="grid gap-6 lg:grid-cols-2">
+          {/* Top Organizations */}
+          <Card className="border-2 border-white/20 bg-white/10 dark:bg-black/10 backdrop-blur-xl shadow-2xl rounded-3xl overflow-hidden hover:border-primary/30 transition-all">
+          <CardHeader className="border-b border-border/50 bg-gradient-to-r from-primary/5 to-purple-500/5 dark:from-primary/10 dark:to-purple-500/10">
+            <CardTitle className="flex items-center justify-between text-xl">
+              <div className="flex items-center gap-2">
+                <Building2 className="h-5 w-5 text-primary" />
+                <span className="bg-gradient-to-r from-primary to-purple-600 bg-clip-text text-transparent dark:from-blue-400 dark:to-purple-400">Top Organizations</span>
+              </div>
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => setSelectedPanel("organizations")}
+                onClick={() => router.push('/admin/organizations')}
+                className="hover:bg-primary/10 dark:hover:bg-primary/20"
               >
                 <Eye className="mr-2 h-4 w-4" />
                 View All
@@ -166,31 +206,40 @@ export default function DashboardPage() {
                 <p>No organizations found</p>
               </div>
             ) : (
-              <div className="space-y-4">
-                {organizations.slice(0, 5).map((org) => (
+              <div className="space-y-3">
+                {organizations.slice(0, 5).map((org, index) => (
                   <div
                     key={org.id}
-                    className="flex items-center justify-between rounded-lg border border-border p-4 hover:bg-accent/20 hover:shadow-md transition-all cursor-pointer"
+                    className="group flex items-center gap-4 rounded-xl border-2 border-border/50 p-4 hover:border-primary/50 dark:hover:border-primary/30 hover:bg-gradient-to-r hover:from-primary/5 hover:to-purple-500/5 dark:hover:from-primary/10 dark:hover:to-purple-500/10 hover:shadow-lg transition-all duration-300 cursor-pointer"
                     onClick={() => router.push(`/admin/organizations/${org.id}`)}
+                    style={{ animationDelay: `${index * 50}ms` }}
                   >
-                    {/* <div>
-                      <Image src={org.logo_url || '/placeholder.png'} alt={org.organization_name} width={50} height={50} />
-                    </div> */}
-                    <div className="flex-1">
-                      <p className="font-medium text-primary hover:underline">{org.organization_name}</p>
-                      <p className="text-sm text-muted-foreground">{org.subdomain}</p>
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-primary/20 to-purple-500/20 dark:from-primary/30 dark:to-purple-500/30 group-hover:scale-110 transition-transform">
+                      <Building2 className="h-6 w-6 text-primary" />
                     </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-foreground">{org.agents_count || 0} agents</p>
-                      <p className="text-xs text-muted-foreground">{org.idnc_numbers_count || 0} numbers</p>
-                      <span className={`inline-block mt-1 rounded-full px-2 py-0.5 text-xs font-medium ${
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-foreground group-hover:text-primary transition-colors truncate">{org.organization_name}</p>
+                      <p className="text-sm text-muted-foreground truncate">{org.subdomain}.onpointsoft.com</p>
+                    </div>
+                    <div className="text-right space-y-1">
+                      <div className="flex items-center gap-3">
+                        <div className="text-right">
+                          <p className="text-xs text-muted-foreground">Agents</p>
+                          <p className="text-sm font-bold text-foreground">{org.agents_count || 0}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xs text-muted-foreground">Numbers</p>
+                          <p className="text-sm font-bold text-foreground">{org.idnc_numbers_count || 0}</p>
+                        </div>
+                      </div>
+                      <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${
                         org.status === "active" 
-                          ? "bg-success/10 text-success" 
+                          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400" 
                           : org.status === "pending_activation"
-                          ? "bg-warning/10 text-warning"
+                          ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
                           : org.status === "suspended"
-                          ? "bg-destructive/10 text-destructive"
-                          : "bg-muted text-muted-foreground"
+                          ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+                          : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400"
                       }`}>
                         {org.status.replace('_', ' ')}
                       </span>
@@ -202,34 +251,55 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        {/* Recent Activity */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent Activity</CardTitle>
+          {/* Recent Activity */}
+          <Card className="border-2 border-white/20 bg-white/10 dark:bg-black/10 backdrop-blur-xl shadow-2xl rounded-3xl overflow-hidden hover:border-primary/30 transition-all">
+          <CardHeader className="border-b border-border/50 bg-gradient-to-r from-primary/5 to-purple-500/5 dark:from-primary/10 dark:to-purple-500/10">
+            <CardTitle className="flex items-center gap-2 text-xl">
+              <Activity className="h-5 w-5 text-primary" />
+              <span className="bg-gradient-to-r from-primary to-purple-600 bg-clip-text text-transparent dark:from-blue-400 dark:to-purple-400">Recent Activity</span>
+            </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {recentActivity.map((activity) => (
-                <div key={activity.id} className="flex gap-4">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
-                    <Activity className="h-5 w-5 text-muted-foreground" />
+          <CardContent className="pt-6">
+            {loading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : recentActivity.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <Activity className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <p>No recent activity</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {recentActivity.map((activity, index) => (
+                  <div 
+                    key={activity.id} 
+                    className="group flex gap-4 p-3 rounded-xl border-2 border-border/50 hover:border-primary/30 dark:hover:border-primary/20 hover:bg-gradient-to-r hover:from-primary/5 hover:to-purple-500/5 dark:hover:from-primary/10 dark:hover:to-purple-500/10 transition-all duration-300"
+                    style={{ animationDelay: `${index * 50}ms` }}
+                  >
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary/20 to-purple-500/20 dark:from-primary/30 dark:to-purple-500/30 group-hover:scale-110 transition-transform">
+                      <Activity className="h-5 w-5 text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-foreground">
+                        <span className="font-semibold text-primary">{activity.user}</span> {activity.action}
+                      </p>
+                      <p className="text-sm text-muted-foreground truncate">{activity.details}</p>
+                      <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                        <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+                        {formatTimeAgo(activity.timestamp)}
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex-1">
-                    <p className="text-sm text-foreground">
-                      <span className="font-medium">{activity.user}</span> {activity.action}
-                    </p>
-                    <p className="text-sm text-muted-foreground">{activity.details}</p>
-                    <p className="text-xs text-muted-foreground">{formatTimeAgo(activity.timestamp)}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
-      </div>
+        </div>
 
-      {/* Slide-out Panel for Organizations List */}
-      <SlideOutPanel
+        {/* Slide-out Panel for Organizations List */}
+        <SlideOutPanel
         isOpen={selectedPanel === "organizations"}
         onClose={() => setSelectedPanel(null)}
         title="All Organizations"
@@ -295,6 +365,7 @@ export default function DashboardPage() {
           </div>
         )}
       </SlideOutPanel>
+      </div>
     </div>
   );
 }

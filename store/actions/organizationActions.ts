@@ -163,7 +163,7 @@ export const createOrganization = (data: CreateOrganizationData| any) => {
       
       dispatch({
         type: CREATE_ORGANIZATION_SUCCESS,
-        payload: response.data.data,
+        payload: response.data,
       });
 
       return response.data;
@@ -190,10 +190,10 @@ export const updateOrganization = (id: string, data: UpdateOrganizationData) => 
       
       dispatch({
         type: UPDATE_ORGANIZATION_SUCCESS,
-        payload: response.data,
+        payload: response,
       });
 
-      return response.data;
+      return response;
     } catch (error: any) {
       const errorMessage = error.response?.data?.message || "Failed to update organization";
       

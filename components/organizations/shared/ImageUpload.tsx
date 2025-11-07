@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { Upload, X, AlertCircle, CheckCircle, Loader2 } from "lucide-react";
+import { Upload, X, AlertCircle, CheckCircle, Loader2, CloudCog } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ImageData } from "@/lib/types/organization";
@@ -96,7 +96,7 @@ export function ImageUpload({
       onChange(imageData);
 console.log(uploadToS3,organizationId,imageType,accessToken,">>>>>>>>>>")
       // Upload to S3 if enabled
-      if (uploadToS3 && organizationId && imageType && accessToken) {
+      if (uploadToS3 && imageType && accessToken) {
         setUploading(true);
         setUploadProgress("Uploading to cloud storage...");
         
@@ -112,7 +112,7 @@ console.log(uploadToS3,organizationId,imageType,accessToken,">>>>>>>>>>")
           if (onUploadComplete) {
             onUploadComplete(fileUrl);
           }
-          
+          console.log(fileUrl,"fileUrl")
           // Update image data with the URL
           onChange({
             ...imageData,

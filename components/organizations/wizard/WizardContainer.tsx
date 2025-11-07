@@ -46,12 +46,6 @@ const initialFormData: WizardFormData = {
   },
   step4: {
     subdomainType: "auto",
-    resources: [
-      "compliance_templates",
-      "audit_workflows",
-      "rbac_roles",
-      "documentation",
-    ],
     agentProvisioning: "manual",
   },
   step5: {
@@ -119,12 +113,6 @@ export function WizardContainer() {
         },
         step4: {
           subdomainType: "auto",
-          resources: [
-            "compliance_templates",
-            "audit_workflows",
-            "rbac_roles",
-            "documentation",
-          ],
           agentProvisioning: "manual",
         },
         step5: {
@@ -156,8 +144,11 @@ export function WizardContainer() {
         if (!formData.step1.name || formData.step1.name.length < 3) {
           newErrors.name = "Organization name must be at least 3 characters";
         }
-        if (!formData.step1.slug || formData.step1.slug.length < 3) {
+        if (!formData.step1.slug ) {
           newErrors.slug = "Slug is required";
+        }
+        if(formData.step1.slug.length < 3){
+          newErrors.slug = "Slug must be at least 3 characters";
         }
         break;
 
@@ -169,7 +160,7 @@ export function WizardContainer() {
           newErrors.adminEmail = "Admin email is required";
         }
         if(!emailRegex.test(formData.step2.adminEmail)){
-          newErrors.adminEmail = "Admin email is required";
+          newErrors.adminEmail = "Invalid email format";
         };
         break;
 
@@ -222,9 +213,11 @@ export function WizardContainer() {
 
   const handleSubmit = async () => {
     if (!validateStep(5)) return;
+      setIsLoadingOrg(true);
 
     try {
       // Map form data to API format
+      console.log(formData,formData.step3.logo?.url,"formData")
       const organizationData = {
         organizationName: formData.step1.name,
         subdomain: formData.step1.slug,
@@ -251,12 +244,13 @@ export function WizardContainer() {
       };
 
       // Remove undefined values to avoid overwriting with null
+      debugger;
       Object.keys(organizationData).forEach(key => {
         if (organizationData[key] === undefined) {
           delete organizationData[key];
         }
       });
-
+console.log(organizationData,"organizationData")
       if (isEditMode && editId) {
         // Update existing organization
         await dispatch(updateOrganization(editId, organizationData));
@@ -280,6 +274,8 @@ export function WizardContainer() {
     } catch (error) {
       console.error(`Error ${isEditMode ? 'updating' : 'creating'} organization:`, error);
       toast.error(error instanceof Error ? error.message : `Failed to ${isEditMode ? 'update' : 'create'} organization`);
+    } finally {
+      setIsLoadingOrg(false);
     }
   };
 
@@ -317,26 +313,27 @@ export function WizardContainer() {
   }
 
   return (
-    <div className="min-h-screen bg-background py-8">
-      <div className="mx-auto max-w-5xl px-4">
+    <div className="min-h-screen bg-background py-8 px-6">
+      <div className="mx-auto max-w-5xl">
         {/* Draft Recovered Toast */}
         {showDraftRecovered && (
-          <div className="mb-4 rounded-lg border border-success bg-success/10 p-4">
-            <p className="text-sm font-medium text-success">
+          <div className="mb-6 rounded-xl border-2 border-emerald-500/50 bg-gradient-to-r from-emerald-500/10 to-emerald-600/5 dark:from-emerald-500/20 dark:to-emerald-600/10 p-4 shadow-lg">
+            <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
+              <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
               Draft recovered from previous session
             </p>
           </div>
         )}
 
         {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground">
+        <div className="mb-8 space-y-2">
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-primary via-purple-600 to-pink-600 bg-clip-text text-transparent dark:from-blue-400 dark:via-purple-400 dark:to-pink-400 leading-relaxed">
             {isEditMode ? "Edit Organization" : "Create New Organization"}
           </h1>
-          <p className="text-muted-foreground">
+          <p className="text-lg text-muted-foreground">
             {isEditMode 
               ? "Update organization details and settings" 
-              : "Complete all steps to set up a new organization"}
+              : "Complete all steps to set up a new organization in your platform"}
           </p>
         </div>
 
@@ -344,7 +341,7 @@ export function WizardContainer() {
         <ProgressIndicator currentStep={currentStep} totalSteps={5} />
 
         {/* Step Content */}
-        <div className="mt-8 rounded-lg border border-border bg-card p-8">
+        <div className="mt-8 rounded-2xl border-2 border-border bg-gradient-to-br from-card to-card/50 dark:from-card dark:to-card/80 p-8 shadow-xl">
           {currentStep === 1 && (
             <Step1BasicInfo
               data={formData.step1}
@@ -364,7 +361,7 @@ export function WizardContainer() {
               data={formData.step3}
               onChange={(data) => updateStepData(3, data)}
               errors={errors}
-              organizationId={editId}
+              organizationId={editId || formData.step1.name}
             />
           )}
           {currentStep === 4 && (

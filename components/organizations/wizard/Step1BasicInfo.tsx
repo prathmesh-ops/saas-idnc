@@ -93,7 +93,10 @@ export function Step1BasicInfo({ data, onChange, errors }: Step1BasicInfoProps) 
             placeholder="organization-slug"
             value={data.slug}
             disabled={isEditMode}
-            onChange={(e) => onChange({ slug: e.target.value.toLowerCase() })}
+            onChange={(e) => {
+              const value = e.target.value.toLowerCase().replace(/[^a-z]/g, "");
+              onChange({ slug: value });
+            }}
             className={errors.slug || (slugAvailable === false) ? "border-destructive" : ""}
           />
           <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -129,7 +132,7 @@ export function Step1BasicInfo({ data, onChange, errors }: Step1BasicInfoProps) 
           <div className="rounded-lg bg-muted p-3">
             <p className="text-sm text-muted-foreground">Preview URL:</p>
             <p className="font-mono text-sm text-primary">
-              https://{data.slug}.idnc.app
+              https://{data.slug}.onpointsoft.com
             </p>
           </div>
         )}

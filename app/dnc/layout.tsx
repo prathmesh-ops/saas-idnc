@@ -81,7 +81,7 @@ export default function RootLayout({
           <TenantProvider>
             <BrandingProvider>
               <ThemeProvider 
-                defaultTheme="system"
+                defaultTheme="light"
                 storageKey="dnc-theme"
               >
                 {children}

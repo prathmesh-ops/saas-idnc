@@ -6,8 +6,9 @@ import { useSelector, useDispatch } from "react-redux";
 import { RootState, AppDispatch } from "@/store";
 import { fetchOrganization, updateOrganization, deleteOrganization as deleteOrgAction } from "@/store/actions/organizationActions";
 import type { Organization as APIOrganization } from "@/store/actions/organizationActions";
-import { Loader2 } from "lucide-react";
+import { Loader2, Building2, Users, Activity, TrendingUp, Shield, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, Edit, Mail, Power, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TabNavigation } from "@/components/organizations/details/TabNavigation";
@@ -128,80 +129,161 @@ export default function OrganizationDetailsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8 p-6">
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => router.push("/admin/organizations")}
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <div>
-              <h1 className="text-3xl font-bold text-foreground">{transformedOrganization.organization_name}</h1>
-              <p className="text-muted-foreground">{transformedOrganization.subdomain}</p>
-              <p className="text-xs text-muted-foreground">{transformedOrganization.organization_id}</p>
+      <Card className="border-2 bg-gradient-to-br from-card via-card to-card/50 dark:from-card dark:via-card dark:to-card/80 overflow-hidden">
+        <CardContent className="p-6">
+          <div className="flex items-start justify-between">
+            <div className="flex items-start gap-4">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => router.push("/admin/organizations")}
+                className="mt-1 hover:bg-primary/10 dark:hover:bg-primary/20 transition-all"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+              <div className="flex items-start gap-4">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-purple-500/20 dark:from-primary/30 dark:to-purple-500/30">
+                  <Building2 className="h-8 w-8 text-primary" />
+                </div>
+                <div className="space-y-1">
+                  <h1 className="text-4xl font-bold bg-gradient-to-r from-primary via-purple-600 to-pink-600 bg-clip-text text-transparent dark:from-blue-400 dark:via-purple-400 dark:to-pink-400">
+                    {transformedOrganization.organization_name}
+                  </h1>
+                  <p className="text-lg text-muted-foreground">{transformedOrganization.subdomain}.onpointsoft.com</p>
+                  <p className="text-sm text-muted-foreground font-mono">ID: {transformedOrganization.organization_id}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold shadow-lg",
+                  transformedOrganization.status === "active" && "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400",
+                  transformedOrganization.status === "pending_activation" && "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
+                  transformedOrganization.status === "suspended" && "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
+                  transformedOrganization.status === "inactive" && "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400"
+                )}
+              >
+                {transformedOrganization.status === "pending_activation" && (
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-amber-600 dark:bg-amber-400" />
+                )}
+                {transformedOrganization.status === "active" && (
+                  <CheckCircle className="h-4 w-4" />
+                )}
+                {transformedOrganization.status.replace('_', ' ')}
+              </span>
             </div>
           </div>
-        </div>
+        </CardContent>
+      </Card>
 
-        <div className="flex items-center gap-2">
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium",
-              transformedOrganization.status === "active" && "bg-success/10 text-success",
-              transformedOrganization.status === "pending_activation" && "bg-warning/10 text-warning",
-              transformedOrganization.status === "suspended" && "bg-destructive/10 text-destructive",
-              transformedOrganization.status === "inactive" && "bg-muted text-muted-foreground"
-            )}
-          >
-            {transformedOrganization.status === "pending_activation" && (
-              <span className="h-2 w-2 animate-pulse rounded-full bg-warning" />
-            )}
-            {transformedOrganization.status.replace('_', ' ')}
-          </span>
-        </div>
+      {/* Quick Stats */}
+      <div className="grid gap-6 md:grid-cols-4">
+        <Card className="group cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-105 hover:-translate-y-1 border-2 hover:border-primary/50 dark:hover:border-primary/30 bg-gradient-to-br from-card to-card/50 dark:from-card dark:to-card/80">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-4">
+              <div className="p-3 rounded-xl bg-gradient-to-br from-blue-500/10 to-blue-600/5 dark:from-blue-500/20 dark:to-blue-600/10 group-hover:from-blue-500/20 group-hover:to-blue-600/10 dark:group-hover:from-blue-500/30 dark:group-hover:to-blue-600/20 transition-all">
+                <Users className="h-6 w-6 text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Total Agents</p>
+                <p className="text-3xl font-bold text-foreground">{transformedOrganization.stats.totalAgents}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="group cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-105 hover:-translate-y-1 border-2 hover:border-emerald-500/50 dark:hover:border-emerald-500/30 bg-gradient-to-br from-card to-card/50 dark:from-card dark:to-card/80">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-4">
+              <div className="p-3 rounded-xl bg-gradient-to-br from-emerald-500/10 to-emerald-600/5 dark:from-emerald-500/20 dark:to-emerald-600/10 group-hover:from-emerald-500/20 group-hover:to-emerald-600/10 dark:group-hover:from-emerald-500/30 dark:group-hover:to-emerald-600/20 transition-all">
+                <CheckCircle className="h-6 w-6 text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Active Agents</p>
+                <p className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">{transformedOrganization.stats.activeAgents}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="group cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-105 hover:-translate-y-1 border-2 hover:border-purple-500/50 dark:hover:border-purple-500/30 bg-gradient-to-br from-card to-card/50 dark:from-card dark:to-card/80">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-4">
+              <div className="p-3 rounded-xl bg-gradient-to-br from-purple-500/10 to-purple-600/5 dark:from-purple-500/20 dark:to-purple-600/10 group-hover:from-purple-500/20 group-hover:to-purple-600/10 dark:group-hover:from-purple-500/30 dark:group-hover:to-purple-600/20 transition-all">
+                <Activity className="h-6 w-6 text-purple-600 dark:text-purple-400 group-hover:scale-110 transition-transform" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Storage Used</p>
+                <p className="text-3xl font-bold text-foreground">{transformedOrganization.stats.storageUsed}GB</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="group cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-105 hover:-translate-y-1 border-2 hover:border-orange-500/50 dark:hover:border-orange-500/30 bg-gradient-to-br from-card to-card/50 dark:from-card dark:to-card/80">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-4">
+              <div className="p-3 rounded-xl bg-gradient-to-br from-orange-500/10 to-orange-600/5 dark:from-orange-500/20 dark:to-orange-600/10 group-hover:from-orange-500/20 group-hover:to-orange-600/10 dark:group-hover:from-orange-500/30 dark:group-hover:to-orange-600/20 transition-all">
+                <TrendingUp className="h-6 w-6 text-orange-600 dark:text-orange-400 group-hover:scale-110 transition-transform" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Pending Invites</p>
+                <p className="text-3xl font-bold text-foreground">{transformedOrganization.stats.pendingInvites}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Action Buttons */}
-      <div className="flex gap-3">
-        <Button variant="outline" onClick={() => router.push(`/admin/organizations/new?edit=${transformedOrganization.id}`)}>
-          <Edit className="mr-2 h-4 w-4" />
-          Edit
-        </Button>
-        <Button variant="outline">
-          <Mail className="mr-2 h-4 w-4" />
-          Resend Invite
-        </Button>
-        <Button 
-          variant="outline" 
-          onClick={handleSuspend}
-          disabled={isSuspending}
-        >
-          {isSuspending ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <Power className="mr-2 h-4 w-4" />
-          )}
-          {transformedOrganization.status === "suspended" ? "Activate" : "Suspend"}
-        </Button>
-        <Button 
-          variant="outline" 
-          className="text-destructive hover:text-destructive"
-          onClick={handleDelete}
-          disabled={isDeleting}
-        >
-          {isDeleting ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <Trash2 className="mr-2 h-4 w-4" />
-          )}
-          Delete
-        </Button>
-      </div>
+      <Card className="border-2 bg-gradient-to-br from-card to-card/50 dark:from-card dark:to-card/80">
+        <CardContent className="p-6">
+          <div className="flex flex-wrap gap-3">
+            <Button 
+              variant="outline" 
+              onClick={() => router.push(`/admin/organizations/new?edit=${transformedOrganization.id}`)}
+              className="gap-2 hover:bg-primary/10 dark:hover:bg-primary/20 transition-all"
+            >
+              <Edit className="h-4 w-4" />
+              Edit Organization
+            </Button>
+            <Button 
+              variant="outline"
+              className="gap-2 hover:bg-blue-500/10 dark:hover:bg-blue-500/20 transition-all"
+            >
+              <Mail className="h-4 w-4" />
+              Resend Invite
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={handleSuspend}
+              disabled={isSuspending}
+              className="gap-2 hover:bg-orange-500/10 dark:hover:bg-orange-500/20 transition-all"
+            >
+              {isSuspending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Power className="h-4 w-4" />
+              )}
+              {transformedOrganization.status === "suspended" ? "Activate Organization" : "Suspend Organization"}
+            </Button>
+            <Button 
+              variant="outline" 
+              className="gap-2 text-red-600 dark:text-red-400 hover:bg-red-500/10 dark:hover:bg-red-500/20 transition-all"
+              onClick={handleDelete}
+              disabled={isDeleting}
+            >
+              {isDeleting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Trash2 className="h-4 w-4" />
+              )}
+              Delete Organization
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Tab Navigation */}
       <TabNavigation activeTab={activeTab} onTabChange={setActiveTab} />

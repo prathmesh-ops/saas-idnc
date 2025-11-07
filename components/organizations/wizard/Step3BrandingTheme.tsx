@@ -6,6 +6,7 @@ import { ImageUpload } from "@/components/organizations/shared/ImageUpload";
 import { Input } from "@/components/ui/input";
 import { validateMetaTitle, validateMetaDescription } from "@/lib/utils/validation";
 import { X } from "lucide-react";
+import { ColorPickers } from "@/components/admin/colourPicker";
 
 interface Step3BrandingThemeProps {
   data: WizardFormData["step3"];
@@ -18,7 +19,7 @@ export function Step3BrandingTheme({ data, onChange, errors, organizationId }: S
   const [accessToken, setAccessToken] = useState<string>("");
   const titleValidation = validateMetaTitle(data.metaTitle);
   const descValidation = validateMetaDescription(data.metaDescription);
-  
+  console.log(data,"data")
   // Get access token from localStorage
   useEffect(() => {
     const token = localStorage.getItem("access_token");
@@ -101,47 +102,7 @@ export function Step3BrandingTheme({ data, onChange, errors, organizationId }: S
             }}
           />
 
-          {/* Primary Color */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">
-              Primary Color <span className="text-destructive">*</span>
-            </label>
-            <div className="flex gap-3">
-              <input
-                type="color"
-                value={data.primaryColor}
-                onChange={(e) => onChange({ primaryColor: e.target.value })}
-                className="h-10 w-20 rounded-md border border-input cursor-pointer"
-              />
-              <Input
-                placeholder="#3B82F6"
-                value={data.primaryColor}
-                onChange={(e) => onChange({ primaryColor: e.target.value })}
-                className="flex-1"
-              />
-            </div>
-          </div>
-
-          {/* Secondary Color */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">
-              Secondary Color <span className="text-destructive">*</span>
-            </label>
-            <div className="flex gap-3">
-              <input
-                type="color"
-                value={data.secondaryColor}
-                onChange={(e) => onChange({ secondaryColor: e.target.value })}
-                className="h-10 w-20 rounded-md border border-input cursor-pointer"
-              />
-              <Input
-                placeholder="#10B981"
-                value={data.secondaryColor}
-                onChange={(e) => onChange({ secondaryColor: e.target.value })}
-                className="flex-1"
-              />
-            </div>
-          </div>
+         <ColorPickers data={data} onChange={onChange}/>
 
           {/* Meta Title */}
           <div className="space-y-2">
