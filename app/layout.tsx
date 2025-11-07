@@ -53,7 +53,7 @@ export default function RootLayout({
       <body className="font-sans antialiased">
         <ReduxProvider>
           <TenantProvider>
-            <ThemeProvider defaultTheme="system" storageKey="theme">
+            <ThemeProvider defaultTheme="light" storageKey="theme">
               {children}
               <ToastContainer
                 position="top-right"

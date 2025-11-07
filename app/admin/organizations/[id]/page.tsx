@@ -291,9 +291,9 @@ export default function OrganizationDetailsPage() {
       {/* Tab Content */}
       <div className="mt-6">
         {activeTab === "overview" && <TabOverview organization={transformedOrganization} />}
-        {activeTab === "agents" && <TabAgents organization={transformedOrganization} />}
+        {/* {activeTab === "agents" && <TabAgents organization={transformedOrganization} />} */}
         {activeTab === "branding" && <TabBrandingSEO organization={transformedOrganization} />}
-        {activeTab === "settings" && <TabSettings organization={transformedOrganization} />}
+        {/* {activeTab === "settings" && <TabSettings organization={transformedOrganization} />} */}
         {activeTab === "activity" && <TabActivity organization={transformedOrganization} />}
       </div>
     </div>

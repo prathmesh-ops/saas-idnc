@@ -256,23 +256,12 @@ export default function DNCLoginPage() {
           </div>
 
           {/* Key Stakeholders */}
-          <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20">
+          <div className="bg-white/20 backdrop-blur-md rounded-2xl p-6 border border-white/20">
             <h3 className="text-xl font-bold mb-4 flex items-center gap-2 text-white">
               <Users className="w-5 h-5" />
               Multi-Level Management
             </h3>
             <div className="space-y-3">
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <Building2 className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="font-semibold text-sm">Super Admin</div>
-                  <div className="text-white/80 text-xs">
-                    Manage organizations, subscriptions & analytics
-                  </div>
-                </div>
-              </div>
               <div className="flex items-start gap-3">
                 <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0 mt-0.5">
                   <Shield className="w-4 h-4" />

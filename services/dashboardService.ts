@@ -1,6 +1,4 @@
-import axios from "axios";
-
-const API_BASE_URL = "https://api-idnc.onpointsoft.com/api/v1";
+import api from "./api";
 
 export interface DashboardStatistics {
   totalOrganizations: {
@@ -28,7 +26,7 @@ export interface DashboardOrganization {
   status: "active" | "pending_activation" | "suspended" | "inactive";
   agents_count: number;
   idnc_numbers_count: number;
-  logo_url?: string; // Optional field for organization logo
+  logo_url?: string;
 }
 
 export interface DashboardActivity {
@@ -55,36 +53,14 @@ const dashboardService = {
   /**
    * Fetch super admin dashboard data
    */
-  async getSuperAdminDashboard(): Promise<DashboardData> {
-    try {
-      const token = localStorage.getItem("access_token");
-      
-      if (!token) {
-        throw new Error("No authentication token found");
-      }
-
-      const response = await axios.get<DashboardResponse>(
-        `${API_BASE_URL}/organizations/dashboard/super-admin`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: "*/*",
-          },
-        }
-      );
-
-      if (!response.data.success) {
-        throw new Error(response.data.message || "Failed to fetch dashboard data");
-      }
-
-      return response.data.data;
-    } catch (error) {
-      if (axios.isAxiosError(error)) {
-        const message = error.response?.data?.message || error.message;
-        throw new Error(message);
-      }
-      throw error;
+  getSuperAdminDashboard: async (): Promise<DashboardData> => {
+    const response = await api.get<DashboardResponse>("/organizations/dashboard/super-admin");
+    
+    if (!response.success) {
+      throw new Error(response.message || "Failed to fetch dashboard data");
     }
+    
+    return response.data;
   },
 };
 

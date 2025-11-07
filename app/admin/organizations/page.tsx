@@ -454,9 +454,9 @@ export default function OrganizationsPage() {
                       <TableHead className="text-left text-sm font-semibold text-foreground/90 px-6 py-4">
                         Agents
                       </TableHead>
-                      <TableHead className="text-left text-sm font-semibold text-foreground/90 px-6 py-4">
+                      {/* <TableHead className="text-left text-sm font-semibold text-foreground/90 px-6 py-4">
                         Plan
-                      </TableHead>
+                      </TableHead> */}
                       <TableHead className="text-left text-sm font-semibold text-foreground/90 px-6 py-4">
                         Created
                       </TableHead>
@@ -532,11 +532,11 @@ export default function OrganizationsPage() {
                         </TableCell>
 
                         {/* Plan */}
-                        <TableCell className="text-sm text-muted-foreground px-6 py-4">
+                        {/* <TableCell className="text-sm text-muted-foreground px-6 py-4">
                           <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
                             {org.plan_name || "N/A"}
                           </span>
-                        </TableCell>
+                        </TableCell> */}
 
                         {/* Created Date */}
                         <TableCell className="text-sm text-muted-foreground px-6 py-4 whitespace-nowrap">
