@@ -273,7 +273,7 @@ export default function AgentManagementPage() {
       if (sidebarMode === "add") {
         // Create new agent
         await dncAgentsService.createAgent({
-          agent_name: values.agent_name,
+          agentName: values.agent_name,
           email: values.email,
           phone: values.phone,
           password: "TempPassword123!", // TODO: Generate or prompt for password
