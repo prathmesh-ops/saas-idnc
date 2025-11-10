@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus, Search, FileText, Home } from "lucide-react";
+import { useRouter, usePathname } from "next/navigation";
 
 interface UserSidebarProps {
   activeView: string;
@@ -8,30 +9,37 @@ interface UserSidebarProps {
 }
 
 export function UserSidebar({ activeView, onViewChange }: UserSidebarProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+
   const menuItems = [
     {
       id: "home",
       label: "Home",
       icon: Home,
       gradient: "from-slate-500 to-slate-600",
+      route: "/dnc/dashboard",
     },
     {
       id: "add",
       label: "Add to IDNC",
       icon: Plus,
       gradient: "from-blue-500 to-indigo-600",
+      route: "/dnc/add-entry",
     },
     {
       id: "verify",
       label: "Verify Numbers",
       icon: Search,
       gradient: "from-emerald-500 to-teal-600",
+      route: "/dnc/verify",
     },
     {
       id: "entries",
       label: "My Entries",
       icon: FileText,
       gradient: "from-purple-500 to-pink-600",
+      route: "/dnc/my-entries",
     },
   ];
 
@@ -44,12 +52,15 @@ export function UserSidebar({ activeView, onViewChange }: UserSidebarProps) {
         <nav className="space-y-2">
           {menuItems.map((item) => {
             const Icon = item.icon;
-            const isActive = activeView === item.id;
+            const isActive = pathname === item.route || activeView === item.id;
             
             return (
               <button
                 key={item.id}
-                onClick={() => onViewChange(item.id)}
+                onClick={() => {
+                  router.push(item.route);
+                  onViewChange(item.id);
+                }}
                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
                   isActive
                     ? `bg-gradient-to-r ${item.gradient} text-white shadow-lg`

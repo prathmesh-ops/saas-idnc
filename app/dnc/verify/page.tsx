@@ -5,243 +5,674 @@ import { useTenant } from "@/app/tenant/TenantContext";
 import { useBranding } from "../BrandingContext";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { UserSidebar } from "@/components/user-sidebar";
+import { Upload, X, Plus, Download, AlertCircle, Phone, CheckCircle, XCircle, FileDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import api from "@/services/api";
+import { toast } from "react-toastify";
 
 interface VerificationResult {
   phone_number: string;
-  is_on_dnc: boolean;
-  registries: Array<{
-    name: string;
-    registered_date: string;
-  }>;
-  can_call: boolean;
-  checked_at: string;
+  status: "Available" | "Not Available";
+  in_idnc: boolean;
+  in_ndnc: boolean;
+  checked_at?: string;
 }
 
 export default function VerifyPage() {
   const { tenant } = useTenant();
   const { branding } = useBranding();
-  const [phoneNumber, setPhoneNumber] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<VerificationResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [activeView, setActiveView] = useState("verify");
+  const [phoneNumbers, setPhoneNumbers] = useState<string[]>([""]);
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [showReminder, setShowReminder] = useState(false);
+  const [showBulkUpload, setShowBulkUpload] = useState(false);
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [parsedNumbers, setParsedNumbers] = useState<string[]>([]);
+  const [dragActive, setDragActive] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [results, setResults] = useState<VerificationResult[]>([]);
+  const [filterStatus, setFilterStatus] = useState<"all" | "Available" | "Not Available">("all");
 
-  const handleVerify = async (e: React.FormEvent) => {
+  const addPhoneNumber = () => {
+    setPhoneNumbers([...phoneNumbers, ""]);
+  };
+
+  const removePhoneNumber = (index: number) => {
+    if (phoneNumbers.length > 1) {
+      setPhoneNumbers(phoneNumbers.filter((_, i) => i !== index));
+    }
+  };
+
+  const updatePhoneNumber = (index: number, value: string) => {
+    const newNumbers = [...phoneNumbers];
+    newNumbers[index] = value;
+    setPhoneNumbers(newNumbers);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!acknowledged) {
+      setShowReminder(true);
+      return;
+    }
+
     setLoading(true);
-    setError(null);
-    setResult(null);
-
     try {
-      const response = await fetch("/api/dnc/verify", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ phone_number: phoneNumber }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Verification failed");
+      // Filter out empty phone numbers
+      const validNumbers = phoneNumbers.filter(num => num.trim());
+      
+      if (validNumbers.length === 0) {
+        throw new Error("Please enter at least one phone number");
       }
 
-      const data = await response.json();
-      setResult(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Verification failed");
+      // Call API for each phone number
+      const verificationPromises = validNumbers.map(async (phoneNumber) => {
+        try {
+          const response = await api.get(`/dnc/check/${phoneNumber}`);
+          return {
+            phone_number: phoneNumber,
+            status: response.data.status,
+            in_idnc: response.data.inIDNC,
+            in_ndnc: response.data.inNDNC,
+            checked_at: new Date().toISOString(),
+          };
+        } catch (error) {
+          return {
+            phone_number: phoneNumber,
+            status: "Not Available" as const,
+            in_idnc: false,
+            in_ndnc: false,
+            checked_at: new Date().toISOString(),
+          };
+        }
+      });
+
+      const verificationResults = await Promise.all(verificationPromises);
+      setResults(verificationResults);
+      toast.success(`Verified ${verificationResults.length} number(s)`);
+    } catch (err: any) {
+      const errorMessage = err.response?.data?.message || err.message || "Verification failed";
+      toast.error(errorMessage);
     } finally {
       setLoading(false);
     }
   };
 
-  const formatPhoneNumber = (value: string) => {
-    const cleaned = value.replace(/\D/g, "");
-    const match = cleaned.match(/^(\d{3})(\d{3})(\d{4})$/);
-    if (match) {
-      return `(${match[1]}) ${match[2]}-${match[3]}`;
+  const handleDrag = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
     }
-    return value;
   };
 
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFileSelect(e.dataTransfer.files[0]);
+    }
+  };
+
+  const handleFileSelect = async (file: File) => {
+    if (file.type !== "text/csv" && !file.name.endsWith(".csv")) {
+      toast.error("Please upload a CSV file");
+      return;
+    }
+    setCsvFile(file);
+    
+    // Parse CSV immediately
+    try {
+      const text = await file.text();
+      const lines = text.split("\n").filter(line => line.trim());
+      const numbers = lines.slice(1).map(line => line.split(",")[0].trim()).filter(Boolean);
+      
+      if (numbers.length === 0) {
+        throw new Error("No valid phone numbers found in CSV");
+      }
+
+      setParsedNumbers(numbers);
+      toast.success(`Parsed ${numbers.length} phone numbers`);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to parse CSV");
+      setCsvFile(null);
+    }
+  };
+
+  const handleBulkVerify = async () => {
+    if (parsedNumbers.length === 0) {
+      toast.error("No phone numbers to verify");
+      return;
+    }
+
+    // Prevent double execution
+    if (isVerifying) {
+      return;
+    }
+
+    if (!acknowledged) {
+      // Close drawer first, then show reminder
+      setShowBulkUpload(false);
+      setTimeout(() => {
+        setShowReminder(true);
+      }, 100);
+      return;
+    }
+
+    setIsVerifying(true);
+    setLoading(true);
+    try {
+      // Call bulk verify API
+      const response = await api.post("/dnc/bulk/verify", { phoneNumbers: parsedNumbers });
+
+      if (response.success && response.data) {
+        // Transform API response to match our VerificationResult interface
+        const transformedResults: VerificationResult[] = response.data.results.map((result: any) => ({
+          phone_number: result.phoneNumber,
+          status: result.isInDnc ? "Not Available" : "Available",
+          in_idnc: result.isInDnc,
+          in_ndnc: false, // API doesn't provide this, set to false
+          checked_at: new Date().toISOString(),
+        }));
+
+        setResults(transformedResults);
+        toast.success(`Verified ${response.data.totalChecked} phone numbers`);
+        setShowBulkUpload(false);
+        setCsvFile(null);
+        setParsedNumbers([]);
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to verify numbers");
+    } finally {
+      setLoading(false);
+      setIsVerifying(false);
+    }
+  };
+
+  const handleCancelBulkUpload = () => {
+    setShowBulkUpload(false);
+    setCsvFile(null);
+    setParsedNumbers([]);
+  };
+
+  const removeNumber = (index: number) => {
+    setParsedNumbers(parsedNumbers.filter((_, i) => i !== index));
+  };
+
+  const downloadSample = () => {
+    const csvContent = "phone_number\n(555) 123-4567\n(555) 987-6543";
+    const blob = new Blob([csvContent], { type: "text/csv" });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "sample_verify_numbers.csv";
+    a.click();
+    window.URL.revokeObjectURL(url);
+  };
+
+  const exportResults = (format: "csv" | "excel") => {
+    if (results.length === 0) {
+      toast.error("No results to export");
+      return;
+    }
+
+    const headers = "Phone Number,Status,In IDNC,In NDNC,Checked At\n";
+    const rows = results.map(r => 
+      `${r.phone_number},${r.status},${r.in_idnc ? "Yes" : "No"},${r.in_ndnc ? "Yes" : "No"},${r.checked_at || ""}`
+    ).join("\n");
+    
+    const csvContent = headers + rows;
+    const blob = new Blob([csvContent], { type: "text/csv" });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `verification_results_${new Date().toISOString().split('T')[0]}.${format === "excel" ? "xlsx" : "csv"}`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+    toast.success(`Results exported as ${format.toUpperCase()}`);
+  };
+
+  const filteredResults = results.filter(r => {
+    if (filterStatus === "all") return true;
+    return r.status === filterStatus;
+  });
+
   return (
+    <>
     <DashboardLayout
-      title="DNC Verification"
-      subtitle="Check phone numbers against DNC registry"
+      title="Verify Numbers"
+      subtitle="Check if phone numbers are registered in IDNC or National DNC"
       sidebar={<UserSidebar activeView={activeView} onViewChange={setActiveView} />}
     >
-      <div className="max-w-2xl mx-auto">
+      <div className="max-w-4xl mx-auto">
+        {/* Bulk Upload Button */}
+        <div className="flex justify-end mb-4">
+          <Button
+            onClick={() => setShowBulkUpload(true)}
+            variant="outline"
+            className="gap-2"
+          >
+            <Upload className="h-4 w-4" />
+            Bulk Upload
+          </Button>
+        </div>
+
         {/* Verification Form */}
-        <div className="bg-card border rounded-lg p-8 mb-6">
-          <form onSubmit={handleVerify} className="space-y-6">
-            <div>
-              <label
-                htmlFor="phone"
-                className="block text-sm font-medium mb-2"
-              >
-                Phone Number
-              </label>
+        {results.length === 0 && (
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {phoneNumbers.map((number, index) => (
+              <div key={index} className="bg-card border rounded-lg p-6 relative">
+                {phoneNumbers.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removePhoneNumber(index)}
+                    className="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition-colors"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                )}
+
+                <h3 className="text-lg font-semibold mb-4">Phone Number {index + 1}</h3>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">
+                    Phone Number <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="tel"
+                    value={number}
+                    onChange={(e) => updatePhoneNumber(index, e.target.value)}
+                    placeholder="(555) 123-4567"
+                    className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
+                    required
+                  />
+                </div>
+              </div>
+            ))}
+
+            {/* Add Another Number Button */}
+            <Button
+              type="button"
+              onClick={addPhoneNumber}
+              variant="outline"
+              className="w-full gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              Add Another Number
+            </Button>
+
+            {/* Acknowledgment Checkbox */}
+            <div className="flex items-start gap-3 p-4 bg-muted rounded-lg">
               <input
-                type="tel"
-                id="phone"
-                value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-                placeholder="(555) 123-4567"
-                className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
-                required
+                type="checkbox"
+                id="acknowledge"
+                checked={acknowledged}
+                onChange={(e) => setAcknowledged(e.target.checked)}
+                className="mt-1 h-4 w-4 rounded border-gray-300"
               />
-              <p className="text-xs text-muted-foreground mt-2">
-                Enter a 10-digit US phone number
-              </p>
+              <label htmlFor="acknowledge" className="text-sm text-muted-foreground cursor-pointer">
+                I acknowledge that I am responsible for verifying all numbers before making calls and that I will also check the National DNC Registry separately
+              </label>
             </div>
 
-            <button
+            {/* Submit Button */}
+            <Button
               type="submit"
               disabled={loading}
-              className="w-full bg-primary text-primary-foreground py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full"
+              style={{ backgroundColor: branding?.primaryColor }}
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
                   <span className="animate-spin">⏳</span>
-                  Verifying...
+                  Searching...
                 </span>
               ) : (
-                "Verify Number"
+                "Search IDNC & NDNC"
               )}
-            </button>
-          </form>
-        </div>
+            </Button>
 
-        {/* Error Message */}
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-800 rounded-lg p-4 mb-6">
-            <div className="flex items-center gap-2">
-              <span className="text-xl">⚠️</span>
-              <div>
-                <h3 className="font-semibold">Verification Error</h3>
-                <p className="text-sm">{error}</p>
-              </div>
-            </div>
-          </div>
+            {/* Disclaimer */}
+            <p className="text-sm text-center text-muted-foreground">
+              By submitting, you confirm you will verify against the National DNC Registry
+            </p>
+          </form>
         )}
 
-        {/* Verification Result */}
-        {result && (
-          <div
-            className={`border rounded-lg p-6 ${
-              result.is_on_dnc
-                ? "bg-red-50 border-red-200"
-                : "bg-green-50 border-green-200"
-            }`}
-          >
-            <div className="flex items-start gap-4 mb-4">
-              <div className="text-4xl">
-                {result.is_on_dnc ? "🚫" : "✅"}
-              </div>
-              <div className="flex-1">
-                <h2 className="text-2xl font-bold mb-2">
-                  {result.is_on_dnc
-                    ? "Number is on DNC Registry"
-                    : "Number is NOT on DNC Registry"}
-                </h2>
-                <p className="text-lg font-mono">
-                  {formatPhoneNumber(result.phone_number)}
-                </p>
+        {/* Verification Results */}
+        {results.length > 0 && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl font-bold">Verification Results</h2>
+              <Button
+                onClick={() => {
+                  setResults([]);
+                  setPhoneNumbers([""]);
+                  setAcknowledged(false);
+                }}
+                variant="outline"
+              >
+                New Search
+              </Button>
+            </div>
+
+            <p className="text-sm text-muted-foreground">
+              Showing {filteredResults.length} of {results.length}
+            </p>
+
+            {/* Filter Buttons */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <Button
+                onClick={() => setFilterStatus("all")}
+                variant={filterStatus === "all" ? "default" : "outline"}
+                size="sm"
+              >
+                All
+              </Button>
+              <Button
+                onClick={() => setFilterStatus("Not Available")}
+                variant={filterStatus === "Not Available" ? "default" : "outline"}
+                size="sm"
+                className="gap-2"
+              >
+                <XCircle className="h-4 w-4" />
+                Not Available
+              </Button>
+              <Button
+                onClick={() => setFilterStatus("Available")}
+                variant={filterStatus === "Available" ? "default" : "outline"}
+                size="sm"
+                className="gap-2"
+              >
+                <CheckCircle className="h-4 w-4" />
+                Available
+              </Button>
+              <div className="ml-auto flex gap-2">
+                <Button
+                  onClick={() => exportResults("csv")}
+                  variant="outline"
+                  size="sm"
+                  className="gap-2"
+                >
+                  <FileDown className="h-4 w-4" />
+                  CSV
+                </Button>
+                <Button
+                  onClick={() => exportResults("excel")}
+                  variant="outline"
+                  size="sm"
+                  className="gap-2"
+                >
+                  <FileDown className="h-4 w-4" />
+                  Excel
+                </Button>
               </div>
             </div>
 
-            <div className="border-t pt-4 mt-4">
-              <h3 className="font-semibold mb-3">Verification Details</h3>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Can Call:</span>
-                  <span className="font-semibold">
-                    {result.can_call ? "Yes ✅" : "No ❌"}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Checked At:</span>
-                  <span className="font-semibold">
-                    {new Date(result.checked_at).toLocaleString()}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Tenant:</span>
-                  <span className="font-semibold">{tenant?.name}</span>
-                </div>
-              </div>
-            </div>
-
-            {result.registries.length > 0 && (
-              <div className="border-t pt-4 mt-4">
-                <h3 className="font-semibold mb-3">
-                  Found on {result.registries.length} Registry(ies)
-                </h3>
-                <div className="space-y-3">
-                  {result.registries.map((registry, index) => (
-                    <div
-                      key={index}
-                      className="bg-white border rounded-lg p-3"
-                    >
-                      <div className="font-semibold">{registry.name}</div>
-                      <div className="text-sm text-muted-foreground">
-                        Registered:{" "}
-                        {new Date(registry.registered_date).toLocaleDateString()}
+            {/* Results List */}
+            <div className="space-y-4">
+              {filteredResults.map((result, index) => (
+                <div
+                  key={index}
+                  className={`border rounded-lg p-6 ${
+                    result.status === "Available"
+                      ? "bg-green-50 border-green-200"
+                      : "bg-gray-50 border-gray-200"
+                  }`}
+                >
+                  <div className="flex items-start gap-4">
+                    <div className={`p-3 rounded-full ${
+                      result.status === "Available" ? "bg-green-100" : "bg-gray-100"
+                    }`}>
+                      <Phone className={`h-6 w-6 ${
+                        result.status === "Available" ? "text-green-600" : "text-gray-600"
+                      }`} />
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between mb-2">
+                        <h3 className="text-lg font-semibold">{result.status}</h3>
+                        <span className="text-sm font-mono text-primary">{result.phone_number}</span>
+                      </div>
+                      <div className="flex gap-2">
+                        <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
+                          result.in_idnc
+                            ? "bg-red-100 text-red-700"
+                            : "bg-green-100 text-green-700"
+                        }`}>
+                          {result.in_idnc ? "In IDNC" : "Not in IDNC"}
+                        </span>
+                        <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
+                          result.in_ndnc
+                            ? "bg-red-100 text-red-700"
+                            : "bg-green-100 text-green-700"
+                        }`}>
+                          {result.in_ndnc ? "In NDNC" : "Not in NDNC"}
+                        </span>
                       </div>
                     </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {!result.can_call && (
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mt-4">
-                <div className="flex items-start gap-2">
-                  <span className="text-xl">⚠️</span>
-                  <div className="text-sm">
-                    <h4 className="font-semibold text-yellow-900 mb-1">
-                      TCPA Compliance Warning
-                    </h4>
-                    <p className="text-yellow-800">
-                      This number is registered on a Do Not Call list. Making
-                      unsolicited calls to this number may violate TCPA
-                      regulations and result in penalties up to $43,792 per
-                      violation.
-                    </p>
                   </div>
                 </div>
-              </div>
-            )}
+              ))}
+            </div>
           </div>
         )}
 
-        {/* Information Section */}
-        <div className="bg-muted rounded-lg p-6 mt-6">
-          <h3 className="font-semibold mb-3">About DNC Verification</h3>
-          <ul className="space-y-2 text-sm text-muted-foreground">
-            <li className="flex items-start gap-2">
-              <span>•</span>
-              <span>
-                This tool checks against the National DNC Registry and your
-                organization&apos;s internal DNC list
-              </span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span>•</span>
-              <span>
-                Verification results are logged for compliance tracking
-              </span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span>•</span>
-              <span>
-                Always verify numbers before making outbound calls to ensure
-                TCPA compliance
-              </span>
-            </li>
-          </ul>
-        </div>
+        {/* Important Reminder Dialog */}
+        {showReminder && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-lg max-w-2xl w-full p-8">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="flex items-center justify-center w-10 h-10 rounded-full bg-red-100">
+                  <AlertCircle className="h-6 w-6 text-red-600" />
+                </div>
+                <h2 className="text-xl font-bold text-red-600">Important Reminder</h2>
+              </div>
+
+              <div className="bg-red-50 border border-red-200 rounded-lg p-6 mb-6">
+                <p className="font-semibold mb-4 text-gray-900">Before viewing results, please remember:</p>
+                <ul className="space-y-3 text-sm text-gray-700">
+                  <li className="flex items-start gap-2">
+                    <span className="text-red-500 font-bold mt-0.5">•</span>
+                    <span>
+                      You MUST also check the <strong>National Do Not Call Registry</strong> at{" "}
+                      <a href="https://www.donotcall.gov" target="_blank" rel="noopener noreferrer" className="text-blue-600 underline hover:text-blue-700">
+                        donotcall.gov
+                      </a>
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-red-500 font-bold mt-0.5">•</span>
+                    <span>
+                      This tool only searches the {branding?.organizationName || "West USA"} Internal DNC (IDNC) and provides simulated NDNC results for demonstration
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-red-500 font-bold mt-0.5">•</span>
+                    <span>
+                      You are personally liable for any TCPA violations resulting from calls to numbers on the National DNC Registry
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-red-500 font-bold mt-0.5">•</span>
+                    <span>
+                      Always verify you have proper consent before making marketing calls
+                    </span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="flex gap-3">
+                <Button
+                  onClick={() => setShowReminder(false)}
+                  variant="outline"
+                  className="flex-1 border-gray-300 hover:bg-gray-50"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={() => {
+                    setShowReminder(false);
+                    setAcknowledged(true);
+                    // If there are parsed numbers, proceed with bulk verification
+                    if (parsedNumbers.length > 0) {
+                      setTimeout(() => {
+                        handleBulkVerify();
+                      }, 100);
+                    }
+                  }}
+                  className="flex-1 bg-teal-600 hover:bg-teal-700 text-white"
+                >
+                  I Understand, Continue
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        
       </div>
     </DashboardLayout>
+    {/* Bulk Upload Right Drawer */}
+        {showBulkUpload && (
+          <>
+            {/* Backdrop */}
+            <div 
+              className="fixed inset-0 bg-black/50 z-40"
+              onClick={handleCancelBulkUpload}
+            />
+            
+            {/* Drawer */}
+            <div className="fixed right-0 top-0 h-full w-full md:w-[600px] bg-white shadow-2xl z-50 overflow-y-auto">
+              <div className="p-6">
+                {/* Header */}
+                <div className="flex items-center justify-between mb-6">
+                  <div>
+                    <h2 className="text-xl font-bold">Bulk Verify Numbers</h2>
+                    <p className="text-sm text-gray-600 mt-1">Upload a CSV file with phone numbers to verify</p>
+                  </div>
+                  <button
+                    onClick={handleCancelBulkUpload}
+                    className="text-gray-400 hover:text-gray-600"
+                  >
+                    <X className="h-6 w-6" />
+                  </button>
+                </div>
+
+                {/* CSV Format Info */}
+                {parsedNumbers.length === 0 && (
+                  <>
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium text-blue-900">CSV Format:</p>
+                    <p className="text-xs text-blue-700 mt-1">phone_number</p>
+                    <p className="text-xs text-blue-600 mt-1">Example: (555) 123-4567</p>
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  onClick={downloadSample}
+                  variant="outline"
+                  size="sm"
+                  className="mt-3 w-full gap-2"
+                >
+                  <Download className="h-4 w-4" />
+                  Download sample
+                </Button>
+              </div>
+
+                    {/* File Upload Area */}
+                    <div
+                      onDragEnter={handleDrag}
+                      onDragLeave={handleDrag}
+                      onDragOver={handleDrag}
+                      onDrop={handleDrop}
+                      className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
+                        dragActive ? "border-primary bg-primary/5" : "border-gray-300"
+                      }`}
+                    >
+                      <Upload className="h-12 w-12 mx-auto text-gray-400 mb-4" />
+                      <p className="text-sm font-medium mb-2">Drag and drop CSV file here</p>
+                      <p className="text-xs text-gray-500 mb-4">or</p>
+                      <label className="cursor-pointer">
+                        <span className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:opacity-90">
+                          <Upload className="h-4 w-4" />
+                          Select CSV File
+                        </span>
+                        <input
+                          type="file"
+                          accept=".csv"
+                          onChange={(e) => e.target.files && handleFileSelect(e.target.files[0])}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+                  </>
+                )}
+
+                {/* Parsed Numbers Preview */}
+                {parsedNumbers.length > 0 && (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-semibold">Phone Numbers ({parsedNumbers.length})</h3>
+                      <Button
+                        onClick={handleCancelBulkUpload}
+                        variant="outline"
+                        size="sm"
+                        className="gap-2"
+                      >
+                        <X className="h-4 w-4" />
+                        Cancel
+                      </Button>
+                    </div>
+
+                    {/* Numbers List */}
+                    <div className="max-h-[400px] overflow-y-auto space-y-2">
+                      {parsedNumbers.map((number, index) => (
+                        <div key={index} className="p-3 bg-gray-50 rounded-lg border flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <Phone className="h-4 w-4 text-gray-400" />
+                            <span className="font-mono text-sm">{number}</span>
+                            <span className="text-xs text-gray-500">#{index + 1}</span>
+                          </div>
+                          <button
+                            onClick={() => removeNumber(index)}
+                            className="text-gray-400 hover:text-red-500 transition-colors"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Verify Button */}
+                    <Button
+                      onClick={handleBulkVerify}
+                      disabled={loading}
+                      className="w-full"
+                      style={{ backgroundColor: branding?.primaryColor }}
+                    >
+                      {loading ? (
+                        <span className="flex items-center justify-center gap-2">
+                          <span className="animate-spin">⏳</span>
+                          Verifying...
+                        </span>
+                      ) : (
+                        `Verify ${parsedNumbers.length} ${parsedNumbers.length === 1 ? 'Number' : 'Numbers'}`
+                      )}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+    </>
   );
 }

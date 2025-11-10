@@ -5,6 +5,20 @@ import { useTenant } from "@/app/tenant/TenantContext";
 import { useBranding } from "../BrandingContext";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { UserSidebar } from "@/components/user-sidebar";
+import { Upload, X, Plus, Download, AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import api from "@/services/api";
+import { toast } from "react-toastify";
+
+interface EntryForm {
+  consumer_first_name: string;
+  consumer_last_name: string;
+  phone_1: string;
+  phone_2: string;
+  address: string;
+  remarks: string;
+  status: string;
+}
 
 export default function AddEntryPage() {
   const { tenant } = useTenant();
@@ -13,16 +27,49 @@ export default function AddEntryPage() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeView, setActiveView] = useState("add");
-  const [formData, setFormData] = useState({
-    phone_number: "",
-    first_name: "",
-    last_name: "",
-    email: "",
-    address: "",
-    city: "",
-    state: "",
-    zip: "",
-  });
+  const [showBulkUpload, setShowBulkUpload] = useState(false);
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [parsedEntries, setParsedEntries] = useState<EntryForm[]>([]);
+  const [dragActive, setDragActive] = useState(false);
+  
+  const [entries, setEntries] = useState<EntryForm[]>([
+    {
+      consumer_first_name: "",
+      consumer_last_name: "",
+      phone_1: "",
+      phone_2: "",
+      address: "",
+      remarks: "Customer requested to be added to DNC list",
+      status: "active",
+    },
+  ]);
+
+  const addEntry = () => {
+    setEntries([
+      ...entries,
+      {
+        consumer_first_name: "",
+        consumer_last_name: "",
+        phone_1: "",
+        phone_2: "",
+        address: "",
+        remarks: "Customer requested to be added to DNC list",
+        status: "active",
+      },
+    ]);
+  };
+
+  const removeEntry = (index: number) => {
+    if (entries.length > 1) {
+      setEntries(entries.filter((_, i) => i !== index));
+    }
+  };
+
+  const updateEntry = (index: number, field: keyof EntryForm, value: string) => {
+    const newEntries = [...entries];
+    newEntries[index][field] = value;
+    setEntries(newEntries);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,64 +78,182 @@ export default function AddEntryPage() {
     setSuccess(false);
 
     try {
-      const response = await fetch("/api/dnc/entries", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ...formData,
-          user_id: "current_user", // Replace with actual user ID from auth
-        }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to add entry");
+      // Validate at least one phone number in each entry
+      const invalidEntries = entries.filter(entry => !entry.phone_1.trim());
+      if (invalidEntries.length > 0) {
+        throw new Error("Phone Number 1 is required for all entries");
       }
 
-      setSuccess(true);
-      // Reset form
-      setFormData({
-        phone_number: "",
-        first_name: "",
-        last_name: "",
-        email: "",
-        address: "",
-        city: "",
-        state: "",
-        zip: "",
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to add entry");
+      // Submit all entries
+      const response = await api.post("/dnc/entries", entries);
+
+      if (response.success) {
+        toast.success(`Successfully added ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} to DNC list`);
+        setSuccess(true);
+        // Reset to single empty entry
+        setEntries([{
+          consumer_first_name: "",
+          consumer_last_name: "",
+          phone_1: "",
+          phone_2: "",
+          address: "",
+          remarks: "Customer requested to be added to DNC list",
+          status: "active",
+        }]);
+      }
+    } catch (err: any) {
+      const errorMessage = err.response?.data?.message || err.message || "Failed to add entries";
+      setError(errorMessage);
+      toast.error(errorMessage);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+  const handleDrag = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFileSelect(e.dataTransfer.files[0]);
+    }
+  };
+
+  const handleFileSelect = async (file: File) => {
+    if (file.type !== "text/csv" && !file.name.endsWith(".csv")) {
+      toast.error("Please upload a CSV file");
+      return;
+    }
+    setCsvFile(file);
+    
+    // Parse CSV file
+    try {
+      const text = await file.text();
+      const lines = text.split("\n").filter(line => line.trim());
+      const headers = lines[0].toLowerCase().split(",");
+      
+      const parsed: EntryForm[] = [];
+      for (let i = 1; i < lines.length; i++) {
+        const values = lines[i].split(",");
+        const entry: EntryForm = {
+          consumer_first_name: "",
+          consumer_last_name: "",
+          phone_1: "",
+          phone_2: "",
+          address: "",
+          remarks: "Customer requested to be added to DNC list",
+          status: "active",
+        };
+        
+        headers.forEach((header, index) => {
+          const value = values[index]?.trim().replace(/^"|"$/g, "");
+          if (header.includes("first") || header.includes("firstname")) {
+            entry.consumer_first_name = value;
+          } else if (header.includes("last") || header.includes("lastname")) {
+            entry.consumer_last_name = value;
+          } else if (header.includes("phone_1") || header.includes("phone1")) {
+            entry.phone_1 = value;
+          } else if (header.includes("phone_2") || header.includes("phone2")) {
+            entry.phone_2 = value;
+          } else if (header.includes("address")) {
+            entry.address = value;
+          } else if (header.includes("remarks")) {
+            entry.remarks = value;
+          }
+        });
+        
+        if (entry.phone_1) {
+          parsed.push(entry);
+        }
+      }
+      
+      setParsedEntries(parsed);
+      toast.success(`Parsed ${parsed.length} entries from CSV`);
+    } catch (err) {
+      toast.error("Failed to parse CSV file");
+      setCsvFile(null);
+    }
+  };
+
+  const handleBulkUpload = async () => {
+    if (parsedEntries.length === 0) {
+      toast.error("No entries to upload");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await api.post("/dnc/bulk/create", { entries: parsedEntries });
+
+      if (response.success) {
+        toast.success(`Successfully uploaded ${parsedEntries.length} entries`);
+        setShowBulkUpload(false);
+        setCsvFile(null);
+        setParsedEntries([]);
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to upload entries");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCancelBulkUpload = () => {
+    setShowBulkUpload(false);
+    setCsvFile(null);
+    setParsedEntries([]);
+  };
+
+  const downloadSample = () => {
+    const csvContent = "consumer_first_name,consumer_last_name,phone_1,phone_2,address,remarks\nJohn,Doe,+12345678790,+10987654321,123 Main St New York NY,Customer requested DNC\nJane,Smith,+11122334455,,456 Oak Ave Los Angeles CA,Do not contact";
+    const blob = new Blob([csvContent], { type: "text/csv" });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "sample_dnc_entries.csv";
+    a.click();
+    window.URL.revokeObjectURL(url);
   };
 
   return (
+    <>
     <DashboardLayout
-      title="Add to Internal DNC"
-      subtitle="Submit phone numbers to your organization's Do Not Call list"
+      title={`Add to ${branding?.organizationName || 'West USA'} IDNC`}
+      subtitle="Register phone numbers to the Internal Do Not Call registry"
       sidebar={<UserSidebar activeView={activeView} onViewChange={setActiveView} />}
     >
-      <div className="max-w-3xl mx-auto">
+      <div className="max-w-4xl mx-auto">
+        {/* Bulk Upload Button */}
+        <div className="flex justify-end mb-4">
+          <Button
+            onClick={() => setShowBulkUpload(true)}
+            variant="outline"
+            className="gap-2"
+          >
+            <Upload className="h-4 w-4" />
+            Bulk Upload
+          </Button>
+        </div>
+
         {/* Success Message */}
         {success && (
           <div className="bg-green-50 border border-green-200 text-green-800 rounded-lg p-4 mb-6">
             <div className="flex items-center gap-2">
               <span className="text-xl">✅</span>
               <div>
-                <h3 className="font-semibold">Entry Added Successfully</h3>
+                <h3 className="font-semibold">Entries Added Successfully</h3>
                 <p className="text-sm">
-                  The phone number has been added to the internal DNC registry.
+                  The phone numbers have been added to the internal DNC registry.
                 </p>
               </div>
             </div>
@@ -99,7 +264,7 @@ export default function AddEntryPage() {
         {error && (
           <div className="bg-red-50 border border-red-200 text-red-800 rounded-lg p-4 mb-6">
             <div className="flex items-center gap-2">
-              <span className="text-xl">⚠️</span>
+              <AlertCircle className="h-5 w-5" />
               <div>
                 <h3 className="font-semibold">Error</h3>
                 <p className="text-sm">{error}</p>
@@ -109,189 +274,253 @@ export default function AddEntryPage() {
         )}
 
         {/* Form */}
-        <div className="bg-card border rounded-lg p-8">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Phone Number - Required */}
-            <div>
-              <label
-                htmlFor="phone_number"
-                className="block text-sm font-medium mb-2"
-              >
-                Phone Number <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="tel"
-                id="phone_number"
-                name="phone_number"
-                value={formData.phone_number}
-                onChange={handleChange}
-                placeholder="(555) 123-4567"
-                className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
-                required
-              />
-            </div>
-
-            {/* Name Fields */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label
-                  htmlFor="first_name"
-                  className="block text-sm font-medium mb-2"
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {entries.map((entry, index) => (
+            <div key={index} className="bg-card border rounded-lg p-6 relative">
+              {/* Remove Button */}
+              {entries.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => removeEntry(index)}
+                  className="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition-colors"
                 >
-                  First Name
-                </label>
-                <input
-                  type="text"
-                  id="first_name"
-                  name="first_name"
-                  value={formData.first_name}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="last_name"
-                  className="block text-sm font-medium mb-2"
-                >
-                  Last Name
-                </label>
-                <input
-                  type="text"
-                  id="last_name"
-                  name="last_name"
-                  value={formData.last_name}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
-                />
-              </div>
-            </div>
-
-            {/* Email */}
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium mb-2">
-                Email Address
-              </label>
-              <input
-                type="email"
-                id="email"
-                name="email"
-                value={formData.email}
-                onChange={handleChange}
-                className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
-              />
-            </div>
-
-            {/* Address */}
-            <div>
-              <label
-                htmlFor="address"
-                className="block text-sm font-medium mb-2"
-              >
-                Street Address
-              </label>
-              <input
-                type="text"
-                id="address"
-                name="address"
-                value={formData.address}
-                onChange={handleChange}
-                className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
-              />
-            </div>
-
-            {/* City, State, ZIP */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="md:col-span-1">
-                <label htmlFor="city" className="block text-sm font-medium mb-2">
-                  City
-                </label>
-                <input
-                  type="text"
-                  id="city"
-                  name="city"
-                  value={formData.city}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
-                />
-              </div>
-              <div>
-                <label htmlFor="state" className="block text-sm font-medium mb-2">
-                  State
-                </label>
-                <input
-                  type="text"
-                  id="state"
-                  name="state"
-                  value={formData.state}
-                  onChange={handleChange}
-                  placeholder="CA"
-                  maxLength={2}
-                  className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
-                />
-              </div>
-              <div>
-                <label htmlFor="zip" className="block text-sm font-medium mb-2">
-                  ZIP Code
-                </label>
-                <input
-                  type="text"
-                  id="zip"
-                  name="zip"
-                  value={formData.zip}
-                  onChange={handleChange}
-                  placeholder="12345"
-                  className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
-                />
-              </div>
-            </div>
-
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-primary text-primary-foreground py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? (
-                <span className="flex items-center justify-center gap-2">
-                  <span className="animate-spin">⏳</span>
-                  Adding Entry...
-                </span>
-              ) : (
-                "Add to DNC Registry"
+                  <X className="h-5 w-5" />
+                </button>
               )}
-            </button>
-          </form>
-        </div>
 
-        {/* Information */}
-        <div className="bg-muted rounded-lg p-6 mt-6">
-          <h3 className="font-semibold mb-3">Important Information</h3>
-          <ul className="space-y-2 text-sm text-muted-foreground">
-            <li className="flex items-start gap-2">
-              <span>•</span>
-              <span>
-                Phone numbers added to this list will be excluded from all
-                outbound calling campaigns for {tenant?.name}
+              <h3 className="text-lg font-semibold mb-4">Entry {index + 1}</h3>
+
+              {/* Consumer Name */}
+              <div className="mb-4">
+                <label className="block text-sm font-medium mb-2">
+                  Consumer Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={`${entry.consumer_first_name} ${entry.consumer_last_name}`.trim()}
+                  onChange={(e) => {
+                    const names = e.target.value.split(" ");
+                    updateEntry(index, "consumer_first_name", names[0] || "");
+                    updateEntry(index, "consumer_last_name", names.slice(1).join(" ") || "");
+                  }}
+                  placeholder="John Doe"
+                  className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
+                  required
+                />
+              </div>
+
+              {/* Phone Numbers */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">
+                    Phone Number 1 <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="tel"
+                    value={entry.phone_1}
+                    onChange={(e) => updateEntry(index, "phone_1", e.target.value)}
+                    placeholder="(555) 123-4567"
+                    className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">
+                    Phone Number 2
+                  </label>
+                  <input
+                    type="tel"
+                    value={entry.phone_2}
+                    onChange={(e) => updateEntry(index, "phone_2", e.target.value)}
+                    placeholder="(555) 987-6543"
+                    className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+
+          {/* Add Another Entry Button */}
+          <Button
+            type="button"
+            onClick={addEntry}
+            variant="outline"
+            className="w-full gap-2"
+          >
+            <Plus className="h-4 w-4" />
+            Add Another Entry
+          </Button>
+
+          {/* Submit Button */}
+          <Button
+            type="submit"
+            disabled={loading}
+            className="w-full"
+            style={{ backgroundColor: branding?.primaryColor }}
+          >
+            {loading ? (
+              <span className="flex items-center justify-center gap-2">
+                <span className="animate-spin">⏳</span>
+                Submitting...
               </span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span>•</span>
-              <span>
-                All entries are logged with your user ID and timestamp for
-                compliance tracking
-              </span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span>•</span>
-              <span>
-                Additional contact information is optional but helps with record
-                keeping
-              </span>
-            </li>
-          </ul>
-        </div>
+            ) : (
+              "Submit All Entries"
+            )}
+          </Button>
+
+          {/* Disclaimer */}
+          <p className="text-sm text-center text-muted-foreground">
+            By submitting, you confirm these numbers should not be contacted by {branding?.organizationName || 'West USA'}
+          </p>
+        </form>
+
       </div>
     </DashboardLayout>
+
+    {/* Bulk Upload Right Drawer */}
+    {showBulkUpload && (
+      <>
+        {/* Backdrop */}
+        <div 
+          className="fixed inset-0 bg-black/50 z-40"
+          onClick={handleCancelBulkUpload}
+        />
+        
+        {/* Drawer */}
+        <div className="fixed right-0 top-0 h-full w-full md:w-[600px] bg-white shadow-2xl z-50 overflow-y-auto">
+          <div className="p-6">
+            {/* Header */}
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h2 className="text-xl font-bold">Bulk Upload Contacts</h2>
+                <p className="text-sm text-gray-600 mt-1">Upload a CSV file with contact information</p>
+              </div>
+              <button
+                onClick={handleCancelBulkUpload}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+
+            {/* CSV Format Info */}
+            {parsedEntries.length === 0 && (
+              <>
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-sm font-medium text-blue-900">CSV Format:</p>
+                      <p className="text-xs text-blue-700 mt-1">consumer_first_name, consumer_last_name, phone_1, phone_2, address</p>
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    onClick={downloadSample}
+                    variant="outline"
+                    size="sm"
+                    className="mt-3 w-full gap-2"
+                  >
+                    <Download className="h-4 w-4" />
+                    Download sample
+                  </Button>
+                </div>
+
+                {/* File Upload Area */}
+                <div
+                  onDragEnter={handleDrag}
+                  onDragLeave={handleDrag}
+                  onDragOver={handleDrag}
+                  onDrop={handleDrop}
+                  className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
+                    dragActive ? "border-primary bg-primary/5" : "border-gray-300"
+                  }`}
+                >
+                  <Upload className="h-12 w-12 mx-auto text-gray-400 mb-4" />
+                  <p className="text-sm font-medium mb-2">Drag and drop CSV file here</p>
+                  <p className="text-xs text-gray-500 mb-4">or</p>
+                  <label className="cursor-pointer">
+                    <span className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:opacity-90">
+                      <Upload className="h-4 w-4" />
+                      Select CSV File
+                    </span>
+                    <input
+                      type="file"
+                      accept=".csv"
+                      onChange={(e) => e.target.files && handleFileSelect(e.target.files[0])}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </>
+            )}
+
+            {/* Parsed Entries Preview */}
+            {parsedEntries.length > 0 && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-semibold">Parsed Entries ({parsedEntries.length})</h3>
+                  <Button
+                    onClick={handleCancelBulkUpload}
+                    variant="outline"
+                    size="sm"
+                    className="gap-2"
+                  >
+                    <X className="h-4 w-4" />
+                    Cancel
+                  </Button>
+                </div>
+
+                {/* Entries List */}
+                <div className="max-h-[400px] overflow-y-auto space-y-2">
+                  {parsedEntries.map((entry, index) => (
+                    <div key={index} className="p-3 bg-gray-50 rounded-lg border">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <p className="font-medium text-sm">
+                            {entry.consumer_first_name} {entry.consumer_last_name}
+                          </p>
+                          <p className="text-xs text-gray-600 mt-1">
+                            Phone 1: {entry.phone_1}
+                          </p>
+                          {entry.phone_2 && (
+                            <p className="text-xs text-gray-600">
+                              Phone 2: {entry.phone_2}
+                            </p>
+                          )}
+                          {entry.address && (
+                            <p className="text-xs text-gray-600">
+                              Address: {entry.address}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Upload Button */}
+                <Button
+                  onClick={handleBulkUpload}
+                  disabled={loading}
+                  className="w-full"
+                  style={{ backgroundColor: branding?.primaryColor }}
+                >
+                  {loading ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <span className="animate-spin">⏳</span>
+                      Uploading...
+                    </span>
+                  ) : (
+                    `Upload ${parsedEntries.length} ${parsedEntries.length === 1 ? 'Entry' : 'Entries'}`
+                  )}
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      </>
+    )}
+    </>
   );
 }

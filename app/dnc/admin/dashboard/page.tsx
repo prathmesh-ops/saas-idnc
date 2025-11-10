@@ -7,6 +7,17 @@ import { useTenant } from "@/app/tenant/TenantContext";
 import { useBranding } from "../../BrandingContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
+import api from "@/services/api";
+import { toast } from "react-toastify";
+
+interface RecentActivity {
+  type: string;
+  module: string;
+  message: string;
+  userName: string;
+  timestamp: string;
+  source: string;
+}
 
 export default function AdminDashboardPage() {
   const router = useRouter();
@@ -14,40 +25,62 @@ export default function AdminDashboardPage() {
   const { branding } = useBranding();
   const [activeView, setActiveView] = useState("overview");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
     totalAgents: 0,
-    totalEntries: 0,
+    dncEntries: 0,
     activeToday: 0,
-    complianceRate: 0,
+    complianceRate: "0%",
   });
+  const [recentActivity, setRecentActivity] = useState<RecentActivity[]>([]);
 
   useEffect(() => {
     fetchAdminStats();
   }, []);
 
   const fetchAdminStats = async () => {
+    setLoading(true);
     try {
-      // Import services dynamically
-      const { default: dncDashboardService } = await import("@/services/dncDashboardService");
+      const response = await api.get("/organizations/dashboard/admin");
       
-      const dashboardData = await dncDashboardService.getAdminDashboard();
-      
-      setStats({
-        totalAgents: dashboardData.stats.totalAgents || 0,
-        totalEntries: dashboardData.stats.totalEntries || 0,
-        activeToday: dashboardData.stats.activeToday || 0,
-        complianceRate: dashboardData.stats.complianceRate || 95,
-      });
+      if (response.success && response.data) {
+        setStats({
+          totalAgents: response.data.totalAgents || 0,
+          dncEntries: response.data.dncEntries || 0,
+          activeToday: response.data.activeToday || 0,
+          complianceRate: response.data.complianceRate || "0%",
+        });
+        setRecentActivity(response.data.recentActivity || []);
+      }
     } catch (error) {
       console.error("Failed to fetch admin stats:", error);
-      // Fallback to mock data on error
+      toast.error("Failed to load dashboard data");
+      // Fallback to empty data on error
       setStats({
         totalAgents: 0,
-        totalEntries: 0,
+        dncEntries: 0,
         activeToday: 0,
-        complianceRate: 95,
+        complianceRate: "0%",
       });
+      setRecentActivity([]);
+    } finally {
+      setLoading(false);
     }
+  };
+
+  const formatTimestamp = (timestamp: string) => {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMs / 3600000);
+    const diffDays = Math.floor(diffMs / 86400000);
+
+    if (diffMins < 1) return "Just now";
+    if (diffMins < 60) return `${diffMins} minute${diffMins > 1 ? 's' : ''} ago`;
+    if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+    if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+    return date.toLocaleDateString();
   };
 
   const renderContent = () => {
@@ -92,7 +125,7 @@ export default function AdminDashboardPage() {
               />
               <StatCard
                 title="DNC Entries"
-                value={stats.totalEntries}
+                value={stats.dncEntries}
                 icon={FileText}
                 gradient="from-emerald-500 to-teal-600"
                 iconBg="bg-gradient-to-br from-emerald-200 to-teal-200"
@@ -108,7 +141,7 @@ export default function AdminDashboardPage() {
               />
               <StatCard
                 title="Compliance Rate"
-                value={`${stats.complianceRate}%`}
+                value={stats.complianceRate}
                 icon={TrendingUp}
                 gradient="from-orange-500 to-red-600"
                 iconBg="bg-gradient-to-br from-orange-200 to-red-200"
@@ -141,23 +174,26 @@ export default function AdminDashboardPage() {
             {/* Recent Activity */}
             <div className="mt-8 bg-card border rounded-2xl p-6 shadow-lg">
               <h3 className="text-xl font-bold mb-4">Recent Activity</h3>
-              <div className="space-y-4">
-                <ActivityItem
-                  user="John Doe"
-                  action="Added 5 entries to DNC"
-                  time="10 minutes ago"
-                />
-                <ActivityItem
-                  user="Jane Smith"
-                  action="Verified 12 phone numbers"
-                  time="1 hour ago"
-                />
-                <ActivityItem
-                  user="Mike Johnson"
-                  action="Acknowledged TCPA terms"
-                  time="2 hours ago"
-                />
-              </div>
+              {loading ? (
+                <div className="text-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+                  <p className="text-sm text-muted-foreground mt-2">Loading activity...</p>
+                </div>
+              ) : recentActivity.length === 0 ? (
+                <p className="text-center text-muted-foreground py-8">No recent activity</p>
+              ) : (
+                <div className="space-y-4">
+                  {recentActivity.map((activity, index) => (
+                    <ActivityItem
+                      key={index}
+                      user={activity.userName}
+                      action={activity.message}
+                      time={formatTimestamp(activity.timestamp)}
+                      type={activity.type}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         );
@@ -237,15 +273,36 @@ function ActivityItem({
   user,
   action,
   time,
+  type,
 }: {
   user: string;
   action: string;
   time: string;
+  type?: string;
 }) {
+  // Determine icon and color based on activity type
+  const getActivityStyle = () => {
+    switch (type) {
+      case "login":
+        return { bg: "from-green-200 to-emerald-200", color: "text-green-600" };
+      case "create":
+      case "bulk_create":
+        return { bg: "from-blue-200 to-indigo-200", color: "text-blue-600" };
+      case "update":
+        return { bg: "from-yellow-200 to-orange-200", color: "text-yellow-600" };
+      case "delete":
+        return { bg: "from-red-200 to-pink-200", color: "text-red-600" };
+      default:
+        return { bg: "from-blue-200 to-indigo-200", color: "text-blue-600" };
+    }
+  };
+
+  const style = getActivityStyle();
+
   return (
     <div className="flex items-start gap-4 p-4 rounded-lg hover:bg-muted transition-colors">
-      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-200 to-indigo-200 flex items-center justify-center flex-shrink-0">
-        <Activity className="w-5 h-5 text-blue-600" />
+      <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${style.bg} flex items-center justify-center flex-shrink-0`}>
+        <Activity className={`w-5 h-5 ${style.color}`} />
       </div>
       <div className="flex-1">
         <p className="text-sm text-foreground">
