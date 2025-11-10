@@ -26,7 +26,7 @@ export interface AgentsListResponse {
 }
 
 export interface CreateAgentRequest {
-  agent_name: string;
+  agentName: string;
   email: string;
   phone?: string;
   password: string;
