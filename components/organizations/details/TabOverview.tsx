@@ -82,6 +82,14 @@ export function TabOverview({ organization }: TabOverviewProps | any) {
                 <p className="text-sm text-foreground">{organization.admin.phone}</p>
               </div>
             )}
+            {organization.admin.role && (
+              <div>
+                <p className="text-xs text-muted-foreground">Role</p>
+                <span className="inline-flex rounded-full px-2 py-1 text-xs font-medium bg-primary/10 text-primary">
+                  {organization.admin.role}
+                </span>
+              </div>
+            )}
             <div>
               <p className="text-xs text-muted-foreground">Status</p>
               <span

@@ -7,12 +7,14 @@ interface Step2AdminSetupProps {
   data: WizardFormData["step2"];
   onChange: (data: Partial<WizardFormData["step2"]>) => void;
   errors: Record<string, string>;
+  isEditMode?: boolean;
 }
 
 export function Step2AdminSetup({
   data,
   onChange,
   errors,
+  isEditMode = false,
 }: Step2AdminSetupProps) {
   return (
     <div className="space-y-6">

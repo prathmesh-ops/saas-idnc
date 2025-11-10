@@ -23,6 +23,16 @@ export const DELETE_ORGANIZATION_SUCCESS = "DELETE_ORGANIZATION_SUCCESS";
 export const DELETE_ORGANIZATION_FAILURE = "DELETE_ORGANIZATION_FAILURE";
 
 // Types
+export interface OrganizationAdmin {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string | null;
+  role_id: number;
+  role_name: string;
+}
+
 export interface Organization {
   id: string;
   organization_name: string;
@@ -51,6 +61,7 @@ export interface Organization {
   plan_code?: string;
   agents_count?: number;
   idnc_numbers_count?: number;
+  admins?: OrganizationAdmin[];
 }
 
 export interface CreateOrganizationData {

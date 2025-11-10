@@ -88,6 +88,13 @@ export function WizardContainer() {
   // Populate form with organization data when loaded
   useEffect(() => {
     if (isEditMode && currentOrganization && !isLoadingOrg) {
+      const adminData = currentOrganization.admins?.[0];
+      const adminName = adminData 
+        ? `${adminData.first_name} ${adminData.last_name}`.trim()
+        : "Admin User";
+      const adminEmail = adminData?.email || `admin@${currentOrganization.custom_domain}`;
+      const adminPhone = adminData?.phone || currentOrganization.contact_number || "";
+
       const populatedData: WizardFormData = {
         step1: {
           name: currentOrganization.organization_name || "",
@@ -95,9 +102,9 @@ export function WizardContainer() {
           description: currentOrganization.description || currentOrganization.tagline || "",
         },
         step2: {
-          adminName: "Admin User", // Default - can be updated if admin data available
-          adminEmail: `admin@${currentOrganization.custom_domain}` || "",
-          adminPhone: currentOrganization.contact_number || "",
+          adminName: adminName,
+          adminEmail: adminEmail,
+          adminPhone: adminPhone,
           sendInvite: false,
           inviteExpiry: "24hours",
         },
@@ -354,6 +361,7 @@ console.log(organizationData,"organizationData")
               data={formData.step2}
               onChange={(data) => updateStepData(2, data)}
               errors={errors}
+              isEditMode={isEditMode}
             />
           )}
           {currentStep === 3 && (

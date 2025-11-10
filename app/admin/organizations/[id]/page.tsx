@@ -43,14 +43,17 @@ export default function OrganizationDetailsPage() {
     createdAt: currentOrganization.created_at,
     description: currentOrganization.description || currentOrganization.tagline,
     admin: {
-      name: "Admin User", // Default - can be fetched from API if available
-      email: "admin@" + currentOrganization.custom_domain,
-      phone: currentOrganization.contact_number,
+      name: currentOrganization.admins?.[0] 
+        ? `${currentOrganization.admins[0].first_name} ${currentOrganization.admins[0].last_name}`.trim()
+        : "Admin User",
+      email: currentOrganization.admins?.[0]?.email || "admin@" + currentOrganization.custom_domain,
+      phone: currentOrganization.admins?.[0]?.phone || currentOrganization.contact_number,
+      role: currentOrganization.admins?.[0]?.role_name || "Organization Admin",
       status: "active",
       lastLogin: null,
     },
     tenant: {
-      subdomain: currentOrganization.subdomain + ".yourdomain.com",
+      subdomain: currentOrganization.subdomain + ".onpointsoft.com",
       customDomain: currentOrganization.custom_domain,
       sslStatus: "active",
     },
@@ -181,7 +184,7 @@ export default function OrganizationDetailsPage() {
       </Card>
 
       {/* Quick Stats */}
-      <div className="grid gap-6 md:grid-cols-4">
+      <div className="grid gap-6 md:grid-cols-3">
         <Card className="group cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-105 hover:-translate-y-1 border-2 hover:border-primary/50 dark:hover:border-primary/30 bg-gradient-to-br from-card to-card/50 dark:from-card dark:to-card/80">
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
@@ -208,19 +211,7 @@ export default function OrganizationDetailsPage() {
             </div>
           </CardContent>
         </Card>
-        <Card className="group cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-105 hover:-translate-y-1 border-2 hover:border-purple-500/50 dark:hover:border-purple-500/30 bg-gradient-to-br from-card to-card/50 dark:from-card dark:to-card/80">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-xl bg-gradient-to-br from-purple-500/10 to-purple-600/5 dark:from-purple-500/20 dark:to-purple-600/10 group-hover:from-purple-500/20 group-hover:to-purple-600/10 dark:group-hover:from-purple-500/30 dark:group-hover:to-purple-600/20 transition-all">
-                <Activity className="h-6 w-6 text-purple-600 dark:text-purple-400 group-hover:scale-110 transition-transform" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Storage Used</p>
-                <p className="text-3xl font-bold text-foreground">{transformedOrganization.stats.storageUsed}GB</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      
         <Card className="group cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-105 hover:-translate-y-1 border-2 hover:border-orange-500/50 dark:hover:border-orange-500/30 bg-gradient-to-br from-card to-card/50 dark:from-card dark:to-card/80">
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
