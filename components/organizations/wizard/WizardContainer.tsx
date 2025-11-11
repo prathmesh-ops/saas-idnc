@@ -220,7 +220,7 @@ export function WizardContainer() {
 
   const handleSubmit = async () => {
     if (!validateStep(5)) return;
-      setIsLoadingOrg(true);
+    setIsLoadingOrg(true);
 
     try {
       // Map form data to API format
@@ -397,7 +397,7 @@ console.log(organizationData,"organizationData")
           onNext={handleNext}
           onCancel={handleCancel}
           onSubmit={handleSubmit}
-          canProceed={Object.keys(errors).length === 0}
+          canProceed={currentStep === 5 ? formData.step5.confirmed : Object.keys(errors).length === 0}
           isEditMode={isEditMode}
         />
       </div>
