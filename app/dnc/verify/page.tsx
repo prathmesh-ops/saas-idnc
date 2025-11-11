@@ -16,6 +16,17 @@ interface VerificationResult {
   in_idnc: boolean;
   in_ndnc: boolean;
   checked_at?: string;
+  entry?: {
+    id: string;
+    consumer_first_name: string;
+    consumer_last_name: string;
+    phone_1: string;
+    phone_2: string | null;
+    address: string | null;
+    remarks: string;
+    status: string;
+    created_at: string;
+  } | null;
 }
 
 export default function VerifyPage() {
@@ -73,18 +84,20 @@ export default function VerifyPage() {
           const response = await api.get(`/dnc/check/${phoneNumber}`);
           return {
             phone_number: phoneNumber,
-            status: response.data.status,
-            in_idnc: response.data.inIDNC,
-            in_ndnc: response.data.inNDNC,
+            status: (response.data.isInDnc ? "Not Available" : "Available") as "Available" | "Not Available",
+            in_idnc: response.data.isInDnc,
+            in_ndnc: false, // API doesn't provide NDNC info
             checked_at: new Date().toISOString(),
+            entry: response.data.entry || null,
           };
         } catch (error) {
           return {
             phone_number: phoneNumber,
-            status: "Not Available" as const,
+            status: "Available" as const,
             in_idnc: false,
             in_ndnc: false,
             checked_at: new Date().toISOString(),
+            entry: null,
           };
         }
       });
@@ -174,10 +187,11 @@ export default function VerifyPage() {
         // Transform API response to match our VerificationResult interface
         const transformedResults: VerificationResult[] = response.data.results.map((result: any) => ({
           phone_number: result.phoneNumber,
-          status: result.isInDnc ? "Not Available" : "Available",
+          status: (result.isInDnc ? "Not Available" : "Available") as "Available" | "Not Available",
           in_idnc: result.isInDnc,
           in_ndnc: false, // API doesn't provide this, set to false
           checked_at: new Date().toISOString(),
+          entry: result.entry || null,
         }));
 
         setResults(transformedResults);
@@ -438,6 +452,53 @@ export default function VerifyPage() {
                         <h3 className="text-lg font-semibold">{result.status}</h3>
                         <span className="text-sm font-mono text-primary">{result.phone_number}</span>
                       </div>
+                      
+                      {/* Entry Details if in DNC */}
+                      {result.entry && (
+                        <div className="mb-3 p-3 bg-white rounded-lg border">
+                          <div className="grid grid-cols-2 gap-2 text-sm">
+                            <div>
+                              <span className="font-medium text-gray-700">Name:</span>
+                              <span className="ml-2 text-gray-900">
+                                {result.entry.consumer_first_name} {result.entry.consumer_last_name}
+                              </span>
+                            </div>
+                            {result.entry.phone_2 && (
+                              <div>
+                                <span className="font-medium text-gray-700">Phone 2:</span>
+                                <span className="ml-2 text-gray-900">{result.entry.phone_2}</span>
+                              </div>
+                            )}
+                            {result.entry.address && (
+                              <div className="col-span-2">
+                                <span className="font-medium text-gray-700">Address:</span>
+                                <span className="ml-2 text-gray-900">{result.entry.address}</span>
+                              </div>
+                            )}
+                            <div className="col-span-2">
+                              <span className="font-medium text-gray-700">Remarks:</span>
+                              <span className="ml-2 text-gray-900">{result.entry.remarks}</span>
+                            </div>
+                            <div>
+                              <span className="font-medium text-gray-700">Added:</span>
+                              <span className="ml-2 text-gray-900">
+                                {new Date(result.entry.created_at).toLocaleDateString()}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="font-medium text-gray-700">Status:</span>
+                              <span className={`ml-2 px-2 py-0.5 rounded text-xs font-medium ${
+                                result.entry.status === 'active' 
+                                  ? 'bg-green-100 text-green-700' 
+                                  : 'bg-gray-100 text-gray-700'
+                              }`}>
+                                {result.entry.status}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      
                       <div className="flex gap-2">
                         <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
                           result.in_idnc

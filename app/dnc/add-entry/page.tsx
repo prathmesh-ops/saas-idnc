@@ -5,7 +5,7 @@ import { useTenant } from "@/app/tenant/TenantContext";
 import { useBranding } from "../BrandingContext";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { UserSidebar } from "@/components/user-sidebar";
-import { Upload, X, Plus, Download, AlertCircle } from "lucide-react";
+import { Upload, X, Plus, Download, AlertCircle, CheckCircle, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import api from "@/services/api";
 import { toast } from "react-toastify";
@@ -31,6 +31,16 @@ export default function AddEntryPage() {
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [parsedEntries, setParsedEntries] = useState<EntryForm[]>([]);
   const [dragActive, setDragActive] = useState(false);
+  const [uploadResults, setUploadResults] = useState<{
+    totalProcessed: number;
+    successCount: number;
+    failedCount: number;
+    duplicateCount: number;
+    successEntries: any[];
+    failedEntries: any[];
+    duplicateEntries: any[];
+  } | null>(null);
+  const [showResults, setShowResults] = useState(false);
   
   const [entries, setEntries] = useState<EntryForm[]>([
     {
@@ -78,14 +88,24 @@ export default function AddEntryPage() {
     setSuccess(false);
 
     try {
-      // Validate at least one phone number in each entry
-      const invalidEntries = entries.filter(entry => !entry.phone_1.trim());
-      if (invalidEntries.length > 0) {
+      // Validate required fields for each entry
+      const missingFirstName = entries.filter(entry => !entry.consumer_first_name.trim());
+      if (missingFirstName.length > 0) {
+        throw new Error("First Name is required for all entries");
+      }
+
+      const missingLastName = entries.filter(entry => !entry.consumer_last_name.trim());
+      if (missingLastName.length > 0) {
+        throw new Error("Last Name is required for all entries");
+      }
+
+      const missingPhone = entries.filter(entry => !entry.phone_1.trim());
+      if (missingPhone.length > 0) {
         throw new Error("Phone Number 1 is required for all entries");
       }
 
       // Submit all entries
-      const response = await api.post("/dnc/entries", entries);
+      const response = await api.post("/dnc/entries", entries?.[0]);
 
       if (response.success) {
         toast.success(`Successfully added ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} to DNC list`);
@@ -195,9 +215,23 @@ export default function AddEntryPage() {
     try {
       const response = await api.post("/dnc/bulk/create", { entries: parsedEntries });
 
-      if (response.success) {
-        toast.success(`Successfully uploaded ${parsedEntries.length} entries`);
+      if (response.success && response.data) {
+        setUploadResults(response.data);
         setShowBulkUpload(false);
+        setShowResults(true);
+        
+        // Show summary toast
+        const { successCount, failedCount, duplicateCount } = response.data;
+        if (successCount > 0) {
+          toast.success(`Successfully created ${successCount} entries`);
+        }
+        if (duplicateCount > 0) {
+          toast.warning(`${duplicateCount} duplicate entries found`);
+        }
+        if (failedCount > 0) {
+          toast.error(`${failedCount} entries failed`);
+        }
+        
         setCsvFile(null);
         setParsedEntries([]);
       }
@@ -291,22 +325,33 @@ export default function AddEntryPage() {
               <h3 className="text-lg font-semibold mb-4">Entry {index + 1}</h3>
 
               {/* Consumer Name */}
-              <div className="mb-4">
-                <label className="block text-sm font-medium mb-2">
-                  Consumer Name <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={`${entry.consumer_first_name} ${entry.consumer_last_name}`.trim()}
-                  onChange={(e) => {
-                    const names = e.target.value.split(" ");
-                    updateEntry(index, "consumer_first_name", names[0] || "");
-                    updateEntry(index, "consumer_last_name", names.slice(1).join(" ") || "");
-                  }}
-                  placeholder="John Doe"
-                  className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
-                  required
-                />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">
+                    First Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={entry.consumer_first_name}
+                    onChange={(e) => updateEntry(index, "consumer_first_name", e.target.value)}
+                    placeholder="John"
+                    className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">
+                    Last Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={entry.consumer_last_name}
+                    onChange={(e) => updateEntry(index, "consumer_last_name", e.target.value)}
+                    placeholder="Doe"
+                    className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
+                    required
+                  />
+                </div>
               </div>
 
               {/* Phone Numbers */}
@@ -520,6 +565,132 @@ export default function AddEntryPage() {
           </div>
         </div>
       </>
+    )}
+
+    {/* Upload Results Dialog */}
+    {showResults && uploadResults && (
+      <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="bg-white rounded-lg max-w-3xl w-full max-h-[80vh] overflow-hidden flex flex-col">
+          {/* Header */}
+          <div className="p-6 border-b">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-bold">Bulk Upload Results</h2>
+              <button
+                onClick={() => {
+                  setShowResults(false);
+                  setUploadResults(null);
+                }}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+          </div>
+
+          {/* Summary Stats */}
+          <div className="p-6 border-b bg-gray-50">
+            <div className="grid grid-cols-4 gap-4">
+              <div className="text-center">
+                <div className="text-2xl font-bold text-gray-900">{uploadResults.totalProcessed}</div>
+                <div className="text-xs text-gray-600">Total Processed</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-green-600">{uploadResults.successCount}</div>
+                <div className="text-xs text-gray-600">Success</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-yellow-600">{uploadResults.duplicateCount}</div>
+                <div className="text-xs text-gray-600">Duplicates</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-red-600">{uploadResults.failedCount}</div>
+                <div className="text-xs text-gray-600">Failed</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Results Details */}
+          <div className="flex-1 overflow-y-auto p-6">
+            <div className="space-y-6">
+              {/* Success Entries */}
+              {uploadResults.successEntries.length > 0 && (
+                <div>
+                  <h3 className="font-semibold text-green-700 mb-3 flex items-center gap-2">
+                    <CheckCircle className="h-5 w-5" />
+                    Successfully Created ({uploadResults.successEntries.length})
+                  </h3>
+                  <div className="space-y-2">
+                    {uploadResults.successEntries.map((entry: any, index: number) => (
+                      <div key={index} className="p-3 bg-green-50 border border-green-200 rounded-lg">
+                        <p className="font-medium text-sm">
+                          {entry.consumer_first_name} {entry.consumer_last_name}
+                        </p>
+                        <p className="text-xs text-gray-600">{entry.phone_1}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Duplicate Entries */}
+              {uploadResults.duplicateEntries.length > 0 && (
+                <div>
+                  <h3 className="font-semibold text-yellow-700 mb-3 flex items-center gap-2">
+                    <AlertCircle className="h-5 w-5" />
+                    Duplicate Entries ({uploadResults.duplicateEntries.length})
+                  </h3>
+                  <div className="space-y-2">
+                    {uploadResults.duplicateEntries.map((entry: any, index: number) => (
+                      <div key={index} className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                        <p className="font-medium text-sm">
+                          {entry.consumer_first_name} {entry.consumer_last_name || ''}
+                        </p>
+                        <p className="text-xs text-gray-600">{entry.phone_1}</p>
+                        <p className="text-xs text-yellow-700 mt-1">{entry.reason}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Failed Entries */}
+              {uploadResults.failedEntries.length > 0 && (
+                <div>
+                  <h3 className="font-semibold text-red-700 mb-3 flex items-center gap-2">
+                    <XCircle className="h-5 w-5" />
+                    Failed Entries ({uploadResults.failedEntries.length})
+                  </h3>
+                  <div className="space-y-2">
+                    {uploadResults.failedEntries.map((entry: any, index: number) => (
+                      <div key={index} className="p-3 bg-red-50 border border-red-200 rounded-lg">
+                        <p className="font-medium text-sm">
+                          {entry.consumer_first_name} {entry.consumer_last_name || ''}
+                        </p>
+                        <p className="text-xs text-gray-600">{entry.phone_1}</p>
+                        <p className="text-xs text-red-700 mt-1">{entry.reason}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Footer */}
+          <div className="p-6 border-t bg-gray-50">
+            <Button
+              onClick={() => {
+                setShowResults(false);
+                setUploadResults(null);
+              }}
+              className="w-full"
+              style={{ backgroundColor: branding?.primaryColor }}
+            >
+              Close
+            </Button>
+          </div>
+        </div>
+      </div>
     )}
     </>
   );
