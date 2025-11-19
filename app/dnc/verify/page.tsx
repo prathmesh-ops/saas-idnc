@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { useBranding } from "../BrandingContext";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
@@ -9,10 +9,12 @@ import { Upload, X, Plus, Download, AlertCircle, Phone, CheckCircle, XCircle, Fi
 import { Button } from "@/components/ui/button";
 import api from "@/services/api";
 import { toast } from "react-toastify";
+import Head from "next/head";
+import { generateVerificationPageSchema } from "@/lib/jsonld";
 
 interface VerificationResult {
   phone_number: string;
-  status: "Available" | "Not Available";
+  status: "Available To Call" | "Not Available To Call";
   in_idnc: boolean;
   in_ndnc: boolean;
   checked_at?: string;
@@ -43,7 +45,20 @@ export default function VerifyPage() {
   const [loading, setLoading] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [results, setResults] = useState<VerificationResult[]>([]);
-  const [filterStatus, setFilterStatus] = useState<"all" | "Available" | "Not Available">("all");
+  const [filterStatus, setFilterStatus] = useState<"all" | "Available To Call" | "Not Available To Call">("all");
+  const [subdomain, setSubdomain] = useState<string>('dnc');
+
+  // Extract subdomain from hostname
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const host = window.location.hostname;
+      const sub = host.split('.')[0] || 'dnc';
+      setSubdomain(sub);
+    }
+  }, []);
+
+  // Generate JSON-LD schemas
+  const verificationSchemas = generateVerificationPageSchema(subdomain);
 
   const addPhoneNumber = () => {
     setPhoneNumbers([...phoneNumbers, ""]);
@@ -79,12 +94,12 @@ export default function VerifyPage() {
       }
 
       // Call API for each phone number
-      const verificationPromises = validNumbers.map(async (phoneNumber) => {
+      const verificationPromises:any = validNumbers.map(async (phoneNumber) => {
         try {
           const response = await api.get(`/dnc/check/${phoneNumber}`);
           return {
             phone_number: phoneNumber,
-            status: (response.data.isInDnc ? "Not Available" : "Available") as "Available" | "Not Available",
+            status: (response.data.isInDnc ? "Not Available To Call" : "Available To Call") as "Available To Call" | "Not Available To Call",
             in_idnc: response.data.isInDnc,
             in_ndnc: false, // API doesn't provide NDNC info
             checked_at: new Date().toISOString(),
@@ -93,7 +108,7 @@ export default function VerifyPage() {
         } catch (error) {
           return {
             phone_number: phoneNumber,
-            status: "Available" as const,
+            status: "Available To Call" as const,
             in_idnc: false,
             in_ndnc: false,
             checked_at: new Date().toISOString(),
@@ -187,7 +202,7 @@ export default function VerifyPage() {
         // Transform API response to match our VerificationResult interface
         const transformedResults: VerificationResult[] = response.data.results.map((result: any) => ({
           phone_number: result.phoneNumber,
-          status: (result.isInDnc ? "Not Available" : "Available") as "Available" | "Not Available",
+          status: (result.isInDnc ? "Not Available To Call" : "Available To Call") as "Available To Call" | "Not Available To Call",
           in_idnc: result.isInDnc,
           in_ndnc: false, // API doesn't provide this, set to false
           checked_at: new Date().toISOString(),
@@ -258,11 +273,22 @@ export default function VerifyPage() {
 
   return (
     <>
-    <DashboardLayout
-      title="Verify Numbers"
-      subtitle="Check if phone numbers are registered in IDNC or National DNC"
-      sidebar={<UserSidebar activeView={activeView} onViewChange={setActiveView} />}
-    >
+      <Head>
+        {verificationSchemas.map((schema, index) => (
+          <script
+            key={`jsonld-${index}`}
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify(schema),
+            }}
+          />
+        ))}
+      </Head>
+      <DashboardLayout
+        title="Verify Numbers"
+        subtitle="Check if phone numbers are registered in IDNC or National DNC"
+        sidebar={<UserSidebar activeView={activeView} onViewChange={setActiveView} />}
+      >
       <div className="max-w-4xl mx-auto">
         {/* Bulk Upload Button */}
         <div className="flex justify-end mb-4">
@@ -389,22 +415,22 @@ export default function VerifyPage() {
                 All
               </Button>
               <Button
-                onClick={() => setFilterStatus("Not Available")}
-                variant={filterStatus === "Not Available" ? "default" : "outline"}
+                onClick={() => setFilterStatus("Not Available To Call")}
+                variant={filterStatus === "Not Available To Call" ? "default" : "outline"}
                 size="sm"
                 className="gap-2"
               >
                 <XCircle className="h-4 w-4" />
-                Not Available
+                Not Available To Call
               </Button>
               <Button
-                onClick={() => setFilterStatus("Available")}
-                variant={filterStatus === "Available" ? "default" : "outline"}
+                onClick={() => setFilterStatus("Available To Call")}
+                variant={filterStatus === "Available To Call" ? "default" : "outline"}
                 size="sm"
                 className="gap-2"
               >
                 <CheckCircle className="h-4 w-4" />
-                Available
+                Available To Call
               </Button>
               <div className="ml-auto flex gap-2">
                 <Button
@@ -434,17 +460,17 @@ export default function VerifyPage() {
                 <div
                   key={index}
                   className={`border rounded-lg p-6 ${
-                    result.status === "Available"
+                    result.status === "Available To Call"
                       ? "bg-green-50 border-green-200"
                       : "bg-gray-50 border-gray-200"
                   }`}
                 >
                   <div className="flex items-start gap-4">
                     <div className={`p-3 rounded-full ${
-                      result.status === "Available" ? "bg-green-100" : "bg-gray-100"
+                      result.status === "Available To Call" ? "bg-green-100" : "bg-gray-100"
                     }`}>
                       <Phone className={`h-6 w-6 ${
-                        result.status === "Available" ? "text-green-600" : "text-gray-600"
+                        result.status === "Available To Call" ? "text-green-600" : "text-gray-600"
                       }`} />
                     </div>
                     <div className="flex-1">
@@ -733,7 +759,7 @@ export default function VerifyPage() {
               </div>
             </div>
           </>
-        )}
+        )} 
     </>
   );
 }

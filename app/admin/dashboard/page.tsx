@@ -11,6 +11,8 @@ import { fetchDashboardData } from "@/store/actions/dashboardActions";
 import { RootState, AppDispatch } from "@/store";
 import { toast } from "react-toastify";
 import Image from "next/image";
+import Head from "next/head";
+import { generateDashboardSchema } from "@/lib/jsonld";
 
 // Helper function to format time ago
 const formatTimeAgo = (timestamp: string) => {
@@ -102,9 +104,27 @@ export default function DashboardPage() {
     },
   ];
 
+  // Generate JSON-LD schemas for dashboard
+  const dashboardSchemas = generateDashboardSchema(
+    'https://idnc.onpointsoft.com',
+    'super-admin'
+  );
+
   return (
-    <div className="min-h-screen relative overflow-hidden">
-      <div className="relative space-y-8 p-8">
+    <>
+      <Head>
+        {dashboardSchemas.map((schema, index) => (
+          <script
+            key={`jsonld-${index}`}
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify(schema),
+            }}
+          />
+        ))}
+      </Head>
+      <div className="min-h-screen relative overflow-hidden">
+        <div className="relative space-y-8 p-8">
         {/* Premium Header with Glassmorphism */}
         <div className="relative rounded-3xl border border-white/20 bg-white/10 dark:bg-black/10 backdrop-blur-xl p-4 shadow-2xl">
           <div className="flex items-center justify-between">
@@ -367,5 +387,6 @@ export default function DashboardPage() {
       </SlideOutPanel>
       </div>
     </div>
+    </>
   );
 }

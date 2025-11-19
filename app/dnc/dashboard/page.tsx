@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { UserSidebar } from "@/components/user-sidebar";
 import { Shield, LogOut, Menu, Plus, Search, FileText, ArrowRight } from "lucide-react";
+import Head from "next/head";
+import { generateDashboardSchema } from "@/lib/jsonld";
 
 interface DNCStats {
   total_entries: number;
@@ -20,6 +22,23 @@ export default function DNCDashboard() {
   const [loading, setLoading] = useState(true);
   const [activeView, setActiveView] = useState("home");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [subdomain, setSubdomain] = useState<string>('dnc');
+
+  // Extract subdomain
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const host = window.location.hostname;
+      const sub = host.split('.')[0] || 'dnc';
+      setSubdomain(sub);
+    }
+  }, []);
+
+  // Generate JSON-LD schemas
+  const dashboardSchemas = generateDashboardSchema(
+    `https://${subdomain}.onpointsoft.com`,
+    'dnc-admin',
+    tenant?.name
+  );
 
   useEffect(() => {
     if (!tenantLoading && tenant) {
@@ -197,7 +216,19 @@ export default function DNCDashboard() {
   };
 
   return (
-    <div className="h-screen bg-background flex flex-col relative overflow-hidden">
+    <>
+      <Head>
+        {dashboardSchemas.map((schema, index) => (
+          <script
+            key={`jsonld-${index}`}
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify(schema),
+            }}
+          />
+        ))}
+      </Head>
+      <div className="h-screen bg-background flex flex-col relative overflow-hidden">
       {/* Decorative background accents */}
       <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-rose-400 to-transparent opacity-40 rounded-bl-full pointer-events-none" />
       <div className="absolute bottom-0 left-0 w-80 h-80 bg-gradient-to-tr from-yellow-400 to-transparent opacity-30 rounded-tr-full pointer-events-none" />
@@ -263,5 +294,6 @@ export default function DNCDashboard() {
         </div>
       )}
     </div>
+    </>
   );
 }

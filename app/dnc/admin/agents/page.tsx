@@ -155,40 +155,7 @@ export default function AgentManagementPage() {
 
   // Filter agents
   const filteredAgents = useMemo(() => {
-    return agents.filter((agent) => {
-      // Search filter
-      const matchesSearch =
-        globalFilters.search === "" ||
-        agent.agent_name
-          .toLowerCase()
-          .includes(globalFilters.search.toLowerCase()) ||
-        agent.email
-          .toLowerCase()
-          .includes(globalFilters.search.toLowerCase()) ||
-        agent.agent_id
-          .toLowerCase()
-          .includes(globalFilters.search.toLowerCase());
-
-      // Status filter
-      const matchesStatus =
-        globalFilters.statusFilter === "all" ||
-        (agent.status || "active") === globalFilters.statusFilter;
-
-      // Date range filter (last activity)
-      let matchesDateRange = true;
-      if (globalFilters.dateRange !== "all") {
-        const days =
-          globalFilters.dateRange === "7days"
-            ? 7
-            : globalFilters.dateRange === "30days"
-            ? 30
-            : 90;
-        const cutoffDate = new Date(Date.now() - days * 86400000);
-        matchesDateRange = new Date(agent.last_activity) > cutoffDate;
-      }
-
-      return matchesSearch && matchesStatus && matchesDateRange;
-    });
+    return agents
   }, [agents, globalFilters]);
 
   // Handlers

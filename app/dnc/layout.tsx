@@ -7,6 +7,12 @@ import { TenantProvider } from "@/app/tenant/TenantContext";
 import { ReduxProvider } from "@/store/ReduxProvider";
 import { ToastContainer } from "react-toastify";
 import { BrandingProvider } from "./BrandingContext";
+import { headers } from "next/headers";
+import { 
+  generateDNCOrganization, 
+  generateWebSite, 
+  generateDNCSoftwareApp 
+} from "@/lib/jsonld";
 
 const inter = Inter({ 
   subsets: ["latin"], 
@@ -57,6 +63,21 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Extract subdomain from headers
+  const headersList = headers();
+  const host = headersList.get('host') || '';
+  const subdomain = host.split('.')[0] || 'dnc';
+  
+  // Generate DNC-specific JSON-LD schemas
+  const organizationSchema = generateDNCOrganization(subdomain);
+  const websiteSchema = generateWebSite(
+    'DNC Shield - Do Not Call Management',
+    `https://${subdomain}.onpointsoft.com`,
+    'Comprehensive DNC (Do Not Call) management and compliance solution',
+    `https://${subdomain}.onpointsoft.com/verify`
+  );
+  const softwareAppSchema = generateDNCSoftwareApp(subdomain);
+
   return (
     <html lang="en" suppressHydrationWarning className={inter.variable}>
       <head>
@@ -75,6 +96,26 @@ export default function RootLayout({
         
         {/* Font Awesome */}
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+        
+        {/* JSON-LD Structured Data */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationSchema),
+          }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(websiteSchema),
+          }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(softwareAppSchema),
+          }}
+        />
       </head>
       <body className={`${inter.variable} font-sans antialiased`}>
         <ReduxProvider>

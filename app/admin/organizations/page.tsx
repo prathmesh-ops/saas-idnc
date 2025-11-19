@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Head from "next/head";
+import { generateOrganizationsSchema } from "@/lib/jsonld";
 import {
   Plus,
   MoreVertical,
@@ -243,8 +245,23 @@ export default function OrganizationsPage() {
     },
   ];
 
+  // Generate JSON-LD schemas for organizations page
+  const organizationSchemas = generateOrganizationsSchema();
+
   return (
-    <div className="min-h-screen relative overflow-hidden">
+    <>
+      <Head>
+        {organizationSchemas.map((schema, index) => (
+          <script
+            key={`jsonld-${index}`}
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify(schema),
+            }}
+          />
+        ))}
+      </Head>
+      <div className="min-h-screen relative overflow-hidden">
       {/* Animated Background */}
       {/* <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-purple-500/5 to-pink-500/5 dark:from-primary/10 dark:via-purple-500/10 dark:to-pink-500/10">
         <div className="absolute top-0 -left-4 w-72 h-72 bg-purple-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob"></div>
@@ -884,5 +901,6 @@ export default function OrganizationsPage() {
         )}
       </div>
     </div>
+    </>
   );
 }

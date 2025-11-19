@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { TenantProvider } from "@/app/tenant/TenantContext";
 import { ReduxProvider } from "@/store/ReduxProvider";
 import { ToastContainer } from "react-toastify";
+import { generateSuperAdminOrganization, generateWebSite } from "@/lib/jsonld";
 
 const inter = Inter({ 
   subsets: ["latin"], 
@@ -47,9 +48,31 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Generate base JSON-LD schemas
+  const organizationSchema = generateSuperAdminOrganization();
+  const websiteSchema = generateWebSite(
+    'SaaS IDNC - Multi-Tenant Platform',
+    'https://idnc.onpointsoft.com',
+    'Enterprise-grade multi-tenant Do Not Call (DNC) management platform for organizations',
+    'https://idnc.onpointsoft.com/admin/organizations'
+  );
+
   return (
     <html lang="en" suppressHydrationWarning className={inter.variable}>
-      
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationSchema),
+          }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(websiteSchema),
+          }}
+        />
+      </head>
       <body className="font-sans antialiased">
         <ReduxProvider>
           <TenantProvider>
