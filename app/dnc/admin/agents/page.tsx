@@ -14,6 +14,14 @@ import {
   Clock,
   ChevronLeft,
   ChevronRight,
+  Search,
+  Filter,
+  MoreVertical,
+  Mail,
+  Phone,
+  Calendar,
+  AlertCircle,
+  CheckCircle2,
 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
@@ -349,163 +357,218 @@ export default function AgentManagementPage() {
             />
 
             {/* Header Actions */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-              <div>
-                <h2 className="text-2xl font-bold text-foreground">Agents</h2>
-                <p className="text-sm text-muted-foreground">
-                  {filteredAgents.length} of {agents.length} agents on this page
-                </p>
+            <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border rounded-2xl p-6 shadow-sm">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                  <h2 className="text-2xl font-bold text-foreground mb-1 flex items-center gap-3">
+                    <div className="p-2 bg-primary/10 rounded-xl">
+                      <Users className="w-6 h-6 text-primary" />
+                    </div>
+                    All Agents
+                  </h2>
+                  <p className="text-sm text-muted-foreground ml-14">
+                    {filteredAgents.length} agents displayed • Total: {totalAgents}
+                  </p>
+                </div>
+                <button
+                  onClick={handleAddAgent}
+                  className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
+                >
+                  <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
+                  Add New Agent
+                </button>
               </div>
-              <button
-                onClick={handleAddAgent}
-                className="bg-primary text-primary-foreground px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center gap-2"
-              >
-                <Plus className="w-5 h-5" />
-                Add Agent
-              </button>
             </div>
 
             {/* Agents Table */}
-            <div className="bg-card border rounded-2xl overflow-hidden shadow-lg">
+            <div className="bg-card border rounded-2xl overflow-hidden shadow-xl">
               {/* Table Header with Count */}
-              <div className="p-4 border-b bg-muted/30">
+              <div className="p-5 border-b bg-gradient-to-r from-muted/50 to-muted/30">
                 <div className="flex justify-between items-center">
-                  <p className="text-sm text-muted-foreground">
-                    Showing{" "}
-                    <span className="font-semibold text-foreground">
-                      {(currentPage - 1) * pageLimit + 1}
-                    </span>{" "}
-                    to{" "}
-                    <span className="font-semibold text-foreground">
-                      {Math.min(currentPage * pageLimit, totalAgents)}
-                    </span>{" "}
-                    of{" "}
-                    <span className="font-semibold text-foreground">
-                      {totalAgents}
-                    </span>{" "}
-                    agents
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
+                    <p className="text-sm font-medium text-foreground">
+                      Showing{" "}
+                      <span className="font-bold text-primary">
+                        {(currentPage - 1) * pageLimit + 1}
+                      </span>{" "}
+                      to{" "}
+                      <span className="font-bold text-primary">
+                        {Math.min(currentPage * pageLimit, totalAgents)}
+                      </span>{" "}
+                      of{" "}
+                      <span className="font-bold text-primary">
+                        {totalAgents}
+                      </span>{" "}
+                      agents
+                    </p>
+                  </div>
+                  <div className="text-xs text-muted-foreground flex items-center gap-2">
+                    <Calendar className="w-3.5 h-3.5" />
+                    Page {currentPage} of {totalPages}
+                  </div>
                 </div>
               </div>
               {loading ? (
-                <div className="p-12 text-center">
-                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                  <p className="text-muted-foreground">Loading agents...</p>
+                <div className="p-16 text-center">
+                  <div className="relative">
+                    <div className="animate-spin rounded-full h-16 w-16 border-4 border-primary/20 border-t-primary mx-auto mb-4"></div>
+                    <Users className="w-8 h-8 text-primary absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2" />
+                  </div>
+                  <p className="text-muted-foreground font-medium">Loading agents...</p>
+                  <p className="text-xs text-muted-foreground mt-1">Please wait</p>
                 </div>
               ) : filteredAgents.length === 0 ? (
-                <div className="p-12 text-center">
-                  <p className="text-muted-foreground mb-4">No agents found</p>
+                <div className="p-16 text-center">
+                  <div className="w-20 h-20 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <Users className="w-10 h-10 text-muted-foreground" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-foreground mb-2">No agents found</h3>
+                  <p className="text-sm text-muted-foreground mb-6">Get started by adding your first agent</p>
                   <button
                     onClick={handleAddAgent}
-                    className="bg-primary text-primary-foreground px-6 py-2 rounded-lg font-semibold hover:opacity-90"
+                    className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground px-6 py-3 rounded-xl font-semibold hover:shadow-lg transition-all inline-flex items-center gap-2"
                   >
+                    <Plus className="w-5 h-5" />
                     Add Your First Agent
                   </button>
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full">
-                    <thead className="bg-muted">
-                      <tr>
-                        <th className="text-left p-4 font-semibold">
+                    <thead>
+                      <tr className="bg-gradient-to-r from-muted to-muted/50 border-b">
+                        <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
                           Agent ID
                         </th>
-                        <th className="text-left p-4 font-semibold">Name</th>
-                        <th className="text-left p-4 font-semibold">Email</th>
-                        <th className="text-left p-4 font-semibold">Phone</th>
-                        <th className="text-left p-4 font-semibold">Entries</th>
-                        <th className="text-left p-4 font-semibold">
+                        <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Name</th>
+                        <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Contact</th>
+                        <th className="text-center p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Entries</th>
+                        <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
                           Last Activity
                         </th>
-                        <th className="text-left p-4 font-semibold">Status</th>
-                        <th className="text-left p-4 font-semibold">
+                        <th className="text-center p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Status</th>
+                        <th className="text-center p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
                           Compliance
                         </th>
-                        <th className="text-right p-4 font-semibold">
+                        <th className="text-center p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
                           Actions
                         </th>
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredAgents.map((agent) => (
+                      {filteredAgents.map((agent, index) => (
                         <tr
                           key={agent.id}
-                          className="border-t hover:bg-muted/50 transition-colors"
+                          className="border-b last:border-0 hover:bg-primary/5 transition-all duration-200 group"
                         >
-                          <td className="p-4 font-mono text-sm">
-                            {agent.agent_id}
-                          </td>
-                          <td className="p-4 font-medium">
-                            {agent.agent_name}
-                          </td>
-                          <td className="p-4 text-sm">{agent.email}</td>
-                          <td className="p-4 text-sm">{agent.phone || "-"}</td>
                           <td className="p-4">
-                            <span className="font-semibold text-primary">
-                              {agent.total_entries}
+                            <div className="flex items-center gap-2">
+                              <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center text-white font-bold text-xs shadow-sm">
+                                {agent.agent_id.toString().slice(0, 2)}
+                              </div>
+                              <span className="font-mono text-sm text-muted-foreground">
+                                #{agent.agent_id}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="p-4">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 bg-gradient-to-br from-primary/20 to-primary/10 rounded-full flex items-center justify-center font-semibold text-primary">
+                                {agent.agent_name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+                              </div>
+                              <div>
+                                <p className="font-semibold text-foreground group-hover:text-primary transition-colors">
+                                  {agent.agent_name}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="p-4">
+                            <div className="space-y-1.5">
+                              <div className="flex items-center gap-2 text-sm">
+                                <Mail className="w-3.5 h-3.5 text-muted-foreground" />
+                                <span className="text-muted-foreground">{agent.email}</span>
+                              </div>
+                              {agent.phone && agent.phone !== '-' && (
+                                <div className="flex items-center gap-2 text-xs">
+                                  <Phone className="w-3 h-3 text-muted-foreground" />
+                                  <span className="text-muted-foreground">{agent.phone}</span>
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                          <td className="p-4 text-center">
+                            <div className="inline-flex items-center justify-center w-12 h-12 bg-gradient-to-br from-purple-500/10 to-pink-500/10 rounded-xl">
+                              <span className="font-bold text-lg text-foreground">
+                                {agent.total_entries}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="p-4">
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                              <Clock className="w-3.5 h-3.5" />
+                              <span>
+                                {formatDistanceToNow(new Date(agent.last_activity), { addSuffix: true })}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="p-4 text-center">
+                            <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm ${
+                              (agent.status || "active") === "active"
+                                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
+                                : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400"
+                            }`}>
+                              <div className={`w-1.5 h-1.5 rounded-full ${
+                                (agent.status || "active") === "active" ? "bg-emerald-500" : "bg-gray-500"
+                              }`}></div>
+                              {(agent.status || "active").charAt(0).toUpperCase() + (agent.status || "active").slice(1)}
                             </span>
                           </td>
-                          <td className="p-4 text-sm">
-                            {formatDistanceToNow(
-                              new Date(agent.last_activity),
-                              {
-                                addSuffix: true,
-                              }
-                            )}
-                          </td>
-                          <td className="p-4">
-                            <span
-                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                                (agent.status || "active") === "active"
-                                  ? "bg-green-100 text-green-800"
-                                  : "bg-gray-100 text-gray-800"
-                              }`}
-                            >
-                              {agent.status || "active"}
-                            </span>
-                          </td>
-                          <td className="p-4">
+                          <td className="p-4 text-center">
                             {agent.compliance_accepted ? (
-                              <span className="text-green-600 text-sm">
-                                ✓ Accepted
-                              </span>
+                              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-100 text-green-700 rounded-full text-xs font-semibold dark:bg-green-900/30 dark:text-green-400">
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                Accepted
+                              </div>
                             ) : (
-                              <span className="text-orange-600 text-sm">
-                                ⚠ Pending
-                              </span>
+                              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-orange-100 text-orange-700 rounded-full text-xs font-semibold dark:bg-orange-900/30 dark:text-orange-400">
+                                <AlertCircle className="w-3.5 h-3.5" />
+                                Pending
+                              </div>
                             )}
                           </td>
-                          <td className="p-4 text-right">
-                            <div className="flex items-center justify-end gap-2">
+                          <td className="p-4">
+                            <div className="flex items-center justify-center gap-1">
                               <button
                                 onClick={() => handleViewAgent(agent)}
-                                className="p-2 hover:bg-muted rounded-lg transition-colors"
-                                title="View"
+                                className="p-2 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg transition-all duration-200 group/btn"
+                                title="View Details"
                               >
-                                <Eye className="w-4 h-4 text-blue-600" />
+                                <Eye className="w-4 h-4 text-blue-600 group-hover/btn:scale-110 transition-transform" />
                               </button>
                               <button
                                 onClick={() => handleEditAgent(agent)}
-                                className="p-2 hover:bg-muted rounded-lg transition-colors"
-                                title="Edit"
+                                className="p-2 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 rounded-lg transition-all duration-200 group/btn"
+                                title="Edit Agent"
                               >
-                                <Edit className="w-4 h-4 text-green-600" />
+                                <Edit className="w-4 h-4 text-emerald-600 group-hover/btn:scale-110 transition-transform" />
                               </button>
                               {(agent.status || "active") === "active" ? (
                                 <button
                                   onClick={() => handleDisableAgent(agent)}
-                                  className="p-2 hover:bg-muted rounded-lg transition-colors"
-                                  title="Disable"
+                                  className="p-2 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg transition-all duration-200 group/btn"
+                                  title="Disable Agent"
                                 >
-                                  <UserX className="w-4 h-4 text-red-600" />
+                                  <UserX className="w-4 h-4 text-red-600 group-hover/btn:scale-110 transition-transform" />
                                 </button>
                               ) : (
                                 <button
                                   onClick={() => handleActivateAgent(agent)}
-                                  className="p-2 hover:bg-muted rounded-lg transition-colors"
-                                  title="Activate"
+                                  className="p-2 hover:bg-green-100 dark:hover:bg-green-900/30 rounded-lg transition-all duration-200 group/btn"
+                                  title="Activate Agent"
                                 >
-                                  <UserCheck className="w-4 h-4 text-green-600" />
+                                  <UserCheck className="w-4 h-4 text-green-600 group-hover/btn:scale-110 transition-transform" />
                                 </button>
                               )}
                             </div>
@@ -519,22 +582,59 @@ export default function AgentManagementPage() {
 
               {/* Pagination Controls */}
               {!loading && filteredAgents.length > 0 && (
-                <div className="p-4 border-t bg-muted/30">
-                  <div className="flex items-center justify-between">
-                    <div className="text-sm text-muted-foreground">
-                      Page {currentPage} of {totalPages}
+                <div className="p-5 border-t bg-gradient-to-r from-muted/30 to-muted/50">
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div className="text-sm text-muted-foreground font-medium">
+                      Page <span className="text-foreground font-semibold">{currentPage}</span> of <span className="text-foreground font-semibold">{totalPages}</span>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setCurrentPage(1)}
+                        disabled={currentPage === 1}
+                        className="px-3 py-2 border rounded-lg font-medium hover:bg-muted transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                      >
+                        First
+                      </button>
                       <button
                         onClick={() =>
                           setCurrentPage((prev) => Math.max(1, prev - 1))
                         }
                         disabled={currentPage === 1}
-                        className="px-4 py-2 border rounded-lg font-semibold hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                        className="px-4 py-2 border rounded-lg font-semibold hover:bg-muted hover:border-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                       >
                         <ChevronLeft className="w-4 h-4" />
                         Previous
                       </button>
+                      
+                      {/* Page numbers */}
+                      <div className="hidden sm:flex items-center gap-1">
+                        {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                          let pageNum;
+                          if (totalPages <= 5) {
+                            pageNum = i + 1;
+                          } else if (currentPage <= 3) {
+                            pageNum = i + 1;
+                          } else if (currentPage >= totalPages - 2) {
+                            pageNum = totalPages - 4 + i;
+                          } else {
+                            pageNum = currentPage - 2 + i;
+                          }
+                          return (
+                            <button
+                              key={pageNum}
+                              onClick={() => setCurrentPage(pageNum)}
+                              className={`w-10 h-10 rounded-lg font-semibold transition-all ${
+                                currentPage === pageNum
+                                  ? "bg-primary text-primary-foreground shadow-md"
+                                  : "hover:bg-muted border"
+                              }`}
+                            >
+                              {pageNum}
+                            </button>
+                          );
+                        })}
+                      </div>
+
                       <button
                         onClick={() =>
                           setCurrentPage((prev) =>
@@ -542,10 +642,17 @@ export default function AgentManagementPage() {
                           )
                         }
                         disabled={currentPage === totalPages}
-                        className="px-4 py-2 border rounded-lg font-semibold hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                        className="px-4 py-2 border rounded-lg font-semibold hover:bg-muted hover:border-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                       >
                         Next
                         <ChevronRight className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => setCurrentPage(totalPages)}
+                        disabled={currentPage === totalPages}
+                        className="px-3 py-2 border rounded-lg font-medium hover:bg-muted transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                      >
+                        Last
                       </button>
                     </div>
                   </div>

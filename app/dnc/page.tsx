@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
-import { TrendingUp, BarChart3, Users, Shield, Check, ArrowRight, Menu, Star, Zap, Lock, Globe } from "lucide-react";
+import { TrendingUp, BarChart3, Users, Shield, Check, ArrowRight, Menu, Star, Zap, Lock, Globe, Search, FileCheck } from "lucide-react";
 import Link from "next/link";
 import { useBranding } from "./BrandingContext";
 import Image from "next/image";
@@ -36,8 +36,8 @@ console.log(branding,"branding");
                   alt={branding.organizationName || "Logo"} 
                   width={32} 
                   height={32} 
-                  className="rounded-lg"
                   unoptimized
+                  className="rounded-lg w-fit h-auto"
                 />
               ) : (
                 <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: primaryColor }}>
@@ -48,7 +48,7 @@ console.log(branding,"branding");
             </div>
 
             {/* Desktop Navigation */}
-            <div className="hidden md:flex items-center gap-8">
+            <div className="hidden lg:flex md:hidden items-center gap-8">
               <Link href="#features" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Features</Link>
               <Link href="#compliance" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Compliance</Link>
               <Link href="#solutions" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Solutions</Link>
@@ -106,7 +106,7 @@ console.log(branding,"branding");
               </p>
               
               {/* Email Signup */}
-              <div className="flex flex-col sm:flex-row gap-4 mb-8">
+              {/* <div className="flex flex-col sm:flex-row gap-4 mb-8">
                 <input
                   type="email"
                   placeholder="Enter your email"
@@ -118,10 +118,10 @@ console.log(branding,"branding");
                 >
                   Get Demo
                 </Button>
-              </div>
+              </div> */}
 
               {/* Features */}
-              <div className="flex flex-wrap gap-6 text-sm text-gray-600">
+              {/* <div className="flex flex-wrap gap-6 text-sm text-gray-600">
                 <div className="flex items-center gap-2">
                   <Check className="h-5 w-5" style={{ color: primaryColor }} />
                   <span>TCPA Compliant</span>
@@ -130,7 +130,7 @@ console.log(branding,"branding");
                   <Check className="h-5 w-5" style={{ color: primaryColor }} />
                   <span>Real-Time Verification</span>
                 </div>
-              </div>
+              </div> */}
             </div>
 
             {/* Right Column - Dashboard Preview */}
@@ -215,7 +215,7 @@ console.log(branding,"branding");
 
 
       {/* Features Section with Curved Line */}
-      <section className="py-20 bg-gradient-to-br from-purple-50 via-blue-50 to-white relative overflow-hidden">
+      {/* <section className="py-20 bg-gradient-to-br from-purple-50 via-blue-50 to-white relative overflow-hidden">
         <div className="container mx-auto px-6">
           <div className="mb-16 max-w-2xl">
             <span className="inline-block px-4 py-1 text-xs font-semibold rounded-full mb-4" style={{ backgroundColor: 'rgba(99, 102, 241, 0.1)', color: primaryColor }}>
@@ -235,9 +235,9 @@ console.log(branding,"branding");
             </Button>
           </div>
 
-          {/* Curved Line with Cards */}
+       
           <div className="relative h-96 mt-20">
-            {/* SVG Curved Line */}
+           
             <svg className="absolute inset-0 w-full h-full" viewBox="0 0 1200 400" preserveAspectRatio="none">
               <path
                 d="M 0 200 Q 200 100, 400 150 T 800 100 T 1200 150"
@@ -248,7 +248,7 @@ console.log(branding,"branding");
               />
             </svg>
 
-            {/* Floating Cards on the Curve */}
+           
             <div className="absolute top-32 left-[15%] transform -translate-x-1/2">
               <div className="w-12 h-12 rounded-full border-4 border-white shadow-lg flex items-center justify-center" style={{ backgroundColor: primaryColor }}>
                 <div className="w-3 h-3 rounded-full bg-white"></div>
@@ -292,8 +292,181 @@ console.log(branding,"branding");
             </div>
           </div>
         </div>
+      </section> */}
+<section id="features" className="py-14 md:py-20 px-4">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold mb-3 md:mb-4 text-foreground">Enterprise Features</h2>
+            <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto">
+              Comprehensive tools designed for compliance professionals
+            </p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3 md:gap-6">
+            <div className="group bg-card p-8 rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 border border-border hover:border-primary/50 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-500"></div>
+              <div className="relative z-10">
+                <div className="w-14 h-14 bg-primary rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-md">
+                  <Shield className="w-7 h-7 text-primary-foreground" />
+                </div>
+                <h3 className="text-xl font-bold mb-3 text-foreground">TCPA Compliance</h3>
+                <p className="text-muted-foreground leading-relaxed mb-4">
+                  Stay compliant with TCPA regulations and manage your internal DNC registry with automated validation and audit trails.
+                </p>
+                <div className="text-sm text-primary font-medium group-hover:translate-x-2 transition-transform duration-300 inline-flex items-center gap-1">
+                  Learn more <span>→</span>
+                </div>
+              </div>
+            </div>
+            
+            <div className="group bg-card p-8 rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 border border-border hover:border-primary/50 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-500"></div>
+              <div className="relative z-10">
+                <div className="w-14 h-14 bg-green-200 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-md">
+                  <FileCheck className="w-7 h-7 text-green-700" />
+                </div>
+                <h3 className="text-xl font-bold mb-3 text-foreground">Bulk Registration</h3>
+                <p className="text-muted-foreground leading-relaxed mb-4">
+                  Efficiently register multiple phone numbers to the Internal DNC registry with CSV upload and instant validation.
+                </p>
+                <div className="text-sm text-primary font-medium group-hover:translate-x-2 transition-transform duration-300 inline-flex items-center gap-1">
+                  Learn more <span>→</span>
+                </div>
+              </div>
+            </div>
+            
+            <div className="group bg-card p-8 rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 border border-border hover:border-primary/50 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-500"></div>
+              <div className="relative z-10">
+                <div className="w-14 h-14 bg-blue-200 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-md">
+                  <Search className="w-7 h-7 text-blue-700" />
+                </div>
+                <h3 className="text-xl font-bold mb-3 text-foreground">Dual Verification</h3>
+                <p className="text-muted-foreground leading-relaxed mb-4">
+                  Search both IDNC and National DNC registries simultaneously with detailed results and compliance history.
+                </p>
+                <div className="text-sm text-primary font-medium group-hover:translate-x-2 transition-transform duration-300 inline-flex items-center gap-1">
+                  Learn more <span>→</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
+      <section id="how-it-works" className="py-14 md:py-20 px-4 bg-gray-50">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-10 md:mb-16">
+            <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold mb-3 md:mb-4 text-foreground">Simple Three-Step Process</h2>
+            <p className="text-base md:text-lg text-muted-foreground">Get started in minutes with our streamlined workflow</p>
+          </div>
 
+          <div className="relative">
+            {/* Curved dashed arrow connecting the three tiles */}
+            <div className="pointer-events-none absolute left-0 right-0 -top-20 h-28 md:h-32 lg:h-36 hidden sm:block overflow-visible z-0">
+              <svg
+                viewBox="0 0 1200 180"
+                className="w-full h-full"
+                preserveAspectRatio="xMidYMid meet"
+              >
+                <defs>
+                  <marker
+                    id="arrowHead1"
+                    markerWidth="8"
+                    markerHeight="8"
+                    refX="6"
+                    refY="4"
+                    orient="auto"
+                  >
+                    <polygon points="0 0, 8 4, 0 8" fill="#1f2937" />
+                  </marker>
+                  <marker
+                    id="arrowHead2"
+                    markerWidth="8"
+                    markerHeight="8"
+                    refX="6"
+                    refY="4"
+                    orient="auto"
+                  >
+                    <polygon points="0 0, 8 4, 0 8" fill="#1f2937" />
+                  </marker>
+                </defs>
+                {/* First arrow: Step 1 to Step 2 - curves upward then down */}
+                <path
+                  d="M 230 140 Q 360 50, 490 120"
+                  stroke="#1f2937"
+                  strokeWidth="2.5"
+                  strokeDasharray="6 4"
+                  fill="none"
+                  strokeLinecap="round"
+                  markerEnd="url(#arrowHead1)"
+                />
+                {/* Second arrow: Step 2 to Step 3 - curves upward then down */}
+                <path
+                  d="M 710 120 Q 840 50, 970 140"
+                  stroke="#1f2937"
+                  strokeWidth="2.5"
+                  strokeDasharray="6 4"
+                  fill="none"
+                  strokeLinecap="round"
+                  markerEnd="url(#arrowHead2)"
+                />
+              </svg>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 md:gap-12 lg:gap-16 items-start relative z-10">
+              {/* Step 1 */}
+              <div className="group flex flex-col items-center text-center transition-all duration-300">
+                <div className="mb-5 flex items-center justify-center">
+                  <div className="relative rounded-3xl bg-white shadow-sm border border-gray-100 px-6 py-6 flex items-center justify-center transition-all duration-300 group-hover:shadow-lg group-hover:border-amber-300 group-hover:-translate-y-1">
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-amber-400 flex items-center justify-center transition-all duration-300 group-hover:bg-amber-500 group-hover:scale-110">
+                      <FileCheck className="w-6 h-6 sm:w-7 sm:h-7 text-white" strokeWidth={2.5} />
+                    </div>
+                  </div>
+                </div>
+                <h3 className="text-base sm:text-lg font-semibold mb-2.5 text-amber-500 transition-colors duration-300 group-hover:text-amber-600">
+                  Register with West USA Email
+                </h3>
+                <p className="text-[11px] sm:text-xs md:text-sm leading-relaxed text-gray-500 max-w-xs transition-colors duration-300 group-hover:text-gray-700">
+                  Create your secure account using your West USA email address and complete the required TCPA acknowledgment to ensure compliance.
+                </p>
+              </div>
+
+              {/* Step 2 */}
+              <div className="group flex flex-col items-center text-center transition-all duration-300">
+                <div className="mb-5 flex items-center justify-center">
+                  <div className="relative rounded-3xl bg-white shadow-sm border border-gray-100 px-6 py-6 flex items-center justify-center transition-all duration-300 group-hover:shadow-lg group-hover:border-amber-300 group-hover:-translate-y-1">
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-amber-400 flex items-center justify-center transition-all duration-300 group-hover:bg-amber-500 group-hover:scale-110">
+                      <Globe className="w-6 h-6 sm:w-7 sm:h-7 text-white" strokeWidth={2.5} />
+                    </div>
+                  </div>
+                </div>
+                <h3 className="text-base sm:text-lg font-semibold mb-2.5 text-amber-500 transition-colors duration-300 group-hover:text-amber-600">
+                  Add Numbers to IDNC
+                </h3>
+                <p className="text-[11px] sm:text-xs md:text-sm leading-relaxed text-gray-500 max-w-xs transition-colors duration-300 group-hover:text-gray-700">
+                  Register phone numbers individually or in bulk to your Internal DNC list, preventing unwanted contact from West USA communications.
+                </p>
+              </div>
+
+              {/* Step 3 */}
+              <div className="group flex flex-col items-center text-center transition-all duration-300">
+                <div className="mb-5 flex items-center justify-center">
+                  <div className="relative rounded-3xl bg-white shadow-sm border border-gray-100 px-6 py-6 flex items-center justify-center transition-all duration-300 group-hover:shadow-lg group-hover:border-amber-300 group-hover:-translate-y-1">
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-amber-400 flex items-center justify-center transition-all duration-300 group-hover:bg-amber-500 group-hover:scale-110">
+                      <Shield className="w-6 h-6 sm:w-7 sm:h-7 text-white" strokeWidth={2.5} />
+                    </div>
+                  </div>
+                </div>
+                <h3 className="text-base sm:text-lg font-semibold mb-2.5 text-amber-500 transition-colors duration-300 group-hover:text-amber-600">
+                  Verify & Monitor
+                </h3>
+                <p className="text-[11px] sm:text-xs md:text-sm leading-relaxed text-gray-500 max-w-xs transition-colors duration-300 group-hover:text-gray-700">
+                  Search any phone number instantly to verify registration status across both IDNC and National DNC databases with detailed reporting.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
       {/* Footer */}
       <footer className="bg-gray-900 text-gray-300 pt-16 pb-8">
         <div className="container mx-auto px-6">
@@ -309,7 +482,7 @@ console.log(branding,"branding");
                     alt={branding.organizationName || "Logo"} 
                     width={32} 
                     height={32} 
-                    className="rounded-lg"
+                    className="rounded-lg w-fit h-auto"
                     unoptimized
                   />
                 ) : (

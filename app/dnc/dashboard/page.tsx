@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTenant } from "@/app/tenant/TenantContext";
+import { useBranding } from "@/app/dnc/BrandingContext";
 import { UserSidebar } from "@/components/user-sidebar";
-import { Shield, LogOut, Menu, Plus, Search, FileText, ArrowRight } from "lucide-react";
+import { DashboardLayout } from "@/components/dnc/DashboardLayout";
+import { Shield, Plus, Search, FileText, ArrowRight, TrendingUp, CheckCircle, AlertCircle, Sparkles } from "lucide-react";
 import Head from "next/head";
 import { generateDashboardSchema } from "@/lib/jsonld";
 
@@ -18,10 +20,10 @@ interface DNCStats {
 export default function DNCDashboard() {
   const router = useRouter();
   const { tenant, loading: tenantLoading } = useTenant();
+  const { branding } = useBranding();
   const [stats, setStats] = useState<DNCStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeView, setActiveView] = useState("home");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [subdomain, setSubdomain] = useState<string>('dnc');
 
   // Extract subdomain
@@ -126,88 +128,170 @@ export default function DNCDashboard() {
     },
   ];
 
-  const renderContent = () => {
-    if (activeView === "add") {
+  // Handle view changes with routing like admin
+  const handleViewChange = (view: string) => {
+    setActiveView(view);
+    if (view === "add") {
       router.push("/dnc/add-entry");
-      return null;
-    }
-    if (activeView === "verify") {
+    } else if (view === "verify") {
       router.push("/dnc/verify");
-      return null;
-    }
-    if (activeView === "entries") {
+    } else if (view === "entries") {
       router.push("/dnc/my-entries");
-      return null;
+    } else if (view === "home") {
+      router.push("/dnc/dashboard");
     }
+  };
 
+  const renderContent = () => {
     return (
-      <div className="space-y-6">
-        <div className="mb-8">
-          <h2 className="text-3xl font-bold tracking-tight text-foreground mb-2">Welcome Back!</h2>
-          <p className="text-muted-foreground">
-            Manage your IDNC entries and verify phone numbers
-          </p>
+      <div className="space-y-8">
+        {/* Welcome Hero Section with Animation */}
+        <div className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-primary/3 to-transparent rounded-3xl p-8 border border-primary/10 animate-in fade-in-50 slide-in-from-top-4 duration-500">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-primary/10 to-transparent rounded-full blur-3xl -mr-32 -mt-32" />
+          <div className="absolute bottom-0 left-0 w-48 h-48 bg-gradient-to-tr from-secondary/10 to-transparent rounded-full blur-3xl -ml-24 -mb-24" />
+          <div className="relative z-10">
+            <div className="flex items-center gap-3 mb-4">
+              {/* <div className="p-3 bg-gradient-to-br from-primary to-primary/80 rounded-2xl shadow-lg animate-bounce">
+                <Sparkles className="w-6 h-6 text-white" />
+              </div> */}
+              <div>
+                <h2 className="text-4xl font-bold tracking-tight text-foreground">Welcome Back!</h2>
+                <p className="text-muted-foreground mt-1">
+                  {branding?.organizationName || 'West USA'} Internal DNC Management
+                </p>
+              </div>
+            </div>
+            <p className="text-foreground/80 max-w-2xl">
+              Manage your IDNC entries, verify phone numbers, and ensure compliance with DNC regulations.
+            </p>
+          </div>
         </div>
+
+        {/* Quick Stats */}
+        {stats && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 animate-in fade-in-50 slide-in-from-bottom-4 duration-500" style={{ animationDelay: '100ms' }}>
+            <div className="group bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-950/20 dark:to-cyan-950/20 border border-blue-200 dark:border-blue-800 rounded-2xl p-5 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
+              <div className="flex items-center justify-between mb-3">
+                <div className="p-2.5 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-xl shadow-lg group-hover:scale-110 transition-transform duration-300">
+                  <FileText className="w-5 h-5 text-white" />
+                </div>
+                <TrendingUp className="w-5 h-5 text-blue-600 opacity-50" />
+              </div>
+              <p className="text-sm font-medium text-blue-900 dark:text-blue-200 mb-1">Total Entries</p>
+              <p className="text-3xl font-bold text-blue-600">{stats.total_entries}</p>
+              <p className="text-xs text-blue-600/70 mt-1">{stats.active_entries} active</p>
+            </div>
+            <div className="group bg-gradient-to-br from-emerald-50 to-green-50 dark:from-emerald-950/20 dark:to-green-950/20 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-5 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
+              <div className="flex items-center justify-between mb-3">
+                <div className="p-2.5 bg-gradient-to-br from-emerald-500 to-green-600 rounded-xl shadow-lg group-hover:scale-110 transition-transform duration-300">
+                  <CheckCircle className="w-5 h-5 text-white" />
+                </div>
+                <TrendingUp className="w-5 h-5 text-emerald-600 opacity-50" />
+              </div>
+              <p className="text-sm font-medium text-emerald-900 dark:text-emerald-200 mb-1">Compliance Rate</p>
+              <p className="text-3xl font-bold text-emerald-600">{stats.compliance_rate}%</p>
+              <p className="text-xs text-emerald-600/70 mt-1">Organization wide</p>
+            </div>
+            <div className="group bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20 border border-purple-200 dark:border-purple-800 rounded-2xl p-5 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
+              <div className="flex items-center justify-between mb-3">
+                <div className="p-2.5 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl shadow-lg group-hover:scale-110 transition-transform duration-300">
+                  <Shield className="w-5 h-5 text-white" />
+                </div>
+                <TrendingUp className="w-5 h-5 text-purple-600 opacity-50" />
+              </div>
+              <p className="text-sm font-medium text-purple-900 dark:text-purple-200 mb-1">Protected Numbers</p>
+              <p className="text-3xl font-bold text-purple-600">{stats.active_entries}</p>
+              <p className="text-xs text-purple-600/70 mt-1">In DNC registry</p>
+            </div>
+          </div>
+        )}
         
-        <div className="grid md:grid-cols-3 gap-6">
-          {dashboardCards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <div
-                key={card.id}
-                className={`group cursor-pointer border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 ${card.lightBg} rounded-2xl p-6 relative overflow-hidden`}
-                onClick={() => setActiveView(card.id)}
-              >
-                <div className={`absolute inset-0 bg-gradient-to-br ${card.gradient} opacity-0 group-hover:opacity-5 transition-opacity duration-300 rounded-2xl`}></div>
-                <div className="relative z-10">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className={`p-3 ${card.iconBg} rounded-xl shadow-md group-hover:scale-110 transition-transform duration-300`}>
-                      <Icon className={`w-6 h-6 ${card.iconColor}`} />
+        {/* Quick Action Cards with Enhanced Animations */}
+        <div>
+          <h3 className="text-2xl font-bold text-foreground mb-6 flex items-center gap-2">
+            <div className="w-1 h-8 bg-gradient-to-b from-primary to-primary/50 rounded-full" />
+            Quick Actions
+          </h3>
+          <div className="grid md:grid-cols-3 gap-6">
+            {dashboardCards.map((card, index) => {
+              const Icon = card.icon;
+              return (
+                <div
+                  key={card.id}
+                  className={`group cursor-pointer border-0 shadow-lg hover:shadow-2xl transition-all duration-500 hover:-translate-y-2 hover:scale-[1.02] ${card.lightBg} rounded-2xl p-6 relative overflow-hidden animate-in fade-in-50 slide-in-from-bottom-4`}
+                  style={{ animationDelay: `${(index + 1) * 150}ms` }}
+                  onClick={() => handleViewChange(card.id)}
+                >
+                  {/* Animated gradient overlay */}
+                  <div className={`absolute inset-0 bg-gradient-to-br ${card.gradient} opacity-0 group-hover:opacity-10 transition-opacity duration-500 rounded-2xl`}></div>
+                  
+                  {/* Shine effect */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
+                  
+                  <div className="relative z-10">
+                    <div className="flex items-center justify-between mb-5">
+                      <div className={`p-3.5 ${card.iconBg} rounded-2xl shadow-lg group-hover:scale-125 group-hover:rotate-6 transition-all duration-500`}>
+                        <Icon className={`w-7 h-7 ${card.iconColor}`} />
+                      </div>
+                      <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-x-2 group-hover:translate-x-0">
+                        <span className="text-xs font-semibold text-foreground">Go</span>
+                        <ArrowRight className="w-5 h-5 text-foreground group-hover:translate-x-1 transition-transform duration-300" />
+                      </div>
                     </div>
-                    <ArrowRight className="w-5 h-5 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <h3 className="text-xl font-bold mb-2 text-foreground group-hover:text-primary transition-colors duration-300">{card.title}</h3>
+                    <p className="text-sm leading-relaxed text-foreground/70">
+                      {card.description}
+                    </p>
                   </div>
-                  <h3 className="text-xl font-bold mb-2">{card.title}</h3>
-                  <p className="text-sm leading-relaxed text-gray-600">
-                    {card.description}
+                  
+                  {/* Bottom accent line */}
+                  <div className={`absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r ${card.gradient} transform scale-x-0 group-hover:scale-x-100 transition-transform duration-500 rounded-b-2xl`} />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Important Reminders with Enhanced UI */}
+        <div className="animate-in fade-in-50 slide-in-from-bottom-4 duration-500" style={{ animationDelay: '500ms' }}>
+          <div className="relative overflow-hidden shadow-xl border-0 bg-gradient-to-br from-amber-50 via-orange-50 to-amber-50 dark:from-amber-950/20 dark:via-orange-950/20 dark:to-amber-950/20 rounded-3xl p-6 border border-amber-200 dark:border-amber-800">
+            <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-br from-amber-400/20 to-transparent rounded-full blur-3xl -mr-24 -mt-24" />
+            <div className="relative z-10">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="p-3 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 shadow-lg animate-pulse">
+                  <AlertCircle className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-2xl font-bold text-amber-900 dark:text-amber-100">Important Reminders</h3>
+                  <p className="text-sm text-amber-700 dark:text-amber-300">Stay compliant with DNC regulations</p>
+                </div>
+              </div>
+              <div className="space-y-3">
+                <div className="group flex items-start gap-4 p-5 rounded-2xl bg-white dark:bg-gray-900 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border border-amber-100 dark:border-amber-900">
+                  <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300">
+                    <span className="text-white text-sm font-bold">1</span>
+                  </div>
+                  <p className="text-sm leading-relaxed text-foreground pt-2">
+                    <span className="font-semibold">Dual Verification Required:</span> Always verify numbers against the National DNC Registry in addition to IDNC before making calls
+                  </p>
+                </div>
+                <div className="group flex items-start gap-4 p-5 rounded-2xl bg-white dark:bg-gray-900 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border border-amber-100 dark:border-amber-900">
+                  <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300">
+                    <span className="text-white text-sm font-bold">2</span>
+                  </div>
+                  <p className="text-sm leading-relaxed text-foreground pt-2">
+                    <span className="font-semibold">TCPA Compliance:</span> Violations can result in penalties of <span className="text-red-600 dark:text-red-400 font-bold">$500-$1,500 per call</span>. Stay compliant to avoid fines!
+                  </p>
+                </div>
+                <div className="group flex items-start gap-4 p-5 rounded-2xl bg-white dark:bg-gray-900 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border border-amber-100 dark:border-amber-900">
+                  <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300">
+                    <span className="text-white text-sm font-bold">3</span>
+                  </div>
+                  <p className="text-sm leading-relaxed text-foreground pt-2">
+                    <span className="font-semibold">Keep Updated:</span> Regularly update your IDNC entries to ensure you're not contacted on unwanted numbers
                   </p>
                 </div>
               </div>
-            );
-          })}
-        </div>
-
-        {/* Info Section */}
-        <div className="mt-8 shadow-lg border-0 bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-200 to-orange-200 flex items-center justify-center shadow-md">
-              <Shield className="w-5 h-5 text-amber-600" />
-            </div>
-            <h3 className="text-xl font-bold">Important Reminders</h3>
-          </div>
-          <div className="space-y-3">
-            <div className="flex items-start gap-3 p-4 rounded-xl bg-white shadow-sm">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-200 to-orange-200 flex items-center justify-center flex-shrink-0 shadow-md">
-                <span className="text-amber-700 text-sm font-bold">1</span>
-              </div>
-              <p className="text-sm leading-relaxed text-gray-700">
-                Always verify numbers against the National DNC Registry in addition to IDNC before making calls
-              </p>
-            </div>
-            <div className="flex items-start gap-3 p-4 rounded-xl bg-white shadow-sm">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-200 to-orange-200 flex items-center justify-center flex-shrink-0 shadow-md">
-                <span className="text-amber-700 text-sm font-bold">2</span>
-              </div>
-              <p className="text-sm leading-relaxed text-gray-700">
-                TCPA violations can result in penalties of $500-$1,500 per call. Stay compliant!
-              </p>
-            </div>
-            <div className="flex items-start gap-3 p-4 rounded-xl bg-white shadow-sm">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-200 to-orange-200 flex items-center justify-center flex-shrink-0 shadow-md">
-                <span className="text-amber-700 text-sm font-bold">3</span>
-              </div>
-              <p className="text-sm leading-relaxed text-gray-700">
-                Keep your IDNC entries up to date to ensure you&apos;re not contacted on unwanted numbers
-              </p>
             </div>
           </div>
         </div>
@@ -228,72 +312,18 @@ export default function DNCDashboard() {
           />
         ))}
       </Head>
-      <div className="h-screen bg-background flex flex-col relative overflow-hidden">
-      {/* Decorative background accents */}
-      <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-rose-400 to-transparent opacity-40 rounded-bl-full pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-80 h-80 bg-gradient-to-tr from-yellow-400 to-transparent opacity-30 rounded-tr-full pointer-events-none" />
-      {/* Fixed Header */}
-      <header className="bg-white border-b border-gray-200 shadow-lg z-20 flex-shrink-0">
-        <div className="px-3 py-3 md:px-8 md:py-5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 md:gap-4 min-w-0 flex-1">
-            {/* Mobile menu trigger */}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden flex-shrink-0 p-2 hover:bg-gray-100 rounded-lg"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-            <div className="relative flex-shrink-0 hidden sm:block">
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-2xl blur-sm opacity-50"></div>
-              <div className="relative p-2 md:p-3 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-2xl shadow-xl">
-                <Shield className="w-5 h-5 md:w-7 md:h-7 text-white" />
-              </div>
-            </div>
-            <div className="min-w-0 flex-1">
-              <h1 className="text-base sm:text-lg md:text-2xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent truncate">
-                IDNC Dashboard
-              </h1>
-              <p className="text-xs md:text-sm text-gray-600 font-medium hidden sm:block truncate">Welcome back</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 md:gap-6 flex-shrink-0">
-            <div className="hidden lg:flex items-center gap-3 px-3 py-2.5 bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl border border-gray-200">
-              <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-              <span className="text-sm text-gray-600">Logged in</span>
-            </div>
-            <button
-              onClick={() => router.push("/login")}
-              className="gap-1 md:gap-2 bg-gradient-to-r from-red-50 to-rose-50 border border-red-200 text-red-600 hover:bg-red-50 px-3 py-2 rounded-xl font-semibold text-xs md:text-sm flex items-center"
-            >
-              <LogOut className="w-3 h-3 md:w-4 md:h-4" />
-              <span className="hidden sm:inline">Logout</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content with Fixed Sidebar */}
-      <div className="flex flex-1 overflow-hidden">
-        <div className="hidden md:block flex-shrink-0">
-          <UserSidebar activeView={activeView} onViewChange={setActiveView} />
-        </div>
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-background/70 backdrop-blur">
-          {renderContent()}
-        </main>
-      </div>
-
-      {/* Mobile Sidebar */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 bg-black/50 z-50 md:hidden" onClick={() => setMobileMenuOpen(false)}>
-          <div className="w-64 bg-white h-full" onClick={(e) => e.stopPropagation()}>
-            <UserSidebar activeView={activeView} onViewChange={(view) => {
-              setActiveView(view);
-              setMobileMenuOpen(false);
-            }} />
-          </div>
-        </div>
-      )}
-    </div>
+      <DashboardLayout
+        title="IDNC Dashboard"
+        subtitle="Agent Portal - Manage your DNC entries and verify numbers efficiently"
+        sidebar={
+          <UserSidebar 
+            activeView={activeView} 
+            onViewChange={handleViewChange} 
+          />
+        }
+      >
+        {renderContent()}
+      </DashboardLayout>
     </>
   );
 }

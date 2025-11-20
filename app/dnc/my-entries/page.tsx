@@ -2,25 +2,33 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Search, Filter, RotateCcw, Download, Eye, Edit, Trash2, FileSpreadsheet, Calendar, TrendingUp, X, CheckCircle, Power } from "lucide-react";
+import { Plus, Search, Filter, RotateCcw, Download, Eye, Edit, Trash2, FileSpreadsheet, Calendar, TrendingUp, X, CheckCircle, Power, Phone, User, Clock, ChevronLeft, ChevronRight } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { useBranding } from "../BrandingContext";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { UserSidebar } from "@/components/user-sidebar";
+import { StatCard } from "@/components/admin/stat-card";
 import { Button } from "@/components/ui/button";
 import api from "@/services/api";
 import { toast } from "react-toastify";
 
 interface DNCEntry {
   id: string;
-  contact_number: string;
+  organization_id: string;
   consumer_first_name: string;
   consumer_last_name: string;
-  date_added: string;
+  phone_1: string;
+  phone_2: string | null;
+  address: string | null;
+  remarks: string;
   status: "active" | "inactive";
-  agent_name?: string;
-  phone_1?: string;
-  updated_at?: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  removed_at: string | null;
+  removed_by: string | null;
+  created_by_name: string;
+  created_by_email: string;
 }
 
 interface Statistics {
@@ -48,6 +56,17 @@ export default function MyEntriesPage() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [toggleStatusId, setToggleStatusId] = useState<string | null>(null);
   const [viewEntry, setViewEntry] = useState<DNCEntry | null>(null);
+  const [editEntry, setEditEntry] = useState<DNCEntry | null>(null);
+  const [editFormData, setEditFormData] = useState({
+    consumer_first_name: "",
+    consumer_last_name: "",
+    phone_1: "",
+    phone_2: "",
+    address: "",
+    remarks: ""
+  });
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10);
   
   const [statistics, setStatistics] = useState<Statistics>({
     total: 0,
@@ -96,7 +115,7 @@ export default function MyEntriesPage() {
       }
 
       const response = await api.get("/dnc/entries", { params });
-      const entriesData = response.data || [];
+      const entriesData = response.data?.data || response.data || [];
       setEntries(entriesData);
       setFilteredEntries(entriesData);
       calculateStatistics(entriesData);
@@ -117,10 +136,10 @@ export default function MyEntriesPage() {
     const stats = {
       total: data.length,
       active: data.filter(e => e.status === "active").length,
-      removed: data.filter(e => e.status === "inactive").length,
-      recentAdditions: data.filter(e => new Date(e.date_added) > dayAgo).length,
-      thisWeek: data.filter(e => new Date(e.date_added) > weekAgo).length,
-      thisMonth: data.filter(e => new Date(e.date_added) > monthAgo).length,
+      removed: data.filter(e => e.status === "inactive" || e.removed_at !== null).length,
+      recentAdditions: data.filter(e => new Date(e.created_at) > dayAgo).length,
+      thisWeek: data.filter(e => new Date(e.created_at) > weekAgo).length,
+      thisMonth: data.filter(e => new Date(e.created_at) > monthAgo).length,
     };
 
     setStatistics(stats);
@@ -137,9 +156,9 @@ export default function MyEntriesPage() {
   };
 
   const handleExport = () => {
-    const headers = "Contact Number,Name,Date Added,Status\n";
+    const headers = "Phone 1,Phone 2,Name,Address,Remarks,Status,Created By,Created At,Updated At\n";
     const rows = filteredEntries.map(e => 
-      `${e.contact_number},"${e.consumer_first_name} ${e.consumer_last_name}",${new Date(e.date_added).toLocaleDateString()},${e.status}`
+      `"${e.phone_1}","${e.phone_2 || ''}","${e.consumer_first_name} ${e.consumer_last_name}","${e.address || ''}","${e.remarks}","${e.status}","${e.created_by_name}","${new Date(e.created_at).toLocaleString()}","${new Date(e.updated_at).toLocaleString()}"`
     ).join("\n");
     
     const csvContent = headers + rows;
@@ -159,8 +178,10 @@ export default function MyEntriesPage() {
     try {
       await api.delete(`/dnc/entries/${deleteId}`);
       setEntries(entries.filter(e => e.id !== deleteId));
+      setFilteredEntries(filteredEntries.filter(e => e.id !== deleteId));
       setDeleteId(null);
       toast.success("Entry deleted successfully");
+      fetchEntries(); // Refresh the list
     } catch (error) {
       console.error("Failed to delete entry:", error);
       toast.error("Failed to delete entry");
@@ -180,12 +201,77 @@ export default function MyEntriesPage() {
       setEntries(entries.map(e => 
         e.id === toggleStatusId ? { ...e, status: newStatus } : e
       ));
+      setFilteredEntries(filteredEntries.map(e => 
+        e.id === toggleStatusId ? { ...e, status: newStatus } : e
+      ));
       setToggleStatusId(null);
       toast.success(`Entry ${newStatus === "active" ? "activated" : "deactivated"} successfully`);
+      fetchEntries(); // Refresh the list
     } catch (error) {
       console.error("Failed to toggle status:", error);
       toast.error("Failed to update status");
     }
+  };
+
+  const handleEditClick = (entry: DNCEntry) => {
+    setEditEntry(entry);
+    setEditFormData({
+      consumer_first_name: entry.consumer_first_name,
+      consumer_last_name: entry.consumer_last_name,
+      phone_1: entry.phone_1,
+      phone_2: entry.phone_2 || "",
+      address: entry.address || "",
+      remarks: entry.remarks
+    });
+  };
+
+  const handleEditSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editEntry) return;
+
+    try {
+      // Prepare request body matching API spec
+      const updatePayload = {
+        consumer_first_name: editFormData.consumer_first_name,
+        consumer_last_name: editFormData.consumer_last_name,
+        phone_1: editFormData.phone_1,
+        phone_2: editFormData.phone_2 || "",
+        address: editFormData.address || "",
+        remarks: editFormData.remarks
+      };
+
+      const response = await api.patch(`/dnc/entries/${editEntry.id}`, updatePayload);
+      
+      // Update the entries list with server response or local data
+      const updatedEntry = response.data?.data || { ...editEntry, ...updatePayload, updated_at: new Date().toISOString() };
+      
+      setEntries(entries.map(entry => 
+        entry.id === editEntry.id ? updatedEntry : entry
+      ));
+      setFilteredEntries(filteredEntries.map(entry => 
+        entry.id === editEntry.id ? updatedEntry : entry
+      ));
+      
+      setEditEntry(null);
+      toast.success("Entry updated successfully");
+      fetchEntries(); // Refresh the list to get latest data from server
+    } catch (error: any) {
+      console.error("Failed to update entry:", error);
+      const errorMessage = error.response?.data?.message || "Failed to update entry";
+      toast.error(errorMessage);
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditEntry(null);
+    setEditFormData({
+      consumer_first_name: "",
+      consumer_last_name: "",
+      phone_1: "",
+      phone_2: "",
+      address: "",
+      remarks: ""
+    });
   };
 
   const formatDate = (dateString: string) => {
@@ -200,56 +286,45 @@ export default function MyEntriesPage() {
     return date.toLocaleDateString();
   };
 
-  const statCards = [
-    {
-      icon: FileSpreadsheet,
-      label: "Total Entries",
-      value: statistics.total,
-      subtitle: "All DNC entries",
-      color: "bg-blue-50 text-blue-600",
-      iconBg: "bg-blue-100",
-    },
-    {
-      icon: CheckCircle,
-      label: "Active",
-      value: statistics.active,
-      subtitle: "Currently active",
-      color: "bg-green-50 text-green-600",
-      iconBg: "bg-green-100",
-    },
-    {
-      icon: X,
-      label: "Removed",
-      value: statistics.removed,
-      subtitle: "Deactivated",
-      color: "bg-red-50 text-red-600",
-      iconBg: "bg-red-100",
-    },
-    {
-      icon: TrendingUp,
-      label: "Recent Additions",
-      value: statistics.recentAdditions,
-      subtitle: "Last 24 hours",
-      color: "bg-purple-50 text-purple-600",
-      iconBg: "bg-purple-100",
-    },
-    {
-      icon: Calendar,
-      label: "This Week",
-      value: statistics.thisWeek,
-      subtitle: "Added this week",
-      color: "bg-yellow-50 text-yellow-600",
-      iconBg: "bg-yellow-100",
-    },
-    {
-      icon: TrendingUp,
-      label: "This Month",
-      value: statistics.thisMonth,
-      subtitle: "Monthly additions",
-      color: "bg-cyan-50 text-cyan-600",
-      iconBg: "bg-cyan-100",
-    },
-  ];
+  // Pagination calculations
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentEntries = filteredEntries.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(filteredEntries.length / itemsPerPage);
+
+  const handlePageChange = (pageNumber: number) => {
+    setCurrentPage(pageNumber);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Generate page numbers for pagination
+  const getPageNumbers = () => {
+    const pages = [];
+    const maxPagesToShow = 5;
+    
+    if (totalPages <= maxPagesToShow) {
+      for (let i = 1; i <= totalPages; i++) {
+        pages.push(i);
+      }
+    } else {
+      if (currentPage <= 3) {
+        for (let i = 1; i <= 4; i++) pages.push(i);
+        pages.push('...');
+        pages.push(totalPages);
+      } else if (currentPage >= totalPages - 2) {
+        pages.push(1);
+        pages.push('...');
+        for (let i = totalPages - 3; i <= totalPages; i++) pages.push(i);
+      } else {
+        pages.push(1);
+        pages.push('...');
+        for (let i = currentPage - 1; i <= currentPage + 1; i++) pages.push(i);
+        pages.push('...');
+        pages.push(totalPages);
+      }
+    }
+    return pages;
+  };
 
   return (
     <>
@@ -275,30 +350,62 @@ export default function MyEntriesPage() {
           </Button>
         </div>
 
-        {/* Statistics Cards */}
+        {/* Statistics Cards - Using StatCard Component */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-          {statCards.map((stat, index) => (
-            <div key={index} className={`rounded-lg p-4 ${stat.color} border`}>
-              <div className="flex items-center gap-3 mb-2">
-                <div className={`p-2 rounded-lg ${stat.iconBg}`}>
-                  <stat.icon className="h-5 w-5" />
-                </div>
-              </div>
-              <div>
-                <p className="text-xs font-medium opacity-80">{stat.label}</p>
-                <p className="text-2xl font-bold mt-1">{stat.value}</p>
-                <p className="text-xs opacity-70 mt-1">{stat.subtitle}</p>
-              </div>
-            </div>
-          ))}
+          <StatCard
+            title="Total Entries"
+            value={statistics.total}
+            icon={FileSpreadsheet}
+            gradient="from-cyan-500 to-blue-600"
+            subtitle="All DNC entries"
+          />
+          <StatCard
+            title="Active"
+            value={statistics.active}
+            icon={CheckCircle}
+            gradient="from-emerald-500 to-green-600"
+            subtitle="Currently active"
+          />
+          <StatCard
+            title="Removed"
+            value={statistics.removed}
+            icon={X}
+            gradient="from-red-500 to-rose-600"
+            subtitle="Deactivated"
+          />
+          <StatCard
+            title="Recent"
+            value={statistics.recentAdditions}
+            icon={TrendingUp}
+            gradient="from-purple-500 to-pink-600"
+            subtitle="Last 24 hours"
+          />
+          <StatCard
+            title="This Week"
+            value={statistics.thisWeek}
+            icon={Calendar}
+            gradient="from-amber-500 to-orange-600"
+            subtitle="Added this week"
+          />
+          <StatCard
+            title="This Month"
+            value={statistics.thisMonth}
+            icon={TrendingUp}
+            gradient="from-indigo-500 to-purple-600"
+            subtitle="Monthly additions"
+          />
         </div>
 
-        {/* Global Filters */}
-        <div className="bg-card border rounded-lg p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <Filter className="h-5 w-5 text-primary" />
-            <h3 className="font-semibold">Global Filters</h3>
-            <span className="text-xs text-muted-foreground">Refine your data view</span>
+        {/* Global Filters - Enhanced */}
+        <div className="bg-card border rounded-2xl shadow-sm p-6">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="p-2 bg-primary/10 rounded-xl">
+              <Filter className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-lg">Global Filters</h3>
+              <span className="text-xs text-muted-foreground">Refine your data view</span>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
@@ -315,15 +422,6 @@ export default function MyEntriesPage() {
                 />
               </div>
             </div>
-
-            {/* Agent Filter */}
-            <select
-              value={agentFilter}
-              onChange={(e) => setAgentFilter(e.target.value)}
-              className="px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
-            >
-              <option>All Agents</option>
-            </select>
 
             {/* Status Filter */}
             <select
@@ -356,35 +454,28 @@ export default function MyEntriesPage() {
           </div>
 
           <div className="flex gap-2 mt-4">
-            <Button onClick={handleReset} variant="outline" size="sm" className="gap-2">
+            <Button onClick={handleReset} variant="outline" size="sm" className="gap-2 hover:shadow-md transition-shadow">
               <RotateCcw className="h-4 w-4" />
-              Reset
+              Reset Filters
             </Button>
-            <Button onClick={handleExport} variant="outline" size="sm" className="gap-2">
+            <Button onClick={handleExport} variant="outline" size="sm" className="gap-2 bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200 text-emerald-700 hover:shadow-md transition-all">
               <Download className="h-4 w-4" />
-              Export
+              Export CSV
             </Button>
           </div>
         </div>
 
-        {/* Entries Table */}
-        <div className="bg-card border rounded-lg overflow-hidden">
-          <div className="p-4 border-b flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h3 className="font-semibold">All Entries ({filteredEntries.length})</h3>
-            </div>
-            <div className="flex items-center gap-2">
-              <Search className="h-4 w-4 text-muted-foreground" />
-              <input
-                type="text"
-                placeholder="Search by name or number"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="px-3 py-1 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
-              />
-              <select className="px-3 py-1 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background">
-                <option>All</option>
-              </select>
+        {/* Entries Table - Modern Design */}
+        <div className="bg-card border rounded-2xl shadow-sm overflow-hidden">
+          <div className="p-6 border-b bg-gradient-to-r from-muted/30 to-transparent flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-primary/10 rounded-xl">
+                <FileSpreadsheet className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-bold text-lg">All Entries</h3>
+                <p className="text-xs text-muted-foreground">{filteredEntries.length} total entries</p>
+              </div>
             </div>
           </div>
 
@@ -410,76 +501,96 @@ export default function MyEntriesPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-muted/50">
-                  <tr>
-                    <th className="text-left p-4 text-sm font-medium">Contact Number</th>
-                    <th className="text-left p-4 text-sm font-medium">Name</th>
-                    <th className="text-left p-4 text-sm font-medium">Date Added</th>
-                    <th className="text-left p-4 text-sm font-medium">Status</th>
-                    <th className="text-right p-4 text-sm font-medium">Actions</th>
+                <thead>
+                  <tr className="bg-gradient-to-r from-muted to-muted/50 border-b">
+                    <th className="text-left p-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Contact Number</th>
+                    <th className="text-left p-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Name</th>
+                    <th className="text-left p-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Date Added</th>
+                    <th className="text-center p-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Status</th>
+                    <th className="text-center p-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredEntries.map((entry:any) => (
-                    <tr key={entry.id} className="border-t hover:bg-muted/30 transition-colors">
-                      <td className="p-4 font-mono text-sm">{entry.phone_1}</td>
-                      <td className="p-4 font-medium">
-                        {entry.consumer_first_name} {entry.consumer_last_name}
-                      </td>
-                      <td className="p-4 text-sm text-muted-foreground">
-                        {formatDate(entry.updated_at)}
+                  {currentEntries.map((entry:any) => (
+                    <tr key={entry.id} className="border-b last:border-0 hover:bg-primary/5 transition-all duration-200 group">
+                      <td className="p-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 rounded-xl flex items-center justify-center shadow-sm">
+                            <Phone className="w-5 h-5 text-blue-600" />
+                          </div>
+                          <div>
+                            <p className="font-mono text-sm font-semibold text-foreground">{entry.phone_1}</p>
+                            <p className="text-xs text-muted-foreground">Primary contact</p>
+                          </div>
+                        </div>
                       </td>
                       <td className="p-4">
-                        <span className={`inline-flex items-center uppercase px-3 py-1 rounded-full text-xs font-medium ${
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 bg-gradient-to-br from-primary/20 to-primary/10 rounded-full flex items-center justify-center shadow-sm">
+                            <span className="text-primary font-bold text-sm">
+                              {entry.consumer_first_name?.charAt(0)}{entry.consumer_last_name?.charAt(0)}
+                            </span>
+                          </div>
+                          <div>
+                            <p className="font-semibold text-foreground">{entry.consumer_first_name} {entry.consumer_last_name}</p>
+                            <p className="text-xs text-muted-foreground">ID: {entry.id?.slice(0, 8)}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="p-4">
+                        <div className="flex items-center gap-2">
+                          <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
+                          <span className="text-sm text-muted-foreground">{formatDate(entry.updated_at)}</span>
+                        </div>
+                      </td>
+                      <td className="p-4 text-center">
+                        <span className={`inline-flex items-center gap-1.5 uppercase px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm ${
                           entry.status === "active"
-                            ? "bg-green-100 text-green-700"
-                            : "bg-gray-100 text-gray-700"
+                            ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
+                            : "bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400"
                         }`}>
+                          <div className={`w-1.5 h-1.5 rounded-full ${
+                            entry.status === "active" ? "bg-emerald-500" : "bg-gray-500"
+                          }`}></div>
                           {entry.status}
                         </span>
                       </td>
-                      <td className="p-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button
+                      <td className="p-4">
+                        <div className="flex items-center justify-center gap-1">
+                          <button
                             onClick={() => setViewEntry(entry)}
-                            variant="ghost"
-                            size="sm"
-                            className="gap-1"
+                            className="p-2 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg transition-all duration-200 group/btn"
+                            title="View Details"
                           >
-                            <Eye className="h-4 w-4" />
-                            View
-                          </Button>
-                          <Button
-                            onClick={() => router.push(`/dnc/add-entry?edit=${entry.id}`)}
-                            variant="ghost"
-                            size="sm"
-                            className="gap-1 text-orange-600 hover:text-orange-700 hover:bg-orange-50"
+                            <Eye className="w-4 h-4 text-blue-600 group-hover/btn:scale-110 transition-transform" />
+                          </button>
+                          <button
+                            onClick={() => handleEditClick(entry)}
+                            className="p-2 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 rounded-lg transition-all duration-200 group/btn"
+                            title="Edit Entry"
                           >
-                            <Edit className="h-4 w-4" />
-                            Edit
-                          </Button>
-                          <Button
+                            <Edit className="w-4 h-4 text-emerald-600 group-hover/btn:scale-110 transition-transform" />
+                          </button>
+                          <button
                             onClick={() => setToggleStatusId(entry.id)}
-                            variant="ghost"
-                            size="sm"
-                            className={`gap-1 ${
+                            className={`p-2 rounded-lg transition-all duration-200 group/btn ${
                               entry.status === "active"
-                                ? "text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50"
-                                : "text-green-600 hover:text-green-700 hover:bg-green-50"
+                                ? "hover:bg-yellow-100 dark:hover:bg-yellow-900/30"
+                                : "hover:bg-green-100 dark:hover:bg-green-900/30"
                             }`}
+                            title={entry.status === "active" ? "Deactivate" : "Activate"}
                           >
-                            <Power className="h-4 w-4" />
-                            {entry.status === "active" ? "Deactivate" : "Activate"}
-                          </Button>
-                          <Button
+                            <Power className={`w-4 h-4 group-hover/btn:scale-110 transition-transform ${
+                              entry.status === "active" ? "text-yellow-600" : "text-green-600"
+                            }`} />
+                          </button>
+                          <button
                             onClick={() => setDeleteId(entry.id)}
-                            variant="ghost"
-                            size="sm"
-                            className="gap-1 text-red-600 hover:text-red-700 hover:bg-red-50"
+                            className="p-2 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg transition-all duration-200 group/btn"
+                            title="Delete Entry"
                           >
-                            <Trash2 className="h-4 w-4" />
-                            Remove
-                          </Button>
+                            <Trash2 className="w-4 h-4 text-red-600 group-hover/btn:scale-110 transition-transform" />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -490,46 +601,155 @@ export default function MyEntriesPage() {
           )}
         </div>
 
-      
+        {/* Pagination */}
+        {filteredEntries.length > itemsPerPage && (
+          <div className="bg-card border rounded-2xl shadow-sm p-6">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+              <p className="text-sm text-muted-foreground">
+                Showing {indexOfFirstItem + 1} to {Math.min(indexOfLastItem, filteredEntries.length)} of {filteredEntries.length} entries
+              </p>
+              
+              <div className="flex items-center gap-2">
+                {/* First Page */}
+                <button
+                  onClick={() => handlePageChange(1)}
+                  disabled={currentPage === 1}
+                  className="px-3 py-2 rounded-lg border font-medium text-sm hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  First
+                </button>
+                
+                {/* Previous */}
+                <button
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="p-2 rounded-lg border hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+
+                {/* Page Numbers */}
+                <div className="hidden sm:flex items-center gap-1">
+                  {getPageNumbers().map((page, index) => (
+                    page === '...' ? (
+                      <span key={`ellipsis-${index}`} className="px-3 py-2 text-muted-foreground">
+                        ...
+                      </span>
+                    ) : (
+                      <button
+                        key={page}
+                        onClick={() => handlePageChange(page as number)}
+                        className={`px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 ${
+                          currentPage === page
+                            ? 'bg-primary text-primary-foreground shadow-md scale-105'
+                            : 'border hover:bg-muted hover:scale-105'
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    )
+                  ))}
+                </div>
+
+                {/* Mobile Page Indicator */}
+                <div className="sm:hidden px-4 py-2 bg-muted rounded-lg font-medium text-sm">
+                  {currentPage} / {totalPages}
+                </div>
+
+                {/* Next */}
+                <button
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="p-2 rounded-lg border hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+                
+                {/* Last Page */}
+                <button
+                  onClick={() => handlePageChange(totalPages)}
+                  disabled={currentPage === totalPages}
+                  className="px-3 py-2 rounded-lg border font-medium text-sm hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Last
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </DashboardLayout>
-      {/* View Entry Dialog */}
+      {/* View Entry Dialog - Enhanced */}
         {viewEntry && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg max-w-md w-full p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold">Entry Details</h2>
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+            <div className="bg-card border rounded-2xl max-w-lg w-full p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-primary/10 rounded-xl">
+                    <Eye className="h-5 w-5 text-primary" />
+                  </div>
+                  <h2 className="text-xl font-bold">Entry Details</h2>
+                </div>
                 <button
                   onClick={() => setViewEntry(null)}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="p-2 hover:bg-muted rounded-lg transition-colors"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
-              <div className="space-y-3">
-                <div>
-                  <p className="text-sm text-muted-foreground">Contact Number</p>
-                  <p className="font-mono font-medium">{viewEntry.contact_number}</p>
+              <div className="space-y-4 bg-muted/30 rounded-xl p-5">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Phone 1</p>
+                    <p className="font-mono font-semibold text-foreground">{viewEntry.phone_1}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Phone 2</p>
+                    <p className="font-mono font-semibold text-foreground">{viewEntry.phone_2 || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Status</p>
+                    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
+                      viewEntry.status === "active"
+                        ? "bg-emerald-100 text-emerald-700"
+                        : "bg-gray-100 text-gray-700"
+                    }`}>
+                      <div className={`w-1.5 h-1.5 rounded-full ${
+                        viewEntry.status === "active" ? "bg-emerald-500" : "bg-gray-500"
+                      }`}></div>
+                      {viewEntry.status}
+                    </span>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Created By</p>
+                    <p className="font-semibold text-foreground">{viewEntry.created_by_name}</p>
+                  </div>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Name</p>
-                  <p className="font-medium">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Full Name</p>
+                  <p className="font-semibold text-foreground">
                     {viewEntry.consumer_first_name} {viewEntry.consumer_last_name}
                   </p>
                 </div>
+                {viewEntry.address && (
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Address</p>
+                    <p className="font-semibold text-foreground">{viewEntry.address}</p>
+                  </div>
+                )}
                 <div>
-                  <p className="text-sm text-muted-foreground">Date Added</p>
-                  <p className="font-medium">{new Date(viewEntry.date_added).toLocaleString()}</p>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Remarks</p>
+                  <p className="text-sm text-foreground">{viewEntry.remarks}</p>
                 </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Status</p>
-                  <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
-                    viewEntry.status === "active"
-                      ? "bg-green-100 text-green-700"
-                      : "bg-gray-100 text-gray-700"
-                  }`}>
-                    {viewEntry.status}
-                  </span>
+                <div className="grid grid-cols-2 gap-4 pt-3 border-t">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Created At</p>
+                    <p className="text-sm text-foreground">{new Date(viewEntry.created_at).toLocaleString()}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Last Updated</p>
+                    <p className="text-sm text-foreground">{new Date(viewEntry.updated_at).toLocaleString()}</p>
+                  </div>
                 </div>
               </div>
               <Button
@@ -542,10 +762,10 @@ export default function MyEntriesPage() {
           </div>
         )}
 
-        {/* Toggle Status Confirmation Dialog */}
+        {/* Toggle Status Confirmation Dialog - Enhanced */}
         {toggleStatusId && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg max-w-md w-full p-6">
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+            <div className="bg-card border rounded-2xl max-w-md w-full p-6 shadow-2xl animate-in zoom-in-95 duration-200">
               <h2 className="text-xl font-bold mb-2">
                 {entries.find(e => e.id === toggleStatusId)?.status === "active" 
                   ? "Deactivate Entry" 
@@ -580,10 +800,10 @@ export default function MyEntriesPage() {
           </div>
         )}
 
-        {/* Delete Confirmation Dialog */}
+        {/* Delete Confirmation Dialog - Enhanced */}
         {deleteId && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg max-w-md w-full p-6">
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+            <div className="bg-card border rounded-2xl max-w-md w-full p-6 shadow-2xl animate-in zoom-in-95 duration-200">
               <h2 className="text-xl font-bold mb-2">Delete Entry</h2>
               <p className="text-muted-foreground mb-6">
                 Are you sure you want to delete this entry? This action cannot be undone.
@@ -604,6 +824,182 @@ export default function MyEntriesPage() {
               </div>
             </div>
           </div>
+        )}
+
+        {/* Edit Entry Right Drawer - Outside DashboardLayout */}
+        {editEntry && (
+          <>
+            {/* Backdrop */}
+            <div 
+              className="fixed inset-0 bg-black/50 z-40"
+              onClick={handleCancelEdit}
+            />
+            
+            {/* Drawer */}
+            <div className="fixed right-0 top-0 h-full w-full md:w-[600px] bg-background shadow-2xl z-50 overflow-y-auto animate-in slide-in-from-right duration-300">
+              <div className="p-6">
+                {/* Header */}
+                <div className="flex items-center justify-between mb-6 pb-4 border-b">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 bg-gradient-to-br from-emerald-500/20 to-emerald-500/10 rounded-xl">
+                      <Edit className="h-6 w-6 text-emerald-600" />
+                    </div>
+                    <div>
+                      <h2 className="text-2xl font-bold text-foreground">Edit Entry</h2>
+                      <p className="text-sm text-muted-foreground mt-0.5">Update entry information</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={handleCancelEdit}
+                    className="p-2 hover:bg-muted rounded-lg transition-colors"
+                  >
+                    <X className="h-6 w-6" />
+                  </button>
+                </div>
+
+                {/* Edit Form */}
+                <form onSubmit={handleEditSubmit} className="space-y-6">
+                  {/* Entry ID Display */}
+                  <div className="bg-muted/50 rounded-xl p-4 border border-border/50">
+                    <div className="flex items-center gap-2 mb-2">
+                      <FileSpreadsheet className="h-4 w-4 text-muted-foreground" />
+                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Entry ID</p>
+                    </div>
+                    <p className="font-mono text-sm text-foreground">{editEntry.id}</p>
+                  </div>
+
+                  {/* Name Fields */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="group/input">
+                      <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                        <User className="h-4 w-4 text-emerald-600" />
+                        First Name <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={editFormData.consumer_first_name}
+                        onChange={(e) => setEditFormData({ ...editFormData, consumer_first_name: e.target.value })}
+                        className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-background hover:border-emerald-500/50 transition-all duration-200 group-hover/input:shadow-md"
+                        required
+                      />
+                    </div>
+                    <div className="group/input">
+                      <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                        <User className="h-4 w-4 text-emerald-600" />
+                        Last Name <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={editFormData.consumer_last_name}
+                        onChange={(e) => setEditFormData({ ...editFormData, consumer_last_name: e.target.value })}
+                        className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-background hover:border-emerald-500/50 transition-all duration-200 group-hover/input:shadow-md"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  {/* Phone Numbers */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="group/input">
+                      <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                        <Phone className="h-4 w-4 text-emerald-600" />
+                        Phone Number 1 <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="tel"
+                        value={editFormData.phone_1}
+                        onChange={(e) => setEditFormData({ ...editFormData, phone_1: e.target.value })}
+                        className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-background hover:border-emerald-500/50 transition-all duration-200 group-hover/input:shadow-md font-mono"
+                        required
+                      />
+                    </div>
+                    <div className="group/input">
+                      <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                        <Phone className="h-4 w-4 text-muted-foreground" />
+                        Phone Number 2
+                      </label>
+                      <input
+                        type="tel"
+                        value={editFormData.phone_2}
+                        onChange={(e) => setEditFormData({ ...editFormData, phone_2: e.target.value })}
+                        className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-background hover:border-emerald-500/50 transition-all duration-200 group-hover/input:shadow-md font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Address */}
+                  <div className="group/input">
+                    <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                      <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+                      Address
+                    </label>
+                    <input
+                      type="text"
+                      value={editFormData.address}
+                      onChange={(e) => setEditFormData({ ...editFormData, address: e.target.value })}
+                      className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-background hover:border-emerald-500/50 transition-all duration-200 group-hover/input:shadow-md"
+                    />
+                  </div>
+
+                  {/* Remarks */}
+                  <div className="group/input">
+                    <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                      <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+                      Remarks
+                    </label>
+                    <textarea
+                      value={editFormData.remarks}
+                      onChange={(e) => setEditFormData({ ...editFormData, remarks: e.target.value })}
+                      rows={4}
+                      className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-background hover:border-emerald-500/50 transition-all duration-200 group-hover/input:shadow-md resize-none"
+                    />
+                  </div>
+
+                  {/* Status Display */}
+                  <div className="bg-muted/50 rounded-xl p-4 border border-border/50">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Current Status</p>
+                        <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${
+                          editEntry.status === "active"
+                            ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
+                            : "bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400"
+                        }`}>
+                          <div className={`w-1.5 h-1.5 rounded-full ${
+                            editEntry.status === "active" ? "bg-emerald-500" : "bg-gray-500"
+                          }`}></div>
+                          {editEntry.status}
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Created By</p>
+                        <p className="text-sm font-semibold text-foreground">{editEntry.created_by_name}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex gap-3 pt-4 border-t">
+                    <Button
+                      type="button"
+                      onClick={handleCancelEdit}
+                      variant="outline"
+                      className="flex-1"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      className="flex-1 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-lg"
+                    >
+                      <CheckCircle className="h-4 w-4 mr-2" />
+                      Update Entry
+                    </Button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </>
         )}
     </>
   );

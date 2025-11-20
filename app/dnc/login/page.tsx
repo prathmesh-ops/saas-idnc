@@ -92,16 +92,16 @@ export default function DNCLoginPage() {
   return (
     <div className="min-h-screen bg-gray-50 flex">
       {/* Left Side - Login Form */}
-      <div className="w-full lg:w-1/2 flex flex-col justify-center px-8 md:px-16 lg:px-24 py-12">
-        <div className="mb-12">
-          <div className="flex items-center gap-3 mb-2">
+      <div className="w-full lg:w-1/2 flex flex-col justify-center mx-auto items-center py-12">
+        <div className="mb-12 text-center">
+          <div className="flex items-center gap-3 mb-2 justify-center ">
             {branding?.logoUrl && typeof branding.logoUrl === "string" ? (
               <Image
                 src={branding.logoUrl}
                 alt={branding.organizationName || "Logo"}
                 width={40}
                 height={40}
-                className="rounded-lg"
+                className="rounded-lg w-fit h-auto"
                 unoptimized
               />
             ) : (
@@ -114,13 +114,13 @@ export default function DNCLoginPage() {
                 </span>
               </div>
             )}
-            <span className="text-2xl font-bold text-gray-900">
+            {/* <span className="text-2xl font-bold text-gray-900">
               {branding?.organizationName || "Solara"}
-            </span>
+            </span> */}
           </div>
         </div>
 
-        <div className="absolute top-8 right-8 hidden lg:block">
+        <div className="absolute top-8 right-8 hidden lg:block ">
           <Link
             href="#"
             className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
@@ -142,7 +142,7 @@ export default function DNCLoginPage() {
           </Link>
         </div>
 
-        <div className="max-w-md">
+        <div className="w-full max-w-lg md:max-w-md mx-auto">
           <h1 className="text-4xl font-bold text-gray-900 mb-2">Sign in</h1>
           <p className="text-gray-600 mb-8">
             Don't have an account?{" "}
@@ -242,9 +242,27 @@ export default function DNCLoginPage() {
         <div className="relative z-10 text-white space-y-8">
           {/* Header */}
           <div className="mb-8">
-            <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm px-4 py-2 rounded-full mb-4">
-              <Shield className="w-4 h-4" />
-              <span className="text-sm font-semibold">IDNC Platform</span>
+            <div className="flex flex-col justify-center items-center gap-2 bg-white/20  backdrop-blur-sm px-4 py-2 rounded-full mb-4">
+              {branding?.logoUrl && typeof branding.logoUrl === "string" ? (
+                <Image
+                  src={branding.logoUrl}
+                  alt={branding.organizationName || "Logo"}
+                  width={40}
+                  height={40}
+                  className="rounded-lg w-fit h-auto"
+                  unoptimized
+                />
+              ) : (
+                <div
+                  className="w-10 h-10 rounded-lg flex items-center justify-center"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  <span className="text-white font-bold text-xl">
+                    {branding?.organizationName?.charAt(0) || "S"}
+                  </span>
+                </div>
+              )}
+              <div className="text-sm font-semibold">IDNC Platform</div>
             </div>
             <h2 className="text-4xl font-bold mb-4 leading-tight text-white">
               Scalable Compliance & Verification Platform
@@ -329,31 +347,7 @@ export default function DNCLoginPage() {
             </div>
           </div>
 
-          {/* Industries */}
-          <div className="bg-white/10 backdrop-blur-md rounded-xl p-5 border border-white/20">
-            <div className="flex items-center gap-2 mb-3">
-              <FileCheck className="w-5 h-5" />
-              <h3 className="font-bold text-white">
-                Trusted Across Industries
-              </h3>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {[
-                "Real Estate",
-                "Insurance",
-                "Finance",
-                "Telemarketing",
-                "Mortgage",
-              ].map((industry) => (
-                <span
-                  key={industry}
-                  className="px-3 py-1 bg-white/20 rounded-full text-xs font-medium"
-                >
-                  {industry}
-                </span>
-              ))}
-            </div>
-          </div>
+         
         </div>
       </div>
     </div>

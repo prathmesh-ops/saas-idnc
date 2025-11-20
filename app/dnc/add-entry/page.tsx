@@ -5,7 +5,7 @@ import { useTenant } from "@/app/tenant/TenantContext";
 import { useBranding } from "../BrandingContext";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { UserSidebar } from "@/components/user-sidebar";
-import { Upload, X, Plus, Download, AlertCircle, CheckCircle, XCircle } from "lucide-react";
+import { Upload, X, Plus, Download, AlertCircle, CheckCircle, XCircle, User, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import api from "@/services/api";
 import { toast } from "react-toastify";
@@ -266,68 +266,94 @@ export default function AddEntryPage() {
       subtitle="Register phone numbers to the Internal Do Not Call registry"
       sidebar={<UserSidebar activeView={activeView} onViewChange={setActiveView} />}
     >
-      <div className="max-w-4xl mx-auto">
-        {/* Bulk Upload Button */}
-        <div className="flex justify-end mb-4">
+      <div className="max-w-5xl mx-auto space-y-6">
+        {/* Header Section with Actions */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-gradient-to-r from-primary/5 via-primary/3 to-transparent rounded-2xl p-6 border border-primary/10">
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-gradient-to-br from-primary to-primary/80 rounded-2xl shadow-lg">
+              <Plus className="h-6 w-6 text-white" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-foreground">Add New Entries</h2>
+              <p className="text-sm text-muted-foreground mt-0.5">Register phone numbers to your Internal DNC list</p>
+            </div>
+          </div>
           <Button
             onClick={() => setShowBulkUpload(true)}
             variant="outline"
-            className="gap-2"
+            className="gap-2 hover:shadow-md hover:scale-105 transition-all duration-200 border-primary/30 hover:border-primary"
           >
             <Upload className="h-4 w-4" />
             Bulk Upload
           </Button>
         </div>
 
-        {/* Success Message */}
+        {/* Success Message with Animation */}
         {success && (
-          <div className="bg-green-50 border border-green-200 text-green-800 rounded-lg p-4 mb-6">
-            <div className="flex items-center gap-2">
-              <span className="text-xl">✅</span>
+          <div className="bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-200 rounded-2xl p-5 animate-in slide-in-from-top duration-300 shadow-lg">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-emerald-100 rounded-xl animate-bounce">
+                <CheckCircle className="h-6 w-6 text-emerald-600" />
+              </div>
               <div>
-                <h3 className="font-semibold">Entries Added Successfully</h3>
-                <p className="text-sm">
-                  The phone numbers have been added to the internal DNC registry.
+                <h3 className="font-bold text-emerald-900">Success! Entries Added</h3>
+                <p className="text-sm text-emerald-700 mt-0.5">
+                  The phone numbers have been successfully added to the internal DNC registry.
                 </p>
               </div>
             </div>
           </div>
         )}
 
-        {/* Error Message */}
+        {/* Error Message with Animation */}
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-800 rounded-lg p-4 mb-6">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5" />
+          <div className="bg-gradient-to-r from-red-50 to-rose-50 border border-red-200 rounded-2xl p-5 animate-in slide-in-from-top duration-300 shadow-lg">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-red-100 rounded-xl animate-pulse">
+                <AlertCircle className="h-6 w-6 text-red-600" />
+              </div>
               <div>
-                <h3 className="font-semibold">Error</h3>
-                <p className="text-sm">{error}</p>
+                <h3 className="font-bold text-red-900">Error Occurred</h3>
+                <p className="text-sm text-red-700 mt-0.5">{error}</p>
               </div>
             </div>
           </div>
         )}
 
-        {/* Form */}
+        {/* Form with Enhanced UI */}
         <form onSubmit={handleSubmit} className="space-y-6">
           {entries.map((entry, index) => (
-            <div key={index} className="bg-card border rounded-lg p-6 relative">
+            <div 
+              key={index} 
+              className="group relative bg-gradient-to-br from-card to-card/50 border border-border/50 rounded-2xl p-6 shadow-sm hover:shadow-xl hover:border-primary/30 transition-all duration-300 animate-in fade-in-50 slide-in-from-bottom-4"
+              style={{ animationDelay: `${index * 100}ms` }}
+            >
+              {/* Decorative gradient */}
+              <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 rounded-2xl transition-opacity duration-300 pointer-events-none" />
+              
               {/* Remove Button */}
               {entries.length > 1 && (
                 <button
                   type="button"
                   onClick={() => removeEntry(index)}
-                  className="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition-colors"
+                  className="absolute top-4 right-4 p-2 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-all duration-200 z-10"
                 >
                   <X className="h-5 w-5" />
                 </button>
               )}
 
-              <h3 className="text-lg font-semibold mb-4">Entry {index + 1}</h3>
+              <div className="flex items-center gap-3 mb-6 relative z-10">
+                <div className="p-2.5 bg-gradient-to-br from-primary/20 to-primary/10 rounded-xl">
+                  <User className="h-5 w-5 text-primary" />
+                </div>
+                <h3 className="text-lg font-bold text-foreground">Entry {index + 1}</h3>
+              </div>
 
-              {/* Consumer Name */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2">
+              {/* Consumer Name with Icons */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 relative z-10">
+                <div className="group/input">
+                  <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                    <User className="h-4 w-4 text-primary" />
                     First Name <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -335,12 +361,13 @@ export default function AddEntryPage() {
                     value={entry.consumer_first_name}
                     onChange={(e) => updateEntry(index, "consumer_first_name", e.target.value)}
                     placeholder="John"
-                    className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
+                    className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md"
                     required
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">
+                <div className="group/input">
+                  <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                    <User className="h-4 w-4 text-primary" />
                     Last Name <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -348,81 +375,93 @@ export default function AddEntryPage() {
                     value={entry.consumer_last_name}
                     onChange={(e) => updateEntry(index, "consumer_last_name", e.target.value)}
                     placeholder="Doe"
-                    className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
+                    className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md"
                     required
                   />
                 </div>
               </div>
 
-              {/* Phone Numbers */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2">
+              {/* Phone Numbers with Icons */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 relative z-10">
+                <div className="group/input">
+                  <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                    <Phone className="h-4 w-4 text-primary" />
                     Phone Number 1 <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="tel"
                     value={entry.phone_1}
                     onChange={(e) => updateEntry(index, "phone_1", e.target.value)}
-                    placeholder="(555) 123-4567"
-                    className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
+                    placeholder="+1 (555) 123-4567"
+                    className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md font-mono"
                     required
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">
+                <div className="group/input">
+                  <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                    <Phone className="h-4 w-4 text-muted-foreground" />
                     Phone Number 2
                   </label>
                   <input
                     type="tel"
                     value={entry.phone_2}
                     onChange={(e) => updateEntry(index, "phone_2", e.target.value)}
-                    placeholder="(555) 987-6543"
-                    className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
+                    placeholder="+1 (555) 987-6543"
+                    className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md font-mono"
                   />
                 </div>
               </div>
             </div>
           ))}
 
-          {/* Add Another Entry Button */}
+          {/* Add Another Entry Button with Animation */}
           <Button
             type="button"
             onClick={addEntry}
             variant="outline"
-            className="w-full gap-2"
+            className="w-full gap-2 group hover:shadow-lg hover:scale-[1.02] transition-all duration-300 border-2 border-dashed hover:border-solid hover:border-primary py-6"
           >
-            <Plus className="h-4 w-4" />
-            Add Another Entry
+            <div className="p-1.5 bg-primary/10 rounded-lg group-hover:bg-primary group-hover:scale-110 transition-all duration-200">
+              <Plus className="h-5 w-5 text-primary group-hover:text-white" />
+            </div>
+            <span className="font-semibold">Add Another Entry</span>
           </Button>
 
-          {/* Submit Button */}
+          {/* Submit Button with Gradient */}
           <Button
             type="submit"
             disabled={loading}
-            className="w-full"
-            style={{ backgroundColor: branding?.primaryColor }}
+            className="w-full py-6 text-lg font-bold bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all duration-300 relative overflow-hidden group"
           >
+            <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
             {loading ? (
-              <span className="flex items-center justify-center gap-2">
-                <span className="animate-spin">⏳</span>
-                Submitting...
+              <span className="flex items-center justify-center gap-3">
+                <div className="w-5 h-5 border-3 border-white/30 border-t-white rounded-full animate-spin" />
+                Processing Entries...
               </span>
             ) : (
-              "Submit All Entries"
+              <span className="flex items-center justify-center gap-2">
+                <CheckCircle className="h-5 w-5" />
+                Submit All Entries
+              </span>
             )}
           </Button>
 
-          {/* Disclaimer */}
-          <p className="text-sm text-center text-muted-foreground">
-            By submitting, you confirm these numbers should not be contacted by {branding?.organizationName || 'West USA'}
-          </p>
+          {/* Disclaimer with Icon */}
+          <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-amber-900 dark:text-amber-200">
+                <span className="font-semibold">Important:</span> By submitting, you confirm these numbers should not be contacted by {branding?.organizationName || 'West USA'} and will be added to the Internal DNC registry.
+              </p>
+            </div>
+          </div>
         </form>
 
       </div>
     </DashboardLayout>
 
-    {/* Bulk Upload Right Drawer */}
+    {/* Bulk Upload Right Drawer - Outside DashboardLayout */}
     {showBulkUpload && (
       <>
         {/* Backdrop */}

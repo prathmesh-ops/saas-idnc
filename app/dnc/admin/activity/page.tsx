@@ -2,9 +2,10 @@
 
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { Shield, LogOut, Menu, Activity, User, FileText, CheckCircle, Trash2, Edit, Download } from "lucide-react";
+import { Shield, LogOut, Menu, Activity, User, FileText, CheckCircle, Trash2, Edit, Download, Clock } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
+import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { GlobalFilter, GlobalFilterState } from "@/components/admin/global-filter";
 import { formatDistanceToNow } from "date-fns";
 
@@ -144,42 +145,18 @@ export default function ActivityLogsPage() {
   };
 
   return (
-    <div className="h-screen bg-background flex flex-col relative overflow-hidden">
-      <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-rose-400 to-transparent opacity-40 rounded-bl-full pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-80 h-80 bg-gradient-to-tr from-yellow-400 to-transparent opacity-30 rounded-tr-full pointer-events-none" />
-
-      <header className="bg-white border-b border-gray-200 shadow-lg z-20 flex-shrink-0">
-        <div className="px-3 py-3 md:px-8 md:py-5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 md:gap-4 min-w-0 flex-1">
-            <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="md:hidden flex-shrink-0 p-2 hover:bg-gray-100 rounded-lg">
-              <Menu className="w-5 h-5" />
-            </button>
-            <div className="relative flex-shrink-0 hidden sm:block">
-              <div className="absolute inset-0 bg-gradient-to-br from-orange-500 to-red-600 rounded-2xl blur-sm opacity-50"></div>
-              <div className="relative p-2 md:p-3 bg-gradient-to-br from-orange-500 to-red-600 rounded-2xl shadow-xl">
-                <Activity className="w-5 h-5 md:w-7 md:h-7 text-white" />
-              </div>
-            </div>
-            <div className="min-w-0 flex-1">
-              <h1 className="text-base sm:text-lg md:text-2xl font-bold bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent truncate">
-                Activity Logs
-              </h1>
-              <p className="text-xs md:text-sm text-gray-600 font-medium hidden sm:block">Monitor system activity</p>
-            </div>
-          </div>
-          <button onClick={() => router.push("/dnc/login")} className="gap-1 md:gap-2 bg-gradient-to-r from-red-50 to-rose-50 border border-red-200 text-red-600 hover:bg-red-50 px-3 py-2 rounded-xl font-semibold text-xs md:text-sm flex items-center">
-            <LogOut className="w-3 h-3 md:w-4 md:h-4" />
-            <span className="hidden sm:inline">Sign Out</span>
-          </button>
-        </div>
-      </header>
-
-      <div className="flex flex-1 overflow-hidden">
-        <div className="hidden md:block flex-shrink-0">
-          <AdminSidebar activeView="activity" onViewChange={(view) => router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`)} />
-        </div>
-
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-background/70 backdrop-blur">
+    <>
+      <DashboardLayout
+        title="Activity Logs"
+        subtitle="Monitor system activity"
+        sidebar={
+          <AdminSidebar
+            activeView="activity"
+            onViewChange={(view) => router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`)}
+          />
+        }
+      >
+        <main className="flex-1 overflow-y-auto">
           <div className="max-w-5xl mx-auto space-y-6">
             <GlobalFilter
               filters={globalFilters}
@@ -188,78 +165,107 @@ export default function ActivityLogsPage() {
               statusOptions={activityTypes}
             />
 
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-              <div>
-                <h2 className="text-2xl font-bold text-foreground">Recent Activity</h2>
-                <p className="text-sm text-muted-foreground">{filteredActivities.length} activities found</p>
+            <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border rounded-2xl p-6 shadow-sm">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                  <h2 className="text-2xl font-bold text-foreground mb-1 flex items-center gap-3">
+                    <div className="p-2 bg-primary/10 rounded-xl">
+                      <Activity className="w-6 h-6 text-primary" />
+                    </div>
+                    Recent Activity
+                  </h2>
+                  <p className="text-sm text-muted-foreground ml-14">
+                    {filteredActivities.length} activities found
+                  </p>
+                </div>
+                <button 
+                  onClick={handleExport} 
+                  className="bg-gradient-to-r from-orange-600 to-orange-500 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
+                >
+                  <Download className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                  Export CSV
+                </button>
               </div>
-              <button onClick={handleExport} className="bg-orange-600 text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center gap-2">
-                <Download className="w-5 h-5" />
-                Export CSV
-              </button>
             </div>
 
-            <div className="space-y-6">
-              {groupedActivities.map(([date, logs]) => (
-                <div key={date} className="space-y-3">
-                  <div className="sticky top-0 bg-background/80 backdrop-blur-sm py-2 z-10">
-                    <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">{date}</h3>
+            {/* Activity Timeline */}
+            <div className="bg-card border rounded-2xl shadow-xl overflow-hidden">
+              {filteredActivities.length === 0 ? (
+                <div className="p-16 text-center">
+                  <div className="w-20 h-20 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <Activity className="w-10 h-10 text-muted-foreground" />
                   </div>
-                  <div className="bg-card border rounded-2xl p-4 shadow-lg space-y-3">
-                    {logs.map((activity) => {
-                      const Icon = getActivityIcon(activity.type);
-                      const colorClass = getActivityColor(activity.type);
-                      
-                      return (
-                        <div key={activity.id} className="flex items-start gap-4 p-4 rounded-lg hover:bg-muted transition-colors">
-                          <div className={`p-2 rounded-lg ${colorClass}`}>
-                            <Icon className="w-5 h-5" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="flex-1">
-                                <p className="text-sm font-medium text-foreground">
-                                  <span className="font-semibold">{activity.user}</span> {activity.action}
-                                </p>
-                                {activity.details && (
-                                  <p className="text-xs text-muted-foreground mt-1">{activity.details}</p>
-                                )}
-                              </div>
-                              <div className="flex items-center gap-2 flex-shrink-0">
-                                <span className={`text-xs px-2 py-1 rounded-full font-medium ${colorClass}`}>
-                                  {activity.type}
-                                </span>
-                                <span className="text-xs text-muted-foreground whitespace-nowrap">
-                                  {formatDistanceToNow(new Date(activity.timestamp), { addSuffix: true })}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <h3 className="text-lg font-semibold text-foreground mb-2">No activities found</h3>
+                  <p className="text-sm text-muted-foreground">Try adjusting your filters</p>
                 </div>
-              ))}
+              ) : (
+                <div className="divide-y divide-border">
+                  {filteredActivities.map((activity) => {
+                    const colorStyles = getActivityColor(activity.type);
+                    const Icon = getActivityIcon(activity.type);
+                    const timestamp = new Date(activity.timestamp);
 
-              {filteredActivities.length === 0 && (
-                <div className="bg-card border rounded-2xl p-12 text-center">
-                  <Activity className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                  <p className="text-muted-foreground">No activities found</p>
+                    return (
+                      <div 
+                        key={activity.id} 
+                        className="flex items-start gap-4 p-4 hover:bg-primary/5 transition-all duration-200 group"
+                      >
+                        {/* Icon */}
+                        <div className={`w-10 h-10 ${colorStyles} rounded-full flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-200`}>
+                          <Icon className="w-5 h-5" />
+                        </div>
+
+                        {/* Content */}
+                        <div className="flex-1 min-w-0">
+                          {/* Time */}
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="text-xs font-mono text-muted-foreground">
+                              {timestamp.toLocaleTimeString('en-US', { 
+                                hour: '2-digit', 
+                                minute: '2-digit',
+                                hour12: false 
+                              })}
+                            </span>
+                            <span className="text-xs text-muted-foreground">•</span>
+                            <span className="text-xs text-muted-foreground">
+                              {formatDistanceToNow(timestamp, { addSuffix: true })}
+                            </span>
+                          </div>
+
+                          {/* Title */}
+                          <p className="font-semibold text-foreground mb-1 group-hover:text-primary transition-colors">
+                            {activity.action}
+                          </p>
+
+                          {/* Subtitle */}
+                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <User className="w-3.5 h-3.5" />
+                            <span>{activity.user}</span>
+                          </div>
+
+                          {/* Details */}
+                          {activity.details && (
+                            <p className="text-xs text-muted-foreground mt-2 pl-5">
+                              {activity.details}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Type Badge */}
+                        <div className="flex-shrink-0">
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium capitalize ${colorStyles}`}>
+                            {activity.type}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
           </div>
         </main>
-      </div>
-
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 bg-black/50 z-50 md:hidden" onClick={() => setMobileMenuOpen(false)}>
-          <div className="w-72 bg-white h-full" onClick={(e) => e.stopPropagation()}>
-            <AdminSidebar activeView="activity" onViewChange={(view) => { router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`); setMobileMenuOpen(false); }} />
-          </div>
-        </div>
-      )}
-    </div>
+      </DashboardLayout>
+    </>
   );
 }

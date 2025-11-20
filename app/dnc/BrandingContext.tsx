@@ -51,7 +51,7 @@ export function BrandingProvider({ children }: { children: React.ReactNode }) {
         
         // For localhost, use a default or skip
         if (hostname === 'localhost' || hostname === '127.0.0.1') {
-          customDomain = 'vinuu'; // Default for local testing
+          customDomain = 'westusa'; // Default for local testing
         }
 
         const brandingData = await organizationService.getOrganizationByDomain(customDomain);

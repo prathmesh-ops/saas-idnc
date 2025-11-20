@@ -289,106 +289,148 @@ export default function VerifyPage() {
         subtitle="Check if phone numbers are registered in IDNC or National DNC"
         sidebar={<UserSidebar activeView={activeView} onViewChange={setActiveView} />}
       >
-      <div className="max-w-4xl mx-auto">
-        {/* Bulk Upload Button */}
-        <div className="flex justify-end mb-4">
+      <div className="max-w-5xl mx-auto space-y-6">
+        {/* Header Section with Actions */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-gradient-to-r from-emerald-500/5 via-teal-500/3 to-transparent rounded-2xl p-6 border border-emerald-500/10">
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl shadow-lg">
+              <CheckCircle className="h-6 w-6 text-white" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-foreground">Verify Phone Numbers</h2>
+              <p className="text-sm text-muted-foreground mt-0.5">Check against IDNC and National DNC registries</p>
+            </div>
+          </div>
           <Button
             onClick={() => setShowBulkUpload(true)}
             variant="outline"
-            className="gap-2"
+            className="gap-2 hover:shadow-md hover:scale-105 transition-all duration-200 border-emerald-500/30 hover:border-emerald-500"
           >
             <Upload className="h-4 w-4" />
-            Bulk Upload
+            Bulk Verify
           </Button>
         </div>
 
-        {/* Verification Form */}
+        {/* Verification Form with Enhanced UI */}
         {results.length === 0 && (
           <form onSubmit={handleSubmit} className="space-y-6">
             {phoneNumbers.map((number, index) => (
-              <div key={index} className="bg-card border rounded-lg p-6 relative">
+              <div 
+                key={index} 
+                className="group relative bg-gradient-to-br from-card to-card/50 border border-border/50 rounded-2xl p-6 shadow-sm hover:shadow-xl hover:border-emerald-500/30 transition-all duration-300 animate-in fade-in-50 slide-in-from-bottom-4"
+                style={{ animationDelay: `${index * 100}ms` }}
+              >
+                {/* Decorative gradient */}
+                <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-transparent opacity-0 group-hover:opacity-100 rounded-2xl transition-opacity duration-300 pointer-events-none" />
+                
                 {phoneNumbers.length > 1 && (
                   <button
                     type="button"
                     onClick={() => removePhoneNumber(index)}
-                    className="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition-colors"
+                    className="absolute top-4 right-4 p-2 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-all duration-200 z-10"
                   >
                     <X className="h-5 w-5" />
                   </button>
                 )}
 
-                <h3 className="text-lg font-semibold mb-4">Phone Number {index + 1}</h3>
+                <div className="flex items-center gap-3 mb-6 relative z-10">
+                  <div className="p-2.5 bg-gradient-to-br from-emerald-500/20 to-emerald-500/10 rounded-xl">
+                    <Phone className="h-5 w-5 text-emerald-600" />
+                  </div>
+                  <h3 className="text-lg font-bold text-foreground">Phone Number {index + 1}</h3>
+                </div>
 
-                <div>
-                  <label className="block text-sm font-medium mb-2">
+                <div className="relative z-10 group/input">
+                  <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                    <Phone className="h-4 w-4 text-emerald-600" />
                     Phone Number <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="tel"
                     value={number}
                     onChange={(e) => updatePhoneNumber(index, e.target.value)}
-                    placeholder="(555) 123-4567"
-                    className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
+                    placeholder="+1 (555) 123-4567"
+                    className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-background hover:border-emerald-500/50 transition-all duration-200 group-hover/input:shadow-md font-mono"
                     required
                   />
                 </div>
               </div>
             ))}
 
-            {/* Add Another Number Button */}
+            {/* Add Another Number Button with Animation */}
             <Button
               type="button"
               onClick={addPhoneNumber}
               variant="outline"
-              className="w-full gap-2"
+              className="w-full gap-2 group hover:shadow-lg hover:scale-[1.02] transition-all duration-300 border-2 border-dashed hover:border-solid hover:border-emerald-500 py-6"
             >
-              <Plus className="h-4 w-4" />
-              Add Another Number
+              <div className="p-1.5 bg-emerald-500/10 rounded-lg group-hover:bg-emerald-500 group-hover:scale-110 transition-all duration-200">
+                <Plus className="h-5 w-5 text-emerald-600 group-hover:text-white" />
+              </div>
+              <span className="font-semibold">Add Another Number</span>
             </Button>
 
-            {/* Acknowledgment Checkbox */}
-            <div className="flex items-start gap-3 p-4 bg-muted rounded-lg">
-              <input
-                type="checkbox"
-                id="acknowledge"
-                checked={acknowledged}
-                onChange={(e) => setAcknowledged(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-gray-300"
-              />
-              <label htmlFor="acknowledge" className="text-sm text-muted-foreground cursor-pointer">
-                I acknowledge that I am responsible for verifying all numbers before making calls and that I will also check the National DNC Registry separately
-              </label>
+            {/* Enhanced Acknowledgment Checkbox */}
+            <div className="bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-950/20 dark:to-cyan-950/20 border border-blue-200 dark:border-blue-800 rounded-2xl p-5 animate-in fade-in-50">
+              <div className="flex items-start gap-4">
+                <input
+                  type="checkbox"
+                  id="acknowledge"
+                  checked={acknowledged}
+                  onChange={(e) => setAcknowledged(e.target.checked)}
+                  className="mt-1 h-5 w-5 rounded border-gray-300 text-emerald-600 focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                />
+                <label htmlFor="acknowledge" className="text-sm text-blue-900 dark:text-blue-200 cursor-pointer leading-relaxed">
+                  <span className="font-semibold">I acknowledge</span> that I am responsible for verifying all numbers before making calls and that I will also check the <span className="font-semibold">National DNC Registry</span> separately
+                </label>
+              </div>
             </div>
 
-            {/* Submit Button */}
+            {/* Submit Button with Gradient */}
             <Button
               type="submit"
               disabled={loading}
-              className="w-full"
-              style={{ backgroundColor: branding?.primaryColor }}
+              className="w-full py-6 text-lg font-bold bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all duration-300 relative overflow-hidden group"
             >
+              <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
               {loading ? (
-                <span className="flex items-center justify-center gap-2">
-                  <span className="animate-spin">⏳</span>
-                  Searching...
+                <span className="flex items-center justify-center gap-3">
+                  <div className="w-5 h-5 border-3 border-white/30 border-t-white rounded-full animate-spin" />
+                  Searching Registries...
                 </span>
               ) : (
-                "Search IDNC & NDNC"
+                <span className="flex items-center justify-center gap-2">
+                  <CheckCircle className="h-5 w-5" />
+                  Search IDNC & NDNC
+                </span>
               )}
             </Button>
 
-            {/* Disclaimer */}
-            <p className="text-sm text-center text-muted-foreground">
-              By submitting, you confirm you will verify against the National DNC Registry
-            </p>
+            {/* Disclaimer with Icon */}
+            <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                <p className="text-sm text-amber-900 dark:text-amber-200">
+                  <span className="font-semibold">Important:</span> By submitting, you confirm you will verify against the National DNC Registry before making any calls.
+                </p>
+              </div>
+            </div>
           </form>
         )}
 
-        {/* Verification Results */}
+        {/* Verification Results with Animation */}
         {results.length > 0 && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-bold">Verification Results</h2>
+          <div className="space-y-6 animate-in fade-in-50 slide-in-from-bottom-4 duration-500">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-gradient-to-r from-card to-card/50 border rounded-2xl p-6 shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 bg-gradient-to-br from-emerald-500/20 to-emerald-500/10 rounded-xl">
+                  <CheckCircle className="h-6 w-6 text-emerald-600" />
+                </div>
+                <div>
+                  <h2 className="text-2xl font-bold">Verification Results</h2>
+                  <p className="text-sm text-muted-foreground mt-0.5">{results.length} number(s) verified</p>
+                </div>
+              </div>
               <Button
                 onClick={() => {
                   setResults([]);
@@ -396,74 +438,83 @@ export default function VerifyPage() {
                   setAcknowledged(false);
                 }}
                 variant="outline"
+                className="gap-2 hover:shadow-md hover:scale-105 transition-all duration-200"
               >
+                <Plus className="h-4 w-4" />
                 New Search
               </Button>
             </div>
 
-            <p className="text-sm text-muted-foreground">
-              Showing {filteredResults.length} of {results.length}
-            </p>
+            {/* Stats and Filters Bar */}
+            <div className="bg-card border rounded-2xl p-5 shadow-sm">
+              <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+                <p className="text-sm font-medium text-muted-foreground">
+                  Showing <span className="text-foreground font-bold">{filteredResults.length}</span> of <span className="text-foreground font-bold">{results.length}</span> results
+                </p>
 
-            {/* Filter Buttons */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <Button
-                onClick={() => setFilterStatus("all")}
-                variant={filterStatus === "all" ? "default" : "outline"}
-                size="sm"
-              >
-                All
-              </Button>
-              <Button
-                onClick={() => setFilterStatus("Not Available To Call")}
-                variant={filterStatus === "Not Available To Call" ? "default" : "outline"}
-                size="sm"
-                className="gap-2"
-              >
-                <XCircle className="h-4 w-4" />
-                Not Available To Call
-              </Button>
-              <Button
-                onClick={() => setFilterStatus("Available To Call")}
-                variant={filterStatus === "Available To Call" ? "default" : "outline"}
-                size="sm"
-                className="gap-2"
-              >
-                <CheckCircle className="h-4 w-4" />
-                Available To Call
-              </Button>
-              <div className="ml-auto flex gap-2">
-                <Button
-                  onClick={() => exportResults("csv")}
-                  variant="outline"
-                  size="sm"
-                  className="gap-2"
-                >
-                  <FileDown className="h-4 w-4" />
-                  CSV
-                </Button>
-                <Button
-                  onClick={() => exportResults("excel")}
-                  variant="outline"
-                  size="sm"
-                  className="gap-2"
-                >
-                  <FileDown className="h-4 w-4" />
-                  Excel
-                </Button>
+                {/* Filter Buttons */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Button
+                    onClick={() => setFilterStatus("all")}
+                    variant={filterStatus === "all" ? "default" : "outline"}
+                    size="sm"
+                    className="hover:scale-105 transition-all duration-200"
+                  >
+                    All Results
+                  </Button>
+                  <Button
+                    onClick={() => setFilterStatus("Not Available To Call")}
+                    variant={filterStatus === "Not Available To Call" ? "default" : "outline"}
+                    size="sm"
+                    className="gap-2 hover:scale-105 transition-all duration-200"
+                  >
+                    <XCircle className="h-4 w-4" />
+                    Not Available
+                  </Button>
+                  <Button
+                    onClick={() => setFilterStatus("Available To Call")}
+                    variant={filterStatus === "Available To Call" ? "default" : "outline"}
+                    size="sm"
+                    className="gap-2 hover:scale-105 transition-all duration-200"
+                  >
+                    <CheckCircle className="h-4 w-4" />
+                    Available
+                  </Button>
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={() => exportResults("csv")}
+                      variant="outline"
+                      size="sm"
+                      className="gap-2 bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200 text-emerald-700 hover:shadow-md transition-all"
+                    >
+                      <FileDown className="h-4 w-4" />
+                      CSV
+                    </Button>
+                    <Button
+                      onClick={() => exportResults("excel")}
+                      variant="outline"
+                      size="sm"
+                      className="gap-2 bg-gradient-to-r from-blue-50 to-cyan-50 border-blue-200 text-blue-700 hover:shadow-md transition-all"
+                    >
+                      <FileDown className="h-4 w-4" />
+                      Excel
+                    </Button>
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Results List */}
+            {/* Results List with Animation */}
             <div className="space-y-4">
               {filteredResults.map((result, index) => (
                 <div
                   key={index}
-                  className={`border rounded-lg p-6 ${
+                  className={`group border rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all duration-300 animate-in fade-in-50 slide-in-from-bottom-2 ${
                     result.status === "Available To Call"
-                      ? "bg-green-50 border-green-200"
-                      : "bg-gray-50 border-gray-200"
+                      ? "bg-gradient-to-br from-emerald-50 to-green-50 border-emerald-200 hover:border-emerald-400"
+                      : "bg-gradient-to-br from-gray-50 to-slate-50 border-gray-200 hover:border-gray-400"
                   }`}
+                  style={{ animationDelay: `${index * 50}ms` }}
                 >
                   <div className="flex items-start gap-4">
                     <div className={`p-3 rounded-full ${
@@ -624,7 +675,8 @@ export default function VerifyPage() {
         
       </div>
     </DashboardLayout>
-    {/* Bulk Upload Right Drawer */}
+
+    {/* Bulk Upload Right Drawer - Outside DashboardLayout */}
         {showBulkUpload && (
           <>
             {/* Backdrop */}

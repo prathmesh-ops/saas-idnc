@@ -1,3 +1,4 @@
+//@ts-nocheck
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -16,6 +17,13 @@ import {
   RotateCcw,
   ChevronLeft,
   ChevronRight,
+  Phone,
+  User,
+  Clock,
+  AlertCircle,
+  X,
+  Power,
+  Upload,
 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
@@ -35,6 +43,7 @@ import { AIInsightsSheet } from "@/components/admin/ai-insights-sheet";
 import { DNCAIInsights } from "@/components/admin/dnc-ai-insights";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "react-toastify";
+import api from "@/services/api";
 
 interface DNCEntry {
   id: string;
@@ -42,12 +51,22 @@ interface DNCEntry {
   consumer_last_name: string;
   phone_1: string;
   phone_2: string;
+  address?: string;
   created_by_name: string;
   created_by_email: string;
   remarks: string;
   created_at: string;
-  status: "active" | "removed";
+  status: "active" | "inactive" | "removed";
   removed_at?: string;
+}
+
+interface EntryForm {
+  consumer_first_name: string;
+  consumer_last_name: string;
+  phone_1: string;
+  phone_2: string;
+  address: string;
+  remarks: string;
 }
 
 export default function InternalDNCPage() {
@@ -73,7 +92,25 @@ export default function InternalDNCPage() {
 
   const [statusDialogOpen, setStatusDialogOpen] = useState(false);
   const [entryToUpdate, setEntryToUpdate] = useState<DNCEntry | null>(null);
-  const [statusAction, setStatusAction] = useState<"activate" | "remove">("remove");
+  const [statusAction, setStatusAction] = useState<"activate" | "deactivate" | "remove" | "recover">("remove");
+  const [viewEntry, setViewEntry] = useState<DNCEntry | null>(null);
+  const [showAddDrawer, setShowAddDrawer] = useState(false);
+  const [addEntries, setAddEntries] = useState<EntryForm[]>([{ consumer_first_name: "", consumer_last_name: "", phone_1: "", phone_2: "", address: "", remarks: "" }]);
+  const [submitting, setSubmitting] = useState(false);
+  const [uploadMode, setUploadMode] = useState<"manual" | "bulk">("manual");
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [parsedEntries, setParsedEntries] = useState<EntryForm[]>([]);
+  const [dragActive, setDragActive] = useState(false);
+  const [uploadResults, setUploadResults] = useState<{
+    totalProcessed: number;
+    successCount: number;
+    failedCount: number;
+    duplicateCount: number;
+    successEntries: any[];
+    failedEntries: any[];
+    duplicateEntries: any[];
+  } | null>(null);
+  const [showResults, setShowResults] = useState(false);
 
   const [aiInsightsOpen, setAiInsightsOpen] = useState(false);
   const [globalFilters, setGlobalFilters] = useState<GlobalFilterState>({
@@ -114,11 +151,12 @@ export default function InternalDNCPage() {
         consumer_last_name: entry.consumer_last_name,
         phone_1: entry.phone_1,
         phone_2: entry.phone_2,
+        address: entry.address,
         created_by_name: entry.created_by_name,
         created_by_email: entry.created_by_email,
         remarks: entry.remarks,
         created_at: entry.created_at,
-        status: (entry.status || "active") as "active" | "removed",
+        status: (entry.status || "active") as "active" | "inactive" | "removed",
         removed_at: entry.removed_at,
       }));
 
@@ -202,27 +240,191 @@ export default function InternalDNCPage() {
   const filteredEntries = entries;
 
   const handleAddEntry = () => {
-    setEditValues(emptyInternalDNCValues);
-    setSidebarMode("add");
-    setSidebarOpen(true);
+    setShowAddDrawer(true);
+    setAddEntries([{ consumer_first_name: "", consumer_last_name: "", phone_1: "", phone_2: "", address: "", remarks: "" }]);
+  };
+
+  const addNewEntry = () => {
+    setAddEntries([...addEntries, { consumer_first_name: "", consumer_last_name: "", phone_1: "", phone_2: "", address: "", remarks: "" }]);
+  };
+
+  const removeEntry = (index: number) => {
+    if (addEntries.length > 1) {
+      setAddEntries(addEntries.filter((_, i) => i !== index));
+    }
+  };
+
+  const updateEntry = (index: number, field: keyof EntryForm, value: string) => {
+    const updated = [...addEntries];
+    updated[index][field] = value;
+    setAddEntries(updated);
+  };
+
+  const handleSubmitEntries = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+
+    try {
+      const { default: dncInternalService } = await import("@/services/dncInternalService");
+      
+      for (const entry of addEntries) {
+        await dncInternalService.createEntry({
+          consumer_first_name: entry.consumer_first_name,
+          consumer_last_name: entry.consumer_last_name,
+          phone_1: entry.phone_1,
+          phone_2: entry.phone_2,
+          address: entry.address,
+          remarks: entry.remarks,
+        });
+      }
+
+      toast.success(`${addEntries.length} ${addEntries.length === 1 ? 'entry' : 'entries'} added successfully`);
+      setShowAddDrawer(false);
+      setAddEntries([{ consumer_first_name: "", consumer_last_name: "", phone_1: "", phone_2: "", address: "", remarks: "" }]);
+      await fetchEntries();
+      await fetchStats();
+    } catch (error: any) {
+      console.error("Failed to add entries:", error);
+      toast.error(error.message || "Failed to add DNC entries");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCancelAdd = () => {
+    setShowAddDrawer(false);
+    setAddEntries([{ consumer_first_name: "", consumer_last_name: "", phone_1: "", phone_2: "", address: "", remarks: "" }]);
+    setUploadMode("manual");
+    setCsvFile(null);
+    setParsedEntries([]);
+    setShowResults(false);
+  };
+
+  const handleDrag = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFileSelect(e.dataTransfer.files[0]);
+    }
+  };
+
+  const handleFileSelect = async (file: File) => {
+    if (file.type !== "text/csv" && !file.name.endsWith(".csv")) {
+      toast.error("Please upload a CSV file");
+      return;
+    }
+    setCsvFile(file);
+    
+    try {
+      const text = await file.text();
+      const lines = text.split("\n").filter(line => line.trim());
+      const headers = lines[0].toLowerCase().split(",");
+      
+      const parsed: EntryForm[] = [];
+      for (let i = 1; i < lines.length; i++) {
+        const values = lines[i].split(",");
+        const entry: EntryForm = {
+          consumer_first_name: "",
+          consumer_last_name: "",
+          phone_1: "",
+          phone_2: "",
+          address: "",
+          remarks: "",
+        };
+        
+        headers.forEach((header, index) => {
+          const value = values[index]?.trim().replace(/^"|"$/g, "");
+          if (header.includes("first") || header.includes("firstname")) {
+            entry.consumer_first_name = value;
+          } else if (header.includes("last") || header.includes("lastname")) {
+            entry.consumer_last_name = value;
+          } else if (header.includes("phone_1") || header.includes("phone1")) {
+            entry.phone_1 = value;
+          } else if (header.includes("phone_2") || header.includes("phone2")) {
+            entry.phone_2 = value;
+          } else if (header.includes("address")) {
+            entry.address = value;
+          } else if (header.includes("remarks")) {
+            entry.remarks = value;
+          }
+        });
+        
+        if (entry.phone_1) {
+          parsed.push(entry);
+        }
+      }
+      
+      setParsedEntries(parsed);
+      toast.success(`Parsed ${parsed.length} entries from CSV`);
+    } catch (err) {
+      toast.error("Failed to parse CSV file");
+      setCsvFile(null);
+    }
+  };
+
+  const handleBulkUpload = async () => {
+    if (parsedEntries.length === 0) {
+      toast.error("No entries to upload");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const response = await api.post("/dnc/bulk/create", { entries: parsedEntries });
+
+      if (response.success && response.data) {
+        setUploadResults(response.data);
+        setShowResults(true);
+        
+        const { successCount, failedCount, duplicateCount } = response.data;
+        if (successCount > 0) {
+          toast.success(`Successfully created ${successCount} entries`);
+        }
+        if (duplicateCount > 0) {
+          toast.warning(`${duplicateCount} duplicate entries found`);
+        }
+        if (failedCount > 0) {
+          toast.error(`${failedCount} entries failed`);
+        }
+        
+        setShowAddDrawer(false);
+        setCsvFile(null);
+        setParsedEntries([]);
+        setUploadMode("manual");
+        await fetchEntries();
+        await fetchStats();
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to upload entries");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const downloadSample = () => {
+    const csvContent = "consumer_first_name,consumer_last_name,phone_1,phone_2,address,remarks\nJohn,Doe,+12345678790,+10987654321,123 Main St New York NY,Customer requested DNC\nJane,Smith,+11122334455,,456 Oak Ave Los Angeles CA,Do not contact";
+    const blob = new Blob([csvContent], { type: "text/csv" });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "sample_dnc_entries.csv";
+    a.click();
+    window.URL.revokeObjectURL(url);
   };
 
   const handleViewEntry = (entry: DNCEntry) => {
-    setEditValues({
-      id: entry.id,
-      consumer_first_name: entry.consumer_first_name,
-      consumer_last_name: entry.consumer_last_name,
-      phone_1: entry.phone_1,
-      phone_2: entry.phone_2,
-      created_by_name: entry.created_by_name,
-      created_by_email: entry.created_by_email,
-      remarks: entry.remarks,
-      created_at: entry.created_at,
-      status: entry.status,
-      removed_at: entry.removed_at,
-    });
-    setSidebarMode("view");
-    setSidebarOpen(true);
+    setViewEntry(entry);
   };
 
   const handleEditEntry = (entry: DNCEntry) => {
@@ -243,7 +445,7 @@ export default function InternalDNCPage() {
     setSidebarOpen(true);
   };
 
-  const handleStatusChange = (entry: DNCEntry, action: "activate" | "remove") => {
+  const handleStatusChange = (entry: DNCEntry, action: "activate" | "deactivate" | "remove" | "recover") => {
     setEntryToUpdate(entry);
     setStatusAction(action);
     setStatusDialogOpen(true);
@@ -257,17 +459,35 @@ export default function InternalDNCPage() {
         "@/services/dncInternalService"
       );
       
-      const newStatus = statusAction === "remove" ? "removed" : "active";
+      let newStatus: "active" | "inactive" | "removed";
+      let successMessage: string;
+      
+      switch (statusAction) {
+        case "activate":
+          newStatus = "active";
+          successMessage = "Entry activated successfully";
+          break;
+        case "deactivate":
+          newStatus = "inactive";
+          successMessage = "Entry deactivated successfully";
+          break;
+        case "remove":
+          newStatus = "removed";
+          successMessage = "Entry removed successfully";
+          break;
+        case "recover":
+          newStatus = "active";
+          successMessage = "Entry recovered successfully";
+          break;
+        default:
+          return;
+      }
       
       await dncInternalService.updateEntry(parseInt(entryToUpdate.id), {
-        status: newStatus as "active" | "removed",
+        status: newStatus,
       });
 
-      toast.success(
-        statusAction === "remove"
-          ? "DNC entry removed successfully"
-          : "DNC entry activated successfully"
-      );
+      toast.success(successMessage);
       setStatusDialogOpen(false);
       setEntryToUpdate(null);
       await fetchEntries();
@@ -420,132 +640,182 @@ export default function InternalDNCPage() {
             ]}
           />
 
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div>
-              <h2 className="text-2xl font-bold text-foreground">
-                DNC Entries
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                {totalEntries} total entries
-              </p>
-            </div>
-            <div className="flex gap-3">
-              <button
-                onClick={handleExport}
-                className="bg-emerald-600 text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center gap-2"
-              >
-                <Download className="w-5 h-5" />
-                Export CSV
-              </button>
-              <button
-                onClick={handleAddEntry}
-                className="bg-primary text-primary-foreground px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center gap-2"
-              >
-                <Plus className="w-5 h-5" />
-                Add Entry
-              </button>
+          <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border rounded-2xl p-6 shadow-sm">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div>
+                <h2 className="text-2xl font-bold text-foreground mb-1 flex items-center gap-3">
+                  <div className="p-2 bg-primary/10 rounded-xl">
+                    <FileText className="w-6 h-6 text-primary" />
+                  </div>
+                  DNC Registry Entries
+                </h2>
+                <p className="text-sm text-muted-foreground ml-14">
+                  {totalEntries} total entries in registry
+                </p>
+              </div>
+              <div className="flex gap-3">
+                <button
+                  onClick={handleExport}
+                  className="bg-gradient-to-r from-emerald-600 to-emerald-500 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
+                >
+                  <Download className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                  Export CSV
+                </button>
+                <button
+                  onClick={handleAddEntry}
+                  className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
+                >
+                  <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
+                  Add Entry
+                </button>
+              </div>
             </div>
           </div>
 
-          <div className="bg-card border rounded-2xl overflow-hidden shadow-lg">
+          <div className="bg-card border rounded-2xl overflow-hidden shadow-xl">
             {loading ? (
-              <div className="p-12 text-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mx-auto mb-4"></div>
-                <p className="text-muted-foreground">Loading entries...</p>
+              <div className="p-16 text-center">
+                <div className="relative">
+                  <div className="animate-spin rounded-full h-16 w-16 border-4 border-primary/20 border-t-primary mx-auto mb-4"></div>
+                  <FileText className="w-8 h-8 text-primary absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2" />
+                </div>
+                <p className="text-muted-foreground font-medium">Loading DNC entries...</p>
+                <p className="text-xs text-muted-foreground mt-1">Please wait</p>
               </div>
             ) : filteredEntries.length === 0 ? (
-              <div className="p-12 text-center">
-                <p className="text-muted-foreground mb-4">
-                  No DNC entries found
-                </p>
+              <div className="p-16 text-center">
+                <div className="w-20 h-20 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
+                  <FileText className="w-10 h-10 text-muted-foreground" />
+                </div>
+                <h3 className="text-lg font-semibold text-foreground mb-2">No DNC entries found</h3>
+                <p className="text-sm text-muted-foreground mb-6">Get started by adding your first entry</p>
                 <button
                   onClick={handleAddEntry}
-                  className="bg-emerald-600 text-white px-6 py-2 rounded-lg font-semibold hover:opacity-90"
+                  className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground px-6 py-3 rounded-xl font-semibold hover:shadow-lg transition-all inline-flex items-center gap-2"
                 >
+                  <Plus className="w-5 h-5" />
                   Add Your First Entry
                 </button>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-muted">
-                    <tr>
-                      <th className="text-left p-4 font-semibold">
+                  <thead>
+                    <tr className="bg-gradient-to-r from-muted to-muted/50 border-b">
+                      <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
                         Consumer Name
                       </th>
-                      <th className="text-left p-4 font-semibold">
-                        Phone Number
+                      <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
+                        Phone Numbers
                       </th>
-                      <th className="text-left p-4 font-semibold">Added By</th>
-                      <th className="text-left p-4 font-semibold">
+                      <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Added By</th>
+                      <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
                         Date Added
                       </th>
-                      <th className="text-left p-4 font-semibold">Status</th>
-                      <th className="text-right p-4 font-semibold">Actions</th>
+                      <th className="text-center p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Status</th>
+                      <th className="text-center p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredEntries.map((entry) => (
                       <tr
                         key={entry.id}
-                        className="border-t hover:bg-muted/50 transition-colors"
+                        className="border-b last:border-0 hover:bg-primary/5 transition-all duration-200 group"
                       >
-                        <td className="p-4 font-medium">
-                          {entry.consumer_first_name}
-                        </td>
-                        <td className="p-4 font-mono text-sm">
-                          {entry.phone_1}
-                        </td>
-                        <td className="p-4 text-sm">{entry.created_by_name}</td>
-                        <td className="p-4 text-sm">
-                          {formatDistanceToNow(new Date(entry.created_at), {
-                            addSuffix: true,
-                          })}
+                        <td className="p-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-gradient-to-br from-primary/20 to-primary/10 rounded-full flex items-center justify-center font-semibold text-primary">
+                              {entry.consumer_first_name.charAt(0).toUpperCase()}{entry.consumer_last_name.charAt(0).toUpperCase()}
+                            </div>
+                            <div>
+                              <p className="font-semibold text-foreground group-hover:text-primary transition-colors">
+                                {entry.consumer_first_name} {entry.consumer_last_name}
+                              </p>
+                            </div>
+                          </div>
                         </td>
                         <td className="p-4">
+                          <div className="space-y-1.5">
+                            <div className="flex items-center gap-2 text-sm font-mono">
+                              <Phone className="w-3.5 h-3.5 text-muted-foreground" />
+                              <span className="text-foreground">{entry.phone_1}</span>
+                            </div>
+                            {entry.phone_2 && (
+                              <div className="flex items-center gap-2 text-xs font-mono">
+                                <Phone className="w-3 h-3 text-muted-foreground" />
+                                <span className="text-muted-foreground">{entry.phone_2}</span>
+                              </div>
+                            )}
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          <div className="flex items-center gap-2">
+                            <User className="w-3.5 h-3.5 text-muted-foreground" />
+                            <span className="text-sm text-foreground">{entry.created_by_name}</span>
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <Clock className="w-3.5 h-3.5" />
+                            <span>
+                              {formatDistanceToNow(new Date(entry.created_at), {
+                                addSuffix: true,
+                              })}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="p-4 text-center">
                           <span
-                            className={`inline-flex items-center px-2.5 py-0.5 capitalize rounded-full text-xs font-medium ${
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 capitalize rounded-full text-xs font-semibold shadow-sm ${
                               entry.status === "active"
-                                ? "bg-green-100 text-green-800"
-                                : "bg-red-100 text-red-800"
+                                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
+                                : entry.status === "inactive"
+                                ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400"
+                                : "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
                             }`}
                           >
+                            <div className={`w-1.5 h-1.5 rounded-full ${
+                              entry.status === "active" ? "bg-emerald-500" : entry.status === "inactive" ? "bg-yellow-500" : "bg-red-500"
+                            }`}></div>
                             {entry.status}
                           </span>
                         </td>
-                        <td className="p-4 text-right">
-                          <div className="flex items-center justify-end gap-2">
+                        <td className="p-4">
+                          <div className="flex items-center justify-center gap-1">
                             <button
                               onClick={() => handleViewEntry(entry)}
-                              className="p-2 hover:bg-muted rounded-lg transition-colors"
-                              title="View"
+                              className="p-2 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg transition-all duration-200 group/btn"
+                              title="View Details"
                             >
-                              <Eye className="w-4 h-4 text-blue-600" />
+                              <Eye className="w-4 h-4 text-blue-600 group-hover/btn:scale-110 transition-transform" />
                             </button>
                             <button
                               onClick={() => handleEditEntry(entry)}
-                              className="p-2 hover:bg-muted rounded-lg transition-colors"
-                              title="Edit"
+                              className="p-2 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 rounded-lg transition-all duration-200 group/btn"
+                              title="Edit Entry"
                             >
-                              <Edit className="w-4 h-4 text-green-600" />
+                              <Edit className="w-4 h-4 text-emerald-600 group-hover/btn:scale-110 transition-transform" />
                             </button>
-                            {entry.status === "active" ? (
-                              <button
-                                onClick={() => handleStatusChange(entry, "remove")}
-                                className="p-2 hover:bg-muted rounded-lg transition-colors"
-                                title="Remove"
-                              >
-                                <Trash2 className="w-4 h-4 text-red-600" />
-                              </button>
-                            ) : (
-                              <button
-                                onClick={() => handleStatusChange(entry, "activate")}
-                                className="p-2 hover:bg-muted rounded-lg transition-colors"
-                                title="Activate"
-                              >
-                                <RotateCcw className="w-4 h-4 text-green-600" />
-                              </button>
-                            )}
+                            <button
+                              onClick={() => handleStatusChange(entry, entry.status === "active" ? "deactivate" : "activate")}
+                              className={`p-2 rounded-lg transition-all duration-200 group/btn ${
+                                entry.status === "active"
+                                  ? "hover:bg-yellow-100 dark:hover:bg-yellow-900/30"
+                                  : "hover:bg-green-100 dark:hover:bg-green-900/30"
+                              }`}
+                              title={entry.status === "active" ? "Deactivate" : "Activate"}
+                            >
+                              <Power className={`w-4 h-4 group-hover/btn:scale-110 transition-transform ${
+                                entry.status === "active" ? "text-yellow-600" : "text-green-600"
+                              }`} />
+                            </button>
+                            <button
+                              onClick={() => handleStatusChange(entry, "remove")}
+                              className="p-2 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg transition-all duration-200 group/btn"
+                              title="Delete Entry"
+                            >
+                              <Trash2 className="w-4 h-4 text-red-600 group-hover/btn:scale-110 transition-transform" />
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -557,30 +827,73 @@ export default function InternalDNCPage() {
             
             {/* Pagination Controls */}
             {!loading && filteredEntries.length > 0 && (
-              <div className="flex items-center justify-between px-6 py-4 border-t">
-                <div className="text-sm text-muted-foreground">
-                  Showing {((currentPage - 1) * pageLimit) + 1} to {Math.min(currentPage * pageLimit, totalEntries)} of {totalEntries} entries
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                    disabled={currentPage === 1}
-                    className="p-2 rounded-lg border hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    title="Previous page"
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </button>
-                  <span className="text-sm font-medium px-4">
-                    Page {currentPage} of {totalPages}
-                  </span>
-                  <button
-                    onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                    disabled={currentPage === totalPages}
-                    className="p-2 rounded-lg border hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    title="Next page"
-                  >
-                    <ChevronRight className="w-5 h-5" />
-                  </button>
+              <div className="p-5 border-t bg-gradient-to-r from-muted/30 to-muted/50">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div className="text-sm text-muted-foreground font-medium">
+                    Page <span className="text-foreground font-semibold">{currentPage}</span> of <span className="text-foreground font-semibold">{totalPages}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setCurrentPage(1)}
+                      disabled={currentPage === 1}
+                      className="px-3 py-2 border rounded-lg font-medium hover:bg-muted transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                    >
+                      First
+                    </button>
+                    <button
+                      onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                      disabled={currentPage === 1}
+                      className="px-4 py-2 border rounded-lg font-semibold hover:bg-muted hover:border-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                      Previous
+                    </button>
+                    
+                    {/* Page numbers */}
+                    <div className="hidden sm:flex items-center gap-1">
+                      {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                        let pageNum;
+                        if (totalPages <= 5) {
+                          pageNum = i + 1;
+                        } else if (currentPage <= 3) {
+                          pageNum = i + 1;
+                        } else if (currentPage >= totalPages - 2) {
+                          pageNum = totalPages - 4 + i;
+                        } else {
+                          pageNum = currentPage - 2 + i;
+                        }
+                        return (
+                          <button
+                            key={pageNum}
+                            onClick={() => setCurrentPage(pageNum)}
+                            className={`w-10 h-10 rounded-lg font-semibold transition-all ${
+                              currentPage === pageNum
+                                ? "bg-primary text-primary-foreground shadow-md"
+                                : "hover:bg-muted border"
+                            }`}
+                          >
+                            {pageNum}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <button
+                      onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                      disabled={currentPage === totalPages}
+                      className="px-4 py-2 border rounded-lg font-semibold hover:bg-muted hover:border-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                    >
+                      Next
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => setCurrentPage(totalPages)}
+                      disabled={currentPage === totalPages}
+                      className="px-3 py-2 border rounded-lg font-medium hover:bg-muted transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                    >
+                      Last
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
@@ -588,51 +901,694 @@ export default function InternalDNCPage() {
 
         </div>
       </DashboardLayout>
+
+      {/* View Entry Modal - Like My Entries */}
+      {viewEntry && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+          <div className="bg-card border rounded-2xl max-w-lg w-full p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-primary/10 rounded-xl">
+                  <Eye className="h-5 w-5 text-primary" />
+                </div>
+                <h2 className="text-xl font-bold">Entry Details</h2>
+              </div>
+              <button
+                onClick={() => setViewEntry(null)}
+                className="p-2 hover:bg-muted rounded-lg transition-colors"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="space-y-4 bg-muted/30 rounded-xl p-5">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Phone 1</p>
+                  <p className="font-mono font-semibold text-foreground">{viewEntry.phone_1}</p>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Phone 2</p>
+                  <p className="font-mono font-semibold text-foreground">{viewEntry.phone_2 || 'N/A'}</p>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Status</p>
+                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
+                    viewEntry.status === "active"
+                      ? "bg-emerald-100 text-emerald-700"
+                      : viewEntry.status === "inactive"
+                      ? "bg-yellow-100 text-yellow-700"
+                      : "bg-red-100 text-red-700"
+                  }`}>
+                    <div className={`w-1.5 h-1.5 rounded-full ${
+                      viewEntry.status === "active" ? "bg-emerald-500" : viewEntry.status === "inactive" ? "bg-yellow-500" : "bg-red-500"
+                    }`}></div>
+                    {viewEntry.status}
+                  </span>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Created By</p>
+                  <p className="font-semibold text-foreground">{viewEntry.created_by_name}</p>
+                </div>
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Full Name</p>
+                <p className="font-semibold text-foreground">
+                  {viewEntry.consumer_first_name} {viewEntry.consumer_last_name}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Remarks</p>
+                <p className="text-sm text-foreground">{viewEntry.remarks}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-4 pt-3 border-t">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Created At</p>
+                  <p className="text-sm text-foreground">{new Date(viewEntry.created_at).toLocaleString()}</p>
+                </div>
+                {viewEntry.removed_at && (
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Removed At</p>
+                    <p className="text-sm text-foreground">{new Date(viewEntry.removed_at).toLocaleString()}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+            <button
+              onClick={() => setViewEntry(null)}
+              className="w-full mt-6 px-4 py-3 bg-primary text-primary-foreground rounded-xl font-semibold hover:opacity-90 transition-opacity"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Status Change Confirmation Dialog - Enhanced for All Actions */}
       {statusDialogOpen && entryToUpdate && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl">
-            <h3 className="text-xl font-bold mb-4">
-              {statusAction === "remove" ? "Remove DNC Entry" : "Activate DNC Entry"}
-            </h3>
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+          <div className="bg-card border rounded-2xl max-w-md w-full p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+            <h2 className="text-xl font-bold mb-2">
+              {statusAction === "activate" && "Activate Entry"}
+              {statusAction === "deactivate" && "Deactivate Entry"}
+              {statusAction === "remove" && "Remove Entry"}
+              {statusAction === "recover" && "Recover Entry"}
+            </h2>
             <p className="text-muted-foreground mb-6">
-              {statusAction === "remove" ? (
-                <>
-                  Are you sure you want to remove{" "}
-                  <strong>{entryToUpdate.phone_1}</strong> (
-                  {entryToUpdate.consumer_first_name})? This will mark the entry as removed.
-                </>
-              ) : (
+              {statusAction === "activate" && (
                 <>
                   Are you sure you want to activate{" "}
-                  <strong>{entryToUpdate.phone_1}</strong> (
-                  {entryToUpdate.consumer_first_name})? This will mark the entry as active.
+                  <span className="font-semibold text-foreground">{entryToUpdate.consumer_first_name} {entryToUpdate.consumer_last_name}</span>{" "}
+                  (<span className="font-mono font-semibold">{entryToUpdate.phone_1}</span>)? This will mark the entry as <span className="font-semibold text-emerald-600">active</span>.
+                </>
+              )}
+              {statusAction === "deactivate" && (
+                <>
+                  Are you sure you want to deactivate{" "}
+                  <span className="font-semibold text-foreground">{entryToUpdate.consumer_first_name} {entryToUpdate.consumer_last_name}</span>{" "}
+                  (<span className="font-mono font-semibold">{entryToUpdate.phone_1}</span>)? This will mark the entry as <span className="font-semibold text-yellow-600">inactive</span>.
+                </>
+              )}
+              {statusAction === "remove" && (
+                <>
+                  Are you sure you want to remove{" "}
+                  <span className="font-semibold text-foreground">{entryToUpdate.consumer_first_name} {entryToUpdate.consumer_last_name}</span>{" "}
+                  (<span className="font-mono font-semibold">{entryToUpdate.phone_1}</span>)? This will permanently mark the entry as <span className="font-semibold text-red-600">removed</span>.
+                </>
+              )}
+              {statusAction === "recover" && (
+                <>
+                  Are you sure you want to recover{" "}
+                  <span className="font-semibold text-foreground">{entryToUpdate.consumer_first_name} {entryToUpdate.consumer_last_name}</span>{" "}
+                  (<span className="font-mono font-semibold">{entryToUpdate.phone_1}</span>)? This will restore the entry to <span className="font-semibold text-emerald-600">active</span> status.
                 </>
               )}
             </p>
-            <div className="flex gap-3">
-              <button
-                onClick={confirmStatusChange}
-                className={`flex-1 text-white px-4 py-2 rounded-lg font-semibold transition-colors ${
-                  statusAction === "remove"
-                    ? "bg-red-600 hover:bg-red-700"
-                    : "bg-green-600 hover:bg-green-700"
-                }`}
-              >
-                {statusAction === "remove" ? "Remove Entry" : "Activate Entry"}
-              </button>
+            <div className="flex gap-3 justify-end">
               <button
                 onClick={() => {
                   setStatusDialogOpen(false);
                   setEntryToUpdate(null);
                 }}
-                className="flex-1 border px-4 py-2 rounded-lg font-semibold hover:bg-muted transition-colors"
+                className="px-4 py-2 border rounded-xl font-semibold hover:bg-muted transition-colors"
               >
                 Cancel
+              </button>
+              <button
+                onClick={confirmStatusChange}
+                className={`px-4 py-2 text-white rounded-xl font-semibold transition-colors ${
+                  statusAction === "activate" ? "bg-green-600 hover:bg-green-700" :
+                  statusAction === "deactivate" ? "bg-yellow-600 hover:bg-yellow-700" :
+                  statusAction === "remove" ? "bg-red-600 hover:bg-red-700" :
+                  "bg-blue-600 hover:bg-blue-700"
+                }`}
+              >
+                {statusAction === "activate" && "Activate"}
+                {statusAction === "deactivate" && "Deactivate"}
+                {statusAction === "remove" && "Remove"}
+                {statusAction === "recover" && "Recover"}
               </button>
             </div>
           </div>
         </div>
       )}
+
+      {/* Add Entry Right Drawer */}
+      {showAddDrawer && (
+        <>
+          {/* Backdrop */}
+          <div 
+            className="fixed inset-0 bg-black/50 z-40"
+            onClick={handleCancelAdd}
+          />
+          
+          {/* Drawer */}
+          <div className="fixed right-0 top-0 h-full w-full md:w-[700px] bg-background shadow-2xl z-50 overflow-y-auto animate-in slide-in-from-right duration-300">
+            <div className="p-6">
+              {/* Header */}
+              <div className="flex items-center justify-between mb-6 pb-4 border-b">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 bg-gradient-to-br from-primary/20 to-primary/10 rounded-xl">
+                    <Plus className="h-6 w-6 text-primary" />
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-bold text-foreground">Add DNC Entries</h2>
+                    <p className="text-sm text-muted-foreground mt-0.5">Register phone numbers to the Internal DNC registry</p>
+                  </div>
+                </div>
+                <button
+                  onClick={handleCancelAdd}
+                  className="p-2 hover:bg-muted rounded-lg transition-colors"
+                >
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+
+              {/* Mode Toggle */}
+              <div className="flex gap-2 p-1 bg-muted rounded-xl mb-6">
+                <button
+                  type="button"
+                  onClick={() => setUploadMode("manual")}
+                  className={`flex-1 px-4 py-2.5 rounded-lg font-semibold transition-all duration-200 ${
+                    uploadMode === "manual"
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Manual Entry
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUploadMode("bulk")}
+                  className={`flex-1 px-4 py-2.5 rounded-lg font-semibold transition-all duration-200 ${
+                    uploadMode === "bulk"
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Upload className="inline h-4 w-4 mr-1.5" />
+                  Bulk Upload
+                </button>
+              </div>
+
+              {/* Manual Entry Form */}
+              {uploadMode === "manual" && (
+                <form onSubmit={handleSubmitEntries} className="space-y-6">
+                {addEntries.map((entry, index) => (
+                  <div
+                    key={index}
+                    className="group relative bg-gradient-to-br from-card to-card/50 border border-border/50 rounded-2xl p-6 shadow-sm hover:shadow-xl hover:border-primary/30 transition-all duration-300 animate-in fade-in-50 slide-in-from-bottom-4"
+                    style={{ animationDelay: `${index * 100}ms` }}
+                  >
+                    {/* Decorative gradient */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 rounded-2xl transition-opacity duration-300 pointer-events-none" />
+
+                    {/* Remove Button */}
+                    {addEntries.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeEntry(index)}
+                        className="absolute top-4 right-4 p-2 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-all duration-200 z-10"
+                      >
+                        <X className="h-5 w-5" />
+                      </button>
+                    )}
+
+                    <div className="flex items-center gap-3 mb-6 relative z-10">
+                      <div className="p-2.5 bg-gradient-to-br from-primary/20 to-primary/10 rounded-xl">
+                        <User className="h-5 w-5 text-primary" />
+                      </div>
+                      <h3 className="text-lg font-bold text-foreground">Entry {index + 1}</h3>
+                    </div>
+
+                    {/* Consumer Name */}
+                    <div className="grid grid-cols-2 gap-4 mb-4 relative z-10">
+                      <div className="group/input">
+                        <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                          <User className="h-4 w-4 text-primary" />
+                          First Name <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={entry.consumer_first_name}
+                          onChange={(e) => updateEntry(index, "consumer_first_name", e.target.value)}
+                          placeholder="John"
+                          className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md"
+                          required
+                        />
+                      </div>
+                      <div className="group/input">
+                        <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                          <User className="h-4 w-4 text-primary" />
+                          Last Name <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={entry.consumer_last_name}
+                          onChange={(e) => updateEntry(index, "consumer_last_name", e.target.value)}
+                          placeholder="Doe"
+                          className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    {/* Phone Numbers */}
+                    <div className="grid grid-cols-2 gap-4 mb-4 relative z-10">
+                      <div className="group/input">
+                        <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                          <Phone className="h-4 w-4 text-primary" />
+                          Phone Number 1 <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="tel"
+                          value={entry.phone_1}
+                          onChange={(e) => updateEntry(index, "phone_1", e.target.value)}
+                          placeholder="+1 (555) 123-4567"
+                          className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md font-mono"
+                          required
+                        />
+                      </div>
+                      <div className="group/input">
+                        <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                          <Phone className="h-4 w-4 text-muted-foreground" />
+                          Phone Number 2
+                        </label>
+                        <input
+                          type="tel"
+                          value={entry.phone_2}
+                          onChange={(e) => updateEntry(index, "phone_2", e.target.value)}
+                          placeholder="+1 (555) 987-6543"
+                          className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md font-mono"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Address & Remarks */}
+                    <div className="space-y-4 relative z-10">
+                      <div className="group/input">
+                        <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                          <FileText className="h-4 w-4 text-primary" />
+                          Address
+                        </label>
+                        <input
+                          type="text"
+                          value={entry.address}
+                          onChange={(e) => updateEntry(index, "address", e.target.value)}
+                          placeholder="123 Main St, City, State 12345"
+                          className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md"
+                        />
+                      </div>
+                      <div className="group/input">
+                        <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                          <FileText className="h-4 w-4 text-primary" />
+                          Remarks
+                        </label>
+                        <textarea
+                          value={entry.remarks}
+                          onChange={(e) => updateEntry(index, "remarks", e.target.value)}
+                          placeholder="Additional notes..."
+                          rows={3}
+                          className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md resize-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                {/* Add Another Entry Button */}
+                <button
+                  type="button"
+                  onClick={addNewEntry}
+                  className="w-full gap-2 group hover:shadow-lg hover:scale-[1.02] transition-all duration-300 border-2 border-dashed hover:border-solid hover:border-primary py-2 rounded-xl bg-card flex items-center justify-center"
+                >
+                  <div className="p-1.5 bg-primary/10 rounded-lg group-hover:bg-primary group-hover:scale-110 transition-all duration-200">
+                    <Plus className="h-5 w-5 text-primary group-hover:text-white" />
+                  </div>
+                  <span className="font-semibold">Add Another Entry</span>
+                </button>
+
+                {/* Submit Button */}
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full py-2 text-lg font-bold bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all duration-300 relative overflow-hidden group text-primary-foreground rounded-xl"
+                >
+                  <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
+                  {submitting ? (
+                    <span className="flex items-center justify-center gap-3">
+                      <div className="w-5 h-5 border-3 border-white/30 border-t-white rounded-full animate-spin" />
+                      Submitting Entries...
+                    </span>
+                  ) : (
+                    <span className="flex items-center justify-center gap-2">
+                      <CheckCircle className="h-5 w-5" />
+                      Submit {addEntries.length} {addEntries.length === 1 ? 'Entry' : 'Entries'}
+                    </span>
+                  )}
+                </button>
+              </form>
+              )}
+
+              {/* Bulk Upload Section */}
+              {uploadMode === "bulk" && (
+                <div className="space-y-6">
+                  {!csvFile ? (
+                    <>
+                      {/* Instructions */}
+                      <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20 border border-blue-200 dark:border-blue-800 rounded-2xl p-6">
+                        <h3 className="font-bold text-blue-900 dark:text-blue-100 mb-3 flex items-center gap-2">
+                          <Upload className="h-5 w-5" />
+                          CSV Format Requirements
+                        </h3>
+                        <div className="text-sm text-blue-800 dark:text-blue-200 space-y-2">
+                          <p>Your CSV file should contain the following columns:</p>
+                          <ul className="list-disc list-inside space-y-1 ml-2">
+                            <li><strong>consumer_first_name</strong> (required)</li>
+                            <li><strong>consumer_last_name</strong> (required)</li>
+                            <li><strong>phone_1</strong> (required)</li>
+                            <li><strong>phone_2</strong> (optional)</li>
+                            <li><strong>address</strong> (optional)</li>
+                            <li><strong>remarks</strong> (optional)</li>
+                          </ul>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={downloadSample}
+                          className="mt-4 w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold transition-colors"
+                        >
+                          <Download className="h-4 w-4" />
+                          Download Sample CSV
+                        </button>
+                      </div>
+
+                      {/* File Upload Area */}
+                      <div
+                        onDragEnter={handleDrag}
+                        onDragLeave={handleDrag}
+                        onDragOver={handleDrag}
+                        onDrop={handleDrop}
+                        className={`border-2 border-dashed rounded-2xl p-12 text-center transition-all duration-200 ${
+                          dragActive 
+                            ? "border-primary bg-primary/5 scale-[1.02]" 
+                            : "border-border hover:border-primary/50"
+                        }`}
+                      >
+                        <div className="flex flex-col items-center gap-4">
+                          <div className="p-4 bg-gradient-to-br from-primary/20 to-primary/10 rounded-2xl">
+                            <Upload className="h-12 w-12 text-primary" />
+                          </div>
+                          <div>
+                            <p className="text-lg font-semibold mb-1">Drag and drop CSV file here</p>
+                            <p className="text-sm text-muted-foreground">or click to browse</p>
+                          </div>
+                          <label className="cursor-pointer">
+                            <span className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-xl font-semibold hover:opacity-90 transition-opacity">
+                              <Upload className="h-4 w-4" />
+                              Select CSV File
+                            </span>
+                            <input
+                              type="file"
+                              accept=".csv"
+                              onChange={(e) => e.target.files && handleFileSelect(e.target.files[0])}
+                              className="hidden"
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {/* File Selected */}
+                      <div className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20 border border-green-200 dark:border-green-800 rounded-2xl p-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="p-2 bg-green-100 dark:bg-green-900 rounded-lg">
+                              <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />
+                            </div>
+                            <div>
+                              <p className="font-semibold text-green-900 dark:text-green-100">{csvFile.name}</p>
+                              <p className="text-xs text-green-700 dark:text-green-300">
+                                {parsedEntries.length} entries parsed successfully
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCsvFile(null);
+                              setParsedEntries([]);
+                            }}
+                            className="p-2 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg transition-colors"
+                          >
+                            <X className="h-5 w-5 text-red-600" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Parsed Entries Preview */}
+                      {parsedEntries.length > 0 && (
+                        <div className="space-y-3">
+                          <h3 className="font-semibold text-foreground">Preview Entries ({parsedEntries.length})</h3>
+                          <div className="max-h-[400px] overflow-y-auto space-y-2 pr-2">
+                            {parsedEntries.slice(0, 10).map((entry, index) => (
+                              <div key={index} className="p-4 bg-card border rounded-xl hover:shadow-md transition-shadow">
+                                <div className="flex items-start justify-between">
+                                  <div className="flex-1">
+                                    <p className="font-semibold text-foreground">
+                                      {entry.consumer_first_name} {entry.consumer_last_name}
+                                    </p>
+                                    <p className="text-sm text-muted-foreground mt-1 font-mono">
+                                      📞 {entry.phone_1}
+                                    </p>
+                                    {entry.phone_2 && (
+                                      <p className="text-sm text-muted-foreground font-mono">
+                                        📞 {entry.phone_2}
+                                      </p>
+                                    )}
+                                    {entry.address && (
+                                      <p className="text-xs text-muted-foreground mt-1">
+                                        📍 {entry.address}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                            {parsedEntries.length > 10 && (
+                              <p className="text-center text-sm text-muted-foreground py-2">
+                                ... and {parsedEntries.length - 10} more entries
+                              </p>
+                            )}
+                          </div>
+
+                          {/* Upload Button */}
+                          <button
+                            type="button"
+                            onClick={handleBulkUpload}
+                            disabled={submitting}
+                            className="w-full py-3 text-lg font-bold bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all duration-300 relative overflow-hidden group text-primary-foreground rounded-xl"
+                          >
+                            <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
+                            {submitting ? (
+                              <span className="flex items-center justify-center gap-3">
+                                <div className="w-5 h-5 border-3 border-white/30 border-t-white rounded-full animate-spin" />
+                                Uploading {parsedEntries.length} Entries...
+                              </span>
+                            ) : (
+                              <span className="flex items-center justify-center gap-2">
+                                <Upload className="h-5 w-5" />
+                                Upload {parsedEntries.length} {parsedEntries.length === 1 ? 'Entry' : 'Entries'}
+                              </span>
+                            )}
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Bulk Upload Results Dialog */}
+      {showResults && uploadResults && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+          <div className="bg-card border rounded-2xl max-w-4xl w-full max-h-[85vh] overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200">
+            {/* Header */}
+            <div className="p-6 border-b bg-gradient-to-r from-primary/5 to-transparent">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-2xl font-bold text-foreground">Bulk Upload Results</h2>
+                  <p className="text-sm text-muted-foreground mt-1">Review the upload summary and details</p>
+                </div>
+                <button
+                  onClick={() => {
+                    setShowResults(false);
+                    setUploadResults(null);
+                  }}
+                  className="p-2 hover:bg-muted rounded-lg transition-colors"
+                >
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+            </div>
+
+            {/* Summary Stats */}
+            <div className="p-6 border-b bg-muted/30">
+              <div className="grid grid-cols-4 gap-4">
+                <div className="text-center p-4 bg-card rounded-xl border">
+                  <div className="text-3xl font-bold text-foreground">{uploadResults.totalProcessed}</div>
+                  <div className="text-sm text-muted-foreground mt-1">Total Processed</div>
+                </div>
+                <div className="text-center p-4 bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20 rounded-xl border border-green-200 dark:border-green-800">
+                  <div className="text-3xl font-bold text-green-600 dark:text-green-400">{uploadResults.successCount}</div>
+                  <div className="text-sm text-green-700 dark:text-green-300 mt-1">✓ Success</div>
+                </div>
+                <div className="text-center p-4 bg-gradient-to-br from-yellow-50 to-amber-50 dark:from-yellow-950/20 dark:to-amber-950/20 rounded-xl border border-yellow-200 dark:border-yellow-800">
+                  <div className="text-3xl font-bold text-yellow-600 dark:text-yellow-400">{uploadResults.duplicateCount}</div>
+                  <div className="text-sm text-yellow-700 dark:text-yellow-300 mt-1">⚠ Duplicates</div>
+                </div>
+                <div className="text-center p-4 bg-gradient-to-br from-red-50 to-rose-50 dark:from-red-950/20 dark:to-rose-950/20 rounded-xl border border-red-200 dark:border-red-800">
+                  <div className="text-3xl font-bold text-red-600 dark:text-red-400">{uploadResults.failedCount}</div>
+                  <div className="text-sm text-red-700 dark:text-red-300 mt-1">✕ Failed</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Details Tabs */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              {/* Success Entries */}
+              {uploadResults.successCount > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <div className="p-1.5 bg-green-100 dark:bg-green-900 rounded-lg">
+                      <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />
+                    </div>
+                    <h3 className="text-lg font-bold text-foreground">Successfully Added ({uploadResults.successCount})</h3>
+                  </div>
+                  <div className="space-y-2 max-h-[200px] overflow-y-auto pr-2">
+                    {uploadResults.successEntries.map((entry: any, index: number) => (
+                      <div key={index} className="p-3 bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 rounded-xl">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="font-semibold text-green-900 dark:text-green-100">
+                              {entry.consumer_first_name} {entry.consumer_last_name}
+                            </p>
+                            <p className="text-sm text-green-700 dark:text-green-300 font-mono mt-0.5">
+                              📞 {entry.phone_1}
+                            </p>
+                          </div>
+                          <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Duplicate Entries */}
+              {uploadResults.duplicateCount > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <div className="p-1.5 bg-yellow-100 dark:bg-yellow-900 rounded-lg">
+                      <AlertCircle className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
+                    </div>
+                    <h3 className="text-lg font-bold text-foreground">Duplicate Entries ({uploadResults.duplicateCount})</h3>
+                  </div>
+                  <div className="space-y-2 max-h-[200px] overflow-y-auto pr-2">
+                    {uploadResults.duplicateEntries.map((entry: any, index: number) => (
+                      <div key={index} className="p-3 bg-yellow-50 dark:bg-yellow-950/20 border border-yellow-200 dark:border-yellow-800 rounded-xl">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <p className="font-semibold text-yellow-900 dark:text-yellow-100">
+                              {entry.consumer_first_name} {entry.consumer_last_name || ''}
+                            </p>
+                            <p className="text-sm text-yellow-700 dark:text-yellow-300 font-mono mt-0.5">
+                              📞 {entry.phone_1}
+                            </p>
+                            <p className="text-xs text-yellow-600 dark:text-yellow-400 mt-2 flex items-start gap-1.5">
+                              <AlertCircle className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" />
+                              <span>{entry.reason}</span>
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Failed Entries */}
+              {uploadResults.failedCount > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <div className="p-1.5 bg-red-100 dark:bg-red-900 rounded-lg">
+                      <XCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
+                    </div>
+                    <h3 className="text-lg font-bold text-foreground">Failed Entries ({uploadResults.failedCount})</h3>
+                  </div>
+                  <div className="space-y-2 max-h-[200px] overflow-y-auto pr-2">
+                    {uploadResults.failedEntries.map((entry: any, index: number) => (
+                      <div key={index} className="p-3 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 rounded-xl">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <p className="font-semibold text-red-900 dark:text-red-100">
+                              {entry.consumer_first_name} {entry.consumer_last_name || ''}
+                            </p>
+                            <p className="text-sm text-red-700 dark:text-red-300 font-mono mt-0.5">
+                              📞 {entry.phone_1}
+                            </p>
+                            <p className="text-xs text-red-600 dark:text-red-400 mt-2 flex items-start gap-1.5">
+                              <XCircle className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" />
+                              <span>{entry.reason}</span>
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="p-6 border-t bg-muted/30">
+              <button
+                onClick={() => {
+                  setShowResults(false);
+                  setUploadResults(null);
+                }}
+                className="w-full px-6 py-3 bg-primary text-primary-foreground rounded-xl font-semibold hover:opacity-90 transition-opacity"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <InternalDNCSidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}

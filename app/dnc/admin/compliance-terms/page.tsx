@@ -1,16 +1,54 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { Shield, LogOut, Menu, FileCheck, Plus, Search, Eye, History, Users } from "lucide-react";
+import { 
+  Shield, FileCheck, Plus, Search, Eye, History, Users, 
+  Clock, AlertCircle, CheckCircle2, Edit, Archive, Trash2, 
+  ExternalLink, Calendar, User, ChevronDown, ChevronUp,
+  X, Save, FileText, Link as LinkIcon, ArrowUpDown, Download
+} from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
+import { DashboardLayout } from "@/components/dnc/DashboardLayout";
+import { StatCard } from "@/components/admin/stat-card";
 import { Input } from "@/components/ui/input";
+import { formatDistanceToNow } from "date-fns";
 
-interface ComplianceRecord {
+// Compliance Document Interface
+interface ComplianceTerm {
+  id: string;
+  title: string;
+  type: "TCPA" | "National DNC" | "Internal DNC" | "Other";
+  version: string;
+  description: string;
+  keyPoints: string[];
+  referenceUrl?: string;
+  effectiveDate: string;
+  status: "Active" | "Archived";
+  lastUpdated: string;
+  modifiedBy: string;
+  createdAt: string;
+}
+
+// Version History Interface
+interface ComplianceVersion {
+  id: string;
+  complianceId: string;
+  version: string;
+  effectiveDate: string;
+  status: "Active" | "Archived";
+  lastUpdated: string;
+  modifiedBy: string;
+  description: string;
+}
+
+// Agent Acceptance Log Interface
+interface ComplianceAcceptanceLog {
   id: string;
   agentName: string;
   email: string;
+  complianceId: string;
   complianceType: string;
   version: string;
   acceptedOn: string;
@@ -18,113 +56,358 @@ interface ComplianceRecord {
   status: "Accepted" | "Pending";
 }
 
-const mockRecords: ComplianceRecord[] = [
-  { id: "1", agentName: "John Doe", email: "john@example.com", complianceType: "TCPA", version: "2.1", acceptedOn: "2024-11-01", ipAddress: "192.168.1.100", status: "Accepted" },
-  { id: "2", agentName: "Jane Smith", email: "jane@example.com", complianceType: "DNC Policy", version: "1.5", acceptedOn: "2024-11-02", ipAddress: "192.168.1.101", status: "Accepted" },
-  { id: "3", agentName: "Mike Johnson", email: "mike@example.com", complianceType: "TCPA", version: "2.1", acceptedOn: "2024-11-03", ipAddress: "192.168.1.102", status: "Pending" },
-  { id: "4", agentName: "Sarah Wilson", email: "sarah@example.com", complianceType: "Privacy Policy", version: "1.0", acceptedOn: "2024-10-28", ipAddress: "192.168.1.103", status: "Accepted" },
+// Mock Compliance Terms
+const mockComplianceTerms: ComplianceTerm[] = [
+  {
+    id: "ct1",
+    title: "TCPA Compliance",
+    type: "TCPA",
+    version: "2.1",
+    description: "<p>Federal law regulating telemarketing communications and automated telephone equipment.</p><p>This compliance ensures all agents understand and follow TCPA regulations for consumer protection.</p>",
+    keyPoints: [
+      "Obtain prior express written consent before making calls",
+      "Maintain internal Do Not Call lists",
+      "Honor opt-out requests immediately",
+      "Comply with call time restrictions (8 AM - 9 PM local time)"
+    ],
+    referenceUrl: "https://www.fcc.gov/tcpa",
+    effectiveDate: "2024-02-01",
+    status: "Active",
+    lastUpdated: new Date(Date.now() - 2592000000).toISOString(),
+    modifiedBy: "Admin User",
+    createdAt: "2024-01-15"
+  },
+  {
+    id: "ct2",
+    title: "National DNC Registry Compliance",
+    type: "National DNC",
+    version: "1.5",
+    description: "<p>National-level Do Not Call policy and regulatory terms.</p><p>Agents must verify phone numbers against the National DNC Registry before initiating contact.</p>",
+    keyPoints: [
+      "Scrub calling lists against National DNC Registry every 31 days",
+      "Maintain proper documentation of DNC checks",
+      "Train agents on DNC compliance procedures",
+      "Implement technical safeguards to prevent violations"
+    ],
+    referenceUrl: "https://www.donotcall.gov",
+    effectiveDate: "2024-01-10",
+    status: "Active",
+    lastUpdated: new Date(Date.now() - 7776000000).toISOString(),
+    modifiedBy: "Compliance Team",
+    createdAt: "2023-12-01"
+  },
+  {
+    id: "ct3",
+    title: "Internal DNC Policy",
+    type: "Internal DNC",
+    version: "1.0",
+    description: "<p>Organization-specific internal Do Not Call policy.</p><p>Supplementary guidelines beyond federal requirements to maintain customer satisfaction.</p>",
+    keyPoints: [
+      "Honor customer requests to be added to internal DNC list",
+      "Review and update internal DNC list weekly",
+      "Escalate DNC violations to management immediately",
+      "Conduct quarterly audits of DNC compliance"
+    ],
+    effectiveDate: "2024-01-01",
+    status: "Active",
+    lastUpdated: new Date(Date.now() - 5184000000).toISOString(),
+    modifiedBy: "Operations Manager",
+    createdAt: "2023-11-20"
+  }
+];
+
+// Mock Version History
+const mockVersionHistory: ComplianceVersion[] = [
+  { id: "v1", complianceId: "ct1", version: "2.1", effectiveDate: "2024-02-01", status: "Active", lastUpdated: new Date(Date.now() - 2592000000).toISOString(), modifiedBy: "Admin User", description: "Updated TCPA guidelines for 2024" },
+  { id: "v2", complianceId: "ct1", version: "2.0", effectiveDate: "2023-06-15", status: "Archived", lastUpdated: "2023-06-15T10:00:00Z", modifiedBy: "Compliance Team", description: "Major revision with new consent requirements" },
+  { id: "v3", complianceId: "ct2", version: "1.5", effectiveDate: "2024-01-10", status: "Active", lastUpdated: new Date(Date.now() - 7776000000).toISOString(), modifiedBy: "Compliance Team", description: "Added DNC scrubbing frequency requirements" },
+  { id: "v4", complianceId: "ct2", version: "1.0", effectiveDate: "2023-01-01", status: "Archived", lastUpdated: "2023-01-01T10:00:00Z", modifiedBy: "Legal Team", description: "Initial DNC compliance documentation" },
+];
+
+// Mock Agent Acceptance Logs
+const mockAcceptanceLogs: ComplianceAcceptanceLog[] = [
+  { id: "log1", agentName: "John Doe", email: "john@example.com", complianceId: "ct1", complianceType: "TCPA", version: "2.1", acceptedOn: new Date(Date.now() - 86400000).toISOString(), ipAddress: "192.168.1.100", status: "Accepted" },
+  { id: "log2", agentName: "Jane Smith", email: "jane@example.com", complianceId: "ct2", complianceType: "National DNC", version: "1.5", acceptedOn: new Date(Date.now() - 172800000).toISOString(), ipAddress: "192.168.1.101", status: "Accepted" },
+  { id: "log3", agentName: "Mike Johnson", email: "mike@example.com", complianceId: "ct1", complianceType: "TCPA", version: "2.1", acceptedOn: new Date(Date.now() - 259200000).toISOString(), ipAddress: "192.168.1.102", status: "Pending" },
+  { id: "log4", agentName: "Sarah Wilson", email: "sarah@example.com", complianceId: "ct3", complianceType: "Internal DNC", version: "1.0", acceptedOn: new Date(Date.now() - 604800000).toISOString(), ipAddress: "192.168.1.103", status: "Accepted" },
+  { id: "log5", agentName: "Tom Brown", email: "tom@example.com", complianceId: "ct2", complianceType: "National DNC", version: "1.5", acceptedOn: new Date(Date.now() - 1209600000).toISOString(), ipAddress: "192.168.1.104", status: "Accepted" },
 ];
 
 export default function ComplianceManagementPage() {
   const router = useRouter();
   const { tenant } = useTenant();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  
+  // State management
   const [activeTab, setActiveTab] = useState<"list" | "history" | "logs">("list");
-  const [records, setRecords] = useState<ComplianceRecord[]>(mockRecords);
+  const [complianceTerms, setComplianceTerms] = useState<ComplianceTerm[]>(mockComplianceTerms);
+  const [versionHistory, setVersionHistory] = useState<ComplianceVersion[]>(mockVersionHistory);
+  const [acceptanceLogs, setAcceptanceLogs] = useState<ComplianceAcceptanceLog[]>(mockAcceptanceLogs);
+  
+  // Search and filter
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedRecord, setSelectedRecord] = useState<ComplianceRecord | null>(null);
-  const [viewDialogOpen, setViewDialogOpen] = useState(false);
+  const [sortColumn, setSortColumn] = useState<keyof ComplianceTerm | "">("");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
+  
+  // Modal states
+  const [addEditModalOpen, setAddEditModalOpen] = useState(false);
+  const [viewModalOpen, setViewModalOpen] = useState(false);
+  const [previewModalOpen, setPreviewModalOpen] = useState(false);
+  const [selectedCompliance, setSelectedCompliance] = useState<ComplianceTerm | null>(null);
+  const [editingCompliance, setEditingCompliance] = useState<Partial<ComplianceTerm> | null>(null);
+  
+  // Form state
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [successMessage, setSuccessMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const filteredRecords = useMemo(() => {
-    return records.filter((record) =>
-      record.agentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      record.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      record.complianceType.toLowerCase().includes(searchTerm.toLowerCase())
+  // Filtered and sorted compliance terms
+  const filteredComplianceTerms = useMemo(() => {
+    let filtered = complianceTerms.filter((term) =>
+      term.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      term.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      term.version.includes(searchTerm)
     );
-  }, [records, searchTerm]);
 
+    if (sortColumn) {
+      filtered = [...filtered].sort((a, b) => {
+        const aVal = a[sortColumn as keyof ComplianceTerm];
+        const bVal = b[sortColumn as keyof ComplianceTerm];
+        
+        if (typeof aVal === 'string' && typeof bVal === 'string') {
+          return sortDirection === "asc" 
+            ? aVal.localeCompare(bVal)
+            : bVal.localeCompare(aVal);
+        }
+        return 0;
+      });
+    }
+
+    return filtered;
+  }, [complianceTerms, searchTerm, sortColumn, sortDirection]);
+
+  // Filtered agent acceptance logs
+  const filteredAcceptanceLogs = useMemo(() => {
+    return acceptanceLogs.filter((log) =>
+      log.agentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      log.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      log.complianceType.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [acceptanceLogs, searchTerm]);
+
+  // Stats calculations
   const stats = useMemo(() => {
-    const total = records.length;
-    const accepted = records.filter((r) => r.status === "Accepted").length;
-    const pending = records.filter((r) => r.status === "Pending").length;
-    const acceptanceRate = total > 0 ? Math.round((accepted / total) * 100) : 0;
+    const totalDocs = complianceTerms.length;
+    const active = complianceTerms.filter((t) => t.status === "Active").length;
+    const archived = complianceTerms.filter((t) => t.status === "Archived").length;
+    const totalLogs = acceptanceLogs.length;
+    const accepted = acceptanceLogs.filter((l) => l.status === "Accepted").length;
+    const pending = acceptanceLogs.filter((l) => l.status === "Pending").length;
+    const acceptanceRate = totalLogs > 0 ? Math.round((accepted / totalLogs) * 100) : 0;
 
-    return { total, accepted, pending, acceptanceRate };
-  }, [records]);
+    return { totalDocs, active, archived, totalLogs, accepted, pending, acceptanceRate };
+  }, [complianceTerms, acceptanceLogs]);
 
-  const handleViewRecord = (record: ComplianceRecord) => {
-    setSelectedRecord(record);
-    setViewDialogOpen(true);
+  // Handlers
+  const handleSort = (column: keyof ComplianceTerm) => {
+    if (sortColumn === column) {
+      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
+    } else {
+      setSortColumn(column);
+      setSortDirection("asc");
+    }
+  };
+
+  const handleAddNew = () => {
+    setEditingCompliance({
+      title: "",
+      type: "TCPA",
+      version: "",
+      description: "",
+      keyPoints: [""],
+      referenceUrl: "",
+      effectiveDate: new Date().toISOString().split('T')[0],
+      status: "Active"
+    });
+    setFormErrors({});
+    setAddEditModalOpen(true);
+  };
+
+  const handleEdit = (compliance: ComplianceTerm) => {
+    setEditingCompliance(compliance);
+    setFormErrors({});
+    setAddEditModalOpen(true);
+  };
+
+  const handleView = (compliance: ComplianceTerm) => {
+    setSelectedCompliance(compliance);
+    setViewModalOpen(true);
+  };
+
+  const handlePreview = () => {
+    if (editingCompliance) {
+      setPreviewModalOpen(true);
+    }
+  };
+
+  const handleArchive = (id: string) => {
+    setComplianceTerms(prev => 
+      prev.map(term => term.id === id ? { ...term, status: "Archived" as const } : term)
+    );
+    setSuccessMessage("Compliance archived successfully.");
+    setTimeout(() => setSuccessMessage(""), 3000);
+  };
+
+  const validateForm = (): boolean => {
+    const errors: Record<string, string> = {};
+
+    if (!editingCompliance?.title?.trim()) {
+      errors.title = "Select compliance type.";
+    }
+    if (!editingCompliance?.version?.trim()) {
+      errors.version = "Version number is required.";
+    }
+    if (!editingCompliance?.description?.trim()) {
+      errors.description = "Enter compliance description.";
+    }
+    if (editingCompliance?.referenceUrl && editingCompliance.referenceUrl.trim()) {
+      try {
+        new URL(editingCompliance.referenceUrl);
+      } catch {
+        errors.referenceUrl = "Enter a valid URL.";
+      }
+    }
+    if (!editingCompliance?.effectiveDate) {
+      errors.effectiveDate = "Select a valid effective date.";
+    } else if (new Date(editingCompliance.effectiveDate) < new Date()) {
+      errors.effectiveDate = "Effective date cannot be in past.";
+    }
+
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleSave = () => {
+    if (!validateForm() || !editingCompliance) return;
+
+    const isEdit = editingCompliance.id;
+    
+    // Check for duplicate version
+    const duplicateVersion = complianceTerms.find(
+      t => t.type === editingCompliance.type && 
+      t.version === editingCompliance.version && 
+      t.id !== editingCompliance.id
+    );
+
+    if (duplicateVersion) {
+      setErrorMessage("Version already exists for this compliance type.");
+      setTimeout(() => setErrorMessage(""), 3000);
+      return;
+    }
+
+    if (isEdit) {
+      setComplianceTerms(prev =>
+        prev.map(term => 
+          term.id === editingCompliance.id 
+            ? { ...term, ...(editingCompliance as ComplianceTerm), lastUpdated: new Date().toISOString() }
+            : term
+        )
+      );
+      setSuccessMessage("Compliance details updated successfully.");
+    } else {
+      const newCompliance: ComplianceTerm = {
+        id: `ct${Date.now()}`,
+        ...(editingCompliance as Omit<ComplianceTerm, 'id' | 'createdAt' | 'lastUpdated' | 'modifiedBy'>),
+        createdAt: new Date().toISOString(),
+        lastUpdated: new Date().toISOString(),
+        modifiedBy: "Current User"
+      };
+      setComplianceTerms(prev => [...prev, newCompliance]);
+      setSuccessMessage("Compliance content added successfully.");
+    }
+
+    setAddEditModalOpen(false);
+    setEditingCompliance(null);
+    setTimeout(() => setSuccessMessage(""), 3000);
+  };
+
+  const handleExport = () => {
+    const csv = [
+      ["Agent", "Email", "Compliance Type", "Version", "Accepted On", "IP Address", "Status"],
+      ...filteredAcceptanceLogs.map((log) => [
+        log.agentName,
+        log.email,
+        log.complianceType,
+        log.version,
+        new Date(log.acceptedOn).toLocaleString(),
+        log.ipAddress,
+        log.status
+      ]),
+    ]
+      .map((row) => row.join(","))
+      .join("\n");
+
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `compliance-logs-${new Date().toISOString().split("T")[0]}.csv`;
+    link.click();
   };
 
   return (
-    <div className="h-screen bg-background flex flex-col relative overflow-hidden">
-      <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-rose-400 to-transparent opacity-40 rounded-bl-full pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-80 h-80 bg-gradient-to-tr from-yellow-400 to-transparent opacity-30 rounded-tr-full pointer-events-none" />
-
-      <header className="bg-white border-b border-gray-200 shadow-lg z-20 flex-shrink-0">
-        <div className="px-3 py-3 md:px-8 md:py-5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 md:gap-4 min-w-0 flex-1">
-            <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="md:hidden flex-shrink-0 p-2 hover:bg-gray-100 rounded-lg">
-              <Menu className="w-5 h-5" />
-            </button>
-            <div className="relative flex-shrink-0 hidden sm:block">
-              <div className="absolute inset-0 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-2xl blur-sm opacity-50"></div>
-              <div className="relative p-2 md:p-3 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-2xl shadow-xl">
-                <FileCheck className="w-5 h-5 md:w-7 md:h-7 text-white" />
-              </div>
-            </div>
-            <div className="min-w-0 flex-1">
-              <h1 className="text-base sm:text-lg md:text-2xl font-bold bg-gradient-to-r from-cyan-600 to-blue-600 bg-clip-text text-transparent truncate">
-                Compliance Management
-              </h1>
-              <p className="text-xs md:text-sm text-gray-600 font-medium hidden sm:block">Manage TCPA compliance records</p>
-            </div>
-          </div>
-          <button onClick={() => router.push("/dnc/login")} className="gap-1 md:gap-2 bg-gradient-to-r from-red-50 to-rose-50 border border-red-200 text-red-600 hover:bg-red-50 px-3 py-2 rounded-xl font-semibold text-xs md:text-sm flex items-center">
-            <LogOut className="w-3 h-3 md:w-4 md:h-4" />
-            <span className="hidden sm:inline">Sign Out</span>
-          </button>
-        </div>
-      </header>
-
-      <div className="flex flex-1 overflow-hidden">
-        <div className="hidden md:block flex-shrink-0">
-          <AdminSidebar activeView="compliance-terms" onViewChange={(view) => router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`)} />
-        </div>
-
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-background/70 backdrop-blur">
+    <>
+      <DashboardLayout
+        title="Compliance Management"
+        subtitle="Manage TCPA compliance records"
+        sidebar={
+          <AdminSidebar
+            activeView="compliance-terms"
+            onViewChange={(view) => router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`)}
+          />
+        }
+      >
+        <main className="flex-1 overflow-y-auto">
           <div className="max-w-6xl mx-auto space-y-6">
+            {/* Success/Error Messages */}
+            {successMessage && (
+              <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-xl flex items-center gap-2">
+                <CheckCircle2 className="w-5 h-5" />
+                <span>{successMessage}</span>
+              </div>
+            )}
+            {errorMessage && (
+              <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-xl flex items-center gap-2">
+                <AlertCircle className="w-5 h-5" />
+                <span>{errorMessage}</span>
+              </div>
+            )}
+
             {/* Statistics Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="bg-card border rounded-xl p-4 shadow-lg">
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-sm text-muted-foreground">Total Records</p>
-                  <FileCheck className="w-5 h-5 text-cyan-600" />
-                </div>
-                <p className="text-2xl font-bold text-foreground">{stats.total}</p>
-              </div>
-              <div className="bg-card border rounded-xl p-4 shadow-lg">
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-sm text-muted-foreground">Accepted</p>
-                  <Shield className="w-5 h-5 text-green-600" />
-                </div>
-                <p className="text-2xl font-bold text-green-600">{stats.accepted}</p>
-              </div>
-              <div className="bg-card border rounded-xl p-4 shadow-lg">
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-sm text-muted-foreground">Pending</p>
-                  <Users className="w-5 h-5 text-orange-600" />
-                </div>
-                <p className="text-2xl font-bold text-orange-600">{stats.pending}</p>
-              </div>
-              <div className="bg-card border rounded-xl p-4 shadow-lg">
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-sm text-muted-foreground">Acceptance Rate</p>
-                  <History className="w-5 h-5 text-blue-600" />
-                </div>
-                <p className="text-2xl font-bold text-blue-600">{stats.acceptanceRate}%</p>
-              </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <StatCard
+                title="Total Documents"
+                value={stats.totalDocs}
+                icon={FileCheck}
+                gradient="from-cyan-500 to-blue-600"
+              />
+              <StatCard
+                title="Active"
+                value={stats.active}
+                icon={CheckCircle2}
+                gradient="from-green-500 to-emerald-600"
+              />
+              <StatCard
+                title="Archived"
+                value={stats.archived}
+                icon={Archive}
+                gradient="from-orange-500 to-amber-600"
+              />
+              <StatCard
+                title="Acceptance Rate"
+                value={`${stats.acceptanceRate}%`}
+                icon={Shield}
+                gradient="from-blue-500 to-indigo-600"
+              />
             </div>
 
             {/* Tabs */}
@@ -174,7 +457,7 @@ export default function ComplianceManagementPage() {
               </div>
 
               <div className="p-6">
-                {/* List Tab */}
+                {/* List Tab - Compliance Documents */}
                 {activeTab === "list" && (
                   <div className="space-y-4">
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -182,60 +465,136 @@ export default function ComplianceManagementPage() {
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                         <Input
                           type="text"
-                          placeholder="Search by agent name, email, or type..."
+                          placeholder="Search by title, type, or version..."
                           value={searchTerm}
                           onChange={(e) => setSearchTerm(e.target.value)}
                           className="pl-10"
                         />
                       </div>
-                      <button className="bg-cyan-600 text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center gap-2">
-                        <Plus className="w-5 h-5" />
-                        Add Record
+                      <button 
+                        onClick={handleAddNew}
+                        className="bg-gradient-to-r from-cyan-600 to-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
+                      >
+                        <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
+                        Add Compliance
                       </button>
                     </div>
 
                     <div className="overflow-x-auto">
                       <table className="w-full">
-                        <thead className="bg-muted">
-                          <tr>
-                            <th className="text-left p-4 font-semibold">Agent Name</th>
-                            <th className="text-left p-4 font-semibold">Email</th>
-                            <th className="text-left p-4 font-semibold">Type</th>
-                            <th className="text-left p-4 font-semibold">Version</th>
-                            <th className="text-left p-4 font-semibold">Accepted On</th>
-                            <th className="text-left p-4 font-semibold">IP Address</th>
-                            <th className="text-left p-4 font-semibold">Status</th>
-                            <th className="text-right p-4 font-semibold">Actions</th>
+                        <thead>
+                          <tr className="bg-gradient-to-r from-muted to-muted/50 border-b">
+                            <th 
+                              onClick={() => handleSort("title")}
+                              className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground cursor-pointer hover:text-foreground transition-colors group"
+                            >
+                              <div className="flex items-center gap-2">
+                                <span>Compliance Title</span>
+                                <ArrowUpDown className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                              </div>
+                            </th>
+                            <th 
+                              onClick={() => handleSort("version")}
+                              className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground cursor-pointer hover:text-foreground transition-colors group"
+                            >
+                              <div className="flex items-center gap-2">
+                                <span>Version</span>
+                                <ArrowUpDown className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                              </div>
+                            </th>
+                            <th 
+                              onClick={() => handleSort("effectiveDate")}
+                              className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground cursor-pointer hover:text-foreground transition-colors group"
+                            >
+                              <div className="flex items-center gap-2">
+                                <span>Effective Date</span>
+                                <ArrowUpDown className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                              </div>
+                            </th>
+                            <th 
+                              onClick={() => handleSort("lastUpdated")}
+                              className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground cursor-pointer hover:text-foreground transition-colors group"
+                            >
+                              <div className="flex items-center gap-2">
+                                <span>Last Updated</span>
+                                <ArrowUpDown className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                              </div>
+                            </th>
+                            <th className="text-center p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Status</th>
+                            <th className="text-center p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Actions</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {filteredRecords.map((record) => (
-                            <tr key={record.id} className="border-t hover:bg-muted/50 transition-colors">
-                              <td className="p-4 font-medium">{record.agentName}</td>
-                              <td className="p-4 text-sm">{record.email}</td>
-                              <td className="p-4 text-sm">{record.complianceType}</td>
-                              <td className="p-4 text-sm font-mono">v{record.version}</td>
-                              <td className="p-4 text-sm">{new Date(record.acceptedOn).toLocaleDateString()}</td>
-                              <td className="p-4 text-sm font-mono">{record.ipAddress}</td>
+                          {filteredComplianceTerms.map((term) => (
+                            <tr key={term.id} className="border-b last:border-0 hover:bg-primary/5 transition-all duration-200 group">
                               <td className="p-4">
-                                <span
-                                  className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                                    record.status === "Accepted"
-                                      ? "bg-green-100 text-green-800"
-                                      : "bg-orange-100 text-orange-800"
-                                  }`}
-                                >
-                                  {record.status}
+                                <div className="flex items-center gap-3">
+                                  <div className="w-10 h-10 bg-gradient-to-br from-primary/20 to-primary/10 rounded-xl flex items-center justify-center">
+                                    <FileText className="w-5 h-5 text-primary" />
+                                  </div>
+                                  <div>
+                                    <p className="font-semibold text-foreground group-hover:text-primary transition-colors">{term.title}</p>
+                                    <p className="text-xs text-muted-foreground">{term.type}</p>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="p-4">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
+                                  v{term.version}
                                 </span>
                               </td>
-                              <td className="p-4 text-right">
-                                <button
-                                  onClick={() => handleViewRecord(record)}
-                                  className="p-2 hover:bg-muted rounded-lg transition-colors"
-                                  title="View"
+                              <td className="p-4">
+                                <div className="flex items-center gap-2 text-sm">
+                                  <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
+                                  <span>{new Date(term.effectiveDate).toLocaleDateString()}</span>
+                                </div>
+                              </td>
+                              <td className="p-4">
+                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                  <Clock className="w-3.5 h-3.5" />
+                                  <span>{formatDistanceToNow(new Date(term.lastUpdated), { addSuffix: true })}</span>
+                                </div>
+                              </td>
+                              <td className="p-4 text-center">
+                                <span
+                                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 capitalize rounded-full text-xs font-semibold shadow-sm ${
+                                    term.status === "Active"
+                                      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
+                                      : "bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400"
+                                  }`}
                                 >
-                                  <Eye className="w-4 h-4 text-blue-600" />
-                                </button>
+                                  <div className={`w-1.5 h-1.5 rounded-full ${
+                                    term.status === "Active" ? "bg-emerald-500" : "bg-gray-500"
+                                  }`}></div>
+                                  {term.status}
+                                </span>
+                              </td>
+                              <td className="p-4">
+                                <div className="flex items-center justify-center gap-1">
+                                  <button
+                                    onClick={() => handleView(term)}
+                                    className="p-2 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg transition-all duration-200 group/btn"
+                                    title="View Details"
+                                  >
+                                    <Eye className="w-4 h-4 text-blue-600 group-hover/btn:scale-110 transition-transform" />
+                                  </button>
+                                  <button
+                                    onClick={() => handleEdit(term)}
+                                    className="p-2 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 rounded-lg transition-all duration-200 group/btn"
+                                    title="Edit"
+                                  >
+                                    <Edit className="w-4 h-4 text-emerald-600 group-hover/btn:scale-110 transition-transform" />
+                                  </button>
+                                  {term.status === "Active" && (
+                                    <button
+                                      onClick={() => handleArchive(term.id)}
+                                      className="p-2 hover:bg-orange-100 dark:hover:bg-orange-900/30 rounded-lg transition-all duration-200 group/btn"
+                                      title="Archive"
+                                    >
+                                      <Archive className="w-4 h-4 text-orange-600 group-hover/btn:scale-110 transition-transform" />
+                                    </button>
+                                  )}
+                                </div>
                               </td>
                             </tr>
                           ))}
@@ -248,34 +607,72 @@ export default function ComplianceManagementPage() {
                 {/* Version History Tab */}
                 {activeTab === "history" && (
                   <div className="space-y-4">
-                    <h3 className="text-lg font-semibold">Version History</h3>
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-lg font-semibold flex items-center gap-2">
+                        <History className="w-5 h-5 text-primary" />
+                        Version History
+                      </h3>
+                      <p className="text-sm text-muted-foreground">{versionHistory.length} versions</p>
+                    </div>
+                    
                     <div className="space-y-3">
-                      {[
-                        { version: "2.1", date: "2024-11-01", changes: "Updated TCPA guidelines for 2024", status: "Current" },
-                        { version: "2.0", date: "2024-06-15", changes: "Major revision with new consent requirements", status: "Archived" },
-                        { version: "1.5", date: "2024-01-10", changes: "Added DNC policy clarifications", status: "Archived" },
-                      ].map((v) => (
-                        <div key={v.version} className="bg-muted p-4 rounded-lg">
-                          <div className="flex items-start justify-between">
-                            <div>
-                              <div className="flex items-center gap-2 mb-2">
-                                <p className="font-semibold">Version {v.version}</p>
-                                <span
-                                  className={`text-xs px-2 py-1 rounded-full ${
-                                    v.status === "Current"
-                                      ? "bg-green-100 text-green-700"
-                                      : "bg-gray-100 text-gray-700"
-                                  }`}
-                                >
-                                  {v.status}
-                                </span>
+                      {versionHistory.map((version) => {
+                        const compliance = complianceTerms.find(t => t.id === version.complianceId);
+                        return (
+                          <div key={version.id} className="bg-card border rounded-xl p-5 hover:shadow-md transition-shadow">
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-3 mb-2">
+                                  <div className="flex items-center gap-2">
+                                    <div className={`w-2 h-2 rounded-full ${
+                                      version.status === "Active" ? "bg-emerald-500" : "bg-gray-400"
+                                    }`}></div>
+                                    <p className="font-bold text-lg">Version {version.version}</p>
+                                  </div>
+                                  <span
+                                    className={`text-xs px-3 py-1 rounded-full font-semibold ${
+                                      version.status === "Active"
+                                        ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
+                                        : "bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400"
+                                    }`}
+                                  >
+                                    {version.status}
+                                  </span>
+                                </div>
+                                
+                                <p className="text-sm font-medium text-foreground mb-1">{compliance?.title}</p>
+                                <p className="text-sm text-muted-foreground mb-3">{version.description}</p>
+                                
+                                <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                                  <div className="flex items-center gap-1.5">
+                                    <Calendar className="w-3.5 h-3.5" />
+                                    <span>Effective: {new Date(version.effectiveDate).toLocaleDateString()}</span>
+                                  </div>
+                                  <div className="flex items-center gap-1.5">
+                                    <User className="w-3.5 h-3.5" />
+                                    <span>By: {version.modifiedBy}</span>
+                                  </div>
+                                  <div className="flex items-center gap-1.5">
+                                    <Clock className="w-3.5 h-3.5" />
+                                    <span>{formatDistanceToNow(new Date(version.lastUpdated), { addSuffix: true })}</span>
+                                  </div>
+                                </div>
                               </div>
-                              <p className="text-sm text-muted-foreground mb-1">{v.changes}</p>
-                              <p className="text-xs text-muted-foreground">Released: {new Date(v.date).toLocaleDateString()}</p>
+                              
+                              <button
+                                onClick={() => {
+                                  const comp = complianceTerms.find(t => t.id === version.complianceId);
+                                  if (comp) handleView(comp);
+                                }}
+                                className="p-2 hover:bg-primary/10 rounded-lg transition-colors"
+                                title="View Full Document"
+                              >
+                                <Eye className="w-4 h-4 text-primary" />
+                              </button>
                             </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -283,24 +680,99 @@ export default function ComplianceManagementPage() {
                 {/* Agent Logs Tab */}
                 {activeTab === "logs" && (
                   <div className="space-y-4">
-                    <h3 className="text-lg font-semibold">Agent Acceptance Logs</h3>
-                    <div className="space-y-3">
-                      {records.map((record) => (
-                        <div key={record.id} className="bg-muted p-4 rounded-lg">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <p className="font-medium">{record.agentName}</p>
-                              <p className="text-sm text-muted-foreground">{record.email}</p>
-                            </div>
-                            <div className="text-right">
-                              <p className="text-sm font-medium">{record.complianceType} v{record.version}</p>
-                              <p className="text-xs text-muted-foreground">
-                                {new Date(record.acceptedOn).toLocaleDateString()} • {record.ipAddress}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                      <div>
+                        <h3 className="text-lg font-semibold flex items-center gap-2">
+                          <Users className="w-5 h-5 text-primary" />
+                          Agent Acceptance Logs
+                        </h3>
+                        <p className="text-sm text-muted-foreground mt-1">{filteredAcceptanceLogs.length} acceptance records</p>
+                      </div>
+                      <button
+                        onClick={handleExport}
+                        className="bg-gradient-to-r from-emerald-600 to-green-600 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
+                      >
+                        <Download className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                        Export Logs
+                      </button>
+                    </div>
+
+                    <div className="relative flex-1 max-w-md">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                      <Input
+                        type="text"
+                        placeholder="Search by agent name or email..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="pl-10"
+                      />
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="w-full">
+                        <thead>
+                          <tr className="bg-gradient-to-r from-muted to-muted/50 border-b">
+                            <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Agent</th>
+                            <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Compliance</th>
+                            <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Version</th>
+                            <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Accepted On</th>
+                            <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">IP Address</th>
+                            <th className="text-center p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredAcceptanceLogs.map((log) => (
+                            <tr key={log.id} className="border-b last:border-0 hover:bg-primary/5 transition-all duration-200">
+                              <td className="p-4">
+                                <div className="flex items-center gap-3">
+                                  <div className="w-10 h-10 bg-gradient-to-br from-primary/20 to-primary/10 rounded-full flex items-center justify-center font-semibold text-primary">
+                                    {log.agentName.split(' ').map(n => n[0]).join('').toUpperCase()}
+                                  </div>
+                                  <div>
+                                    <p className="font-semibold text-foreground">{log.agentName}</p>
+                                    <p className="text-xs text-muted-foreground">{log.email}</p>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="p-4">
+                                <div className="flex items-center gap-2">
+                                  <Shield className="w-4 h-4 text-primary" />
+                                  <span className="text-sm font-medium">{log.complianceType}</span>
+                                </div>
+                              </td>
+                              <td className="p-4">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
+                                  v{log.version}
+                                </span>
+                              </td>
+                              <td className="p-4">
+                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                  <Clock className="w-3.5 h-3.5" />
+                                  <span>{formatDistanceToNow(new Date(log.acceptedOn), { addSuffix: true })}</span>
+                                </div>
+                                <p className="text-xs text-muted-foreground mt-0.5">{new Date(log.acceptedOn).toLocaleDateString()}</p>
+                              </td>
+                              <td className="p-4">
+                                <span className="text-sm font-mono text-muted-foreground">{log.ipAddress}</span>
+                              </td>
+                              <td className="p-4 text-center">
+                                <span
+                                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 capitalize rounded-full text-xs font-semibold shadow-sm ${
+                                    log.status === "Accepted"
+                                      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
+                                      : "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
+                                  }`}
+                                >
+                                  <div className={`w-1.5 h-1.5 rounded-full ${
+                                    log.status === "Accepted" ? "bg-emerald-500" : "bg-orange-500"
+                                  }`}></div>
+                                  {log.status}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   </div>
                 )}
@@ -308,75 +780,386 @@ export default function ComplianceManagementPage() {
             </div>
           </div>
         </main>
-      </div>
+      </DashboardLayout>
 
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 bg-black/50 z-50 md:hidden" onClick={() => setMobileMenuOpen(false)}>
-          <div className="w-72 bg-white h-full" onClick={(e) => e.stopPropagation()}>
-            <AdminSidebar activeView="compliance-terms" onViewChange={(view) => { router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`); setMobileMenuOpen(false); }} />
-          </div>
-        </div>
-      )}
-
-      {/* View Dialog */}
-      {viewDialogOpen && selectedRecord && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl p-6 max-w-2xl w-full shadow-2xl">
-            <h3 className="text-2xl font-bold mb-6">Compliance Record Details</h3>
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-muted-foreground">Agent Name</p>
-                  <p className="font-medium">{selectedRecord.agentName}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Email</p>
-                  <p className="font-medium">{selectedRecord.email}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Compliance Type</p>
-                  <p className="font-medium">{selectedRecord.complianceType}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Version</p>
-                  <p className="font-medium">v{selectedRecord.version}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Accepted On</p>
-                  <p className="font-medium">{new Date(selectedRecord.acceptedOn).toLocaleDateString()}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">IP Address</p>
-                  <p className="font-medium font-mono">{selectedRecord.ipAddress}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Status</p>
-                  <span
-                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                      selectedRecord.status === "Accepted"
-                        ? "bg-green-100 text-green-800"
-                        : "bg-orange-100 text-orange-800"
-                    }`}
-                  >
-                    {selectedRecord.status}
-                  </span>
-                </div>
+      {/* View Compliance Modal */}
+      {viewModalOpen && selectedCompliance && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-card border rounded-2xl p-6 max-w-3xl w-full shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between mb-6">
+              <div>
+                <h3 className="text-2xl font-bold text-foreground flex items-center gap-3">
+                  <FileText className="w-7 h-7 text-primary" />
+                  {selectedCompliance.title}
+                </h3>
+                <p className="text-sm text-muted-foreground mt-1">{selectedCompliance.type} • Version {selectedCompliance.version}</p>
               </div>
-            </div>
-            <div className="flex justify-end gap-3 mt-6">
               <button
                 onClick={() => {
-                  setViewDialogOpen(false);
-                  setSelectedRecord(null);
+                  setViewModalOpen(false);
+                  setSelectedCompliance(null);
                 }}
-                className="px-6 py-2 border rounded-lg font-semibold hover:bg-muted transition-colors"
+                className="p-2 hover:bg-muted rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 gap-4 p-4 bg-muted/30 rounded-xl">
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Status</p>
+                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
+                    selectedCompliance.status === "Active"
+                      ? "bg-emerald-100 text-emerald-700"
+                      : "bg-gray-100 text-gray-700"
+                  }`}>
+                    <div className={`w-1.5 h-1.5 rounded-full ${
+                      selectedCompliance.status === "Active" ? "bg-emerald-500" : "bg-gray-500"
+                    }`}></div>
+                    {selectedCompliance.status}
+                  </span>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Effective Date</p>
+                  <p className="font-semibold text-foreground">{new Date(selectedCompliance.effectiveDate).toLocaleDateString()}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Last Updated</p>
+                  <p className="font-semibold text-foreground">{formatDistanceToNow(new Date(selectedCompliance.lastUpdated), { addSuffix: true })}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Modified By</p>
+                  <p className="font-semibold text-foreground">{selectedCompliance.modifiedBy}</p>
+                </div>
+              </div>
+
+              <div>
+                <h4 className="font-semibold text-foreground mb-3">Description</h4>
+                <div 
+                  className="prose prose-sm max-w-none text-muted-foreground"
+                  dangerouslySetInnerHTML={{ __html: selectedCompliance.description }}
+                />
+              </div>
+
+              {selectedCompliance.keyPoints && selectedCompliance.keyPoints.length > 0 && (
+                <div>
+                  <h4 className="font-semibold text-foreground mb-3">Key Points</h4>
+                  <ul className="space-y-2">
+                    {selectedCompliance.keyPoints.map((point, idx) => (
+                      <li key={idx} className="flex items-start gap-3">
+                        <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+                        <span className="text-sm text-foreground">{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {selectedCompliance.referenceUrl && (
+                <div>
+                  <h4 className="font-semibold text-foreground mb-3">Reference</h4>
+                  <a
+                    href={selectedCompliance.referenceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 text-primary hover:underline"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    <span>{selectedCompliance.referenceUrl}</span>
+                  </a>
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-3 mt-6 pt-6 border-t">
+              <button
+                onClick={() => {
+                  setViewModalOpen(false);
+                  setSelectedCompliance(null);
+                }}
+                className="px-6 py-2 border rounded-xl font-semibold hover:bg-muted transition-colors"
               >
                 Close
+              </button>
+              <button
+                onClick={() => {
+                  handleEdit(selectedCompliance);
+                  setViewModalOpen(false);
+                }}
+                className="px-6 py-2 bg-primary text-primary-foreground rounded-xl font-semibold hover:opacity-90 transition-opacity flex items-center gap-2"
+              >
+                <Edit className="w-4 h-4" />
+                Edit
               </button>
             </div>
           </div>
         </div>
       )}
-    </div>
+
+      {/* Add/Edit Compliance Modal */}
+      {addEditModalOpen && editingCompliance && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-card border rounded-2xl p-6 max-w-4xl w-full shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between mb-6">
+              <h3 className="text-2xl font-bold text-foreground">
+                {editingCompliance.id ? "Edit Compliance" : "Add New Compliance"}
+              </h3>
+              <button
+                onClick={() => {
+                  setAddEditModalOpen(false);
+                  setEditingCompliance(null);
+                  setFormErrors({});
+                }}
+                className="p-2 hover:bg-muted rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-5">
+              {/* Compliance Type */}
+              <div>
+                <label className="block text-sm font-semibold text-foreground mb-2">
+                  Compliance Type <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={editingCompliance.type || "TCPA"}
+                  onChange={(e) => setEditingCompliance({ ...editingCompliance, type: e.target.value as any })}
+                  className="w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent bg-background"
+                >
+                  <option value="TCPA">TCPA (Telephone Consumer Protection Act)</option>
+                  <option value="National DNC">National DNC Registry Compliance</option>
+                  <option value="Internal DNC">Internal DNC Policy</option>
+                  <option value="Other">Other</option>
+                </select>
+                {formErrors.title && <p className="text-red-500 text-xs mt-1">{formErrors.title}</p>}
+              </div>
+
+              {/* Title */}
+              <div>
+                <label className="block text-sm font-semibold text-foreground mb-2">
+                  Compliance Title <span className="text-red-500">*</span>
+                </label>
+                <Input
+                  value={editingCompliance.title || ""}
+                  onChange={(e) => setEditingCompliance({ ...editingCompliance, title: e.target.value })}
+                  placeholder="e.g., TCPA Compliance"
+                  className="w-full"
+                />
+                {formErrors.title && <p className="text-red-500 text-xs mt-1">{formErrors.title}</p>}
+              </div>
+
+              {/* Version & Effective Date */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-foreground mb-2">
+                    Version Number <span className="text-red-500">*</span>
+                  </label>
+                  <Input
+                    value={editingCompliance.version || ""}
+                    onChange={(e) => setEditingCompliance({ ...editingCompliance, version: e.target.value })}
+                    placeholder="e.g., 1.0"
+                    className="w-full"
+                  />
+                  {formErrors.version && <p className="text-red-500 text-xs mt-1">{formErrors.version}</p>}
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-foreground mb-2">
+                    Effective Date <span className="text-red-500">*</span>
+                  </label>
+                  <Input
+                    type="date"
+                    value={editingCompliance.effectiveDate || ""}
+                    onChange={(e) => setEditingCompliance({ ...editingCompliance, effectiveDate: e.target.value })}
+                    className="w-full"
+                  />
+                  {formErrors.effectiveDate && <p className="text-red-500 text-xs mt-1">{formErrors.effectiveDate}</p>}
+                </div>
+              </div>
+
+              {/* Description */}
+              <div>
+                <label className="block text-sm font-semibold text-foreground mb-2">
+                  Description <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  value={editingCompliance.description?.replace(/<[^>]*>/g, '') || ""}
+                  onChange={(e) => setEditingCompliance({ ...editingCompliance, description: `<p>${e.target.value}</p>` })}
+                  placeholder="Enter compliance description..."
+                  rows={4}
+                  className="w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent bg-background resize-none"
+                />
+                {formErrors.description && <p className="text-red-500 text-xs mt-1">{formErrors.description}</p>}
+              </div>
+
+              {/* Key Points */}
+              <div>
+                <label className="block text-sm font-semibold text-foreground mb-2">Key Points</label>
+                {(editingCompliance.keyPoints || [""]).map((point, idx) => (
+                  <div key={idx} className="flex items-center gap-2 mb-2">
+                    <Input
+                      value={point}
+                      onChange={(e) => {
+                        const newPoints = [...(editingCompliance.keyPoints || [""])];
+                        newPoints[idx] = e.target.value;
+                        setEditingCompliance({ ...editingCompliance, keyPoints: newPoints });
+                      }}
+                      placeholder={`Key point ${idx + 1}`}
+                      className="flex-1"
+                    />
+                    {idx > 0 && (
+                      <button
+                        onClick={() => {
+                          const newPoints = editingCompliance.keyPoints?.filter((_, i) => i !== idx);
+                          setEditingCompliance({ ...editingCompliance, keyPoints: newPoints });
+                        }}
+                        className="p-2 hover:bg-red-100 rounded-lg transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4 text-red-600" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+                <button
+                  onClick={() => {
+                    const newPoints = [...(editingCompliance.keyPoints || [""]), ""];
+                    setEditingCompliance({ ...editingCompliance, keyPoints: newPoints });
+                  }}
+                  className="mt-2 text-sm text-primary hover:underline flex items-center gap-1"
+                >
+                  <Plus className="w-4 h-4" />
+                  Add Key Point
+                </button>
+              </div>
+
+              {/* Reference URL */}
+              <div>
+                <label className="block text-sm font-semibold text-foreground mb-2">Reference URL</label>
+                <div className="flex items-center gap-2">
+                  <LinkIcon className="w-5 h-5 text-muted-foreground" />
+                  <Input
+                    type="url"
+                    value={editingCompliance.referenceUrl || ""}
+                    onChange={(e) => setEditingCompliance({ ...editingCompliance, referenceUrl: e.target.value })}
+                    placeholder="https://example.com/compliance"
+                    className="flex-1"
+                  />
+                </div>
+                {formErrors.referenceUrl && <p className="text-red-500 text-xs mt-1">{formErrors.referenceUrl}</p>}
+              </div>
+
+              {/* Status */}
+              <div>
+                <label className="block text-sm font-semibold text-foreground mb-2">Status</label>
+                <select
+                  value={editingCompliance.status || "Active"}
+                  onChange={(e) => setEditingCompliance({ ...editingCompliance, status: e.target.value as any })}
+                  className="w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent bg-background"
+                >
+                  <option value="Active">Active</option>
+                  <option value="Archived">Archived</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex justify-between items-center gap-3 mt-6 pt-6 border-t">
+              <button
+                onClick={handlePreview}
+                className="px-6 py-2 border border-primary text-primary rounded-xl font-semibold hover:bg-primary/10 transition-colors flex items-center gap-2"
+              >
+                <Eye className="w-4 h-4" />
+                Preview
+              </button>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => {
+                    setAddEditModalOpen(false);
+                    setEditingCompliance(null);
+                    setFormErrors({});
+                  }}
+                  className="px-6 py-2 border rounded-xl font-semibold hover:bg-muted transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSave}
+                  className="px-6 py-2 bg-primary text-primary-foreground rounded-xl font-semibold hover:opacity-90 transition-opacity flex items-center gap-2"
+                >
+                  <Save className="w-4 h-4" />
+                  Save Compliance
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Preview Modal */}
+      {previewModalOpen && editingCompliance && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-card border rounded-2xl p-6 max-w-2xl w-full shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between mb-6">
+              <h3 className="text-2xl font-bold text-foreground">Preview</h3>
+              <button
+                onClick={() => setPreviewModalOpen(false)}
+                className="p-2 hover:bg-muted rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-6 border rounded-xl p-6 bg-muted/20">
+              <div>
+                <h2 className="text-2xl font-bold text-foreground mb-2">{editingCompliance.title}</h2>
+                <p className="text-sm text-muted-foreground">Version {editingCompliance.version}</p>
+              </div>
+
+              <div 
+                className="prose prose-sm max-w-none"
+                dangerouslySetInnerHTML={{ __html: editingCompliance.description || "" }}
+              />
+
+              {editingCompliance.keyPoints && editingCompliance.keyPoints.filter(p => p.trim()).length > 0 && (
+                <div>
+                  <h4 className="font-semibold text-foreground mb-3">Key Requirements:</h4>
+                  <ul className="space-y-2">
+                    {editingCompliance.keyPoints.filter(p => p.trim()).map((point, idx) => (
+                      <li key={idx} className="flex items-start gap-3">
+                        <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+                        <span className="text-sm">{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {editingCompliance.referenceUrl && (
+                <div className="pt-4 border-t">
+                  <a
+                    href={editingCompliance.referenceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 text-primary hover:underline text-sm"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    Learn more about this compliance requirement
+                  </a>
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-3 mt-6">
+              <button
+                onClick={() => setPreviewModalOpen(false)}
+                className="px-6 py-2 border rounded-xl font-semibold hover:bg-muted transition-colors"
+              >
+                Close Preview
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
