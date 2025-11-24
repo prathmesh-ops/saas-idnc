@@ -70,10 +70,35 @@ export default function VerifyPage() {
     }
   };
 
+  const formatPhoneNumber = (value: string): string => {
+    // Remove all non-digit characters
+    const digitsOnly = value.replace(/\D/g, '');
+    
+    // Limit to 10 digits
+    const limitedDigits = digitsOnly.slice(0, 10);
+    
+    // Format as XXX-XXX-XXXX
+    if (limitedDigits.length <= 3) {
+      return limitedDigits;
+    } else if (limitedDigits.length <= 6) {
+      return `${limitedDigits.slice(0, 3)}-${limitedDigits.slice(3)}`;
+    } else {
+      return `${limitedDigits.slice(0, 3)}-${limitedDigits.slice(3, 6)}-${limitedDigits.slice(6)}`;
+    }
+  };
+
   const updatePhoneNumber = (index: number, value: string) => {
+    const formatted = formatPhoneNumber(value);
     const newNumbers = [...phoneNumbers];
-    newNumbers[index] = value;
+    newNumbers[index] = formatted;
     setPhoneNumbers(newNumbers);
+  };
+
+  const validatePhone = (phone: string): boolean => {
+    // Remove all non-digit characters for validation
+    const digitsOnly = phone.replace(/\D/g, '');
+    // Phone should be 10-15 digits (supports international formats)
+    return digitsOnly.length >= 10 && digitsOnly.length <= 15;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -91,6 +116,13 @@ export default function VerifyPage() {
       
       if (validNumbers.length === 0) {
         throw new Error("Please enter at least one phone number");
+      }
+
+      // Validate phone number format
+      for (let i = 0; i < validNumbers.length; i++) {
+        if (!validatePhone(validNumbers[i])) {
+          throw new Error(`Phone number ${i + 1} must be a valid phone number (10-15 digits)`);
+        }
       }
 
       // Call API for each phone number
@@ -349,7 +381,8 @@ export default function VerifyPage() {
                     type="tel"
                     value={number}
                     onChange={(e) => updatePhoneNumber(index, e.target.value)}
-                    placeholder="+1 (555) 123-4567"
+                    placeholder="555-123-4567"
+                    maxLength={12}
                     className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-background hover:border-emerald-500/50 transition-all duration-200 group-hover/input:shadow-md font-mono"
                     required
                   />
