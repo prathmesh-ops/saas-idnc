@@ -7,6 +7,7 @@ import { useTenant } from "@/app/tenant/TenantContext";
 import { useBranding } from "../../BrandingContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import api from "@/services/api";
 import { toast } from "react-toastify";
 import {
@@ -161,24 +162,29 @@ export default function AdminDashboardPage() {
 
             {/* Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <StatCard
-                title="Total Agents"
-                value={stats.totalAgents}
-                icon={Users}
-                gradient="from-blue-500 to-indigo-600"
-                change="+12.5%"
-                changePositive={true}
-                subtitle="Active users in system"
-              />
-              <StatCard
-                title="DNC Entries"
-                value={stats.dncEntries}
-                icon={FileText}
-                gradient="from-emerald-500 to-teal-600"
-                change="+8.3%"
-                changePositive={true}
-                subtitle="Total registered numbers"
-              />
+              <div onClick={() => router.push('/dnc/admin/agents')} className="cursor-pointer">
+                <StatCard
+                  title="Total Agents"
+                  value={stats.totalAgents}
+                  icon={Users}
+                  gradient="from-blue-500 to-indigo-600"
+                  change="+12.5%"
+                  changePositive={true}
+                  subtitle="Active users in system"
+                />
+              </div>
+              <div onClick={() => router.push('/dnc/admin/internal-dnc')} className="cursor-pointer">
+                <StatCard
+                  title="DNC Entries"
+                  value={stats.dncEntries}
+                  icon={FileText}
+                  gradient="from-emerald-500 to-teal-600"
+                  change="+8.3%"
+                  changePositive={true}
+                  subtitle="Total registered numbers"
+                />
+              </div>
+              <div onClick={() => router.push('/dnc/admin/activity')} className="cursor-pointer">
               <StatCard
                 title="Active Today"
                 value={stats.activeToday}
@@ -188,6 +194,7 @@ export default function AdminDashboardPage() {
                 changePositive={true}
                 subtitle="Currently online"
               />
+              </div>
             </div>
 
             {/* Charts Section */}
@@ -376,14 +383,16 @@ export default function AdminDashboardPage() {
                     <p className="text-xs text-muted-foreground">Live system activity feed</p>
                   </div>
                 </div>
-                <button className="text-xs text-primary hover:text-primary/80 font-medium transition-colors">
-                  View All
+                <button 
+                  onClick={() => router.push('/dnc/admin/activity')}
+                  className="text-xs text-primary hover:text-primary/80 font-medium transition-colors cursor-pointer flex items-center gap-1 hover:gap-2 transition-all"
+                >
+                  View All <ArrowRight className="w-3 h-3" />
                 </button>
               </div>
               {loading ? (
                 <div className="text-center py-12">
-                  <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary mx-auto"></div>
-                  <p className="text-sm text-muted-foreground mt-3">Loading activity...</p>
+                  <LoadingSpinner size="md" message="Loading activity..." />
                 </div>
               ) : recentActivity.length === 0 ? (
                 <div className="text-center py-12">
@@ -415,8 +424,8 @@ export default function AdminDashboardPage() {
 
   return (
     <DashboardLayout
-      title="Admin Dashboard"
-      subtitle="IDNC System Management"
+      title="Internal DNC Management System"
+      subtitle="Compliance & Registry Management"
       sidebar={<AdminSidebar activeView={activeView} onViewChange={setActiveView} />}
     >
       {renderContent()}
@@ -538,6 +547,15 @@ function ActivityListItem({
   module?: string;
   source?: string;
 }) {
+  // Clean up action text to be user-friendly
+  const cleanAction = (text: string) => {
+    return text
+      .replace(/_/g, ' ')
+      .replace(/n8n/gi, 'System')
+      .replace(/webhook/gi, 'API')
+      .replace(/\b(\w)/g, (match) => match.toUpperCase());
+  };
+
   // Determine icon and styling based on activity type
   const getActivityStyle = () => {
     switch (type) {
@@ -551,18 +569,34 @@ function ActivityListItem({
       case "bulk_create":
         return { 
           icon: CheckCircle2, 
-          bgColor: "bg-purple-500",
+          bgColor: "bg-emerald-500",
           iconColor: "text-white"
         };
       case "update":
+      case "edit":
         return { 
           icon: Activity, 
-          bgColor: "bg-gray-400",
+          bgColor: "bg-amber-500",
           iconColor: "text-white"
         };
       case "delete":
+      case "remove":
         return { 
           icon: XCircle, 
+          bgColor: "bg-red-500",
+          iconColor: "text-white"
+        };
+      case "activate":
+      case "enable":
+        return { 
+          icon: CheckCircle2, 
+          bgColor: "bg-green-500",
+          iconColor: "text-white"
+        };
+      case "deactivate":
+      case "disable":
+        return { 
+          icon: AlertCircle, 
           bgColor: "bg-orange-500",
           iconColor: "text-white"
         };
@@ -594,7 +628,7 @@ function ActivityListItem({
         
         {/* Action/Title */}
         <div className="text-sm font-semibold text-foreground mb-0.5 leading-snug">
-          {action}
+          {cleanAction(action)}
         </div>
         
         {/* Category/Module */}

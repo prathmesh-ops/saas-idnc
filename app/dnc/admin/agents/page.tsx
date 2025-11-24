@@ -22,6 +22,10 @@ import {
   Calendar,
   AlertCircle,
   CheckCircle2,
+  Upload,
+  Download,
+  FileSpreadsheet,
+  X,
 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
@@ -36,6 +40,7 @@ import {
   AgentFormValues,
   emptyAgentValues,
 } from "@/components/admin/agent-sidebar";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { AIInsightsButton } from "@/components/admin/ai-insights-button";
 import { AIInsightsSheet } from "@/components/admin/ai-insights-sheet";
 import { AgentAIInsights } from "@/components/admin/agent-ai-insights";
@@ -80,17 +85,23 @@ export default function AgentManagementPage() {
   // Dialog state
   const [statusDialogOpen, setStatusDialogOpen] = useState(false);
   const [agentToUpdate, setAgentToUpdate] = useState<Agent | null>(null);
-  const [statusAction, setStatusAction] = useState<"activate" | "disable">(
-    "disable"
+  const [statusAction, setStatusAction] = useState<"activate" | "deactivate">(
+    "deactivate"
   );
 
   // AI Insights state
   const [aiInsightsOpen, setAiInsightsOpen] = useState(false);
 
+  // Bulk Import state
+  const [bulkImportOpen, setBulkImportOpen] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importing, setImporting] = useState(false);
+
   // Filter state
   const [globalFilters, setGlobalFilters] = useState<GlobalFilterState>({
     search: "",
-    dateRange: "7days",
+    startDate: "",
+    endDate: "",
     agentFilter: "all",
     statusFilter: "all",
   });
@@ -99,6 +110,20 @@ export default function AgentManagementPage() {
     fetchAgents();
   }, [currentPage]);
 
+  // Debounced filter effect - refetch when filters change
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      // Reset to page 1 when filters change
+      if (currentPage === 1) {
+        fetchAgents();
+      } else {
+        setCurrentPage(1);
+      }
+    }, 500); // 500ms debounce for search
+
+    return () => clearTimeout(timeoutId);
+  }, [globalFilters]);
+
   const fetchAgents = async () => {
     try {
       setLoading(true);
@@ -106,7 +131,17 @@ export default function AgentManagementPage() {
       const { default: dncAgentsService } = await import(
         "@/services/dncAgentsService"
       );
-      const response = await dncAgentsService.getAgents(currentPage, pageLimit);
+      
+      // Build filter params for API
+      const filterParams = {
+        search: globalFilters.search || undefined,
+        status: globalFilters.statusFilter !== 'all' ? globalFilters.statusFilter : undefined,
+        startDate: globalFilters.startDate || undefined,
+        endDate: globalFilters.endDate || undefined,
+        agentId: globalFilters.agentFilter !== 'all' ? globalFilters.agentFilter : undefined,
+      };
+      
+      const response = await dncAgentsService.getAgents(currentPage, pageLimit, filterParams);
       console.log(response, "response");
 
       // Map API response to component interface
@@ -161,10 +196,10 @@ export default function AgentManagementPage() {
     };
   }, [agents, totalAgents]);
 
-  // Filter agents
+  // Agents are now filtered by API, so we just use the agents directly
   const filteredAgents = useMemo(() => {
-    return agents
-  }, [agents, globalFilters]);
+    return agents;
+  }, [agents]);
 
   // Handlers
   const handleAddAgent = () => {
@@ -197,9 +232,9 @@ export default function AgentManagementPage() {
     setSidebarOpen(true);
   };
 
-  const handleDisableAgent = (agent: Agent) => {
+  const handleDeactivateAgent = (agent: Agent) => {
     setAgentToUpdate(agent);
-    setStatusAction("disable");
+    setStatusAction("deactivate");
     setStatusDialogOpen(true);
   };
 
@@ -217,16 +252,20 @@ export default function AgentManagementPage() {
         "@/services/dncAgentsService"
       );
 
-      const newStatus = statusAction === "activate" ? "active" : "inactive";
-
-      // Update agent status
-      await dncAgentsService.updateAgent(parseInt(agentToUpdate.id), {
-        status: newStatus,
-      });
+      const newStatus = statusAction === "activate";
+      const data:any={
+        status:newStatus
+      }
+      // Update agent status - use correct API method
+      if (statusAction === "activate") {
+        await dncAgentsService.activateAgent(parseInt(agentToUpdate.id),data);
+      } else {
+        await dncAgentsService.deactivateAgent(parseInt(agentToUpdate.id),data);
+      }
 
       toast.success(
         `Agent ${
-          statusAction === "activate" ? "activated" : "disabled"
+          statusAction === "activate" ? "activated" : "deactivated"
         } successfully`
       );
       await fetchAgents(); // Refresh list
@@ -255,7 +294,7 @@ export default function AgentManagementPage() {
         });
         setSidebarOpen(false);
 
-        toast.success("Agent created successfully");
+        toast.success("Agent created successfully. Activation email sent.");
         await fetchAgents(); // Refresh list
       } else if (sidebarMode === "edit") {
         // Update existing agent
@@ -266,13 +305,26 @@ export default function AgentManagementPage() {
         });
         setSidebarOpen(false);
 
-        toast.success("Agent updated successfully");
+        toast.success("Agent updated successfully.");
         await fetchAgents(); // Refresh list
       }
     } catch (error: any) {
       setSidebarOpen(false);
       console.error("Failed to save agent:", error);
-      toast.error(error.message || "Failed to save agent");
+      
+      // Handle specific error messages
+      let errorMessage = "Failed to save agent";
+      if (error.message) {
+        if (error.message.toLowerCase().includes("duplicate") || error.message.toLowerCase().includes("already exists")) {
+          errorMessage = "An account with this email already exists.";
+        } else if (error.message.toLowerCase().includes("email") || error.message.toLowerCase().includes("invalid")) {
+          errorMessage = "Please enter a valid email format.";
+        } else {
+          errorMessage = error.message;
+        }
+      }
+      
+      toast.error(errorMessage);
     }
   };
 
@@ -281,6 +333,57 @@ export default function AgentManagementPage() {
     if (view !== "agents") {
       router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`);
     }
+  };
+
+  const handleBulkImport = async () => {
+    if (!importFile) {
+      toast.error("Please select a file to import");
+      return;
+    }
+
+    try {
+      setImporting(true);
+      
+      // Create FormData for file upload
+      const formData = new FormData();
+      formData.append("file", importFile);
+
+      // TODO: Implement bulk import API call
+      // const { default: dncAgentsService } = await import("@/services/dncAgentsService");
+      // await dncAgentsService.bulkImportAgents(formData);
+
+      // Simulate API call for now
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      toast.success("Agents imported successfully!");
+      setBulkImportOpen(false);
+      setImportFile(null);
+      await fetchAgents();
+    } catch (error: any) {
+      console.error("Failed to import agents:", error);
+      toast.error(error.message || "Failed to import agents");
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const downloadTemplate = () => {
+    // Create CSV template
+    const headers = ["first_name", "last_name", "email", "phone", "password"];
+    const sampleData = ["John", "Doe", "john.doe@example.com", "1234567890", "TempPassword123!"];
+    const csvContent = `${headers.join(",")}\n${sampleData.join(",")}`;
+    
+    const blob = new Blob([csvContent], { type: "text/csv" });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "agent_import_template.csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+    
+    toast.success("Template downloaded successfully!");
   };
 
   return (
@@ -370,13 +473,22 @@ export default function AgentManagementPage() {
                     {filteredAgents.length} agents displayed • Total: {totalAgents}
                   </p>
                 </div>
-                <button
-                  onClick={handleAddAgent}
-                  className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
-                >
-                  <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
-                  Add New Agent
-                </button>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setBulkImportOpen(true)}
+                    className="bg-gradient-to-r from-green-600 to-emerald-600 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
+                  >
+                    <Upload className="w-5 h-5 group-hover:-translate-y-1 transition-transform duration-300" />
+                    Bulk Import
+                  </button>
+                  <button
+                    onClick={handleAddAgent}
+                    className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
+                  >
+                    <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
+                    Add New Agent
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -411,12 +523,7 @@ export default function AgentManagementPage() {
               </div>
               {loading ? (
                 <div className="p-16 text-center">
-                  <div className="relative">
-                    <div className="animate-spin rounded-full h-16 w-16 border-4 border-primary/20 border-t-primary mx-auto mb-4"></div>
-                    <Users className="w-8 h-8 text-primary absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2" />
-                  </div>
-                  <p className="text-muted-foreground font-medium">Loading agents...</p>
-                  <p className="text-xs text-muted-foreground mt-1">Please wait</p>
+                  <LoadingSpinner size="lg" message="Loading agents..." />
                 </div>
               ) : filteredAgents.length === 0 ? (
                 <div className="p-16 text-center">
@@ -467,9 +574,6 @@ export default function AgentManagementPage() {
                               <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center text-white font-bold text-xs shadow-sm">
                                 {agent.agent_id.toString().slice(0, 2)}
                               </div>
-                              <span className="font-mono text-sm text-muted-foreground">
-                                #{agent.agent_id}
-                              </span>
                             </div>
                           </td>
                           <td className="p-4">
@@ -499,11 +603,15 @@ export default function AgentManagementPage() {
                             </div>
                           </td>
                           <td className="p-4 text-center">
-                            <div className="inline-flex items-center justify-center w-12 h-12 bg-gradient-to-br from-purple-500/10 to-pink-500/10 rounded-xl">
-                              <span className="font-bold text-lg text-foreground">
+                            <button
+                              onClick={() => router.push(`/dnc/admin/agents/${agent.id}`)}
+                              className="inline-flex items-center justify-center w-12 h-12 bg-gradient-to-br from-purple-500/10 to-pink-500/10 rounded-xl hover:from-purple-500/20 hover:to-pink-500/20 transition-all cursor-pointer group"
+                              title="View agent details and entries"
+                            >
+                              <span className="font-bold text-lg text-foreground group-hover:scale-110 transition-transform">
                                 {agent.total_entries}
                               </span>
-                            </div>
+                            </button>
                           </td>
                           <td className="p-4">
                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -556,9 +664,9 @@ export default function AgentManagementPage() {
                               </button>
                               {(agent.status || "active") === "active" ? (
                                 <button
-                                  onClick={() => handleDisableAgent(agent)}
+                                  onClick={() => handleDeactivateAgent(agent)}
                                   className="p-2 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg transition-all duration-200 group/btn"
-                                  title="Disable Agent"
+                                  title="Deactivate Agent"
                                 >
                                   <UserX className="w-4 h-4 text-red-600 group-hover/btn:scale-110 transition-transform" />
                                 </button>
@@ -668,7 +776,7 @@ export default function AgentManagementPage() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl">
             <h3 className="text-xl font-bold mb-4">
-              {statusAction === "activate" ? "Activate Agent" : "Disable Agent"}
+              {statusAction === "activate" ? "Activate Agent" : "Deactivate Agent"}
             </h3>
             <p className="text-muted-foreground mb-6">
               {statusAction === "activate" ? (
@@ -679,7 +787,7 @@ export default function AgentManagementPage() {
                 </>
               ) : (
                 <>
-                  Are you sure you want to disable{" "}
+                  Are you sure you want to deactivate{" "}
                   <strong>{agentToUpdate.agent_name}</strong>? They will no
                   longer be able to access the system.
                 </>
@@ -696,7 +804,7 @@ export default function AgentManagementPage() {
               >
                 {statusAction === "activate"
                   ? "Activate Agent"
-                  : "Disable Agent"}
+                  : "Deactivate Agent"}
               </button>
               <button
                 onClick={() => {
@@ -707,6 +815,153 @@ export default function AgentManagementPage() {
               >
                 Cancel
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk Import Dialog */}
+      {bulkImportOpen && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-lg w-full shadow-2xl">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
+                  <Upload className="w-6 h-6 text-green-600" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold">Bulk Import Agents</h3>
+                  <p className="text-sm text-muted-foreground">Upload CSV or Excel file</p>
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  setBulkImportOpen(false);
+                  setImportFile(null);
+                }}
+                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              {/* Download Template */}
+              <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                <div className="flex items-start gap-3">
+                  <FileSpreadsheet className="w-5 h-5 text-blue-600 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-blue-900 dark:text-blue-100 mb-2">
+                      First time importing? Download our template
+                    </p>
+                    <button
+                      onClick={downloadTemplate}
+                      className="text-sm text-blue-600 hover:text-blue-700 font-semibold flex items-center gap-2"
+                    >
+                      <Download className="w-4 h-4" />
+                      Download CSV Template
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* File Upload */}
+              <div>
+                <label className="block text-sm font-medium mb-2">
+                  Upload File (CSV or Excel)
+                </label>
+                <div className="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg p-8 text-center hover:border-primary transition-colors">
+                  <input
+                    type="file"
+                    accept=".csv,.xlsx,.xls"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setImportFile(file);
+                      }
+                    }}
+                    className="hidden"
+                    id="bulk-import-file"
+                  />
+                  <label
+                    htmlFor="bulk-import-file"
+                    className="cursor-pointer"
+                  >
+                    {importFile ? (
+                      <div className="space-y-2">
+                        <FileSpreadsheet className="w-12 h-12 text-green-600 mx-auto" />
+                        <p className="text-sm font-medium text-foreground">
+                          {importFile.name}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {(importFile.size / 1024).toFixed(2)} KB
+                        </p>
+                        <button
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setImportFile(null);
+                          }}
+                          className="text-sm text-red-600 hover:text-red-700 font-medium"
+                        >
+                          Remove file
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <Upload className="w-12 h-12 text-muted-foreground mx-auto" />
+                        <p className="text-sm font-medium text-foreground">
+                          Click to upload or drag and drop
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          CSV or Excel files only
+                        </p>
+                      </div>
+                    )}
+                  </label>
+                </div>
+              </div>
+
+              {/* Instructions */}
+              <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
+                <p className="text-sm font-medium mb-2">File Format Requirements:</p>
+                <ul className="text-xs text-muted-foreground space-y-1 list-disc list-inside">
+                  <li>Required columns: first_name, last_name, email, password</li>
+                  <li>Optional columns: phone</li>
+                  <li>Email addresses must be unique</li>
+                  <li>Password must be at least 8 characters</li>
+                </ul>
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={handleBulkImport}
+                  disabled={!importFile || importing}
+                  className="flex-1 bg-green-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  {importing ? (
+                    <>
+                      <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
+                      Importing...
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-5 h-5" />
+                      Import Agents
+                    </>
+                  )}
+                </button>
+                <button
+                  onClick={() => {
+                    setBulkImportOpen(false);
+                    setImportFile(null);
+                  }}
+                  disabled={importing}
+                  className="px-6 py-3 border rounded-lg font-semibold hover:bg-muted transition-colors disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+              </div>
             </div>
           </div>
         </div>

@@ -39,13 +39,46 @@ export interface UpdateAgentRequest {
   status?: "active" | "inactive";
 }
 
+export interface AgentFilterParams {
+  search?: string;
+  status?: string;
+  startDate?: string;
+  endDate?: string;
+  agentId?: string;
+}
+
 class DNCAgentsService {
   /**
-   * Get all agents for the organization
+   * Get all agents for the organization with optional filters
    */
-  async getAgents(page: number = 1, limit: number = 100): Promise<AgentsListResponse> {
+  async getAgents(
+    page: number = 1, 
+    limit: number = 100,
+    filters?: AgentFilterParams
+  ): Promise<AgentsListResponse> {
     try {
-      const response = await api.get(`/agents?page=${page}&limit=${limit}`);
+      // Build query parameters
+      let queryParams = `page=${page}&limit=${limit}`;
+      
+      if (filters) {
+        if (filters.search) {
+          queryParams += `&search=${encodeURIComponent(filters.search)}`;
+        }
+        if (filters.status && filters.status !== 'all') {
+          queryParams += `&status=${filters.status}`;
+        }
+        if (filters.startDate) {
+          queryParams += `&startDate=${filters.startDate}`;
+        }
+        if (filters.endDate) {
+          queryParams += `&endDate=${filters.endDate}`;
+        }
+        if (filters.agentId && filters.agentId !== 'all') {
+          queryParams += `&agentId=${filters.agentId}`;
+        }
+      }
+      
+      const response = await api.get(`/agents?${queryParams}`);
       return response;
     } catch (error: any) {
       throw new Error(error.response?.data?.message || 'Failed to fetch agents');
@@ -96,6 +129,28 @@ class DNCAgentsService {
       await api.delete(`/agents/${id}`);
     } catch (error: any) {
       throw new Error(error.response?.data?.message || 'Failed to delete agent');
+    }
+  }
+
+  /**
+   * Activate agent
+   */
+  async activateAgent(id: number,data: UpdateAgentRequest): Promise<void> {
+    try {
+      await api.patch(`/agents/${id}`, data);
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to activate agent');
+    }
+  }
+
+  /**
+   * Deactivate agent
+   */
+  async deactivateAgent(id: number,data: UpdateAgentRequest): Promise<void> {
+    try {
+      await api.patch(`/agents/${id}`, data);
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to deactivate agent');
     }
   }
 

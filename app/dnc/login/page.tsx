@@ -17,7 +17,14 @@ import {
   Lock,
   FileCheck,
   BarChart3,
+  Zap,
 } from "lucide-react";
+const features = [
+  { icon: Shield, text: "Enterprise-Grade Security" },
+  { icon: TrendingUp, text: "Real-Time Analytics Dashboard" },
+  { icon: Users, text: "Multi-Agent Management" },
+  { icon: Zap, text: "Lightning Fast Performance" },
+];
 
 export default function DNCLoginPage() {
   const router = useRouter();
@@ -54,6 +61,30 @@ export default function DNCLoginPage() {
     setLoading(true);
     setError("");
 
+    // Client-side validation
+    if (!email.trim()) {
+      setError("Please enter a valid email address.");
+      toast.error("Please enter a valid email address.");
+      setLoading(false);
+      return;
+    }
+
+    if (!password.trim()) {
+      setError("Please enter a valid password.");
+      toast.error("Please enter a valid password.");
+      setLoading(false);
+      return;
+    }
+
+    // Email format validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      setError("Please enter a valid email address.");
+      toast.error("Please enter a valid email address.");
+      setLoading(false);
+      return;
+    }
+
     try {
       // Import auth service dynamically to avoid SSR issues
       const { default: dncAuthService } = await import(
@@ -80,8 +111,24 @@ export default function DNCLoginPage() {
         router.push("/dnc/agent/dashboard");
       }
     } catch (err: any) {
-      const errorMessage =
-        err.message || "Login failed. Please check your credentials.";
+      let errorMessage = "Login failed. Please check your credentials.";
+      
+      // Handle specific error messages
+      if (err.message) {
+        // Check for email validation errors from backend
+        if (err.message.toLowerCase().includes("email must be an email") || 
+            err.message.toLowerCase().includes("email") || 
+            err.message.toLowerCase().includes("user")) {
+          errorMessage = "Please enter a valid email address.";
+        } else if (err.message.toLowerCase().includes("password") || 
+                   err.message.toLowerCase().includes("incorrect") || 
+                   err.message.toLowerCase().includes("invalid credentials")) {
+          errorMessage = "Invalid password.";
+        } else {
+          errorMessage = err.message;
+        }
+      }
+      
       setError(errorMessage);
       toast.error(errorMessage);
     } finally {
@@ -94,14 +141,14 @@ export default function DNCLoginPage() {
       {/* Left Side - Login Form */}
       <div className="w-full lg:w-1/2 flex flex-col justify-center mx-auto items-center py-12">
         <div className="mb-12 text-center">
-          <div className="flex items-center gap-3 mb-2 justify-center ">
+          <div onClick={()=>router.push("/dnc")} className="flex items-center gap-3 mb-2 justify-center ">
             {branding?.logoUrl && typeof branding.logoUrl === "string" ? (
               <Image
                 src={branding.logoUrl}
                 alt={branding.organizationName || "Logo"}
                 width={40}
                 height={40}
-                className="rounded-lg w-fit h-auto"
+                className="rounded-lg w-fit h-auto cursor-pointer"
                 unoptimized
               />
             ) : (
@@ -143,8 +190,8 @@ export default function DNCLoginPage() {
         </div>
 
         <div className="w-full max-w-lg md:max-w-md mx-auto">
-          <h1 className="text-4xl font-bold text-gray-900 mb-2">Sign in</h1>
-          <p className="text-gray-600 mb-8">
+          <h1 className="text-4xl font-bold text-gray-900 mb-10">Sign in</h1>
+          {/* <p className="text-gray-600 mb-8">
             Don't have an account?{" "}
             <Link
               href="/dnc/register"
@@ -153,7 +200,7 @@ export default function DNCLoginPage() {
             >
               Sign up
             </Link>
-          </p>
+          </p> */}
 
           {error && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
@@ -164,17 +211,16 @@ export default function DNCLoginPage() {
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                E-mail
+                Email
               </label>
               <input
-                type="email"
+                type="text"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="example@gmail.com"
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent text-gray-900 bg-gray-50"
                 onFocus={(e) => (e.target.style.borderColor = primaryColor)}
                 onBlur={(e) => (e.target.style.borderColor = "#d1d5db")}
-                required
               />
             </div>
 
@@ -191,7 +237,6 @@ export default function DNCLoginPage() {
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent text-gray-900 pr-12 bg-gray-50"
                   onFocus={(e) => (e.target.style.borderColor = primaryColor)}
                   onBlur={(e) => (e.target.style.borderColor = "#d1d5db")}
-                  required
                 />
                 <button
                   type="button"
@@ -209,7 +254,7 @@ export default function DNCLoginPage() {
 
             <div className="flex items-center justify-end">
               <Link
-                href="#"
+                href="/dnc/forgot-password"
                 className="text-sm hover:underline"
                 style={{ color: primaryColor }}
               >
@@ -229,127 +274,66 @@ export default function DNCLoginPage() {
         </div>
       </div>
 
-      {/* Right Side - Professional IDNC Platform Overview */}
-      <div
-        className="hidden lg:flex lg:w-1/2 relative overflow-hidden flex-col justify-center p-16"
-        style={{
-          background: `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`,
-        }}
-      >
-        <div className="absolute top-20 right-20 w-96 h-96 bg-white/10 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-20 left-20 w-96 h-96 bg-white/10 rounded-full blur-3xl"></div>
-
-        <div className="relative z-10 text-white space-y-8">
-          {/* Header */}
-          <div className="mb-8">
-            <div className="flex flex-col justify-center items-center gap-2 bg-white/20  backdrop-blur-sm px-4 py-2 rounded-full mb-4">
-              {branding?.logoUrl && typeof branding.logoUrl === "string" ? (
-                <Image
-                  src={branding.logoUrl}
-                  alt={branding.organizationName || "Logo"}
-                  width={40}
-                  height={40}
-                  className="rounded-lg w-fit h-auto"
-                  unoptimized
-                />
-              ) : (
-                <div
-                  className="w-10 h-10 rounded-lg flex items-center justify-center"
-                  style={{ backgroundColor: primaryColor }}
-                >
-                  <span className="text-white font-bold text-xl">
-                    {branding?.organizationName?.charAt(0) || "S"}
-                  </span>
-                </div>
-              )}
-              <div className="text-sm font-semibold">IDNC Platform</div>
-            </div>
-            <h2 className="text-4xl font-bold mb-4 leading-tight text-white">
-              Scalable Compliance & Verification Platform
-            </h2>
-            <p className="text-white/90 text-lg">
-              Ensure your agents follow Do Not Call regulations while protecting
-              your organization from TCPA penalties.
-            </p>
-          </div>
-
-          {/* Key Stakeholders */}
-          <div className="bg-white/20 backdrop-blur-md rounded-2xl p-6 border border-white/20">
-            <h3 className="text-xl font-bold mb-4 flex items-center gap-2 text-white">
-              <Users className="w-5 h-5" />
-              Multi-Level Management
-            </h3>
-            <div className="space-y-3">
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <Shield className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="font-semibold text-sm">
-                    Organization Admin
-                  </div>
-                  <div className="text-white/80 text-xs">
-                    Control agents, DNC registry & compliance
-                  </div>
-                </div>
+      {/* Right Side - Simplified with Image and Caption */}
+       <div className="relative hidden w-1/2 overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 lg:block">
+              {/* Subtle Background Pattern */}
+              <div className="absolute inset-0 opacity-10">
+                <div className="absolute inset-0" style={{
+                  backgroundImage: 'linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px)',
+                  backgroundSize: '50px 50px'
+                }} />
               </div>
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <Users className="w-4 h-4" />
+      
+              {/* Content */}
+              <div className="relative z-10 flex h-full flex-col justify-between p-12 text-white">
+                {/* Logo */}
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 backdrop-blur-sm">
+                    <Shield className="h-6 w-6" />
+                  </div>
+                  <span className="text-2xl font-semibold tracking-tight">DNC Shield</span>
                 </div>
-                <div>
-                  <div className="font-semibold text-sm">Agent</div>
-                  <div className="text-white/80 text-xs">
-                    Verify numbers & ensure call compliance
+      
+                {/* Welcome Message */}
+                <div className="space-y-8">
+                  <div className="space-y-4">
+                    <h1 className="text-4xl font-semibold leading-tight tracking-tight transition-all duration-500 text-white">
+                      Secure Access Portal
+                    </h1>
+                    <div className="h-0.5 w-16 bg-white/30" />
+                  </div>
+      
+                  {/* Features */}
+                  <div className="space-y-3">
+                    {features.map((feature, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center gap-3 opacity-0 animate-fade-in"
+                        style={{ animationDelay: `${idx * 150}ms`, animationFillMode: "forwards" }}
+                      >
+                        <div className="flex h-10 w-10 items-center justify-center rounded-md bg-white/10 backdrop-blur-sm">
+                          <feature.icon className="h-5 w-5" />
+                        </div>
+                        <span className="text-sm font-medium text-white/90">{feature.text}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+      
+                {/* Footer Info */}
+                <div className="space-y-3">
+                  <p className="text-sm font-medium text-white/70">Trusted by organizations worldwide</p>
+                  <div className="flex gap-3">
+                    <div className="rounded-md bg-white/10 px-3 py-1.5 backdrop-blur-sm">
+                      <p className="text-xs font-medium">99.9% Uptime</p>
+                    </div>
+                    <div className="rounded-md bg-white/10 px-3 py-1.5 backdrop-blur-sm">
+                      <p className="text-xs font-medium">ISO 27001 Certified</p>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-
-          {/* Key Benefits */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/20">
-              <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center mb-3">
-                <CheckCircle className="w-5 h-5" />
-              </div>
-              <div className="font-semibold mb-1">Prevent Penalties</div>
-              <div className="text-white/80 text-xs">
-                Avoid TCPA fines with automated compliance
-              </div>
-            </div>
-            <div className="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/20">
-              <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center mb-3">
-                <Lock className="w-5 h-5" />
-              </div>
-              <div className="font-semibold mb-1">Internal Registry</div>
-              <div className="text-white/80 text-xs">
-                Maintain organization-level DNC database
-              </div>
-            </div>
-            <div className="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/20">
-              <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center mb-3">
-                <TrendingUp className="w-5 h-5" />
-              </div>
-              <div className="font-semibold mb-1">Real-Time Verification</div>
-              <div className="text-white/80 text-xs">
-                Instant number checks before calling
-              </div>
-            </div>
-            <div className="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/20">
-              <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center mb-3">
-                <BarChart3 className="w-5 h-5" />
-              </div>
-              <div className="font-semibold mb-1">Activity Tracking</div>
-              <div className="text-white/80 text-xs">
-                Monitor agent performance & compliance
-              </div>
-            </div>
-          </div>
-
-         
-        </div>
-      </div>
     </div>
   );
 }

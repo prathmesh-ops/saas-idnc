@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { useBranding } from "../BrandingContext";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { UserSidebar } from "@/components/user-sidebar";
 import { Upload, X, Plus, Download, AlertCircle, CheckCircle, XCircle, User, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -436,7 +437,7 @@ export default function AddEntryPage() {
             <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
             {loading ? (
               <span className="flex items-center justify-center gap-3">
-                <div className="w-5 h-5 border-3 border-white/30 border-t-white rounded-full animate-spin" />
+                <LoadingSpinner size="sm" />
                 Processing Entries...
               </span>
             ) : (

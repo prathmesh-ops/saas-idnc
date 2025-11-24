@@ -168,7 +168,7 @@ export default function DNCDashboard() {
         </div>
 
         {/* Quick Stats */}
-        {stats && (
+        {/* {stats && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 animate-in fade-in-50 slide-in-from-bottom-4 duration-500" style={{ animationDelay: '100ms' }}>
             <div className="group bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-950/20 dark:to-cyan-950/20 border border-blue-200 dark:border-blue-800 rounded-2xl p-5 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
               <div className="flex items-center justify-between mb-3">
@@ -204,7 +204,7 @@ export default function DNCDashboard() {
               <p className="text-xs text-purple-600/70 mt-1">In DNC registry</p>
             </div>
           </div>
-        )}
+        )} */}
         
         {/* Quick Action Cards with Enhanced Animations */}
         <div>

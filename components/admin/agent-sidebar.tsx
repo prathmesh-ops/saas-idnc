@@ -55,18 +55,26 @@ export function AgentSidebar({
   const validate = () => {
     const newErrors: Record<string, string> = {};
 
-    if (!formValues.agent_name.trim()) {
+    // Agent name validation with trim
+    const trimmedName = formValues.agent_name.trim();
+    if (!trimmedName) {
       newErrors.agent_name = "Agent name is required";
     }
 
-    if (!formValues.email.trim()) {
+    // Email validation
+    const trimmedEmail = formValues.email.trim();
+    if (!trimmedEmail) {
       newErrors.email = "Email is required";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formValues.email)) {
-      newErrors.email = "Invalid email format";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      newErrors.email = "Enter a valid email address.";
     }
 
-    if (formValues.phone && !/^\+?[\d\s\-()]+$/.test(formValues.phone)) {
-      newErrors.phone = "Invalid phone format";
+    // Phone validation - must be 10 digits
+    if (formValues.phone) {
+      const digitsOnly = formValues.phone.replace(/\D/g, '');
+      if (digitsOnly.length > 0 && digitsOnly.length !== 10) {
+        newErrors.phone = "Enter a valid 10-digit mobile number.";
+      }
     }
 
     setErrors(newErrors);
@@ -75,7 +83,18 @@ export function AgentSidebar({
 
   const handleSave = () => {
     if (validate()) {
-      onSave(formValues);
+      // Trim and capitalize agent name
+      const processedValues = {
+        ...formValues,
+        agent_name: formValues.agent_name
+          .trim()
+          .split(' ')
+          .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+          .join(' '),
+        email: formValues.email.trim().toLowerCase(),
+        phone: formValues.phone ? formValues.phone.replace(/\s/g, '') : undefined,
+      };
+      onSave(processedValues);
       onClose();
     }
   };
@@ -178,11 +197,14 @@ export function AgentSidebar({
             <Input
               type="tel"
               value={formValues.phone || ""}
-              onChange={(e) =>
-                setFormValues({ ...formValues, phone: e.target.value })
-              }
-              placeholder="+1 (555) 123-4567"
+              onChange={(e) => {
+                // Remove all non-digit characters
+                const value = e.target.value.replace(/\D/g, '');
+                setFormValues({ ...formValues, phone: value });
+              }}
+              placeholder="1234567890"
               disabled={isReadOnly}
+              maxLength={10}
               className={errors.phone ? "border-red-500" : ""}
             />
             {errors.phone && (

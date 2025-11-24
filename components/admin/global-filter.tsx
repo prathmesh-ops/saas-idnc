@@ -13,7 +13,9 @@ import {
 
 export interface GlobalFilterState {
   search: string;
-  dateRange: "7days" | "30days" | "90days" | "all";
+  dateRange?: "today" | "7days" | "30days" | "90days" | "all";
+  startDate?: string;
+  endDate?: string;
   agentFilter: string;
   statusFilter: string;
 }
@@ -43,8 +45,12 @@ export function GlobalFilter({
     onFiltersChange({ ...filters, search: value });
   };
 
-  const handleDateRangeChange = (value: GlobalFilterState["dateRange"]) => {
-    onFiltersChange({ ...filters, dateRange: value });
+  const handleStartDateChange = (value: string) => {
+    onFiltersChange({ ...filters, startDate: value, dateRange: undefined });
+  };
+
+  const handleEndDateChange = (value: string) => {
+    onFiltersChange({ ...filters, endDate: value, dateRange: undefined });
   };
 
   const handleAgentFilterChange = (value: string) => {
@@ -58,7 +64,8 @@ export function GlobalFilter({
   const handleReset = () => {
     onFiltersChange({
       search: "",
-      dateRange: "7days",
+      startDate: "",
+      endDate: "",
       agentFilter: "all",
       statusFilter: "all",
     });
@@ -88,82 +95,115 @@ export function GlobalFilter({
       </div>
 
       {/* Filters */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
         {/* Search */}
-        <div className="relative group">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-          <Input
-            type="text"
-            placeholder="Search agents..."
-            value={filters.search}
-            onChange={(e) => handleSearchChange(e.target.value)}
-            className="pl-10 bg-background hover:border-primary/50 focus:border-primary transition-all"
-          />
+        <div className="space-y-2">
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+            <Search className="w-3.5 h-3.5" />
+            Search
+          </label>
+          <div className="relative group">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+            <Input
+              type="text"
+              placeholder="Search agents..."
+              value={filters.search}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              className="pl-10 bg-background hover:border-primary/50 focus:border-primary transition-all"
+            />
+          </div>
         </div>
 
-        {/* Date Range */}
-        <div className="relative group">
-          <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground z-10 pointer-events-none group-focus-within:text-primary transition-colors" />
-          <Select
-            value={filters.dateRange}
-            onValueChange={(value: string) =>
-              handleDateRangeChange(value as GlobalFilterState["dateRange"])
-            }
-          >
-            <SelectTrigger className="pl-10 hover:border-primary/50 transition-all">
-              <SelectValue placeholder="Select Range" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="7days">📅 Last 7 Days</SelectItem>
-              <SelectItem value="30days">📅 Last 30 Days</SelectItem>
-              <SelectItem value="90days">📅 Last 90 Days</SelectItem>
-              <SelectItem value="all">🌍 All Time</SelectItem>
-            </SelectContent>
-          </Select>
+        {/* Start Date */}
+        <div className="space-y-2">
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+            <Calendar className="w-3.5 h-3.5" />
+            Start Date
+          </label>
+          <div className="relative group">
+            <Input
+              type="date"
+              value={filters.startDate || ""}
+              onChange={(e) => handleStartDateChange(e.target.value)}
+              max={new Date().toISOString().split("T")[0]}
+              placeholder="Start Date"
+              className="bg-background hover:border-primary/50 focus:border-primary transition-all"
+            />
+          </div>
+        </div>
+
+        {/* End Date */}
+        <div className="space-y-2">
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+            <Calendar className="w-3.5 h-3.5" />
+            End Date
+          </label>
+          <div className="relative group">
+            <Input
+              type="date"
+              value={filters.endDate || ""}
+              onChange={(e) => handleEndDateChange(e.target.value)}
+              max={new Date().toISOString().split("T")[0]}
+              placeholder="End Date"
+              className="bg-background hover:border-primary/50 focus:border-primary transition-all"
+            />
+          </div>
         </div>
 
         {/* Agent Filter */}
         {showAgentFilter && (
-          <div className="relative group">
-            <Users className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground z-10 pointer-events-none group-focus-within:text-primary transition-colors" />
-            <Select
-              value={filters.agentFilter}
-              onValueChange={(value: string) => handleAgentFilterChange(value)}
-            >
-              <SelectTrigger className="pl-10 hover:border-primary/50 transition-all">
-                <SelectValue placeholder="Select Agent" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">👥 All Agents</SelectItem>
-                {availableAgents.map((agent) => (
-                  <SelectItem key={agent.id} value={agent.id}>
-                    {agent.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="space-y-2">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5" />
+              Agent
+            </label>
+            <div className="relative group">
+              <Users className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground z-10 pointer-events-none group-focus-within:text-primary transition-colors" />
+              <Select
+                value={filters.agentFilter}
+                onValueChange={(value: string) => handleAgentFilterChange(value)}
+              >
+                <SelectTrigger className="pl-10 hover:border-primary/50 transition-all">
+                  <SelectValue placeholder="Select Agent" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">👥 All Agents</SelectItem>
+                  {availableAgents.map((agent) => (
+                    <SelectItem key={agent.id} value={agent.id}>
+                      {agent.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         )}
 
         {/* Status Filter */}
         {showStatusFilter && (
-          <div className="relative group">
-            <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground z-10 pointer-events-none group-focus-within:text-primary transition-colors" />
-            <Select
-              value={filters.statusFilter}
-              onValueChange={(value: string) => handleStatusFilterChange(value)}
-            >
-              <SelectTrigger className="pl-10 hover:border-primary/50 transition-all">
-                <SelectValue placeholder="Select Status" />
-              </SelectTrigger>
-              <SelectContent>
-                {statusOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="space-y-2">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <Filter className="w-3.5 h-3.5" />
+              Status
+            </label>
+            <div className="relative group">
+              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground z-10 pointer-events-none group-focus-within:text-primary transition-colors" />
+              <Select
+                value={filters.statusFilter}
+                onValueChange={(value: string) => handleStatusFilterChange(value)}
+              >
+                <SelectTrigger className="pl-10 hover:border-primary/50 transition-all">
+                  <SelectValue placeholder="Select Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  {statusOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         )}
       </div>

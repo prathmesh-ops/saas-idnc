@@ -34,24 +34,23 @@ console.log(branding,"branding");
                 <Image 
                   src={branding.logoUrl} 
                   alt={branding.organizationName || "Logo"} 
-                  width={32} 
-                  height={32} 
+                  width={40} 
+                  height={40} 
                   unoptimized
-                  className="rounded-lg w-fit h-auto"
+                  className="rounded-lg w-[170px] h-auto"
                 />
               ) : (
-                <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: primaryColor }}>
-                  <Shield className="h-5 w-5 text-white" />
+                <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: primaryColor }}>
+                  <Shield className="h-6 w-6 text-white" />
                 </div>
               )}
-              <span className="text-gray-900 text-xl font-bold">{branding?.organizationName || "AR SHAAIR"}</span>
             </div>
 
             {/* Desktop Navigation */}
             <div className="hidden lg:flex md:hidden items-center gap-8">
               <Link href="#features" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Features</Link>
-              <Link href="#compliance" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Compliance</Link>
-              <Link href="#solutions" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Solutions</Link>
+              <button onClick={() => document.getElementById('compliance')?.scrollIntoView({ behavior: 'smooth' })} className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Compliance</button>
+              <button onClick={() => document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' })} className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Solutions</button>
               {/* <Link href="#pricing" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Pricing</Link> */}
             </div>
 
@@ -309,12 +308,9 @@ console.log(branding,"branding");
                   <Shield className="w-7 h-7 text-primary-foreground" />
                 </div>
                 <h3 className="text-xl font-bold mb-3 text-foreground">TCPA Compliance</h3>
-                <p className="text-muted-foreground leading-relaxed mb-4">
+                <p className="text-muted-foreground leading-relaxed">
                   Stay compliant with TCPA regulations and manage your internal DNC registry with automated validation and audit trails.
                 </p>
-                <div className="text-sm text-primary font-medium group-hover:translate-x-2 transition-transform duration-300 inline-flex items-center gap-1">
-                  Learn more <span>→</span>
-                </div>
               </div>
             </div>
             
@@ -325,12 +321,9 @@ console.log(branding,"branding");
                   <FileCheck className="w-7 h-7 text-green-700" />
                 </div>
                 <h3 className="text-xl font-bold mb-3 text-foreground">Bulk Registration</h3>
-                <p className="text-muted-foreground leading-relaxed mb-4">
+                <p className="text-muted-foreground leading-relaxed">
                   Efficiently register multiple phone numbers to the Internal DNC registry with CSV upload and instant validation.
                 </p>
-                <div className="text-sm text-primary font-medium group-hover:translate-x-2 transition-transform duration-300 inline-flex items-center gap-1">
-                  Learn more <span>→</span>
-                </div>
               </div>
             </div>
             
@@ -341,17 +334,56 @@ console.log(branding,"branding");
                   <Search className="w-7 h-7 text-blue-700" />
                 </div>
                 <h3 className="text-xl font-bold mb-3 text-foreground">Dual Verification</h3>
-                <p className="text-muted-foreground leading-relaxed mb-4">
+                <p className="text-muted-foreground leading-relaxed">
                   Search both IDNC and National DNC registries simultaneously with detailed results and compliance history.
                 </p>
-                <div className="text-sm text-primary font-medium group-hover:translate-x-2 transition-transform duration-300 inline-flex items-center gap-1">
-                  Learn more <span>→</span>
-                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
+
+      {/* Compliance Section */}
+      <section id="compliance" className="py-14 md:py-20 px-4 bg-gradient-to-br from-gray-50 to-white">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold mb-3 md:mb-4 text-foreground">TCPA Compliance & Protection</h2>
+            <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto">
+              Stay protected from costly TCPA violations with our comprehensive compliance tools
+            </p>
+          </div>
+          
+          <div className="flex justify-center gap-8">
+          
+
+            <div className="bg-white rounded-2xl p-8 shadow-lg border border-gray-100">
+              <div className="w-16 h-16 bg-green-100 rounded-2xl flex items-center justify-center mb-6">
+                <Lock className="w-8 h-8 text-green-600" />
+              </div>
+              <h3 className="text-2xl font-bold mb-4 text-foreground">Our Protection</h3>
+              <ul className="space-y-4 text-muted-foreground">
+                <li className="flex items-start gap-3">
+                  <Check className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
+                  <span>Real-time DNC verification before calls</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <Check className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
+                  <span>Internal + National DNC registry checks</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <Check className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
+                  <span>Complete audit trail and compliance reports</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <Check className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
+                  <span>Automated agent compliance enforcement</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="how-it-works" className="py-14 md:py-20 px-4 bg-gray-50">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-10 md:mb-16">
@@ -423,10 +455,10 @@ console.log(branding,"branding");
                   </div>
                 </div>
                 <h3 className="text-base sm:text-lg font-semibold mb-2.5 text-amber-500 transition-colors duration-300 group-hover:text-amber-600">
-                  Register with West USA Email
+                  Register Your Account
                 </h3>
                 <p className="text-[11px] sm:text-xs md:text-sm leading-relaxed text-gray-500 max-w-xs transition-colors duration-300 group-hover:text-gray-700">
-                  Create your secure account using your West USA email address and complete the required TCPA acknowledgment to ensure compliance.
+                  Create your secure account using your organization email address and complete the required TCPA acknowledgment to ensure compliance.
                 </p>
               </div>
 
@@ -443,7 +475,7 @@ console.log(branding,"branding");
                   Add Numbers to IDNC
                 </h3>
                 <p className="text-[11px] sm:text-xs md:text-sm leading-relaxed text-gray-500 max-w-xs transition-colors duration-300 group-hover:text-gray-700">
-                  Register phone numbers individually or in bulk to your Internal DNC list, preventing unwanted contact from West USA communications.
+                  Register phone numbers individually or in bulk to your Internal DNC list, ensuring compliance and preventing unwanted communications.
                 </p>
               </div>
 
@@ -482,7 +514,7 @@ console.log(branding,"branding");
                     alt={branding.organizationName || "Logo"} 
                     width={32} 
                     height={32} 
-                    className="rounded-lg w-fit h-auto"
+                    className="rounded-lg w-[170px] h-auto"
                     unoptimized
                   />
                 ) : (
@@ -554,17 +586,36 @@ console.log(branding,"branding");
             </div> */}
           </div>
 
-          <div className="border-t border-gray-800 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className="text-gray-400 text-sm">
-              © {new Date().getFullYear()} {branding?.organizationName || "AR SHAAIR"}. All rights reserved.
-            </p>
-            <div className="flex gap-6 text-sm">
-              <Link href="#" className="hover:text-white transition-colors">Privacy Policy</Link>
-              <Link href="#" className="hover:text-white transition-colors">Terms of Service</Link>
-              <Link href="#" className="hover:text-white transition-colors">Cookie Policy</Link>
+          <div className="border-t border-gray-800 pt-8 mt-8">
+            <div className="flex flex-col md:flex-row justify-between items-center gap-6">
+              <div className="flex items-center gap-3">
+                {branding?.logoUrl && typeof branding.logoUrl === 'string' ? (
+                  <Image 
+                    src={branding.logoUrl} 
+                    alt={branding.organizationName || "Logo"} 
+                    width={32} 
+                    height={32} 
+                    unoptimized
+                    className="rounded-lg w-[170px] h-auto"
+                  />
+                ) : (
+                  <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: primaryColor }}>
+                    <Shield className="h-5 w-5 text-white" />
+                  </div>
+                )}
+              </div>
+              
+              <p className="text-gray-400 text-sm text-center md:text-left">
+                © {new Date().getFullYear()} All rights reserved.
+              </p>
+              
+              <div className="flex gap-6 text-sm">
+                <Link href="#" className="hover:text-white transition-colors">Privacy</Link>
+                <Link href="#" className="hover:text-white transition-colors">Terms</Link>
+                <Link href="#" className="hover:text-white transition-colors">Cookies</Link>
+              </div>
             </div>
           </div>
-          {/* Bottom Bar */}
         </div>
       </footer>
     </div>

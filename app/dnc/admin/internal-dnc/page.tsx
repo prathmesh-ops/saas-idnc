@@ -41,6 +41,7 @@ import {
 import { AIInsightsButton } from "@/components/admin/ai-insights-button";
 import { AIInsightsSheet } from "@/components/admin/ai-insights-sheet";
 import { DNCAIInsights } from "@/components/admin/dnc-ai-insights";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "react-toastify";
 import api from "@/services/api";
@@ -675,11 +676,7 @@ export default function InternalDNCPage() {
           <div className="bg-card border rounded-2xl overflow-hidden shadow-xl">
             {loading ? (
               <div className="p-16 text-center">
-                <div className="relative">
-                  <div className="animate-spin rounded-full h-16 w-16 border-4 border-primary/20 border-t-primary mx-auto mb-4"></div>
-                  <FileText className="w-8 h-8 text-primary absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2" />
-                </div>
-                <p className="text-muted-foreground font-medium">Loading DNC entries...</p>
+                <LoadingSpinner size="lg" message="Loading DNC entries..." />
                 <p className="text-xs text-muted-foreground mt-1">Please wait</p>
               </div>
             ) : filteredEntries.length === 0 ? (

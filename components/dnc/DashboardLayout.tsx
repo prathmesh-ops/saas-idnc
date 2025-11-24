@@ -53,7 +53,7 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
                     alt={branding.organizationName || "Logo"} 
                     width={48} 
                     height={48} 
-                    className="relative rounded-2xl shadow-md w-fit h-auto object-contain"
+                    className="relative rounded-2xl shadow-md w-[170px] h-auto object-contain"
                     unoptimized
                   />
                 </div>
@@ -71,7 +71,7 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-foreground truncate">
-                  {branding?.organizationName || title}
+                  Internal DNC Management System
                 </h1>
                 {subtitle && (
                   <>

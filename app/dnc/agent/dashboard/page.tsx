@@ -4,7 +4,17 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { UserSidebar } from "@/components/user-sidebar";
-import { Shield, LogOut, Menu, Plus, Search, FileText, ArrowRight } from "lucide-react";
+import {
+  Shield,
+  LogOut,
+  Menu,
+  Plus,
+  Search,
+  FileText,
+  ArrowRight,
+} from "lucide-react";
+import { useBranding } from "../../BrandingContext";
+import Image from "next/image";
 
 interface DNCStats {
   total_entries: number;
@@ -20,32 +30,46 @@ export default function AgentDashboard() {
   const [loading, setLoading] = useState(true);
   const [activeView, setActiveView] = useState("home");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [userName, setUserName] = useState<string>("Agent");
+  const { branding } = useBranding();
 
   useEffect(() => {
     if (!tenantLoading && tenant) {
       fetchDashboardStats();
+    }
+
+    // Get user name from local storage
+    const userData = localStorage.getItem("user");
+    if (userData) {
+      try {
+        const user = JSON.parse(userData);
+        const name = user.first_name || user.agent_name || user.name || "Agent";
+        setUserName(name);
+      } catch (error) {
+        console.error("Failed to parse user data:", error);
+      }
     }
   }, [tenant, tenantLoading]);
 
   const fetchDashboardStats = async () => {
     try {
       setLoading(true);
-      
+
       // Fetch DNC entries
       const entriesRes = await fetch("/api/dnc/entries");
       const entriesData = await entriesRes.json();
-      
+
       // Fetch agents
       const agentsRes = await fetch("/api/dnc/agents");
       const agentsData = await agentsRes.json();
 
-      const activeEntries = entriesData.entries?.filter(
-        (e: any) => e.status === "active"
-      ).length || 0;
+      const activeEntries =
+        entriesData.entries?.filter((e: any) => e.status === "active").length ||
+        0;
 
-      const compliantAgents = agentsData.agents?.filter(
-        (a: any) => a.compliance_accepted
-      ).length || 0;
+      const compliantAgents =
+        agentsData.agents?.filter((a: any) => a.compliance_accepted).length ||
+        0;
 
       setStats({
         total_entries: entriesData.total || 0,
@@ -78,7 +102,8 @@ export default function AgentDashboard() {
     {
       id: "add",
       title: "Add to IDNC",
-      description: "Register new phone numbers to the Internal Do Not Call registry",
+      description:
+        "Register new phone numbers to the Internal Do Not Call registry",
       icon: Plus,
       gradient: "from-blue-500 to-indigo-600",
       iconBg: "bg-gradient-to-br from-blue-200 to-indigo-200",
@@ -88,7 +113,8 @@ export default function AgentDashboard() {
     {
       id: "verify",
       title: "Verify Numbers",
-      description: "Search and verify phone numbers against IDNC and National DNC",
+      description:
+        "Search and verify phone numbers against IDNC and National DNC",
       icon: Search,
       gradient: "from-emerald-500 to-teal-600",
       iconBg: "bg-gradient-to-br from-emerald-200 to-teal-200",
@@ -106,7 +132,8 @@ export default function AgentDashboard() {
       iconColor: "text-purple-600",
     },
   ];
-
+  const primaryColor = branding?.primaryColor || "#6366f1";
+  const secondaryColor = branding?.secondaryColor || "#8b5cf6";
   const renderContent = () => {
     if (activeView === "add") {
       router.push("/dnc/add-entry");
@@ -124,12 +151,14 @@ export default function AgentDashboard() {
     return (
       <div className="space-y-6">
         <div className="mb-8">
-          <h2 className="text-3xl font-bold tracking-tight text-foreground mb-2">Welcome Back!</h2>
+          <h2 className="text-3xl font-bold tracking-tight text-foreground mb-2">
+            Welcome Back!
+          </h2>
           <p className="text-muted-foreground">
             Manage your IDNC entries and verify phone numbers
           </p>
         </div>
-        
+
         <div className="grid md:grid-cols-3 gap-6">
           {dashboardCards.map((card) => {
             const Icon = card.icon;
@@ -139,10 +168,14 @@ export default function AgentDashboard() {
                 className={`group cursor-pointer border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 ${card.lightBg} rounded-2xl p-6 relative overflow-hidden`}
                 onClick={() => setActiveView(card.id)}
               >
-                <div className={`absolute inset-0 bg-gradient-to-br ${card.gradient} opacity-0 group-hover:opacity-5 transition-opacity duration-300 rounded-2xl`}></div>
+                <div
+                  className={`absolute inset-0 bg-gradient-to-br ${card.gradient} opacity-0 group-hover:opacity-5 transition-opacity duration-300 rounded-2xl`}
+                ></div>
                 <div className="relative z-10">
                   <div className="flex items-center justify-between mb-4">
-                    <div className={`p-3 ${card.iconBg} rounded-xl shadow-md group-hover:scale-110 transition-transform duration-300`}>
+                    <div
+                      className={`p-3 ${card.iconBg} rounded-xl shadow-md group-hover:scale-110 transition-transform duration-300`}
+                    >
                       <Icon className={`w-6 h-6 ${card.iconColor}`} />
                     </div>
                     <ArrowRight className="w-5 h-5 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -171,7 +204,8 @@ export default function AgentDashboard() {
                 <span className="text-amber-700 text-sm font-bold">1</span>
               </div>
               <p className="text-sm leading-relaxed text-gray-700">
-                Always verify numbers against the National DNC Registry in addition to IDNC before making calls
+                Always verify numbers against the National DNC Registry in
+                addition to IDNC before making calls
               </p>
             </div>
             <div className="flex items-start gap-3 p-4 rounded-xl bg-white shadow-sm">
@@ -179,7 +213,8 @@ export default function AgentDashboard() {
                 <span className="text-amber-700 text-sm font-bold">2</span>
               </div>
               <p className="text-sm leading-relaxed text-gray-700">
-                TCPA violations can result in penalties of $500-$1,500 per call. Stay compliant!
+                TCPA violations can result in penalties of $500-$1,500 per call.
+                Stay compliant!
               </p>
             </div>
             <div className="flex items-start gap-3 p-4 rounded-xl bg-white shadow-sm">
@@ -187,7 +222,8 @@ export default function AgentDashboard() {
                 <span className="text-amber-700 text-sm font-bold">3</span>
               </div>
               <p className="text-sm leading-relaxed text-gray-700">
-                Keep your IDNC entries up to date to ensure you&apos;re not contacted on unwanted numbers
+                Keep your IDNC entries up to date to ensure you&apos;re not
+                contacted on unwanted numbers
               </p>
             </div>
           </div>
@@ -214,21 +250,43 @@ export default function AgentDashboard() {
             </button>
             <div className="relative flex-shrink-0 hidden sm:block">
               <div className="absolute inset-0 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-2xl blur-sm opacity-50"></div>
-              <div className="relative p-2 md:p-3 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-2xl shadow-xl">
-                <Shield className="w-5 h-5 md:w-7 md:h-7 text-white" />
+              <div className="relative p-2 md:p-3 bg-gradient-to-br from-blue-100 to-cyan-100 rounded-2xl shadow-xl">
+                <div className="flex items-center gap-2">
+                  {branding?.logoUrl && typeof branding.logoUrl === "string" ? (
+                    <Image
+                      src={branding.logoUrl}
+                      alt={branding.organizationName || "Logo"}
+                      width={40}
+                      height={40}
+                      unoptimized
+                      className="rounded-lg w-[170px] h-auto"
+                    />
+                  ) : (
+                    <div
+                      className="w-10 h-10 rounded-lg flex items-center justify-center"
+                      style={{ backgroundColor: primaryColor }}
+                    >
+                      <Shield className="h-6 w-6 text-white" />
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
             <div className="min-w-0 flex-1">
               <h1 className="text-base sm:text-lg md:text-2xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent truncate">
                 IDNC Dashboard
               </h1>
-              <p className="text-xs md:text-sm text-gray-600 font-medium hidden sm:block truncate">Welcome back</p>
+              <p className="text-xs md:text-sm text-gray-600 font-medium hidden sm:block truncate">
+                Welcome back
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-2 md:gap-6 flex-shrink-0">
             <div className="hidden lg:flex items-center gap-3 px-3 py-2.5 bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl border border-gray-200">
               <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-              <span className="text-sm text-gray-600">Logged in</span>
+              <span className="text-sm text-gray-600 font-medium">
+                {userName}
+              </span>
             </div>
             <button
               onClick={() => router.push("/dnc/login")}
@@ -253,12 +311,21 @@ export default function AgentDashboard() {
 
       {/* Mobile Sidebar */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 bg-black/50 z-50 md:hidden" onClick={() => setMobileMenuOpen(false)}>
-          <div className="w-64 bg-white h-full" onClick={(e) => e.stopPropagation()}>
-            <UserSidebar activeView={activeView} onViewChange={(view) => {
-              setActiveView(view);
-              setMobileMenuOpen(false);
-            }} />
+        <div
+          className="fixed inset-0 bg-black/50 z-50 md:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <div
+            className="w-64 bg-white h-full"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <UserSidebar
+              activeView={activeView}
+              onViewChange={(view) => {
+                setActiveView(view);
+                setMobileMenuOpen(false);
+              }}
+            />
           </div>
         </div>
       )}
