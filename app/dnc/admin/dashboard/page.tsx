@@ -45,41 +45,15 @@ export default function AdminDashboardPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
-    totalAgents: 0,
-    dncEntries: 0,
-    activeToday: 0,
+    totalAgents: { count: 0, percentChange: 0, trend: 'stable' as 'up' | 'down' | 'stable' },
+    dncEntries: { count: 0, percentChange: 0, trend: 'stable' as 'up' | 'down' | 'stable', activeCount: 0, removedCount: 0 },
+    activeToday: { count: 0, percentChange: 0, trend: 'stable' as 'up' | 'down' | 'stable' },
     complianceRate: "0%",
   });
   const [recentActivity, setRecentActivity] = useState<RecentActivity[]>([]);
-
-  // Chart data - In production, fetch from API
-  const dncTrendData = [
-    { month: 'Jan', entries: 120, verifications: 450 },
-    { month: 'Feb', entries: 180, verifications: 520 },
-    { month: 'Mar', entries: 250, verifications: 680 },
-    { month: 'Apr', entries: 320, verifications: 750 },
-    { month: 'May', entries: 410, verifications: 890 },
-    { month: 'Jun', entries: 580, verifications: 1050 },
-  ];
-
-  const agentActivityData = [
-    { day: 'Mon', active: 45, logins: 52 },
-    { day: 'Tue', active: 52, logins: 58 },
-    { day: 'Wed', active: 48, logins: 55 },
-    { day: 'Thu', active: 61, logins: 68 },
-    { day: 'Fri', active: 55, logins: 62 },
-    { day: 'Sat', active: 35, logins: 40 },
-    { day: 'Sun', active: 28, logins: 32 },
-  ];
-
-  const verificationStatsData = [
-    { name: 'IDNC Check', value: 1250, color: '#3b82f6' },
-    { name: 'National DNC', value: 980, color: '#10b981' },
-    { name: 'Bulk Upload', value: 640, color: '#f59e0b' },
-    { name: 'Manual Entry', value: 420, color: '#8b5cf6' },
-  ];
-
-  const totalVerifications = verificationStatsData.reduce((sum, item) => sum + item.value, 0);
+  const [dncTrendData, setDncTrendData] = useState<any[]>([]);
+  const [agentActivityData, setAgentActivityData] = useState<any[]>([]);
+  const [agentPerformance, setAgentPerformance] = useState<any[]>([]);
 
   useEffect(() => {
     fetchAdminStats();
@@ -91,25 +65,60 @@ export default function AdminDashboardPage() {
       const response = await api.get("/organizations/dashboard/admin");
       
       if (response.success && response.data) {
+        // Set statistics
         setStats({
-          totalAgents: response.data.totalAgents || 0,
-          dncEntries: response.data.dncEntries || 0,
-          activeToday: response.data.activeToday || 0,
+          totalAgents: response.data.statistics?.totalAgents || { count: 0, percentChange: 0, trend: 'stable' },
+          dncEntries: response.data.statistics?.dncEntries || { count: 0, percentChange: 0, trend: 'stable', activeCount: 0, removedCount: 0 },
+          activeToday: response.data.statistics?.activeToday || { count: 0, percentChange: 0, trend: 'stable' },
           complianceRate: response.data.complianceRate || "0%",
         });
+
+        // Set recent activity
         setRecentActivity(response.data.recentActivity || []);
+
+        // Set agent performance
+        setAgentPerformance(response.data.agentPerformance || []);
+
+        // Process DNC registrations chart data
+        if (response.data.charts?.dncRegistrations) {
+          const { labels, datasets } = response.data.charts.dncRegistrations;
+          const chartData = labels.map((label: string, index: number) => ({
+            month: label,
+            entries: datasets[0]?.data[index] || 0,
+            active: datasets[1]?.data[index] || 0,
+          }));
+          setDncTrendData(chartData);
+        }
+
+        // Process agent activity chart data
+        if (response.data.charts?.agentActivity) {
+          const { labels, datasets } = response.data.charts.agentActivity;
+          const chartData = labels.map((label: string, index: number) => {
+            const dataPoint: any = { week: label };
+            datasets.forEach((dataset: any) => {
+              // Use agent name as key, sanitize for object key
+              const key = dataset.label.replace(/\s+/g, '_');
+              dataPoint[key] = dataset.data[index] || 0;
+            });
+            return dataPoint;
+          });
+          setAgentActivityData(chartData);
+        }
       }
     } catch (error) {
       console.error("Failed to fetch admin stats:", error);
       toast.error("Failed to load dashboard data");
       // Fallback to empty data on error
       setStats({
-        totalAgents: 0,
-        dncEntries: 0,
-        activeToday: 0,
+        totalAgents: { count: 0, percentChange: 0, trend: 'stable' },
+        dncEntries: { count: 0, percentChange: 0, trend: 'stable', activeCount: 0, removedCount: 0 },
+        activeToday: { count: 0, percentChange: 0, trend: 'stable' },
         complianceRate: "0%",
       });
       setRecentActivity([]);
+      setDncTrendData([]);
+      setAgentActivityData([]);
+      setAgentPerformance([]);
     } finally {
       setLoading(false);
     }
@@ -165,33 +174,33 @@ export default function AdminDashboardPage() {
               <div onClick={() => router.push('/dnc/admin/agents')} className="cursor-pointer">
                 <StatCard
                   title="Total Agents"
-                  value={stats.totalAgents}
+                  value={stats.totalAgents.count}
                   icon={Users}
                   gradient="from-blue-500 to-indigo-600"
-                  change="+12.5%"
-                  changePositive={true}
+                  change={stats.totalAgents.percentChange > 0 ? `+${stats.totalAgents.percentChange}%` : `${stats.totalAgents.percentChange}%`}
+                  changePositive={stats.totalAgents.trend === 'up'}
                   subtitle="Active users in system"
                 />
               </div>
               <div onClick={() => router.push('/dnc/admin/internal-dnc')} className="cursor-pointer">
                 <StatCard
                   title="DNC Entries"
-                  value={stats.dncEntries}
+                  value={stats.dncEntries.count}
                   icon={FileText}
                   gradient="from-emerald-500 to-teal-600"
-                  change="+8.3%"
-                  changePositive={true}
-                  subtitle="Total registered numbers"
+                  change={stats.dncEntries.percentChange > 0 ? `+${stats.dncEntries.percentChange}%` : `${stats.dncEntries.percentChange}%`}
+                  changePositive={stats.dncEntries.trend === 'up'}
+                  subtitle={`${stats.dncEntries.activeCount} active • ${stats.dncEntries.removedCount} removed`}
                 />
               </div>
               <div onClick={() => router.push('/dnc/admin/activity')} className="cursor-pointer">
               <StatCard
                 title="Active Today"
-                value={stats.activeToday}
+                value={stats.activeToday.count}
                 icon={Activity}
                 gradient="from-purple-500 to-pink-600"
-                change="+15.7%"
-                changePositive={true}
+                change={stats.activeToday.percentChange > 0 ? `+${stats.activeToday.percentChange}%` : `${stats.activeToday.percentChange}%`}
+                changePositive={stats.activeToday.trend === 'up'}
                 subtitle="Currently online"
               />
               </div>
@@ -229,18 +238,18 @@ export default function AdminDashboardPage() {
                       contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
                       labelStyle={{ color: 'hsl(var(--foreground))' }}
                     />
-                    <Area type="monotone" dataKey="entries" stroke="#3b82f6" strokeWidth={2} fillOpacity={1} fill="url(#colorEntries)" />
-                    <Area type="monotone" dataKey="verifications" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#colorVerifications)" />
+                    <Area type="monotone" dataKey="entries" stroke="#3b82f6" strokeWidth={2} fillOpacity={1} fill="url(#colorEntries)" name="Total Registrations" />
+                    <Area type="monotone" dataKey="active" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#colorVerifications)" name="Active Numbers" />
                   </AreaChart>
                 </ResponsiveContainer>
                 <div className="flex items-center justify-center gap-6 mt-4">
                   <div className="flex items-center gap-2">
                     <div className="w-3 h-3 rounded-full bg-blue-500"></div>
-                    <span className="text-xs text-muted-foreground">New Entries</span>
+                    <span className="text-xs text-muted-foreground">Total Registrations</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
-                    <span className="text-xs text-muted-foreground">Verifications</span>
+                    <span className="text-xs text-muted-foreground">Active Numbers</span>
                   </div>
                 </div>
               </div>
@@ -257,97 +266,101 @@ export default function AdminDashboardPage() {
                   </div>
                 </div>
                 <ResponsiveContainer width="100%" height={280}>
-                  <LineChart data={agentActivityData}>
+                  <BarChart data={agentActivityData}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                    <XAxis dataKey="day" className="text-xs" tick={{ fill: 'currentColor', className: 'fill-muted-foreground' }} />
+                    <XAxis dataKey="week" className="text-xs" tick={{ fill: 'currentColor', className: 'fill-muted-foreground' }} />
                     <YAxis className="text-xs" tick={{ fill: 'currentColor', className: 'fill-muted-foreground' }} />
                     <Tooltip
                       contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
                       labelStyle={{ color: 'hsl(var(--foreground))' }}
                     />
-                    <Line type="monotone" dataKey="active" stroke="#a855f7" strokeWidth={3} dot={{ fill: '#a855f7', r: 5 }} activeDot={{ r: 7 }} />
-                    <Line type="monotone" dataKey="logins" stroke="#ec4899" strokeWidth={3} dot={{ fill: '#ec4899', r: 5 }} activeDot={{ r: 7 }} />
-                  </LineChart>
+                    <Legend />
+                    {agentActivityData.length > 0 && Object.keys(agentActivityData[0])
+                      .filter(key => key !== 'week')
+                      .map((agentKey, index) => {
+                        const colors = ['#a855f7', '#ec4899', '#3b82f6', '#10b981', '#f59e0b'];
+                        return (
+                          <Bar 
+                            key={agentKey} 
+                            dataKey={agentKey} 
+                            fill={colors[index % colors.length]} 
+                            name={agentKey.replace(/_/g, ' ')}
+                          />
+                        );
+                      })
+                    }
+                  </BarChart>
                 </ResponsiveContainer>
-                <div className="flex items-center justify-center gap-6 mt-4">
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full bg-purple-500"></div>
-                    <span className="text-xs text-muted-foreground">Active Agents</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full bg-pink-500"></div>
-                    <span className="text-xs text-muted-foreground">Total Logins</span>
-                  </div>
-                </div>
               </div>
             </div>
 
-            {/* Verification Statistics */}
-            <div className="mt-6 bg-card border rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow">
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-gradient-to-br from-emerald-200 to-teal-200 rounded-xl">
-                    <PieChart className="w-5 h-5 text-emerald-600" />
+            {/* Top Agent Performance */}
+            {agentPerformance.length > 0 && (
+              <div className="mt-6 bg-card border rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-gradient-to-br from-blue-200 to-indigo-200 rounded-xl">
+                      <Users className="w-5 h-5 text-blue-600" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-semibold text-foreground">Top Agent Performance</h3>
+                      <p className="text-xs text-muted-foreground">Agents with most DNC entries</p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-foreground">Verification Statistics</h3>
-                    <p className="text-xs text-muted-foreground">Distribution by verification type</p>
-                  </div>
+                  <button
+                    onClick={() => router.push('/dnc/admin/agents')}
+                    className="text-xs text-primary hover:text-primary/80 font-medium transition-colors flex items-center gap-1"
+                  >
+                    View All <ArrowRight className="w-3 h-3" />
+                  </button>
                 </div>
-                <div className="text-right">
-                  <p className="text-2xl font-bold text-foreground">{totalVerifications.toLocaleString()}</p>
-                  <p className="text-xs text-muted-foreground">Total Verifications</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <ResponsiveContainer width="100%" height={280}>
-                  <RechartsPieChart>
-                    <Pie
-                      data={verificationStatsData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={100}
-                      paddingAngle={5}
-                      dataKey="value"
-                    >
-                      {verificationStatsData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b bg-muted/30">
+                        <th className="text-left p-3 text-xs font-semibold text-muted-foreground">Agent</th>
+                        <th className="text-center p-3 text-xs font-semibold text-muted-foreground">Total Entries</th>
+                        <th className="text-center p-3 text-xs font-semibold text-muted-foreground">Active</th>
+                        <th className="text-center p-3 text-xs font-semibold text-muted-foreground">Removed</th>
+                        <th className="text-left p-3 text-xs font-semibold text-muted-foreground">Last Active</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {agentPerformance.slice(0, 5).map((agent: any, index: number) => (
+                        <tr key={agent.agentId} className="border-b last:border-0 hover:bg-muted/20 transition-colors">
+                          <td className="p-3">
+                            <div>
+                              <p className="text-sm font-medium text-foreground">{agent.agentName}</p>
+                              <p className="text-xs text-muted-foreground">{agent.email}</p>
+                            </div>
+                          </td>
+                          <td className="p-3 text-center">
+                            <span className="inline-flex items-center justify-center w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg font-bold text-blue-700 dark:text-blue-400">
+                              {agent.totalEntries}
+                            </span>
+                          </td>
+                          <td className="p-3 text-center">
+                            <span className="text-sm font-medium text-green-600 dark:text-green-400">
+                              {agent.activeEntries}
+                            </span>
+                          </td>
+                          <td className="p-3 text-center">
+                            <span className="text-sm font-medium text-red-600 dark:text-red-400">
+                              {agent.removedEntries}
+                            </span>
+                          </td>
+                          <td className="p-3">
+                            <span className="text-xs text-muted-foreground">
+                              {agent.lastActive ? formatTimestamp(agent.lastActive) : 'Never'}
+                            </span>
+                          </td>
+                        </tr>
                       ))}
-                    </Pie>
-                    <Tooltip
-                      contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
-                      labelStyle={{ color: 'hsl(var(--foreground))' }}
-                    />
-                  </RechartsPieChart>
-                </ResponsiveContainer>
-                <div className="flex flex-col justify-center space-y-4">
-                  {verificationStatsData.map((item, index) => {
-                    const percentage = ((item.value / totalVerifications) * 100).toFixed(1);
-                    return (
-                      <div key={index} className="group hover:bg-muted/50 p-3 rounded-lg transition-all">
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex items-center gap-2">
-                            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }}></div>
-                            <span className="text-sm font-medium text-foreground">{item.name}</span>
-                          </div>
-                          <span className="text-sm font-semibold text-foreground">{percentage}%</span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden mr-3">
-                            <div
-                              className="h-full rounded-full transition-all duration-500 group-hover:opacity-80"
-                              style={{ width: `${percentage}%`, backgroundColor: item.color }}
-                            ></div>
-                          </div>
-                          <span className="text-xs text-muted-foreground font-medium">{item.value.toLocaleString()}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
+                    </tbody>
+                  </table>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Quick Actions */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">

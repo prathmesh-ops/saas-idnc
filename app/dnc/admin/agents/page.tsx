@@ -26,6 +26,7 @@ import {
   Download,
   FileSpreadsheet,
   X,
+  XCircle,
 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
@@ -96,6 +97,17 @@ export default function AgentManagementPage() {
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
+  const [csvPreview, setCsvPreview] = useState<Array<any>>([]);
+  const [showPreview, setShowPreview] = useState(false);
+  const [importResults, setImportResults] = useState<{
+    total: number;
+    successful: number;
+    failed: number;
+    duplicates: number;
+    successList?: Array<{ email: string; agentName: string }>;
+    failedList?: Array<{ email: string; agentName: string; reason: string }>;
+    duplicatesList?: Array<{ email: string; agentName: string; reason: string }>;
+  } | null>(null);
 
   // Filter state
   const [globalFilters, setGlobalFilters] = useState<GlobalFilterState>({
@@ -335,30 +347,117 @@ export default function AgentManagementPage() {
     }
   };
 
+  const handleFileSelect = async (file: File) => {
+    setImportFile(file);
+    setShowPreview(false);
+    setCsvPreview([]);
+    setImportResults(null);
+
+    // Validate file type - only CSV supported for JSON import
+    const fileExtension = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+    
+    if (fileExtension !== '.csv') {
+      toast.error("Please upload a CSV file. Excel files are not supported for this import method.");
+      setImportFile(null);
+      return;
+    }
+
+    // Parse CSV for preview
+    try {
+      const { default: dncAgentsService } = await import("@/services/dncAgentsService");
+      const parsedData = await dncAgentsService.parseCSVFile(file);
+      
+      if (parsedData.length === 0) {
+        toast.error("No valid data found in CSV file");
+        setImportFile(null);
+        return;
+      }
+      
+      setCsvPreview(parsedData.slice(0, 5)); // Show first 5 rows
+      setShowPreview(true);
+      toast.success(`Found ${parsedData.length} agents in CSV file`);
+    } catch (error: any) {
+      console.error("Failed to parse CSV:", error);
+      toast.error(error.message || "Failed to parse CSV file");
+      setImportFile(null);
+    }
+  };
+
   const handleBulkImport = async () => {
     if (!importFile) {
       toast.error("Please select a file to import");
       return;
     }
 
+    if (csvPreview.length === 0) {
+      toast.error("No valid data found in the file");
+      return;
+    }
+
     try {
       setImporting(true);
+      setImportResults(null);
       
-      // Create FormData for file upload
-      const formData = new FormData();
-      formData.append("file", importFile);
-
-      // TODO: Implement bulk import API call
-      // const { default: dncAgentsService } = await import("@/services/dncAgentsService");
-      // await dncAgentsService.bulkImportAgents(formData);
-
-      // Simulate API call for now
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Parse the entire CSV file to get all agents
+      const { default: dncAgentsService } = await import("@/services/dncAgentsService");
+      const allAgents = await dncAgentsService.parseCSVFile(importFile);
       
-      toast.success("Agents imported successfully!");
-      setBulkImportOpen(false);
-      setImportFile(null);
-      await fetchAgents();
+      // Send as JSON array instead of file
+      const response = await dncAgentsService.bulkImportAgents(allAgents);
+      
+      if (response.success) {
+        const { summary, results } = response;
+        
+        // Set import results with detailed lists
+        setImportResults({
+          total: summary.total,
+          successful: summary.successful,
+          failed: summary.failed,
+          duplicates: summary.duplicates,
+          successList: results.success,
+          failedList: results.failed,
+          duplicatesList: results.duplicates,
+        });
+        
+        // Show appropriate toast message based on results
+        if (summary.successful === summary.total) {
+          // All successful
+          toast.success(`Successfully imported all ${summary.successful} agents!`);
+          // Close modal after 3 seconds
+          setTimeout(() => {
+            setBulkImportOpen(false);
+            setImportFile(null);
+            setCsvPreview([]);
+            setShowPreview(false);
+            setImportResults(null);
+          }, 3000);
+        } else if (summary.successful > 0) {
+          // Partial success
+          const messages = [];
+          if (summary.successful > 0) messages.push(`${summary.successful} successful`);
+          if (summary.failed > 0) messages.push(`${summary.failed} failed`);
+          if (summary.duplicates > 0) messages.push(`${summary.duplicates} duplicates`);
+          
+          toast.warning(
+            `Import completed: ${messages.join(', ')}. Check details below.`
+          );
+        } else if (summary.duplicates === summary.total) {
+          // All duplicates
+          toast.error(`All ${summary.duplicates} agents already exist in the system.`);
+        } else if (summary.failed === summary.total) {
+          // All failed
+          toast.error(`Failed to import all ${summary.failed} agents. Check details below.`);
+        } else {
+          // Mixed results
+          toast.warning(
+            `Import completed: ${summary.successful} successful, ${summary.failed} failed, ${summary.duplicates} duplicates.`
+          );
+        }
+        
+        await fetchAgents();
+      } else {
+        toast.error("Failed to import agents");
+      }
     } catch (error: any) {
       console.error("Failed to import agents:", error);
       toast.error(error.message || "Failed to import agents");
@@ -368,10 +467,18 @@ export default function AgentManagementPage() {
   };
 
   const downloadTemplate = () => {
-    // Create CSV template
-    const headers = ["first_name", "last_name", "email", "phone", "password"];
-    const sampleData = ["John", "Doe", "john.doe@example.com", "1234567890", "TempPassword123!"];
-    const csvContent = `${headers.join(",")}\n${sampleData.join(",")}`;
+    // Create CSV template with multiple examples
+    const headers = ["agentName", "email", "phone", "password", "status"];
+    const sampleData = [
+      ["John Doe", "john.doe@example.com", "+1 (555) 111-2222", "SecurePass123!", "active"],
+      ["Jane Smith", "jane.smith@example.com", "+1 (555) 333-4444", "SecurePass456!", "active"],
+      ["Bob Johnson", "bob.johnson@example.com", "+1 (555) 555-6666", "SecurePass789!", "active"],
+    ];
+    
+    const csvContent = [
+      headers.join(","),
+      ...sampleData.map(row => row.join(","))
+    ].join("\n");
     
     const blob = new Blob([csvContent], { type: "text/csv" });
     const url = window.URL.createObjectURL(blob);
@@ -822,24 +929,28 @@ export default function AgentManagementPage() {
 
       {/* Bulk Import Dialog */}
       {bulkImportOpen && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-lg w-full shadow-2xl">
+        <div className="fixed inset-0 bg-black/50 z-50  flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-card max-h-[95vh] overflow-y-auto rounded-2xl p-6 max-w-4xl w-full shadow-2xl my-8">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
+                <div className="p-2 bg-gradient-to-br from-green-200 to-emerald-200 rounded-xl">
                   <Upload className="w-6 h-6 text-green-600" />
                 </div>
                 <div>
-                  <h3 className="text-xl font-bold">Bulk Import Agents</h3>
-                  <p className="text-sm text-muted-foreground">Upload CSV or Excel file</p>
+                  <h3 className="text-xl font-bold text-foreground">Bulk Import Agents</h3>
+                  <p className="text-sm text-muted-foreground">Upload CSV file to import multiple agents</p>
                 </div>
               </div>
               <button
                 onClick={() => {
                   setBulkImportOpen(false);
                   setImportFile(null);
+                  setCsvPreview([]);
+                  setShowPreview(false);
+                  setImportResults(null);
                 }}
-                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
+                className="p-2 hover:bg-muted rounded-lg transition-colors"
+                disabled={importing}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -867,25 +978,26 @@ export default function AgentManagementPage() {
 
               {/* File Upload */}
               <div>
-                <label className="block text-sm font-medium mb-2">
-                  Upload File (CSV or Excel)
+                <label className="block text-sm font-medium mb-2 text-foreground">
+                  Upload CSV File
                 </label>
-                <div className="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg p-8 text-center hover:border-primary transition-colors">
+                <div className="border-2 border-dashed border-muted rounded-lg p-8 text-center hover:border-primary transition-colors bg-muted/20">
                   <input
                     type="file"
-                    accept=".csv,.xlsx,.xls"
+                    accept=".csv"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) {
-                        setImportFile(file);
+                        handleFileSelect(file);
                       }
                     }}
                     className="hidden"
                     id="bulk-import-file"
+                    disabled={importing}
                   />
                   <label
                     htmlFor="bulk-import-file"
-                    className="cursor-pointer"
+                    className={`cursor-pointer ${importing ? 'opacity-50 cursor-not-allowed' : ''}`}
                   >
                     {importFile ? (
                       <div className="space-y-2">
@@ -896,15 +1008,23 @@ export default function AgentManagementPage() {
                         <p className="text-xs text-muted-foreground">
                           {(importFile.size / 1024).toFixed(2)} KB
                         </p>
-                        <button
-                          onClick={(e) => {
-                            e.preventDefault();
-                            setImportFile(null);
-                          }}
-                          className="text-sm text-red-600 hover:text-red-700 font-medium"
-                        >
-                          Remove file
-                        </button>
+                        {!importing && (
+                          <button
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setImportFile(null);
+                              setCsvPreview([]);
+                              setShowPreview(false);
+                              setImportResults(null);
+                              // Reset file input
+                              const fileInput = document.getElementById('bulk-import-file') as HTMLInputElement;
+                              if (fileInput) fileInput.value = '';
+                            }}
+                            className="text-sm text-red-600 hover:text-red-700 font-medium"
+                          >
+                            Remove file
+                          </button>
+                        )}
                       </div>
                     ) : (
                       <div className="space-y-2">
@@ -913,7 +1033,7 @@ export default function AgentManagementPage() {
                           Click to upload or drag and drop
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          CSV or Excel files only
+                          CSV files only
                         </p>
                       </div>
                     )}
@@ -921,14 +1041,167 @@ export default function AgentManagementPage() {
                 </div>
               </div>
 
+              {/* CSV Preview */}
+              {showPreview && csvPreview.length > 0 && (
+                <div className="bg-muted/30 border rounded-lg p-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <CheckCircle2 className="w-5 h-5 text-green-600" />
+                    <h4 className="text-sm font-semibold text-foreground">
+                      Preview (First {csvPreview.length} rows)
+                    </h4>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="border-b">
+                          <th className="text-left p-2 font-semibold text-muted-foreground">Agent Name</th>
+                          <th className="text-left p-2 font-semibold text-muted-foreground">Email</th>
+                          <th className="text-left p-2 font-semibold text-muted-foreground">Phone</th>
+                          <th className="text-left p-2 font-semibold text-muted-foreground">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {csvPreview.map((row, idx) => (
+                          <tr key={idx} className="border-b last:border-0">
+                            <td className="p-2 text-foreground">{row.agentName || '-'}</td>
+                            <td className="p-2 text-foreground">{row.email || '-'}</td>
+                            <td className="p-2 text-foreground">{row.phone || '-'}</td>
+                            <td className="p-2">
+                              <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
+                                row.status === 'active' 
+                                  ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                                  : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400'
+                              }`}>
+                                {row.status || 'active'}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Import Results */}
+              {importResults && (
+                <div className="border rounded-lg p-4 bg-card">
+                  <div className="flex items-start gap-3 mb-4">
+                    {importResults.successful === importResults.total ? (
+                      <CheckCircle2 className="w-5 h-5 text-green-600 mt-0.5" />
+                    ) : importResults.failed > 0 || importResults.duplicates > 0 ? (
+                      <AlertCircle className="w-5 h-5 text-orange-600 mt-0.5" />
+                    ) : (
+                      <CheckCircle2 className="w-5 h-5 text-green-600 mt-0.5" />
+                    )}
+                    <div className="flex-1">
+                      <h4 className="text-sm font-semibold mb-3 text-foreground">
+                        Import Summary
+                      </h4>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                        <div className="bg-muted/50 rounded-lg p-3">
+                          <p className="text-xs text-muted-foreground mb-1">Total</p>
+                          <p className="text-lg font-bold text-foreground">{importResults.total}</p>
+                        </div>
+                        <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-3">
+                          <p className="text-xs text-green-600 dark:text-green-400 mb-1">Successful</p>
+                          <p className="text-lg font-bold text-green-700 dark:text-green-400">{importResults.successful}</p>
+                        </div>
+                        <div className="bg-red-50 dark:bg-red-900/20 rounded-lg p-3">
+                          <p className="text-xs text-red-600 dark:text-red-400 mb-1">Failed</p>
+                          <p className="text-lg font-bold text-red-700 dark:text-red-400">{importResults.failed}</p>
+                        </div>
+                        <div className="bg-orange-50 dark:bg-orange-900/20 rounded-lg p-3">
+                          <p className="text-xs text-orange-600 dark:text-orange-400 mb-1">Duplicates</p>
+                          <p className="text-lg font-bold text-orange-700 dark:text-orange-400">{importResults.duplicates}</p>
+                        </div>
+                      </div>
+
+                      {/* Success List */}
+                      {importResults.successList && importResults.successList.length > 0 && (
+                        <div className="mb-3">
+                          <p className="text-xs font-semibold text-green-700 dark:text-green-400 mb-2 flex items-center gap-1">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            Successfully Imported ({importResults.successList.length})
+                          </p>
+                          <div className="max-h-32 overflow-y-auto bg-green-50 dark:bg-green-900/10 rounded p-2">
+                            <ul className="text-xs space-y-1">
+                              {importResults.successList.map((agent, idx) => (
+                                <li key={idx} className="text-green-700 dark:text-green-400">
+                                  • {agent.agentName} ({agent.email})
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Duplicates List */}
+                      {importResults.duplicatesList && importResults.duplicatesList.length > 0 && (
+                        <div className="mb-3">
+                          <p className="text-xs font-semibold text-orange-700 dark:text-orange-400 mb-2 flex items-center gap-1">
+                            <AlertCircle className="w-3.5 h-3.5" />
+                            Duplicate Entries ({importResults.duplicatesList.length})
+                          </p>
+                          <div className="max-h-32 overflow-y-auto bg-orange-50 dark:bg-orange-900/10 rounded p-2">
+                            <ul className="text-xs space-y-1">
+                              {importResults.duplicatesList.map((agent, idx) => (
+                                <li key={idx} className="text-orange-700 dark:text-orange-400">
+                                  • {agent.agentName} ({agent.email}) - {agent.reason}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Failed List */}
+                      {importResults.failedList && importResults.failedList.length > 0 && (
+                        <div>
+                          <p className="text-xs font-semibold text-red-700 dark:text-red-400 mb-2 flex items-center gap-1">
+                            <XCircle className="w-3.5 h-3.5" />
+                            Failed Imports ({importResults.failedList.length})
+                          </p>
+                          <div className="max-h-32 overflow-y-auto bg-red-50 dark:bg-red-900/10 rounded p-2">
+                            <ul className="text-xs space-y-1">
+                              {importResults.failedList.map((agent, idx) => (
+                                <li key={idx} className="text-red-700 dark:text-red-400">
+                                  • {agent.agentName} ({agent.email}) - {agent.reason}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Instructions */}
-              <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
-                <p className="text-sm font-medium mb-2">File Format Requirements:</p>
-                <ul className="text-xs text-muted-foreground space-y-1 list-disc list-inside">
-                  <li>Required columns: first_name, last_name, email, password</li>
-                  <li>Optional columns: phone</li>
-                  <li>Email addresses must be unique</li>
-                  <li>Password must be at least 8 characters</li>
+              <div className="bg-muted/50 rounded-lg p-4 border">
+                <p className="text-sm font-medium mb-2 text-foreground">File Format Requirements:</p>
+                <ul className="text-xs text-muted-foreground space-y-1.5">
+                  <li className="flex items-start gap-2">
+                    <span className="text-primary mt-0.5">•</span>
+                    <span><strong>Required columns:</strong> agentName, email, password</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-primary mt-0.5">•</span>
+                    <span><strong>Optional columns:</strong> phone, status (active/inactive)</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-primary mt-0.5">•</span>
+                    <span>Email addresses must be unique and valid</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-primary mt-0.5">•</span>
+                    <span>Password must be at least 8 characters with uppercase, lowercase, number, and special character</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-primary mt-0.5">•</span>
+                    <span>Phone numbers should include country code (e.g., +1 555-123-4567)</span>
+                  </li>
                 </ul>
               </div>
 
@@ -955,9 +1228,12 @@ export default function AgentManagementPage() {
                   onClick={() => {
                     setBulkImportOpen(false);
                     setImportFile(null);
+                    setCsvPreview([]);
+                    setShowPreview(false);
+                    setImportResults(null);
                   }}
                   disabled={importing}
-                  className="px-6 py-3 border rounded-lg font-semibold hover:bg-muted transition-colors disabled:opacity-50"
+                  className="px-6 py-3 border rounded-lg font-semibold hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Cancel
                 </button>

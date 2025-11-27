@@ -188,6 +188,97 @@ class DNCAgentsService {
       throw new Error(error.response?.data?.message || 'Failed to fetch agent stats');
     }
   }
+
+  /**
+   * Bulk import agents from JSON array
+   */
+  async bulkImportAgents(agents: Array<{
+    agentName: string;
+    email: string;
+    phone?: string;
+    password?: string;
+    status?: string;
+  }>): Promise<{
+    success: boolean;
+    summary: {
+      total: number;
+      successful: number;
+      failed: number;
+      duplicates: number;
+    };
+    results: {
+      success: Array<{ email: string; agentName: string }>;
+      failed: Array<{ email: string; agentName: string; reason: string }>;
+      duplicates: Array<{ email: string; agentName: string; reason: string }>;
+    };
+  }> {
+    try {
+      const response = await api.post('/agents/bulk-import', { agents });
+      return response;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to import agents');
+    }
+  }
+
+  /**
+   * Parse CSV file locally to validate before upload
+   */
+  async parseCSVFile(file: File): Promise<Array<{
+    agentName: string;
+    email: string;
+    phone?: string;
+    password?: string;
+    status?: string;
+  }>> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      
+      reader.onload = (e) => {
+        try {
+          const text = e.target?.result as string;
+          const lines = text.split('\n').filter(line => line.trim());
+          
+          if (lines.length < 2) {
+            reject(new Error('CSV file must contain at least a header row and one data row'));
+            return;
+          }
+
+          const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+          const agents = [];
+
+          for (let i = 1; i < lines.length; i++) {
+            const values = lines[i].split(',').map(v => v.trim());
+            const agent: any = {};
+
+            headers.forEach((header, index) => {
+              if (header === 'agentname' || header === 'agent_name') {
+                agent.agentName = values[index];
+              } else if (header === 'email') {
+                agent.email = values[index];
+              } else if (header === 'phone') {
+                agent.phone = values[index];
+              } else if (header === 'password') {
+                agent.password = values[index];
+              } else if (header === 'status') {
+                agent.status = values[index];
+              }
+            });
+
+            if (agent.email) {
+              agents.push(agent);
+            }
+          }
+
+          resolve(agents);
+        } catch (error) {
+          reject(new Error('Failed to parse CSV file'));
+        }
+      };
+
+      reader.onerror = () => reject(new Error('Failed to read file'));
+      reader.readAsText(file);
+    });
+  }
 }
 
 export default new DNCAgentsService();

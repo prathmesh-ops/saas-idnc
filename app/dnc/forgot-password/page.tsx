@@ -7,6 +7,7 @@ import { useBranding } from "../BrandingContext";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Mail, CheckCircle } from "lucide-react";
+import api from "@/services/api";
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
@@ -45,16 +46,33 @@ export default function ForgotPasswordPage() {
     }
 
     try {
-      // TODO: Implement forgot password API call
-      // const response = await api.post('/auth/forgot-password', { email });
+      const response = await api.post('/auth/forgot-password', { email });
       
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      setEmailSent(true);
-      toast.success("Password reset link sent to your email!");
+      if (response.success) {
+        setEmailSent(true);
+        toast.success(response.message || "Password reset link sent to your email!");
+      } else {
+        toast.error(response.message || "Failed to send reset link. Please try again.");
+      }
     } catch (err: any) {
-      const errorMessage = err.message || "Failed to send reset link. Please try again.";
+      console.error("Forgot password error:", err);
+      
+      // Handle specific error cases
+      let errorMessage = "Failed to send reset link. Please try again.";
+      
+      if (err.response?.data?.message) {
+        errorMessage = err.response.data.message;
+      } else if (err.message) {
+        errorMessage = err.message;
+      }
+      
+      // Handle common error scenarios
+      if (errorMessage.toLowerCase().includes("not found") || errorMessage.toLowerCase().includes("does not exist")) {
+        errorMessage = "No account found with this email address.";
+      } else if (errorMessage.toLowerCase().includes("network") || errorMessage.toLowerCase().includes("timeout")) {
+        errorMessage = "Network error. Please check your connection and try again.";
+      }
+      
       toast.error(errorMessage);
     } finally {
       setLoading(false);
