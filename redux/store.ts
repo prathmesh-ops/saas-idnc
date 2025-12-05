@@ -28,6 +28,12 @@ export interface AppDispatch {
 const middleware = [thunk];
 
 // Enable Redux DevTools in development
+declare global {
+  interface Window {
+    __REDUX_DEVTOOLS_EXTENSION_COMPOSE__?: typeof compose;
+  }
+}
+
 const composeEnhancers =
   (typeof window !== 'undefined' &&
     window.__REDUX_DEVTOOLS_EXTENSION_COMPOSE__) ||
