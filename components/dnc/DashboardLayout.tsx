@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useBranding } from "@/app/dnc/BrandingContext";
 import Image from "next/image";
 import { Shield, LogOut, Menu, X, ChevronRight } from "lucide-react";
+import { toast } from "react-toastify";
+import api from "@/services/api";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -17,9 +19,43 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
   const router = useRouter();
   const { branding } = useBranding();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const primaryColor = branding?.primaryColor || '#6366f1';
   const secondaryColor = branding?.secondaryColor || '#8b5cf6';
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    
+    try {
+      setLoggingOut(true);
+      
+      // Call logout API
+      try {
+        await api.post('/auth/logout', {});
+      } catch (apiError) {
+        // Continue with logout even if API call fails
+        console.error("Logout API error:", apiError);
+      }
+      
+      // Clear all local storage
+      localStorage.clear();
+      
+      // Clear session storage as well
+      sessionStorage.clear();
+      
+      // Show success message
+      toast.success("Logged out successfully");
+      
+      // Redirect to login
+      router.push("/dnc/login");
+    } catch (error) {
+      console.error("Logout error:", error);
+      toast.error("Error during logout");
+    } finally {
+      setLoggingOut(false);
+    }
+  };
 
   return (
     <div className="h-screen bg-background flex flex-col relative overflow-hidden">
@@ -98,11 +134,12 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
               <span className="text-sm font-medium text-emerald-700 dark:text-emerald-400 capitalize">{typeof window !== undefined && localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')!).first_name : 'User'}</span>
             </div>
             <button
-              onClick={() => router.push("/dnc/login")}
-              className="group relative gap-2 bg-gradient-to-r from-red-50 to-rose-50 dark:from-red-950/30 dark:to-rose-950/30 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 hover:shadow-md hover:-translate-y-0.5 px-4 py-2.5 rounded-xl font-semibold text-sm flex items-center transition-all duration-200"
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="group relative gap-2 bg-gradient-to-r from-red-50 to-rose-50 dark:from-red-950/30 dark:to-rose-950/30 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 hover:shadow-md hover:-translate-y-0.5 px-4 py-2.5 rounded-xl font-semibold text-sm flex items-center transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <LogOut className="w-4 h-4 group-hover:rotate-12 transition-transform duration-200" />
-              <span className="hidden sm:inline">Sign Out</span>
+              <LogOut className={`w-4 h-4 transition-transform duration-200 ${loggingOut ? 'animate-spin' : 'group-hover:rotate-12'}`} />
+              <span className="hidden sm:inline">{loggingOut ? 'Signing Out...' : 'Sign Out'}</span>
             </button>
           </div>
         </div>

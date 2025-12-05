@@ -8,6 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Lock, Eye, EyeOff, CheckCircle, Shield } from "lucide-react";
 import api from "@/services/api";
+import { PageLoader } from "@/components/ui/page-loader";
 
 export default function ChangePasswordPage() {
   const router = useRouter();
@@ -31,11 +32,7 @@ export default function ChangePasswordPage() {
   });
 
   if (brandingLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-gray-900 text-xl">Loading...</div>
-      </div>
-    );
+    return <PageLoader message="Loading..." />;
   }
 
   const primaryColor = branding?.primaryColor || "#065f46";

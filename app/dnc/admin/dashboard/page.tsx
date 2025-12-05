@@ -159,6 +159,8 @@ export default function AdminDashboardPage() {
       case "overview":
       default:
         return (
+          <>
+          
           <div className="space-y-6">
             <div className="mb-8">
               <h2 className="text-3xl font-semibold tracking-tight text-foreground mb-2">
@@ -431,6 +433,7 @@ export default function AdminDashboardPage() {
               )}
             </div>
           </div>
+          </>
         );
     }
   };

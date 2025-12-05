@@ -8,6 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Mail, CheckCircle } from "lucide-react";
 import api from "@/services/api";
+import { PageLoader } from "@/components/ui/page-loader";
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
@@ -17,11 +18,7 @@ export default function ForgotPasswordPage() {
   const { branding, loading: brandingLoading } = useBranding();
 
   if (brandingLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-gray-900 text-xl">Loading...</div>
-      </div>
-    );
+    return <PageLoader message="Loading..." />;
   }
 
   const primaryColor = branding?.primaryColor || "#065f46";

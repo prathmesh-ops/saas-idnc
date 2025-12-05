@@ -7,6 +7,8 @@ import { TenantProvider } from "@/app/tenant/TenantContext";
 import { ReduxProvider } from "@/store/ReduxProvider";
 import { ToastContainer } from "react-toastify";
 import { BrandingProvider } from "./BrandingContext";
+import { RouteLoadingProvider } from "@/components/providers/route-loading-provider";
+import { AuthProvider } from "@/components/providers/auth-provider";
 import { headers } from "next/headers";
 import { 
   generateDNCOrganization, 
@@ -125,7 +127,11 @@ export default function RootLayout({
                 defaultTheme="light"
                 storageKey="dnc-theme"
               >
-                {children}
+                <AuthProvider>
+                  <RouteLoadingProvider>
+                    {children}
+                  </RouteLoadingProvider>
+                </AuthProvider>
                 <ToastContainer
                   position="top-right"
                   autoClose={5000}

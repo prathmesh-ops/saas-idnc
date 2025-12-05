@@ -95,7 +95,7 @@ export function GlobalFilter({
       </div>
 
       {/* Filters */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Search */}
         <div className="space-y-2">
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
@@ -143,7 +143,8 @@ export function GlobalFilter({
               type="date"
               value={filters.endDate || ""}
               onChange={(e) => handleEndDateChange(e.target.value)}
-              max={new Date().toISOString().split("T")[0]}
+              max={new Date().toISOString().split("T")[0] }
+              min={filters.startDate || ""}
               placeholder="End Date"
               className="bg-background hover:border-primary/50 focus:border-primary transition-all"
             />
@@ -151,7 +152,7 @@ export function GlobalFilter({
         </div>
 
         {/* Agent Filter */}
-        {showAgentFilter && (
+        {/* {showAgentFilter && (
           <div className="space-y-2">
             <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5" />
@@ -177,7 +178,7 @@ export function GlobalFilter({
               </Select>
             </div>
           </div>
-        )}
+        )} */}
 
         {/* Status Filter */}
         {showStatusFilter && (

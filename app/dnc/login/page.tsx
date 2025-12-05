@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { useBranding } from "../BrandingContext";
@@ -36,6 +36,8 @@ export default function DNCLoginPage() {
   const [password, setPassword] = useState("");
   const [activeCard, setActiveCard] = useState(0);
   const { branding, loading: brandingLoading } = useBranding();
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  const passwordInputRef = useRef<HTMLInputElement>(null);
 
   // Shuffle animation for cards
   useEffect(() => {
@@ -61,26 +63,43 @@ export default function DNCLoginPage() {
     setLoading(true);
     setError("");
 
-    // Client-side validation
-    if (!email.trim()) {
-      setError("Please enter a valid email address.");
-      toast.error("Please enter a valid email address.");
-      setLoading(false);
-      return;
-    }
+    // Trim whitespace from inputs
+    const trimmedEmail = email.trim();
+    const trimmedPassword = password.trim();
 
-    if (!password.trim()) {
-      setError("Please enter a valid password.");
-      toast.error("Please enter a valid password.");
+    // Client-side validation with auto-focus
+    if (!trimmedEmail) {
+      setError("Please enter your email address.");
+      toast.error("Please enter your email address.");
+      emailInputRef.current?.focus();
       setLoading(false);
       return;
     }
 
     // Email format validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    if (!emailRegex.test(trimmedEmail)) {
       setError("Please enter a valid email address.");
       toast.error("Please enter a valid email address.");
+      emailInputRef.current?.focus();
+      setLoading(false);
+      return;
+    }
+
+    // Password validation - must not be empty or only spaces
+    if (!trimmedPassword || trimmedPassword.length === 0) {
+      setError("Please enter your password.");
+      toast.error("Please enter your password.");
+      passwordInputRef.current?.focus();
+      setLoading(false);
+      return;
+    }
+
+    // Password must have actual characters (not just spaces)
+    if (password !== trimmedPassword) {
+      setError("Password cannot contain leading or trailing spaces.");
+      toast.error("Password cannot contain leading or trailing spaces.");
+      passwordInputRef.current?.focus();
       setLoading(false);
       return;
     }
@@ -92,8 +111,8 @@ export default function DNCLoginPage() {
       );
 
       const response = await dncAuthService.login({
-        email,
-        password,
+        email: trimmedEmail,
+        password: trimmedPassword,
       });
 
       // Store remember me preference
@@ -103,12 +122,17 @@ export default function DNCLoginPage() {
 
       toast.success("Login successful!");
 
+      // Small delay to ensure token is stored
+      await new Promise(resolve => setTimeout(resolve, 100));
+
       // Redirect based on role
       const userRole = response.user.role_code;
       if (userRole === "organization_admin" || userRole === "admin") {
         router.push("/dnc/admin/dashboard");
+      } else if (userRole === "agent") {
+        router.push("/dnc/verify");
       } else {
-        router.push("/dnc/agent/dashboard");
+        router.push("/dnc/admin/dashboard");
       }
     } catch (err: any) {
       let errorMessage = "Login failed. Please check your credentials.";
@@ -120,10 +144,12 @@ export default function DNCLoginPage() {
             err.message.toLowerCase().includes("email") || 
             err.message.toLowerCase().includes("user")) {
           errorMessage = "Please enter a valid email address.";
+          emailInputRef.current?.focus();
         } else if (err.message.toLowerCase().includes("password") || 
                    err.message.toLowerCase().includes("incorrect") || 
                    err.message.toLowerCase().includes("invalid credentials")) {
-          errorMessage = "Invalid password.";
+          errorMessage = "Invalid email or password.";
+          passwordInputRef.current?.focus();
         } else {
           errorMessage = err.message;
         }
@@ -137,10 +163,10 @@ export default function DNCLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row">
       {/* Left Side - Login Form */}
-      <div className="w-full lg:w-1/2 flex flex-col justify-center mx-auto items-center py-12">
-        <div className="mb-12 text-center">
+      <div className="w-full lg:w-1/2 flex flex-col justify-center items-center py-8 px-4 sm:px-6 lg:px-8 min-h-screen lg:min-h-0">
+        <div className="mb-8 sm:mb-12 text-center">
           <div onClick={()=>router.push("/dnc")} className="flex items-center gap-3 mb-2 justify-center ">
             {branding?.logoUrl && typeof branding.logoUrl === "string" ? (
               <Image
@@ -189,8 +215,8 @@ export default function DNCLoginPage() {
           </Link>
         </div>
 
-        <div className="w-full max-w-lg md:max-w-md mx-auto">
-          <h1 className="text-4xl font-bold text-gray-900 mb-10">Sign in</h1>
+        <div className="w-full max-w-lg md:max-w-md mx-auto px-4 sm:px-0">
+          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-6 sm:mb-10">Sign in</h1>
           {/* <p className="text-gray-600 mb-8">
             Don't have an account?{" "}
             <Link
@@ -208,19 +234,22 @@ export default function DNCLoginPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Email
               </label>
               <input
-                type="text"
+                ref={emailInputRef}
+                type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="example@gmail.com"
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent text-gray-900 bg-gray-50"
                 onFocus={(e) => (e.target.style.borderColor = primaryColor)}
                 onBlur={(e) => (e.target.style.borderColor = "#d1d5db")}
+                autoComplete="email"
+                required
               />
             </div>
 
@@ -230,6 +259,7 @@ export default function DNCLoginPage() {
               </label>
               <div className="relative">
                 <input
+                  ref={passwordInputRef}
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -237,6 +267,8 @@ export default function DNCLoginPage() {
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent text-gray-900 pr-12 bg-gray-50"
                   onFocus={(e) => (e.target.style.borderColor = primaryColor)}
                   onBlur={(e) => (e.target.style.borderColor = "#d1d5db")}
+                  autoComplete="current-password"
+                  required
                 />
                 <button
                   type="button"

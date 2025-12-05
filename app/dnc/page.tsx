@@ -6,17 +6,37 @@ import { TrendingUp, BarChart3, Users, Shield, Check, ArrowRight, Menu, Star, Za
 import Link from "next/link";
 import { useBranding } from "./BrandingContext";
 import Image from "next/image";
+import { PageLoader } from "@/components/ui/page-loader";
+import { useEffect } from "react";
 
 export default function DNCLandingPage() {
   const router = useRouter();
   const { branding, loading } = useBranding();
-console.log(branding,"branding");
+
+  // Redirect authenticated users to dashboard
+  useEffect(() => {
+    const token = localStorage.getItem("access_token");
+    const user = localStorage.getItem("user");
+    if (token && user) {
+      try {
+        const userData = JSON.parse(user);
+        const userRole = userData.role_code;
+        
+        if (userRole === "organization_admin" || userRole === "admin") {
+          router.push("/dnc/admin/dashboard");
+        } else if (userRole === "agent") {
+          router.push("/dnc/verify");
+        } else {
+          router.push("/dnc/admin/dashboard");
+        }
+      } catch (error) {
+        console.error("Error parsing user data:", error);
+      }
+    }
+  }, [router]);
+
   if (loading) {
-    return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="text-gray-900 text-xl">Loading...</div>
-      </div>
-    );
+    return <PageLoader message="Loading..." />;
   }
 
   const primaryColor = branding?.primaryColor || '#6366f1';
