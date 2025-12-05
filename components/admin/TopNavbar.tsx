@@ -33,9 +33,10 @@ console.log(userInfo,"userInfo");
   };
 
   const handleLogout = () => {
-    dispatch(logout());
+    // dispatch(logout());
     router.push("/");
     localStorage.clear();
+    sessionStorage.clear();
   };
 
   const notifications = [

@@ -25,15 +25,34 @@ const isPublicRoute = (pathname: string): boolean => {
 // Validate token expiration
 const isTokenValid = (token: string): boolean => {
   try {
+    if (!token || typeof token !== 'string') return false;
+    
+    const parts = token.split('.');
+    if (parts.length !== 3) return false;
+    
     // Decode JWT token (basic check)
-    const payload = JSON.parse(atob(token.split('.')[1]));
+    const payload = JSON.parse(atob(parts[1]));
     const expirationTime = payload.exp * 1000; // Convert to milliseconds
     const currentTime = Date.now();
     
-    return expirationTime > currentTime;
+    // Add 30-second buffer to handle clock skew
+    const bufferTime = 30 * 1000;
+    
+    return expirationTime > (currentTime + bufferTime);
   } catch (error) {
     console.error("Token validation error:", error);
     return false;
+  }
+};
+
+// Handle session timeout and redirect
+const handleSessionTimeout = (router: any, pathname: string) => {
+  clearAuthData();
+  
+  // Only show toast and redirect if not already on login page
+  if (pathname !== "/dnc/login") {
+    toast.error("Your session has expired. Please login again.");
+    router.push("/dnc/login");
   }
 };
 
@@ -72,15 +91,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
           const tokenValid = isTokenValid(token);
           
           if (!tokenValid) {
-            // Token expired - clear auth data and redirect
-            clearAuthData();
+            // Token expired - handle session timeout
             setIsAuthenticated(false);
-            
-            if (!isPublicRoute(pathname)) {
-              toast.error("Your session has expired. Please login again.");
-              router.push("/dnc/login");
-              return;
-            }
+            handleSessionTimeout(router, pathname);
+            return;
           } else {
             setIsAuthenticated(true);
           }
@@ -123,7 +137,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     checkAuth();
     
-    // Set up periodic token validation (every 60 seconds)
+    // Set up periodic token validation (every 30 seconds for better responsiveness)
     const tokenCheckInterval = setInterval(() => {
       const token = localStorage.getItem("access_token");
       
@@ -131,15 +145,34 @@ export function AuthProvider({ children }: AuthProviderProps) {
         const tokenValid = isTokenValid(token);
         
         if (!tokenValid) {
-          clearAuthData();
           setIsAuthenticated(false);
-          toast.error("Your session has expired. Please login again.");
-          router.push("/dnc/login");
+          handleSessionTimeout(router, pathname);
         }
       }
-    }, 60000); // Check every 60 seconds
+    }, 30000); // Check every 30 seconds
     
-    return () => clearInterval(tokenCheckInterval);
+    // Handle page visibility change (user returns to tab)
+    const handleVisibilityChange = () => {
+      if (!document.hidden && !isPublicRoute(pathname)) {
+        const token = localStorage.getItem("access_token");
+        
+        if (token) {
+          const tokenValid = isTokenValid(token);
+          
+          if (!tokenValid) {
+            setIsAuthenticated(false);
+            handleSessionTimeout(router, pathname);
+          }
+        }
+      }
+    };
+    
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    
+    return () => {
+      clearInterval(tokenCheckInterval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [pathname, router]);
 
   // Show loader while checking authentication

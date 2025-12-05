@@ -31,12 +31,12 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
       setLoggingOut(true);
       
       // Call logout API
-      try {
-        await api.post('/auth/logout', {});
-      } catch (apiError) {
-        // Continue with logout even if API call fails
-        console.error("Logout API error:", apiError);
-      }
+      // try {
+      //   await api.post('/auth/logout', {});
+      // } catch (apiError) {
+      //   // Continue with logout even if API call fails
+      //   console.error("Logout API error:", apiError);
+      // }
       
       // Clear all local storage
       localStorage.clear();

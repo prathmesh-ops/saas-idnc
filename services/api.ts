@@ -59,9 +59,26 @@ apiClient.interceptors.response.use(
         localStorage.removeItem("access_token");
         localStorage.removeItem("refresh_token");
         localStorage.removeItem("user");
-        window.location.href = "/login";
+        localStorage.removeItem("remember_me");
+        sessionStorage.clear();
+        
+        // Dispatch custom event for session timeout
+        window.dispatchEvent(new CustomEvent("sessionExpired"));
+        
         return Promise.reject(refreshError);
       }
+    }
+
+    // Handle 403 Forbidden - Session timeout or insufficient permissions
+    if (error.response?.status === 403) {
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("refresh_token");
+      localStorage.removeItem("user");
+      localStorage.removeItem("remember_me");
+      sessionStorage.clear();
+      
+      // Dispatch custom event for session timeout
+      window.dispatchEvent(new CustomEvent("sessionExpired"));
     }
 
     return Promise.reject(error);

@@ -4,11 +4,12 @@ import "../globals.css";
 import "react-toastify/dist/ReactToastify.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TenantProvider } from "@/app/tenant/TenantContext";
-import { ReduxProvider } from "@/store/ReduxProvider";
+import { ReduxProvider } from "@/redux/ReduxProvider";
 import { ToastContainer } from "react-toastify";
 import { BrandingProvider } from "./BrandingContext";
 import { RouteLoadingProvider } from "@/components/providers/route-loading-provider";
 import { AuthProvider } from "@/components/providers/auth-provider";
+import { SessionTimeoutHandler } from "@/components/providers/session-timeout-handler";
 import { headers } from "next/headers";
 import { 
   generateDNCOrganization, 
@@ -128,6 +129,7 @@ export default function RootLayout({
                 storageKey="dnc-theme"
               >
                 <AuthProvider>
+                  <SessionTimeoutHandler />
                   <RouteLoadingProvider>
                     {children}
                   </RouteLoadingProvider>

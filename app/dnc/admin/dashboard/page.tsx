@@ -8,8 +8,8 @@ import { useBranding } from "../../BrandingContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import api from "@/services/api";
-import { toast } from "react-toastify";
+import { useDashboardStats, useAppDispatch } from "@/redux/hooks/useRedux";
+import { fetchAdminStats } from "@/redux/actions/adminActions";
 import {
   LineChart,
   Line,
@@ -41,88 +41,25 @@ export default function AdminDashboardPage() {
   const router = useRouter();
   const { tenant } = useTenant();
   const { branding } = useBranding();
+  const dispatch = useAppDispatch();
+  
+  // Use Redux state
+  const {
+    statistics,
+    recentActivity,
+    agentPerformance,
+    dncTrendData,
+    agentActivityData,
+    loading,
+    error
+  } = useDashboardStats();
+  
   const [activeView, setActiveView] = useState("overview");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState({
-    totalAgents: { count: 0, percentChange: 0, trend: 'stable' as 'up' | 'down' | 'stable' },
-    dncEntries: { count: 0, percentChange: 0, trend: 'stable' as 'up' | 'down' | 'stable', activeCount: 0, removedCount: 0 },
-    activeToday: { count: 0, percentChange: 0, trend: 'stable' as 'up' | 'down' | 'stable' },
-    complianceRate: "0%",
-  });
-  const [recentActivity, setRecentActivity] = useState<RecentActivity[]>([]);
-  const [dncTrendData, setDncTrendData] = useState<any[]>([]);
-  const [agentActivityData, setAgentActivityData] = useState<any[]>([]);
-  const [agentPerformance, setAgentPerformance] = useState<any[]>([]);
 
   useEffect(() => {
-    fetchAdminStats();
-  }, []);
-
-  const fetchAdminStats = async () => {
-    setLoading(true);
-    try {
-      const response = await api.get("/organizations/dashboard/admin");
-      
-      if (response.success && response.data) {
-        // Set statistics
-        setStats({
-          totalAgents: response.data.statistics?.totalAgents || { count: 0, percentChange: 0, trend: 'stable' },
-          dncEntries: response.data.statistics?.dncEntries || { count: 0, percentChange: 0, trend: 'stable', activeCount: 0, removedCount: 0 },
-          activeToday: response.data.statistics?.activeToday || { count: 0, percentChange: 0, trend: 'stable' },
-          complianceRate: response.data.complianceRate || "0%",
-        });
-
-        // Set recent activity
-        setRecentActivity(response.data.recentActivity || []);
-
-        // Set agent performance
-        setAgentPerformance(response.data.agentPerformance || []);
-
-        // Process DNC registrations chart data
-        if (response.data.charts?.dncRegistrations) {
-          const { labels, datasets } = response.data.charts.dncRegistrations;
-          const chartData = labels.map((label: string, index: number) => ({
-            month: label,
-            entries: datasets[0]?.data[index] || 0,
-            active: datasets[1]?.data[index] || 0,
-          }));
-          setDncTrendData(chartData);
-        }
-
-        // Process agent activity chart data
-        if (response.data.charts?.agentActivity) {
-          const { labels, datasets } = response.data.charts.agentActivity;
-          const chartData = labels.map((label: string, index: number) => {
-            const dataPoint: any = { week: label };
-            datasets.forEach((dataset: any) => {
-              // Use agent name as key, sanitize for object key
-              const key = dataset.label.replace(/\s+/g, '_');
-              dataPoint[key] = dataset.data[index] || 0;
-            });
-            return dataPoint;
-          });
-          setAgentActivityData(chartData);
-        }
-      }
-    } catch (error) {
-      console.error("Failed to fetch admin stats:", error);
-      toast.error("Failed to load dashboard data");
-      // Fallback to empty data on error
-      setStats({
-        totalAgents: { count: 0, percentChange: 0, trend: 'stable' },
-        dncEntries: { count: 0, percentChange: 0, trend: 'stable', activeCount: 0, removedCount: 0 },
-        activeToday: { count: 0, percentChange: 0, trend: 'stable' },
-        complianceRate: "0%",
-      });
-      setRecentActivity([]);
-      setDncTrendData([]);
-      setAgentActivityData([]);
-      setAgentPerformance([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+    dispatch(fetchAdminStats());
+  }, [dispatch]);
 
   const formatTimestamp = (timestamp: string) => {
     const date = new Date(timestamp);
@@ -161,67 +98,76 @@ export default function AdminDashboardPage() {
         return (
           <>
           
-          <div className="space-y-6">
-            <div className="mb-8">
-              <h2 className="text-3xl font-semibold tracking-tight text-foreground mb-2">
+          <div className="space-y-4 sm:space-y-6">
+            <div className="mb-6 sm:mb-8">
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground mb-2">
                 Admin Overview
               </h2>
-              <p className="text-muted-foreground">
+              <p className="text-sm sm:text-base text-muted-foreground">
                 Manage agents, DNC entries, and compliance for {tenant?.name}
               </p>
             </div>
 
             {/* Stats Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
               <div onClick={() => router.push('/dnc/admin/agents')} className="cursor-pointer">
                 <StatCard
                   title="Total Agents"
-                  value={stats.totalAgents.count}
+                  value={statistics.totalAgents.count}
                   icon={Users}
                   gradient="from-blue-500 to-indigo-600"
-                  change={stats.totalAgents.percentChange > 0 ? `+${stats.totalAgents.percentChange}%` : `${stats.totalAgents.percentChange}%`}
-                  changePositive={stats.totalAgents.trend === 'up'}
+                  change={statistics.totalAgents.percentChange > 0 ? `+${statistics.totalAgents.percentChange}%` : `${statistics.totalAgents.percentChange}%`}
+                  changePositive={statistics.totalAgents.trend === 'up'}
                   subtitle="Active users in system"
                 />
               </div>
               <div onClick={() => router.push('/dnc/admin/internal-dnc')} className="cursor-pointer">
                 <StatCard
                   title="DNC Entries"
-                  value={stats.dncEntries.count}
+                  value={statistics.dncEntries.count}
                   icon={FileText}
                   gradient="from-emerald-500 to-teal-600"
-                  change={stats.dncEntries.percentChange > 0 ? `+${stats.dncEntries.percentChange}%` : `${stats.dncEntries.percentChange}%`}
-                  changePositive={stats.dncEntries.trend === 'up'}
-                  subtitle={`${stats.dncEntries.activeCount} active • ${stats.dncEntries.removedCount} removed`}
+                  change={statistics.dncEntries.percentChange > 0 ? `+${statistics.dncEntries.percentChange}%` : `${statistics.dncEntries.percentChange}%`}
+                  changePositive={statistics.dncEntries.trend === 'up'}
+                  subtitle={`${statistics.dncEntries.activeCount} active • ${statistics.dncEntries.removedCount} removed`}
                 />
               </div>
               <div onClick={() => router.push('/dnc/admin/activity')} className="cursor-pointer">
               <StatCard
                 title="Active Today"
-                value={stats.activeToday.count}
+                value={statistics.activeToday.count}
                 icon={Activity}
                 gradient="from-purple-500 to-pink-600"
-                change={stats.activeToday.percentChange > 0 ? `+${stats.activeToday.percentChange}%` : `${stats.activeToday.percentChange}%`}
-                changePositive={stats.activeToday.trend === 'up'}
+                change={statistics.activeToday.percentChange > 0 ? `+${statistics.activeToday.percentChange}%` : `${statistics.activeToday.percentChange}%`}
+                changePositive={statistics.activeToday.trend === 'up'}
                 subtitle="Currently online"
               />
+              </div>
+              <div className="cursor-pointer">
+                <StatCard
+                  title="Compliance Rate"
+                  value={statistics.complianceRate}
+                  icon={Shield}
+                  gradient="from-orange-500 to-red-600"
+                  subtitle="System compliance"
+                />
               </div>
             </div>
 
             {/* Charts Section */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6 mt-6 sm:mt-8">
               {/* DNC Registrations Trend */}
-              <div className="bg-card border rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="p-2 bg-gradient-to-br from-blue-200 to-indigo-200 rounded-xl">
-                    <LineChartIcon className="w-5 h-5 text-blue-600" />
+              <div className="bg-card border rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-lg hover:shadow-xl transition-shadow">
+                <div className="flex items-center gap-3 mb-4 sm:mb-6">
+                  <div className="p-2 bg-gradient-to-br from-blue-200 to-indigo-200 rounded-lg sm:rounded-xl">
+                    <LineChartIcon className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold text-foreground">DNC Registrations</h3>
+                    <h3 className="text-base sm:text-lg font-semibold text-foreground">DNC Registrations</h3>
                     <p className="text-xs text-muted-foreground">Monthly trend analysis</p>
                   </div>
                 </div>
-                <ResponsiveContainer width="100%" height={280}>
+                <ResponsiveContainer width="100%" height={240} minHeight={200}>
                   <AreaChart data={dncTrendData}>
                     <defs>
                       <linearGradient id="colorEntries" x1="0" y1="0" x2="0" y2="1">
@@ -257,17 +203,17 @@ export default function AdminDashboardPage() {
               </div>
 
               {/* Agent Activity Trend */}
-              <div className="bg-card border rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="p-2 bg-gradient-to-br from-purple-200 to-pink-200 rounded-xl">
-                    <BarChart3 className="w-5 h-5 text-purple-600" />
+              <div className="bg-card border rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-lg hover:shadow-xl transition-shadow">
+                <div className="flex items-center gap-3 mb-4 sm:mb-6">
+                  <div className="p-2 bg-gradient-to-br from-purple-200 to-pink-200 rounded-lg sm:rounded-xl">
+                    <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold text-foreground">Agent Activity</h3>
+                    <h3 className="text-base sm:text-lg font-semibold text-foreground">Agent Activity</h3>
                     <p className="text-xs text-muted-foreground">Weekly engagement metrics</p>
                   </div>
                 </div>
-                <ResponsiveContainer width="100%" height={280}>
+                <ResponsiveContainer width="100%" height={240} minHeight={200}>
                   <BarChart data={agentActivityData}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                     <XAxis dataKey="week" className="text-xs" tick={{ fill: 'currentColor', className: 'fill-muted-foreground' }} />
@@ -467,20 +413,20 @@ function StatCard({
   subtitle?: string;
 }) {
   return (
-    <div className="relative overflow-hidden bg-card border rounded-2xl p-6 hover:shadow-xl transition-all duration-300 group">
+    <div className="relative overflow-hidden bg-card border rounded-xl sm:rounded-2xl p-4 sm:p-6 hover:shadow-xl transition-all duration-300 group">
       {/* Gradient Background */}
       <div className={`absolute inset-0 bg-gradient-to-br ${gradient} opacity-[0.03] group-hover:opacity-[0.08] transition-opacity duration-300`}></div>
       
       {/* Decorative Circle */}
-      <div className={`absolute -right-6 -top-6 w-24 h-24 bg-gradient-to-br ${gradient} opacity-10 rounded-full blur-2xl group-hover:scale-150 transition-transform duration-500`}></div>
+      <div className={`absolute -right-4 -top-4 sm:-right-6 sm:-top-6 w-16 h-16 sm:w-24 sm:h-24 bg-gradient-to-br ${gradient} opacity-10 rounded-full blur-2xl group-hover:scale-150 transition-transform duration-500`}></div>
       
       <div className="relative z-10">
-        <div className="flex items-start justify-between mb-4">
-          <div className={`p-3 bg-gradient-to-br ${gradient} rounded-xl shadow-lg group-hover:scale-110 transition-transform duration-300`}>
-            <Icon className="w-6 h-6 text-white" />
+        <div className="flex items-start justify-between mb-3 sm:mb-4">
+          <div className={`p-2 sm:p-3 bg-gradient-to-br ${gradient} rounded-lg sm:rounded-xl shadow-lg group-hover:scale-110 transition-transform duration-300`}>
+            <Icon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
           </div>
           {change && (
-            <div className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${
+            <div className={`flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-xs font-semibold ${
               changePositive 
                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' 
                 : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
@@ -491,8 +437,8 @@ function StatCard({
           )}
         </div>
         <div className="space-y-1">
-          <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>
-          <p className="text-3xl font-bold text-foreground tracking-tight">{value}</p>
+          <h3 className="text-xs sm:text-sm font-medium text-muted-foreground">{title}</h3>
+          <p className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">{value}</p>
           {subtitle && (
             <p className="text-xs text-muted-foreground pt-1">{subtitle}</p>
           )}

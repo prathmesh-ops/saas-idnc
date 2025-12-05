@@ -289,7 +289,7 @@ export default function AgentDashboard() {
               </span>
             </div>
             <button
-              onClick={() => router.push("/dnc/login")}
+              onClick={() =>{ router.push("/dnc/login");localStorage.clear();sessionStorage.clear();}}
               className="gap-1 md:gap-2 bg-gradient-to-r from-red-50 to-rose-50 border border-red-200 text-red-600 hover:bg-red-50 px-3 py-2 rounded-xl font-semibold text-xs md:text-sm flex items-center"
             >
               <LogOut className="w-3 h-3 md:w-4 md:h-4" />
