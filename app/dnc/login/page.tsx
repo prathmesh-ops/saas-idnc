@@ -123,16 +123,16 @@ export default function DNCLoginPage() {
       toast.success("Login successful!");
 
       // Small delay to ensure token is stored
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise(resolve => setTimeout(resolve, 200));
 
-      // Redirect based on role
+      // Redirect based on role using replace to avoid back button issues
       const userRole = response.user.role_code;
       if (userRole === "organization_admin" || userRole === "admin") {
-        router.push("/dnc/admin/dashboard");
+        router.replace("/dnc/admin/dashboard");
       } else if (userRole === "agent") {
-        router.push("/dnc/verify");
+        router.replace("/dnc/verify");
       } else {
-        router.push("/dnc/admin/dashboard");
+        router.replace("/dnc/admin/dashboard");
       }
     } catch (err: any) {
       let errorMessage = "Login failed. Please check your credentials.";

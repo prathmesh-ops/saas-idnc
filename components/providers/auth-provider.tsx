@@ -94,48 +94,64 @@ export function AuthProvider({ children }: AuthProviderProps) {
             // Token expired - handle session timeout
             setIsAuthenticated(false);
             handleSessionTimeout(router, pathname);
+            setIsChecking(false);
             return;
           } else {
             setIsAuthenticated(true);
           }
         }
-        
-        const authenticated = isAuthenticated !== false;
-
-        // If not authenticated and trying to access protected route
-        if (!authenticated && !isPublicRoute(pathname)) {
-          router.push("/dnc/login");
-          return;
-        }
-
-        // If authenticated and trying to access login page, redirect to dashboard
-        if (authenticated && pathname === "/dnc/login") {
-          router.push("/dnc/admin/dashboard");
-          return;
-        }
-
-        // If accessing root /dnc, redirect based on auth status
-        if (pathname === "/dnc") {
-          if (authenticated) {
-            router.push("/dnc/admin/dashboard");
-          } else {
-            router.push("/dnc/login");
-          }
-          return;
-        }
 
       } catch (error) {
         console.error("Auth check error:", error);
         setIsAuthenticated(false);
-        if (!isPublicRoute(pathname)) {
-          router.push("/dnc/login");
-        }
       } finally {
         setIsChecking(false);
       }
     };
 
     checkAuth();
+  }, [pathname, router]);
+
+  // Separate effect for handling redirects based on auth state
+  useEffect(() => {
+    if (isChecking || isAuthenticated === null) {
+      return;
+    }
+
+    // If not authenticated and trying to access protected route
+    if (!isAuthenticated && !isPublicRoute(pathname)) {
+      router.replace("/dnc/login");
+      return;
+    }
+
+    // If authenticated and trying to access login page, redirect to dashboard
+    if (isAuthenticated && pathname === "/dnc/login") {
+      const user = localStorage.getItem("user");
+      if (user) {
+        try {
+          const userData = JSON.parse(user);
+          const userRole = userData.role_code;
+          
+          if (userRole === "agent") {
+            router.replace("/dnc/verify");
+          } else {
+            router.replace("/dnc/admin/dashboard");
+          }
+        } catch {
+          router.replace("/dnc/admin/dashboard");
+        }
+      } else {
+        router.replace("/dnc/admin/dashboard");
+      }
+      return;
+    }
+  }, [isAuthenticated, pathname, router, isChecking]);
+
+  // Periodic token validation
+  useEffect(() => {
+    if (isPublicRoute(pathname)) {
+      return;
+    }
     
     // Set up periodic token validation (every 30 seconds for better responsiveness)
     const tokenCheckInterval = setInterval(() => {
@@ -180,13 +196,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return <PageLoader message="Verifying authentication..." />;
   }
 
-  // Show loader while redirecting
+  // Show loader while redirecting to login
   if (isAuthenticated === false && !isPublicRoute(pathname)) {
     return <PageLoader message="Redirecting to login..." />;
-  }
-
-  if (isAuthenticated === true && pathname === "/dnc/login") {
-    return <PageLoader message="Redirecting to dashboard..." />;
   }
 
   return <>{children}</>;
