@@ -60,12 +60,15 @@ class DNCInternalService {
   /**
    * Get all DNC entries
    */
-  async getEntries(page: number = 1, limit: number = 50, search?: string, agentId?: string, status?: string): Promise<DNCEntriesListResponse> {
+  async getEntries(page: number = 1, limit: number = 50, search?: string, agentId?: string, status?: string, dateRange?: string, startDate?: string, endDate?: string): Promise<DNCEntriesListResponse> {
     try {
       let url = `/dnc/entries?page=${page}&limit=${limit}`;
       if (search) url += `&search=${encodeURIComponent(search)}`;
       if (agentId && agentId !== 'all') url += `&agentId=${agentId}`;
       if (status && status !== 'all') url += `&status=${status}`;
+      if (dateRange && dateRange !== 'all') url += `&dateRange=${dateRange}`;
+      if (startDate) url += `&startDate=${startDate}`;
+      if (endDate) url += `&endDate=${endDate}`;
       
       const response = await api.get<DNCEntriesListResponse>(url);
       return response;

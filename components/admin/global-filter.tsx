@@ -61,6 +61,10 @@ export function GlobalFilter({
     onFiltersChange({ ...filters, statusFilter: value });
   };
 
+  const handleDateRangeChange = (value: string) => {
+    onFiltersChange({ ...filters, dateRange: value as any, startDate: "", endDate: "" });
+  };
+
   const handleReset = () => {
     onFiltersChange({
       search: "",

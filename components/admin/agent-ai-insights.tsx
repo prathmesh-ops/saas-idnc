@@ -6,7 +6,7 @@ interface Agent {
   id: string;
   agent_name: string;
   email: string;
-  total_entries: number;
+  dnc_count: number;
   status?: string;
   last_activity: string;
 }
@@ -19,12 +19,12 @@ export function AgentAIInsights({ agents }: AgentAIInsightsProps) {
   // Calculate insights
   const totalAgents = agents.length;
   const activeAgents = agents.filter((a) => (a.status || "active") === "active").length;
-  const totalEntries = agents.reduce((sum, a) => sum + a.total_entries, 0);
+  const totalEntries = agents.reduce((sum, a) => sum + a.dnc_count, 0);
   const avgEntries = totalAgents > 0 ? (totalEntries / totalAgents).toFixed(1) : 0;
 
   // Find top performers
   const topPerformers = [...agents]
-    .sort((a, b) => b.total_entries - a.total_entries)
+    .sort((a, b) => b.dnc_count - a.dnc_count)
     .slice(0, 3);
 
   // Find inactive agents
@@ -38,7 +38,7 @@ export function AgentAIInsights({ agents }: AgentAIInsightsProps) {
       type: "success",
       icon: CheckCircle,
       title: "Strong Performance",
-      description: `${topPerformers.length} agents are performing above average with ${topPerformers.reduce((sum, a) => sum + a.total_entries, 0)} total entries.`,
+      description: `${topPerformers.length} agents are performing above average with ${topPerformers.reduce((sum, a) => sum + a.dnc_count, 0)} total entries.`,
       color: "text-green-600",
       bgColor: "bg-green-50",
     },
@@ -125,7 +125,7 @@ export function AgentAIInsights({ agents }: AgentAIInsightsProps) {
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="font-bold text-primary">{agent.total_entries}</p>
+                  <p className="font-bold text-primary">{agent.dnc_count}</p>
                   <p className="text-xs text-muted-foreground">entries</p>
                 </div>
               </div>

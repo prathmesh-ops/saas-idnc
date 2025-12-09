@@ -143,7 +143,10 @@ export default function InternalDNCPage() {
         pageLimit,
         globalFilters.search,
         globalFilters.agentFilter,
-        globalFilters.statusFilter
+        globalFilters.statusFilter,
+        globalFilters.dateRange,
+        globalFilters.startDate,
+        globalFilters.endDate
       );
 
       const mappedEntries = (response.data || []).map((entry: any) => ({
@@ -257,13 +260,72 @@ export default function InternalDNCPage() {
 
   const updateEntry = (index: number, field: keyof EntryForm, value: string) => {
     const updated = [...addEntries];
-    updated[index][field] = value;
+    
+    // Apply validation and formatting
+    if (field === 'consumer_first_name' || field === 'consumer_last_name') {
+      // Remove special characters, allow only letters, spaces, hyphens, and apostrophes
+      updated[index][field] = value.replace(/[^a-zA-Z\s\-']/g, '');
+    } else if (field === 'phone_1' || field === 'phone_2') {
+      // Format phone number to xxx-xxx-xxxx
+      const digits = value.replace(/\D/g, '');
+      if (digits.length <= 3) {
+        updated[index][field] = digits;
+      } else if (digits.length <= 6) {
+        updated[index][field] = `${digits.slice(0, 3)}-${digits.slice(3)}`;
+      } else {
+        updated[index][field] = `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6, 10)}`;
+      }
+    } else {
+      updated[index][field] = value;
+    }
+    
     setAddEntries(updated);
   };
 
   const handleSubmitEntries = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
+
+    // Validate entries before submission
+    const validationErrors: string[] = [];
+    
+    addEntries.forEach((entry, index) => {
+      // Validate first name
+      if (!entry.consumer_first_name.trim()) {
+        validationErrors.push(`Entry ${index + 1}: First name is required`);
+      } else if (entry.consumer_first_name.length < 2) {
+        validationErrors.push(`Entry ${index + 1}: First name must be at least 2 characters`);
+      }
+      
+      // Validate last name
+      if (!entry.consumer_last_name.trim()) {
+        validationErrors.push(`Entry ${index + 1}: Last name is required`);
+      } else if (entry.consumer_last_name.length < 2) {
+        validationErrors.push(`Entry ${index + 1}: Last name must be at least 2 characters`);
+      }
+      
+      // Validate phone number 1
+      const phone1Digits = entry.phone_1.replace(/\D/g, '');
+      if (!phone1Digits) {
+        validationErrors.push(`Entry ${index + 1}: Phone number 1 is required`);
+      } else if (phone1Digits.length !== 10) {
+        validationErrors.push(`Entry ${index + 1}: Phone number 1 must be exactly 10 digits`);
+      }
+      
+      // Validate phone number 2 (optional but if provided, must be 10 digits)
+      if (entry.phone_2) {
+        const phone2Digits = entry.phone_2.replace(/\D/g, '');
+        if (phone2Digits.length !== 10) {
+          validationErrors.push(`Entry ${index + 1}: Phone number 2 must be exactly 10 digits`);
+        }
+      }
+    });
+
+    if (validationErrors.length > 0) {
+      validationErrors.forEach(error => toast.error(error));
+      setSubmitting(false);
+      return;
+    }
 
     try {
       const { default: dncInternalService } = await import("@/services/dncInternalService");
@@ -441,6 +503,7 @@ export default function InternalDNCPage() {
       created_at: entry.created_at,
       status: entry.status,
       removed_at: entry.removed_at,
+      address:entry.address
     });
     setSidebarMode("edit");
     setSidebarOpen(true);
@@ -500,7 +563,6 @@ export default function InternalDNCPage() {
   };
 
   const handleSaveEntry = async (values: InternalDNCFormValues) => {
-    debugger;
     try {
       const { default: dncInternalService } = await import(
         "@/services/dncInternalService"
@@ -514,6 +576,7 @@ export default function InternalDNCPage() {
           consumer_last_name: values.consumer_last_name,
           phone_1: values.phone_1,
           phone_2: values.phone_2,
+          address: values.address,
           remarks: values.remarks,
         });
         toast.success("DNC entry added successfully");
@@ -523,8 +586,11 @@ export default function InternalDNCPage() {
           consumer_last_name: values.consumer_last_name,
           phone_1: values.phone_1,
           phone_2: values.phone_2,
+          address: values.address,
+          remarks: values.remarks,
+          status: values.status,
         });
-        toast.success("DNC entry updated successfully");
+        toast.success("Record details updated successfully");
       }
 
       setSidebarOpen(false);
@@ -943,7 +1009,7 @@ export default function InternalDNCPage() {
                   </span>
                 </div>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Created By</p>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Added By</p>
                   <p className="font-semibold text-foreground">{viewEntry.created_by_name}</p>
                 </div>
               </div>
@@ -1180,7 +1246,7 @@ export default function InternalDNCPage() {
                           type="tel"
                           value={entry.phone_1}
                           onChange={(e) => updateEntry(index, "phone_1", e.target.value)}
-                          placeholder="+1 (555) 123-4567"
+                          placeholder="555-123-4567"
                           className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md font-mono"
                           required
                         />
@@ -1194,7 +1260,7 @@ export default function InternalDNCPage() {
                           type="tel"
                           value={entry.phone_2}
                           onChange={(e) => updateEntry(index, "phone_2", e.target.value)}
-                          placeholder="+1 (555) 987-6543"
+                          placeholder="555-987-6543"
                           className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md font-mono"
                         />
                       </div>

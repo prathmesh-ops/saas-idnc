@@ -1,7 +1,7 @@
 "use client";
 
 import { X, Save, User, Phone, UserCheck } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 
 export interface InternalDNCFormValues {
@@ -10,6 +10,7 @@ export interface InternalDNCFormValues {
   consumer_last_name: string;
   phone_1: string;
   phone_2: string;
+  address?: string;
   created_by_name: string;
   created_by_email: string;
   remarks: string;
@@ -24,6 +25,7 @@ export const emptyInternalDNCValues: InternalDNCFormValues = {
   consumer_last_name: "",
   phone_1: "",
   phone_2: "",
+  address: "",
   created_by_name: "",
   created_by_email: "",
   remarks: "",
@@ -52,11 +54,20 @@ export function InternalDNCSidebar({
 }: InternalDNCSidebarProps) {
   const [formValues, setFormValues] = useState<InternalDNCFormValues>(values);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  
+  // Refs for auto-focus
+  const firstNameRef = useRef<HTMLInputElement>(null);
+  const lastNameRef = useRef<HTMLInputElement>(null);
+  const phone1Ref = useRef<HTMLInputElement>(null);
+  const phone2Ref = useRef<HTMLInputElement>(null);
+  const addressRef = useRef<HTMLInputElement>(null);
+  const remarksRef = useRef<HTMLTextAreaElement>(null);
+  const agentRef = useRef<HTMLSelectElement>(null);
 
   useEffect(() => {
     setFormValues(values);
   }, [values, open]);
-
+console.log(formValues,"formValues")
   useEffect(() => {
     if (open) {
       document.body.style.overflow = "hidden";
@@ -70,33 +81,83 @@ export function InternalDNCSidebar({
 
   const validate = () => {
     const newErrors: Record<string, string> = {};
-    debugger;
+    let firstErrorField: keyof typeof refsObject | null = null;
+
+    // Define refs object
+    const refsObject = {
+      firstNameRef,
+      lastNameRef,
+      phone1Ref,
+      phone2Ref,
+      addressRef,
+      remarksRef,
+      agentRef
+    };
+
+    // First Name validation
     if (!formValues.consumer_first_name.trim()) {
-      newErrors.consumer_first_name = "Consumer first name is required";
-    }
-    if (!formValues.consumer_last_name.trim()) {
-      newErrors.consumer_last_name = "Consumer last name is required";
-    }
-    if (!formValues.phone_1.trim()) {
-      newErrors.phone_1 = "Phone number is required";
-    } else if (!/^\+?[\d\s\-()]+$/.test(formValues.phone_1)) {
-      newErrors.phone_1 = "Invalid phone format";
+      newErrors.consumer_first_name = "First name is required";
+      if (!firstErrorField) firstErrorField = 'firstNameRef';
+    } else if (formValues.consumer_first_name.trim().length < 2) {
+      newErrors.consumer_first_name = "First name must be at least 2 characters";
+      if (!firstErrorField) firstErrorField = 'firstNameRef';
     }
 
+    // Last Name validation
+    if (!formValues.consumer_last_name.trim()) {
+      newErrors.consumer_last_name = "Last name is required";
+      if (!firstErrorField) firstErrorField = 'lastNameRef';
+    } else if (formValues.consumer_last_name.trim().length < 2) {
+      newErrors.consumer_last_name = "Last name must be at least 2 characters";
+      if (!firstErrorField) firstErrorField = 'lastNameRef';
+    }
+
+    // Phone 1 validation
+    const phone1Digits = formValues.phone_1.replace(/\D/g, '');
+    if (!phone1Digits) {
+      newErrors.phone_1 = "Phone number 1 is required";
+      if (!firstErrorField) firstErrorField = 'phone1Ref';
+    } else if (phone1Digits.length !== 10) {
+      newErrors.phone_1 = "Phone number 1 must be exactly 10 digits";
+      if (!firstErrorField) firstErrorField = 'phone1Ref';
+    }
+
+    // Phone 2 validation (optional but if provided, must be 10 digits)
+    if (formValues.phone_2) {
+      const phone2Digits = formValues.phone_2.replace(/\D/g, '');
+      if (phone2Digits.length !== 10) {
+        newErrors.phone_2 = "Phone number 2 must be exactly 10 digits";
+        if (!firstErrorField) firstErrorField = 'phone2Ref';
+      }
+    }
+
+    // Remarks validation
+    if (!formValues.remarks.trim()) {
+      newErrors.remarks = "Remarks are required";
+      if (!firstErrorField) firstErrorField = 'remarksRef';
+    }
+
+    // Agent validation
     if (!formValues.created_by_name.trim()) {
-      newErrors.created_by_name = "Agent is required";
+      newErrors.created_by_name = "Agent selection is required";
+      if (!firstErrorField) firstErrorField = 'agentRef';
     }
 
     setErrors(newErrors);
+
+    // Auto-focus on first error field
+    if (firstErrorField) {
+      refsObject[firstErrorField]?.current?.focus();
+    }
+
     return Object.keys(newErrors).length === 0;
   };
 
   const handleSave = () => {
-    console.log(formValues, validate(), "formValues");
-    if (validate()) {
-      onSave(formValues);
-      onClose();
+    if (!validate()) {
+      return; // Don't save if validation fails
     }
+    onSave(formValues);
   };
 
   const isReadOnly = mode === "view";
@@ -159,16 +220,17 @@ export function InternalDNCSidebar({
               }
               placeholder="Enter consumer name"
               disabled={isReadOnly}
-              className={errors.consumer_name ? "border-red-500" : ""}
+              className={errors.consumer_first_name ? "border-red-500" : ""}
+              ref={firstNameRef}
             />
-            {errors.consumer_name && (
+            {errors.consumer_first_name && (
               <p className="text-sm text-red-500 mt-1">
-                {errors.consumer_name}
+                {errors.consumer_first_name}
               </p>
             )}
           </div>
 
-          {/* Consumer Name */}
+          {/* Consumer Last Name */}
           <div>
             <label className="block text-sm font-medium mb-2">
               <div className="flex items-center gap-2">
@@ -185,13 +247,14 @@ export function InternalDNCSidebar({
                   consumer_last_name: e.target.value,
                 })
               }
-              placeholder="Enter consumer name"
+              placeholder="Enter consumer last name"
               disabled={isReadOnly}
-              className={errors.consumer_name ? "border-red-500" : ""}
+              className={errors.consumer_last_name ? "border-red-500" : ""}
+              ref={lastNameRef}
             />
-            {errors.consumer_name && (
+            {errors.consumer_last_name && (
               <p className="text-sm text-red-500 mt-1">
-                {errors.consumer_name}
+                {errors.consumer_last_name}
               </p>
             )}
           </div>
@@ -212,10 +275,11 @@ export function InternalDNCSidebar({
               }
               placeholder="+1 (555) 123-4567"
               disabled={isReadOnly}
-              className={errors.phone_number ? "border-red-500" : ""}
+              className={errors.phone_1 ? "border-red-500" : ""}
+              ref={phone1Ref}
             />
-            {errors.phone_number && (
-              <p className="text-sm text-red-500 mt-1">{errors.phone_number}</p>
+            {errors.phone_1 && (
+              <p className="text-sm text-red-500 mt-1">{errors.phone_1}</p>
             )}
           </div>
           {/* Phone Number */}
@@ -223,7 +287,7 @@ export function InternalDNCSidebar({
             <label className="block text-sm font-medium mb-2">
               <div className="flex items-center gap-2">
                 <Phone className="w-4 h-4 text-muted-foreground" />
-                <span>Phone Number-2 *</span>
+                <span>Phone Number-2</span>
               </div>
             </label>
             <Input
@@ -234,14 +298,61 @@ export function InternalDNCSidebar({
               }
               placeholder="+1 (555) 123-4567"
               disabled={isReadOnly}
-              className={errors.phone_number ? "border-red-500" : ""}
+              className={errors.phone_2 ? "border-red-500" : ""}
+              ref={phone2Ref}
             />
-            {errors.phone_number && (
-              <p className="text-sm text-red-500 mt-1">{errors.phone_number}</p>
+            {errors.phone_2 && (
+              <p className="text-sm text-red-500 mt-1">{errors.phone_2}</p>
             )}
           </div>
-          {/* Added By */}
+
+          {/* Address */}
           <div>
+            <label className="block text-sm font-medium mb-2">
+              <div className="flex items-center gap-2">
+                <User className="w-4 h-4 text-muted-foreground" />
+                <span>Address</span>
+              </div>
+            </label>
+            <Input
+              type="text"
+              value={formValues.address || ""}
+              onChange={(e) =>
+                setFormValues({ ...formValues, address: e.target.value })
+              }
+              placeholder="Enter address"
+              disabled={isReadOnly}
+              className=""
+              ref={addressRef}
+            />
+          </div>
+
+          {/* Remarks */}
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              <div className="flex items-center gap-2">
+                <User className="w-4 h-4 text-muted-foreground" />
+                <span>Remarks *</span>
+              </div>
+            </label>
+            <textarea
+              value={formValues.remarks || ""}
+              onChange={(e) =>
+                setFormValues({ ...formValues, remarks: e.target.value })
+              }
+              placeholder="Enter remarks"
+              disabled={isReadOnly}
+              rows={3}
+              className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background resize-none ${errors.remarks ? "border-red-500" : ""}`}
+              ref={remarksRef}
+            />
+            {errors.remarks && (
+              <p className="text-sm text-red-500 mt-1">{errors.remarks}</p>
+            )}
+          </div>
+
+          {/* Added By */}
+        {mode !== "edit" &&  <div>
             <label className="block text-sm font-medium mb-2">
               <div className="flex items-center gap-2">
                 <UserCheck className="w-4 h-4 text-muted-foreground" />
@@ -260,6 +371,7 @@ export function InternalDNCSidebar({
               className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background ${
                 errors.created_by_name ? "border-red-500" : ""
               }`}
+              ref={agentRef}
             >
               <option value="">Select agent</option>
               {availableAgents.map((agent) => (
@@ -273,24 +385,25 @@ export function InternalDNCSidebar({
                 {errors.created_by_name}
               </p>
             )}
-          </div>
+          </div>}
 
           {/* Status */}
           <div>
             <label className="block text-sm font-medium mb-2">Status</label>
             <select
-              value={formValues.status}
+              value={formValues.status === "removed" ? "Deactive" : formValues.status}
               onChange={(e) =>
                 setFormValues({
                   ...formValues,
-                  status: e.target.value as "active" | "removed",
+                  //@ts-ignore
+                  status: e.target.value === "Deactive" ? "removed" : e.target.value,
                 })
               }
               disabled={isReadOnly}
               className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
             >
               <option value="active">Active</option>
-              <option value="removed">Removed</option>
+              <option value="Deactive">Deactive</option>
             </select>
           </div>
 

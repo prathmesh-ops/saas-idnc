@@ -2,6 +2,10 @@
 
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
+import { useDispatch, useSelector } from "react-redux";
+import { toast } from "react-toastify";
+import { fetchAgent, fetchAgentStats } from "@/store/actions/agentActions";
+import { RootState, AppDispatch } from "@/store/index";
 import {
   ArrowLeft,
   User,
@@ -25,8 +29,43 @@ import {
   AgentFormValues,
   emptyAgentValues,
 } from "@/components/admin/agent-sidebar";
-import { toast } from "react-toastify";
 import { formatDistanceToNow, format } from "date-fns";
+
+interface ActivityLog {
+  _id: string;
+  organizationId: number;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  userRole: string;
+  activityType: string;
+  module: string;
+  targetType: string;
+  targetId: string;
+  description: string;
+  status: string;
+  ipAddress?: string;
+  userAgent?: string;
+  createdAt: string;
+  expiresAt: string;
+  updatedAt: string;
+}
+
+interface DNCEntry {
+  id: string;
+  consumer_first_name: string;
+  consumer_last_name: string;
+  phone_1: string;
+  phone_2?: string;
+  address?: string;
+  status: string;
+  created_at: string;
+}
+
+interface AgentStats {
+  totalEntries: number;
+  lastActivity: string;
+}
 
 interface AgentDetails {
   id: string;
@@ -39,18 +78,55 @@ interface AgentDetails {
   updated_at: string;
   role_name: string;
   role_code: string;
-  total_entries?: number;
-  last_activity?: string;
+  name?: string;
+}
+
+interface AgentData {
+  agent: AgentDetails;
+  stats: AgentStats;
+  recentActivityLogs: ActivityLog[];
+  recentIdncEntries: DNCEntry[];
 }
 
 export default function AgentDetailsPage() {
   const router = useRouter();
   const params = useParams();
   const agentId = params?.id as string;
+  const dispatch = useDispatch<AppDispatch>();
 
-  const [agent, setAgent] = useState<AgentDetails | null>(null);
-  const [loading, setLoading] = useState(true);
+  // Fallback state for when Redux isn't properly loaded
+  const [fallbackAgent, setFallbackAgent] = useState<any>(null);
+  const [fallbackStats, setFallbackStats] = useState<any>(null);
+  const [fallbackLoading, setFallbackLoading] = useState(true);
+  const [fallbackError, setFallbackError] = useState<string | null>(null);
+
+  // Redux selectors
+  const agentData = useSelector((state: RootState) => {
+    console.log("Full Redux State:", state);
+    console.log("Agents State:", state.agents);
+    return state.agents?.agents?.[agentId] || {
+      basicInfo: null,
+      statsData: null,
+      loading: false,
+      statsLoading: false,
+      error: null,
+      statsError: null,
+    };
+  });
+  const basicAgent = agentData?.basicInfo || null;
+  const statsData = agentData?.statsData || null;
+  console.log(fallbackStats,"agentData")
+  // Use Redux data if available, otherwise fallback
+  const agent = statsData?.agent || basicAgent || fallbackAgent;
+  const stats = statsData?.stats || fallbackStats;
+  const activityLogs = statsData?.recentActivityLogs || [];
+  const dncEntries = statsData?.recentIdncEntries || [];
+  
+  const loading = agentData?.loading || agentData?.statsLoading || fallbackLoading;
+  const error = agentData?.error || agentData?.statsError || fallbackError;
+
   const [activeView, setActiveView] = useState("agents");
+  const [activeTab, setActiveTab] = useState<"activity" | "entries">("activity");
 
   // Sidebar state
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -67,26 +143,69 @@ export default function AgentDetailsPage() {
 
   useEffect(() => {
     if (agentId) {
-      fetchAgentDetails();
-    }
-  }, [agentId]);
+      // Try Redux first
+      console.log("Fetching data for agentId:", agentId);
+      dispatch(fetchAgent(agentId));
+      dispatch(fetchAgentStats(agentId));
+      
+      // Fallback API call if Redux isn't working
+      const fetchFallbackData = async () => {
+        try {
+          setFallbackLoading(true);
+          const { default: dncAgentsService } = await import("@/services/dncAgentsService");
+          const response = await dncAgentsService.getAgentById(parseInt(agentId));
+          
+          console.log("Fallback API Response:", response);
+          //@ts-ignore
+          if (response.data) {
+            //@ts-ignore
+            setFallbackAgent(response.data);
+            setFallbackError(null);
+          }
+        } catch (error: any) {
+          console.error("Fallback API Error:", error);
+          setFallbackError(error.message || "Failed to load agent data");
+        } finally {
+          setFallbackLoading(false);
+        }
+      };
 
-  const fetchAgentDetails = async () => {
-    try {
-      setLoading(true);
-      const { default: dncAgentsService } = await import(
-        "@/services/dncAgentsService"
-      );
-      const response = await dncAgentsService.getAgentById(parseInt(agentId));
-      //@ts-ignore
-      setAgent(response.data);
-    } catch (error: any) {
-      console.error("Failed to fetch agent details:", error);
-      toast.error("Failed to load agent details");
-    } finally {
-      setLoading(false);
+      const fetchFallbackStatsData = async () => {
+        try {
+          const { default: api } = await import("@/services/api");
+          const response = await api.get(`/agents/stats/${agentId}`);
+          
+          console.log("Fallback Stats API Response:", response);
+          
+          if (response.data) {
+            setFallbackStats(response.data);
+          }
+        } catch (error: any) {
+          console.error("Fallback Stats API Error:", error);
+          // Don't set error here, as basic agent info is more critical
+        }
+      };
+      
+      fetchFallbackData();
+      fetchFallbackStatsData();
     }
-  };
+  }, [agentId, dispatch]);
+
+  useEffect(() => {
+    if (error) {
+      toast.error(error);
+    }
+  }, [error]);
+
+  // Debug logging
+  useEffect(() => {
+    console.log("Agent Data:", agentData);
+    console.log("Basic Agent:", basicAgent);
+    console.log("Stats Data:", statsData);
+    console.log("Combined Agent:", agent);
+    console.log("Loading:", loading);
+    console.log("Error:", error);
+  }, [agentData, basicAgent, statsData, agent, loading, error]);
 
   const handleStatusToggle = async () => {
     if (!agent) return;
@@ -106,7 +225,9 @@ export default function AgentDetailsPage() {
         toast.success("Agent activated successfully");
       }
 
-      await fetchAgentDetails();
+      // Refresh both APIs after status change
+      dispatch(fetchAgent(agentId));
+      dispatch(fetchAgentStats(agentId));
     } catch (error: any) {
       console.error("Failed to update agent status:", error);
       toast.error(error.message || "Failed to update agent status");
@@ -143,7 +264,9 @@ export default function AgentDetailsPage() {
       });
 
       toast.success("Agent updated successfully.");
-      await fetchAgentDetails(); // Refresh agent data
+      // Refresh both APIs after update
+      dispatch(fetchAgent(agentId));
+      dispatch(fetchAgentStats(agentId));
       setSidebarOpen(false);
       // Clear preserved values on success
       setPreserveFormValues(undefined);
@@ -439,15 +562,15 @@ export default function AgentDetailsPage() {
                 <div className="bg-card border rounded-xl p-6 text-center">
                   <FileText className="w-8 h-8 text-purple-600 mx-auto mb-3" />
                   <p className="text-3xl font-bold text-foreground mb-1">
-                    {agent.total_entries || 0}
+                    {stats.stats?.totalEntries || 0}
                   </p>
                   <p className="text-sm text-muted-foreground">Total Entries</p>
                 </div>
                 <div className="bg-card border rounded-xl p-6 text-center">
                   <Clock className="w-8 h-8 text-blue-600 mx-auto mb-3" />
                   <p className="text-lg font-bold text-foreground mb-1">
-                    {agent.last_activity
-                      ? formatDistanceToNow(new Date(agent.last_activity), {
+                    {stats.stats?.lastActivity
+                      ? formatDistanceToNow(new Date(stats.stats.lastActivity), {
                           addSuffix: true,
                         })
                       : "No activity"}
@@ -477,6 +600,166 @@ export default function AgentDetailsPage() {
                     </>
                   )}
                 </div>
+              </div>
+            </div>
+
+            {/* Tabs Section */}
+            <div className="border-t">
+              <div className="flex border-b">
+                <button
+                  onClick={() => setActiveTab("activity")}
+                  className={`px-6 py-3 font-medium transition-colors ${
+                    activeTab === "activity"
+                      ? "text-primary border-b-2 border-primary"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <Activity className="w-4 h-4" />
+                    Recent Activity
+                  </div>
+                </button>
+                <button
+                  onClick={() => setActiveTab("entries")}
+                  className={`px-6 py-3 font-medium transition-colors ${
+                    activeTab === "entries"
+                      ? "text-primary border-b-2 border-primary"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <FileText className="w-4 h-4" />
+                    DNC Entries
+                  </div>
+                </button>
+              </div>
+
+              <div className="p-6">
+                {activeTab === "activity" && (
+                  <div className="space-y-4">
+                    <h3 className="text-lg font-semibold mb-4">Recent Activity Logs</h3>
+                    {stats.recentActivityLogs.length > 0 ? (
+                      <div className="space-y-3">
+                        {stats.recentActivityLogs.map((log:any) => (
+                          <div
+                            key={log._id}
+                            className="bg-card border rounded-lg p-4 hover:shadow-md transition-shadow"
+                          >
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2 mb-2">
+                                  <span
+                                    className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                      log.status === "success"
+                                        ? "bg-green-100 text-green-800"
+                                        : "bg-red-100 text-red-800"
+                                    }`}
+                                  >
+                                    {log.status}
+                                  </span>
+                                  <span className="text-sm text-muted-foreground">
+                                    {log.module}
+                                  </span>
+                                  <span className="text-sm text-muted-foreground">
+                                    • {log.activityType}
+                                  </span>
+                                </div>
+                                <p className="text-sm font-medium text-foreground mb-1">
+                                  {log.description}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  {new Date(log.createdAt).toLocaleString("en-US", {
+                                    day: "numeric",
+                                    month: "short",
+                                    year: "numeric",
+                                    hour: "numeric",
+                                    minute: "numeric",
+                                    hour12: true,
+                                  })}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-center text-muted-foreground py-8">
+                        No recent activity found
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {activeTab === "entries" && (
+                  <div className="space-y-4">
+                    <h3 className="text-lg font-semibold mb-4">Latest DNC Entries</h3>
+                    {stats.recentIdncEntries.length > 0 ? (
+                      <div className="overflow-x-auto">
+                        <table className="w-full border-collapse">
+                          <thead>
+                            <tr className="border-b">
+                              <th className="text-left py-3 px-4 font-medium text-sm">Name</th>
+                              <th className="text-left py-3 px-4 font-medium text-sm">Phone</th>
+                              <th className="text-left py-3 px-4 font-medium text-sm">Address</th>
+                              <th className="text-left py-3 px-4 font-medium text-sm">Status</th>
+                              <th className="text-left py-3 px-4 font-medium text-sm">Created</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {stats.recentIdncEntries.map((entry:any) => (
+                              <tr key={entry.id} className="border-b hover:bg-muted/50">
+                                <td className="py-3 px-4">
+                                  <div className="font-medium">
+                                    {entry.consumer_first_name} {entry.consumer_last_name}
+                                  </div>
+                                </td>
+                                <td className="py-3 px-4">
+                                  <div className="font-mono text-sm">{entry.phone_1}</div>
+                                  {entry.phone_2 && (
+                                    <div className="font-mono text-sm text-muted-foreground">
+                                      {entry.phone_2}
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="py-3 px-4">
+                                  <div className="text-sm">{entry.address || "N/A"}</div>
+                                </td>
+                                <td className="py-3 px-4">
+                                  <span
+                                    className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${
+                                      entry.status === "active"
+                                        ? "bg-green-100 text-green-800"
+                                        : entry.status === "inactive"
+                                        ? "bg-yellow-100 text-yellow-800"
+                                        : entry.status === "removed"
+                                        ? "bg-red-100 text-red-800"
+                                        : "bg-gray-100 text-gray-800"
+                                    }`}
+                                  >
+                                    {entry.status}
+                                  </span>
+                                </td>
+                                <td className="py-3 px-4">
+                                  <div className="text-sm text-muted-foreground">
+                                    {new Date(entry.created_at).toLocaleDateString("en-US", {
+                                      day: "numeric",
+                                      month: "short",
+                                      year: "numeric",
+                                    })}
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <p className="text-center text-muted-foreground py-8">
+                        No DNC entries found
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           </div>

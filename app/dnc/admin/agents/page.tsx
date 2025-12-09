@@ -56,7 +56,7 @@ interface Agent {
   agent_name: string;
   email: string;
   phone?: string;
-  total_entries: number;
+  dnc_count: number;
   last_activity: string;
   status?: "active" | "inactive";
   compliance_accepted: boolean;
@@ -221,7 +221,7 @@ const {
         agent_name: `${agent.first_name} ${agent.last_name}`,
         email: agent.email,
         phone: agent.phone || "-",
-        total_entries: 0, // API doesn't provide this yet
+        dnc_count: agent.dnc_count, // API doesn't provide this yet
         last_activity: agent.updated_at,
         status: (agent.is_active ? "active" : "inactive") as
           | "active"
@@ -248,9 +248,7 @@ const {
       (a) => (a.status || "active") === "active"
     ).length;
     const inactiveAgents = agents.filter((a) => a.status === "inactive").length;
-    const totalEntries = agents.reduce((sum, a) => sum + a.total_entries, 0);
-    const averageEntries =
-      agents.length > 0 ? Math.round(totalEntries / agents.length) : 0;
+  
     const oneDayAgo = new Date(Date.now() - 86400000);
     const recentActivityCount = agents.filter(
       (a) => new Date(a.last_activity) > oneDayAgo
@@ -260,8 +258,6 @@ const {
       totalAgents: totalAgents, // Use total from API pagination
       activeAgents,
       inactiveAgents,
-      totalEntries,
-      averageEntries,
       recentActivityCount,
     };
   }, [agents, totalAgents]);
@@ -779,7 +775,7 @@ console.log(dncTrendData,statistics,'dncTrendData')
                               title="View agent details and entries"
                             >
                               <span className="font-bold text-lg text-foreground group-hover:scale-110 transition-transform">
-                                {agent.total_entries}
+                                {agent.dnc_count}
                               </span>
                             </button>
                           </td>
@@ -819,7 +815,7 @@ console.log(dncTrendData,statistics,'dncTrendData')
                           <td className="p-4">
                             <div className="flex items-center justify-center gap-1">
                               <button
-                                onClick={() => handleViewAgent(agent)}
+                               onClick={() => router.push(`/dnc/admin/agents/${agent.id}`)}
                                 className="p-2 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg transition-all duration-200 group/btn"
                                 title="View Details"
                               >
@@ -1354,13 +1350,13 @@ console.log(dncTrendData,statistics,'dncTrendData')
       )}
 
       {/* AI Insights */}
-      <AIInsightsSheet
+      {/* <AIInsightsSheet
         open={aiInsightsOpen}
         onClose={() => setAiInsightsOpen(false)}
         title="Agent Management Insights"
       >
         <AgentAIInsights agents={agents} />
-      </AIInsightsSheet>
+      </AIInsightsSheet> */}
     </DashboardLayout>
     
     {/* Loading Modal */}

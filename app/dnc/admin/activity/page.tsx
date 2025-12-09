@@ -96,6 +96,64 @@ export default function ActivityLogsPage() {
     return Object.entries(groups).sort(([a], [b]) => new Date(b).getTime() - new Date(a).getTime());
   }, [filteredActivities]);
 
+  // Calculate summary statistics
+  const summaryStats = useMemo(() => {
+    const totalActivities = filteredActivities.length;
+    const entriesAdded = filteredActivities.filter(a => a.type === "create").length;
+    const entriesRemoved = filteredActivities.filter(a => a.type === "delete").length;
+    const verificationsDone = filteredActivities.filter(a => a.type === "verify").length;
+    const agentsLoggedInToday = filteredActivities.filter(a => 
+      a.type === "login" && 
+      new Date(a.timestamp).toDateString() === new Date().toDateString()
+    ).length;
+
+    return {
+      totalActivities,
+      entriesAdded,
+      entriesRemoved,
+      verificationsDone,
+      agentsLoggedInToday,
+    };
+  }, [filteredActivities]);
+
+  // Calculate hourly activity for heatmap
+  const hourlyActivity = useMemo(() => {
+    const hours = Array.from({ length: 24 }, (_, i) => i);
+    return hours.map(hour => {
+      const activitiesInHour = filteredActivities.filter(a => {
+        const activityHour = new Date(a.timestamp).getHours();
+        return activityHour === hour;
+      });
+      return {
+        hour,
+        additions: activitiesInHour.filter(a => a.type === "create").length,
+        verifications: activitiesInHour.filter(a => a.type === "verify").length,
+        total: activitiesInHour.length,
+      };
+    });
+  }, [filteredActivities]);
+
+  // Calculate daily activity summary
+  const dailyActivity = useMemo(() => {
+    const last7Days = Array.from({ length: 7 }, (_, i) => {
+      const date = new Date();
+      date.setDate(date.getDate() - (6 - i));
+      return date.toDateString();
+    });
+
+    return last7Days.map(dateStr => {
+      const dayActivities = filteredActivities.filter(a => 
+        new Date(a.timestamp).toDateString() === dateStr
+      );
+      return {
+        date: dateStr,
+        entries: dayActivities.filter(a => a.type === "create").length,
+        verifications: dayActivities.filter(a => a.type === "verify").length,
+        logins: dayActivities.filter(a => a.type === "login").length,
+      };
+    });
+  }, [filteredActivities]);
+
   const getActivityIcon = (type: string) => {
     switch (type) {
       case "create": return FileText;
@@ -164,6 +222,121 @@ export default function ActivityLogsPage() {
               availableAgents={availableAgents}
               statusOptions={activityTypes}
             />
+
+            {/* Dashboard Summary Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+              <div className="bg-card border rounded-xl p-6 text-center">
+                <Activity className="w-8 h-8 text-blue-600 mx-auto mb-3" />
+                <p className="text-3xl font-bold text-foreground mb-1">{summaryStats.totalActivities}</p>
+                <p className="text-sm text-muted-foreground">Total Activities</p>
+              </div>
+              <div className="bg-card border rounded-xl p-6 text-center">
+                <FileText className="w-8 h-8 text-green-600 mx-auto mb-3" />
+                <p className="text-3xl font-bold text-foreground mb-1">{summaryStats.entriesAdded}</p>
+                <p className="text-sm text-muted-foreground">Entries Added</p>
+              </div>
+              <div className="bg-card border rounded-xl p-6 text-center">
+                <Trash2 className="w-8 h-8 text-red-600 mx-auto mb-3" />
+                <p className="text-3xl font-bold text-foreground mb-1">{summaryStats.entriesRemoved}</p>
+                <p className="text-sm text-muted-foreground">Entries Removed</p>
+              </div>
+              <div className="bg-card border rounded-xl p-6 text-center">
+                <CheckCircle className="w-8 h-8 text-purple-600 mx-auto mb-3" />
+                <p className="text-3xl font-bold text-foreground mb-1">{summaryStats.verificationsDone}</p>
+                <p className="text-sm text-muted-foreground">Verifications Done</p>
+              </div>
+              <div className="bg-card border rounded-xl p-6 text-center">
+                <User className="w-8 h-8 text-orange-600 mx-auto mb-3" />
+                <p className="text-3xl font-bold text-foreground mb-1">{summaryStats.agentsLoggedInToday}</p>
+                <p className="text-sm text-muted-foreground">Agents Logged In Today</p>
+              </div>
+            </div>
+
+            {/* Charts Section */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Peak Hours Heatmap */}
+              <div className="bg-card border rounded-xl p-6">
+                <h3 className="text-lg font-semibold mb-4">Peak Hours Heatmap</h3>
+                <div className="space-y-2">
+                  {hourlyActivity.map(({ hour, additions, verifications, total }) => {
+                    const maxActivity = Math.max(...hourlyActivity.map(h => h.total));
+                    const intensity = maxActivity > 0 ? (total / maxActivity) * 100 : 0;
+                    return (
+                      <div key={hour} className="flex items-center gap-3">
+                        <span className="text-sm font-medium w-12">{hour}:00</span>
+                        <div className="flex-1 bg-muted rounded-full h-6 relative overflow-hidden">
+                          <div 
+                            className="absolute left-0 top-0 h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full"
+                            style={{ width: `${intensity}%` }}
+                          />
+                          <div className="absolute inset-0 flex items-center justify-center text-xs font-medium">
+                            {total > 0 && (
+                              <span className="text-white mix-blend-difference">
+                                {additions}+{verifications}V
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Daily Activity Summary */}
+              <div className="bg-card border rounded-xl p-6">
+                <h3 className="text-lg font-semibold mb-4">Daily Activity Summary</h3>
+                <div className="space-y-3">
+                  {dailyActivity.map(({ date, entries, verifications, logins }) => {
+                    const dateObj = new Date(date);
+                    const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+                    const maxTotal = Math.max(...dailyActivity.map(d => d.entries + d.verifications + d.logins));
+                    const total = entries + verifications + logins;
+                    const barWidth = maxTotal > 0 ? (total / maxTotal) * 100 : 0;
+                    
+                    return (
+                      <div key={date} className="space-y-1">
+                        <div className="flex justify-between text-sm">
+                          <span className="font-medium">{dayName}, {dateObj.getDate()}</span>
+                          <span className="text-muted-foreground">{total} activities</span>
+                        </div>
+                        <div className="flex gap-1 h-2">
+                          <div 
+                            className="bg-green-500 rounded-sm"
+                            style={{ width: `${total > 0 ? (entries / total) * barWidth : 0}%` }}
+                            title={`Entries: ${entries}`}
+                          />
+                          <div 
+                            className="bg-purple-500 rounded-sm"
+                            style={{ width: `${total > 0 ? (verifications / total) * barWidth : 0}%` }}
+                            title={`Verifications: ${verifications}`}
+                          />
+                          <div 
+                            className="bg-orange-500 rounded-sm"
+                            style={{ width: `${total > 0 ? (logins / total) * barWidth : 0}%` }}
+                            title={`Logins: ${logins}`}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="flex gap-4 mt-4 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-1">
+                    <div className="w-3 h-3 bg-green-500 rounded-sm" />
+                    <span>Entries</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <div className="w-3 h-3 bg-purple-500 rounded-sm" />
+                    <span>Verifications</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <div className="w-3 h-3 bg-orange-500 rounded-sm" />
+                    <span>Logins</span>
+                  </div>
+                </div>
+              </div>
+            </div>
 
             <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border rounded-2xl p-6 shadow-sm">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
