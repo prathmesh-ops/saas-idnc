@@ -35,28 +35,19 @@ export default function DNCLoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [activeCard, setActiveCard] = useState(0);
-  const { branding, loading: brandingLoading } = useBranding();
   const emailInputRef = useRef<HTMLInputElement>(null);
   const passwordInputRef = useRef<HTMLInputElement>(null);
 
   // Shuffle animation for cards
   useEffect(() => {
-    const interval = setInterval(() => {
       setActiveCard((prev) => (prev + 1) % 2);
-    }, 4000);
-    return () => clearInterval(interval);
+   
   }, []);
 
-  if (brandingLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-gray-900 text-xl">Loading...</div>
-      </div>
-    );
-  }
+ 
 
-  const primaryColor = branding?.primaryColor || "#065f46";
-  const secondaryColor = branding?.secondaryColor || "#047857";
+  const primaryColor = "#065f46";
+  const secondaryColor = "#047857";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -168,28 +159,16 @@ export default function DNCLoginPage() {
       <div className="w-full lg:w-1/2 flex flex-col justify-center items-center py-8 px-4 sm:px-6 lg:px-8 min-h-screen lg:min-h-0">
         <div className="mb-8 sm:mb-12 text-center">
           <div onClick={()=>router.push("/dnc")} className="flex items-center gap-3 mb-2 justify-center ">
-            {branding?.logoUrl && typeof branding.logoUrl === "string" ? (
               <Image
-                src={branding.logoUrl}
-                alt={branding.organizationName || "Logo"}
+                src={"https://idnc-media.s3.us-east-1.amazonaws.com/organizations/logos/West%20USA-logos1.png"}
+                alt={"Logo"}
                 width={40}
                 height={40}
                 className="rounded-lg w-fit h-auto cursor-pointer"
                 unoptimized
               />
-            ) : (
-              <div
-                className="w-10 h-10 rounded-lg flex items-center justify-center"
-                style={{ backgroundColor: primaryColor }}
-              >
-                <span className="text-white font-bold text-xl">
-                  {branding?.organizationName?.charAt(0) || "S"}
-                </span>
-              </div>
-            )}
-            {/* <span className="text-2xl font-bold text-gray-900">
-              {branding?.organizationName || "Solara"}
-            </span> */}
+              
+            
           </div>
         </div>
 

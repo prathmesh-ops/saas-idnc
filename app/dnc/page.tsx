@@ -11,7 +11,6 @@ import { useEffect } from "react";
 
 export default function DNCLandingPage() {
   const router = useRouter();
-  const { branding, loading } = useBranding();
 
   // Redirect authenticated users to dashboard
   useEffect(() => {
@@ -35,13 +34,6 @@ export default function DNCLandingPage() {
     }
   }, [router]);
 
-  if (loading) {
-    return <PageLoader message="Loading..." />;
-  }
-
-  const primaryColor = branding?.primaryColor || '#6366f1';
-  const secondaryColor = branding?.secondaryColor || '#8b5cf6';
-
   return (
     <div className="min-h-screen bg-white">
       {/* Navbar */}
@@ -50,20 +42,14 @@ export default function DNCLandingPage() {
           <div className="flex items-center justify-between">
             {/* Logo */}
             <div className="flex items-center gap-2">
-              {branding?.logoUrl && typeof branding.logoUrl === 'string' ? (
-                <Image 
-                  src={branding.logoUrl} 
-                  alt={branding.organizationName || "Logo"} 
+              <Image 
+                  src={"https://idnc-media.s3.us-east-1.amazonaws.com/organizations/logos/West%20USA-logos1.png"} 
+                  alt={"Logo"} 
                   width={40} 
                   height={40} 
                   unoptimized
                   className="rounded-lg w-[170px] h-auto"
                 />
-              ) : (
-                <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: primaryColor }}>
-                  <Shield className="h-6 w-6 text-white" />
-                </div>
-              )}
             </div>
 
             {/* Desktop Navigation */}
@@ -84,7 +70,7 @@ export default function DNCLandingPage() {
               <Link href="/dnc/register">
                 <Button 
                   className="font-medium rounded-lg px-6 text-white"
-                  style={{ backgroundColor: primaryColor }}
+                  style={{ backgroundColor: "#6366f1" }}
                 >
                   Get Started
                 </Button>
@@ -114,7 +100,7 @@ export default function DNCLandingPage() {
               <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold text-gray-900 mb-6 leading-tight">
                 DNC Compliance Made Simple,
               </h1>
-              <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6" style={{ color: primaryColor }}>
+              <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6" style={{ color: "#6366f1" }}>
                 Protect Your Business from Non-Compliant Calls
               </h2>
               <p className="text-gray-600 text-lg mb-8 max-w-xl">
@@ -133,7 +119,7 @@ export default function DNCLandingPage() {
                 />
                 <Button 
                   className="px-8 py-4 rounded-lg text-white font-semibold text-base"
-                  style={{ backgroundColor: primaryColor }}
+                  style={{ backgroundColor: "#6366f1" }}
                 >
                   Get Demo
                 </Button>
@@ -528,24 +514,19 @@ export default function DNCLandingPage() {
               <div className="">
 
               <div className="flex items-center gap-2 mb-4">
-                {branding?.logoUrl && typeof branding.logoUrl === 'string' ? (
                   <Image 
-                    src={branding.logoUrl} 
-                    alt={branding.organizationName || "Logo"} 
+                    src={"https://idnc-media.s3.us-east-1.amazonaws.com/organizations/logos/West%20USA-logos1.png"} 
+                    alt={"Logo"} 
                     width={32} 
                     height={32} 
                     className="rounded-lg w-[170px] h-auto"
                     unoptimized
                   />
-                ) : (
-                  <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: primaryColor }}>
-                    <Shield className="h-5 w-5 text-white" />
-                  </div>
-                )}
-                <span className="text-white text-xl font-bold">{branding?.organizationName || "AR SHAAIR"}</span>
+               
+                <span className="text-white text-xl font-bold">{"West USA"}</span>
               </div>
               <p className="text-gray-400 mb-6 max-w-sm">
-                {branding?.description || "IDNC - Internal Do Not Call compliance and verification platform. Ensuring legal protection, operational transparency, and improved agent efficiency."}
+                {"IDNC - Internal Do Not Call compliance and verification platform. Ensuring legal protection, operational transparency, and improved agent efficiency."}
               </p>
               </div>
               <div className="flex gap-4">
@@ -609,20 +590,14 @@ export default function DNCLandingPage() {
           <div className="border-t border-gray-800 pt-8 mt-8">
             <div className="flex flex-col md:flex-row justify-between items-center gap-6">
               <div className="flex items-center gap-3">
-                {branding?.logoUrl && typeof branding.logoUrl === 'string' ? (
-                  <Image 
-                    src={branding.logoUrl} 
-                    alt={branding.organizationName || "Logo"} 
-                    width={32} 
-                    height={32} 
-                    unoptimized
-                    className="rounded-lg w-[170px] h-auto"
+                <Image 
+                  src={"https://idnc-media.s3.us-east-1.amazonaws.com/organizations/logos/West%20USA-logos1.png"} 
+                  alt={"Logo"} 
+                  width={32} 
+                  height={32} 
+                  unoptimized
+                  className="rounded-lg w-[170px] h-auto"
                   />
-                ) : (
-                  <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: primaryColor }}>
-                    <Shield className="h-5 w-5 text-white" />
-                  </div>
-                )}
               </div>
               
               <p className="text-gray-400 text-sm text-center md:text-left">

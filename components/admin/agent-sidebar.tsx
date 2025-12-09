@@ -25,6 +25,8 @@ interface AgentSidebarProps {
   mode: "add" | "edit" | "view";
   values?: AgentFormValues;
   onSave: (values: AgentFormValues) => void;
+  preserveValues?: AgentFormValues;
+  loadingModal?: boolean;
 }
 
 export function AgentSidebar({
@@ -33,13 +35,21 @@ export function AgentSidebar({
   mode,
   values = emptyAgentValues,
   onSave,
+  preserveValues,
+  loadingModal
 }: AgentSidebarProps) {
   const [formValues, setFormValues] = useState<AgentFormValues>(values);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    setFormValues(values);
-  }, [values, open]);
+    // Use preserved values if available (for error scenarios), otherwise use initial values
+    const initialValues = preserveValues || values;
+    setFormValues(initialValues);
+    // Only clear errors if there are no preserved values (i.e., not an error scenario)
+    if (!preserveValues) {
+      setErrors({});
+    }
+  }, [values, open, preserveValues]);
 
   useEffect(() => {
     if (open) {
@@ -51,6 +61,20 @@ export function AgentSidebar({
       document.body.style.overflow = "unset";
     };
   }, [open]);
+
+  // Listen for field errors from parent component
+  useEffect(() => {
+    const handleFieldError = (event: CustomEvent) => {
+      console.log("Received field error event:", event.detail);
+      setErrors(event.detail);
+    };
+
+    window.addEventListener('agentFormError', handleFieldError as EventListener);
+    
+    return () => {
+      window.removeEventListener('agentFormError', handleFieldError as EventListener);
+    };
+  }, []);
 
   const validate = () => {
     const newErrors: Record<string, string> = {};
@@ -95,7 +119,7 @@ export function AgentSidebar({
         phone: formValues.phone ? formValues.phone.replace(/\s/g, '') : undefined,
       };
       onSave(processedValues);
-      onClose();
+      // Only close if there are no errors (let parent handle closing based on success/error)
     }
   };
 
@@ -108,7 +132,7 @@ export function AgentSidebar({
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/50 z-50 transition-opacity"
-        onClick={onClose}
+        onClick={()=>{onClose;setFormValues(values);}}
       />
 
       {/* Sidebar */}
@@ -151,12 +175,16 @@ export function AgentSidebar({
             <Input
               type="text"
               value={formValues.agent_name}
-              onChange={(e) =>
-                setFormValues({ ...formValues, agent_name: e.target.value })
-              }
+              onChange={(e) => {
+                setFormValues({ ...formValues, agent_name: e.target.value });
+                // Clear name error when user starts typing
+                if (errors.agent_name) {
+                  setErrors({ ...errors, agent_name: '' });
+                }
+              }}
               placeholder="Enter agent name"
-              disabled={isReadOnly}
-              className={errors.agent_name ? "border-red-500" : ""}
+              disabled={isReadOnly || loadingModal}
+              className={errors.agent_name ? "border-red-500 focus:border-red-500" : ""}
             />
             {errors.agent_name && (
               <p className="text-sm text-red-500 mt-1">{errors.agent_name}</p>
@@ -174,12 +202,16 @@ export function AgentSidebar({
             <Input
               type="email"
               value={formValues.email}
-              onChange={(e) =>
-                setFormValues({ ...formValues, email: e.target.value })
-              }
+              onChange={(e) => {
+                setFormValues({ ...formValues, email: e.target.value });
+                // Clear email error when user starts typing
+                if (errors.email) {
+                  setErrors({ ...errors, email: '' });
+                }
+              }}
               placeholder="agent@example.com"
-              disabled={isReadOnly || mode === "edit"}
-              className={errors.email ? "border-red-500" : ""}
+              disabled={isReadOnly || mode === "edit" || loadingModal}
+              className={errors.email ? "border-red-500 focus:border-red-500" : ""}
             />
             {errors.email && (
               <p className="text-sm text-red-500 mt-1">{errors.email}</p>
@@ -201,11 +233,15 @@ export function AgentSidebar({
                 // Remove all non-digit characters
                 const value = e.target.value.replace(/\D/g, '');
                 setFormValues({ ...formValues, phone: value });
+                // Clear phone error when user starts typing
+                if (errors.phone) {
+                  setErrors({ ...errors, phone: '' });
+                }
               }}
               placeholder="1234567890"
-              disabled={isReadOnly}
+              disabled={isReadOnly || loadingModal}
               maxLength={10}
-              className={errors.phone ? "border-red-500" : ""}
+              className={errors.phone ? "border-red-500 focus:border-red-500" : ""}
             />
             {errors.phone && (
               <p className="text-sm text-red-500 mt-1">{errors.phone}</p>
@@ -223,7 +259,7 @@ export function AgentSidebar({
                   status: e.target.value as "active" | "inactive",
                 })
               }
-              disabled={isReadOnly}
+              disabled={isReadOnly || loadingModal}
               className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
             >
               <option value="active">Active</option>
@@ -232,9 +268,10 @@ export function AgentSidebar({
           </div>
 
           {/* Actions */}
-          {!isReadOnly && (
+          {(!isReadOnly&& loadingModal !== true) && (
             <div className="flex gap-3 pt-4 border-t">
               <button
+                disabled={loadingModal}
                 onClick={handleSave}
                 className="flex-1 bg-primary text-primary-foreground px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
               >
@@ -242,7 +279,8 @@ export function AgentSidebar({
                 {mode === "add" ? "Create Agent" : "Save Changes"}
               </button>
               <button
-                onClick={onClose}
+                disabled={loadingModal}
+                onClick={()=>{onClose();setFormValues(values);}}
                 className="px-6 py-3 border rounded-lg font-semibold hover:bg-muted transition-colors"
               >
                 Cancel

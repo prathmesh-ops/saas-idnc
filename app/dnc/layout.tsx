@@ -6,7 +6,6 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { TenantProvider } from "@/app/tenant/TenantContext";
 import { ReduxProvider } from "@/redux/ReduxProvider";
 import { ToastContainer } from "react-toastify";
-import { BrandingProvider } from "./BrandingContext";
 import { RouteLoadingProvider } from "@/components/providers/route-loading-provider";
 import { AuthProvider } from "@/components/providers/auth-provider";
 import { SessionTimeoutHandler } from "@/components/providers/session-timeout-handler";
@@ -123,7 +122,7 @@ export default function RootLayout({
       <body className={`${inter.variable} font-sans antialiased`}>
         <ReduxProvider>
           <TenantProvider>
-            <BrandingProvider>
+            {/* <BrandingProvider> */}
               <ThemeProvider 
                 defaultTheme="light"
                 storageKey="dnc-theme"
@@ -146,7 +145,7 @@ export default function RootLayout({
                   theme="dark"
                 />
               </ThemeProvider>
-            </BrandingProvider>
+            {/* </BrandingProvider> */}
           </TenantProvider>
         </ReduxProvider>
       </body>

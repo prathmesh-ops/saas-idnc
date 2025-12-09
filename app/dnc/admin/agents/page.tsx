@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Plus,
   Eye,
@@ -47,6 +47,8 @@ import { AIInsightsSheet } from "@/components/admin/ai-insights-sheet";
 import { AgentAIInsights } from "@/components/admin/agent-ai-insights";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "react-toastify";
+import { useAppDispatch, useDashboardStats } from "@/redux/hooks/useRedux";
+import { fetchAdminStats } from "@/redux/actions/adminActions";
 
 interface Agent {
   id: string;
@@ -64,6 +66,7 @@ interface Agent {
 
 export default function AgentManagementPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { tenant } = useTenant();
   const [agents, setAgents] = useState<Agent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -73,13 +76,23 @@ export default function AgentManagementPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalAgents, setTotalAgents] = useState(0);
   const [pageLimit] = useState(10);
-
+const {
+    statistics,
+    recentActivity,
+    agentPerformance,
+    dncTrendData,
+    agentActivityData,
+    error
+  } = useDashboardStats();
   // Sidebar state
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarMode, setSidebarMode] = useState<"add" | "edit" | "view">(
     "add"
   );
   const [editValues, setEditValues] = useState<AgentFormValues | undefined>(
+    undefined
+  );
+  const [preserveFormValues, setPreserveFormValues] = useState<AgentFormValues | undefined>(
     undefined
   );
 
@@ -108,7 +121,8 @@ export default function AgentManagementPage() {
     failedList?: Array<{ email: string; agentName: string; reason: string }>;
     duplicatesList?: Array<{ email: string; agentName: string; reason: string }>;
   } | null>(null);
-
+  const dispatch = useAppDispatch();
+  const [loadingModal,setLoadingModal]=useState(false);
   // Filter state
   const [globalFilters, setGlobalFilters] = useState<GlobalFilterState>({
     search: "",
@@ -121,19 +135,63 @@ export default function AgentManagementPage() {
   useEffect(() => {
     fetchAgents();
   }, [currentPage]);
+  useEffect(() => {
+    dispatch(fetchAdminStats());
+  }, [dispatch]);
 
+  // Handlers
+  const handleAddAgent = () => {
+    setEditValues(emptyAgentValues);
+    setSidebarMode("add");
+    setSidebarOpen(true);
+  };
+
+  const handleViewAgent = (agent: Agent) => {
+    setEditValues({
+      id: agent.id,
+      agent_name: agent.agent_name,
+      email: agent.email,
+      phone: agent.phone,
+      status: agent.status || "active",
+    });
+    setSidebarMode("view");
+    setSidebarOpen(true);
+  };
+
+  const handleEditAgent = (agent: Agent) => {
+    setEditValues({
+      id: agent.id,
+      agent_name: agent.agent_name,
+      email: agent.email,
+      phone: agent.phone,
+      status: agent.status || "active",
+    });
+    setSidebarMode("edit");
+    setSidebarOpen(true);
+  };
+
+  // Handle edit parameter from URL
+  useEffect(() => {
+    const editId = searchParams.get('edit');
+    if (editId && agents.length > 0) {
+      const agentToEdit = agents.find(agent => agent.id === editId);
+      if (agentToEdit) {
+        handleEditAgent(agentToEdit);
+        // Clear the edit parameter from URL
+        router.replace('/dnc/admin/agents', { scroll: false });
+      }
+    }
+  }, [searchParams, agents]);
   // Debounced filter effect - refetch when filters change
   useEffect(() => {
-    const timeoutId = setTimeout(() => {
+  
       // Reset to page 1 when filters change
       if (currentPage === 1) {
         fetchAgents();
       } else {
         setCurrentPage(1);
       }
-    }, 500); // 500ms debounce for search
-
-    return () => clearTimeout(timeoutId);
+    
   }, [globalFilters]);
 
   const fetchAgents = async () => {
@@ -213,37 +271,6 @@ export default function AgentManagementPage() {
     return agents;
   }, [agents]);
 
-  // Handlers
-  const handleAddAgent = () => {
-    setEditValues(emptyAgentValues);
-    setSidebarMode("add");
-    setSidebarOpen(true);
-  };
-
-  const handleViewAgent = (agent: Agent) => {
-    setEditValues({
-      id: agent.id,
-      agent_name: agent.agent_name,
-      email: agent.email,
-      phone: agent.phone,
-      status: agent.status || "active",
-    });
-    setSidebarMode("view");
-    setSidebarOpen(true);
-  };
-
-  const handleEditAgent = (agent: Agent) => {
-    setEditValues({
-      id: agent.id,
-      agent_name: agent.agent_name,
-      email: agent.email,
-      phone: agent.phone,
-      status: agent.status || "active",
-    });
-    setSidebarMode("edit");
-    setSidebarOpen(true);
-  };
-
   const handleDeactivateAgent = (agent: Agent) => {
     setAgentToUpdate(agent);
     setStatusAction("deactivate");
@@ -257,6 +284,7 @@ export default function AgentManagementPage() {
   };
 
   const confirmStatusChange = async () => {
+    setLoadingModal(true)
     if (!agentToUpdate) return;
 
     try {
@@ -266,9 +294,9 @@ export default function AgentManagementPage() {
 
       const newStatus = statusAction === "activate";
       const data:any={
-        status:newStatus
+        status:newStatus ? "active":"inactive"
       }
-      // Update agent status - use correct API method
+      // Update agent status - use correct API method`
       if (statusAction === "activate") {
         await dncAgentsService.activateAgent(parseInt(agentToUpdate.id),data);
       } else {
@@ -288,9 +316,12 @@ export default function AgentManagementPage() {
       console.error(`Failed to ${statusAction} agent:`, error);
       toast.error(error.message || `Failed to ${statusAction} agent`);
     }
+    setLoadingModal(false)
   };
 
   const handleSaveAgent = async (values: AgentFormValues) => {
+    setLoadingModal(true);
+
     try {
       const { default: dncAgentsService } = await import(
         "@/services/dncAgentsService"
@@ -304,10 +335,12 @@ export default function AgentManagementPage() {
           phone: values.phone,
           password: "TempPassword123!", // TODO: Generate or prompt for password
         });
-        setSidebarOpen(false);
 
         toast.success("Agent created successfully. Activation email sent.");
         await fetchAgents(); // Refresh list
+        setSidebarOpen(false);
+        // Clear preserved values on success
+        setPreserveFormValues(undefined);
       } else if (sidebarMode === "edit") {
         // Update existing agent
         await dncAgentsService.updateAgent(parseInt(values.id || "0"), {
@@ -315,29 +348,66 @@ export default function AgentManagementPage() {
           phone: values.phone,
           status: values.status,
         });
-        setSidebarOpen(false);
 
         toast.success("Agent updated successfully.");
         await fetchAgents(); // Refresh list
+        setSidebarOpen(false);
+        // Clear preserved values on success
+        setPreserveFormValues(undefined);
       }
+      
     } catch (error: any) {
-      setSidebarOpen(false);
       console.error("Failed to save agent:", error);
+      
+      // Preserve the form values for retry
+      setPreserveFormValues(values);
       
       // Handle specific error messages
       let errorMessage = "Failed to save agent";
-      if (error.message) {
-        if (error.message.toLowerCase().includes("duplicate") || error.message.toLowerCase().includes("already exists")) {
-          errorMessage = "An account with this email already exists.";
-        } else if (error.message.toLowerCase().includes("email") || error.message.toLowerCase().includes("invalid")) {
+      let fieldError = null;
+      
+      // Extract error message from different possible formats
+      let errorMsg = error.message;
+      if (error.response?.data?.message) {
+        errorMsg = error.response.data.message;
+      } else if (error.data?.message) {
+        errorMsg = error.data.message;
+      }
+      
+      console.log("Extracted error message:", errorMsg);
+      
+      if (errorMsg) {
+        if (errorMsg.toLowerCase().includes("email already exists") || errorMsg.toLowerCase().includes("duplicate")) {
+          errorMessage = "Email already exists";
+          fieldError = { email: "This email is already registered" };
+        } else if (errorMsg.toLowerCase().includes("email") && errorMsg.toLowerCase().includes("invalid")) {
           errorMessage = "Please enter a valid email format.";
+          fieldError = { email: "Please enter a valid email format" };
         } else {
-          errorMessage = error.message;
+          errorMessage = errorMsg;
         }
       }
       
-      toast.error(errorMessage);
+      // If there's a field error (like email duplicate), don't close sidebar and set the error
+      if (fieldError) {
+        console.log("Field error detected:", fieldError);
+        // Ensure sidebar stays open
+        setSidebarOpen(true);
+        // Set the error in the AgentSidebar component with a small delay to ensure it's processed
+        setTimeout(() => {
+          const event = new CustomEvent('agentFormError', { detail: fieldError });
+          window.dispatchEvent(event);
+        }, 100);
+      } else {
+        console.log("No field error, closing sidebar");
+        // For other errors, close sidebar and show toast
+        toast.error(errorMessage);
+        setSidebarOpen(false);
+        setPreserveFormValues(undefined);
+      }
     }
+    setLoadingModal(false);
+
   };
 
   const handleViewChange = (view: string) => {
@@ -492,7 +562,7 @@ export default function AgentManagementPage() {
     
     toast.success("Template downloaded successfully!");
   };
-
+console.log(dncTrendData,statistics,'dncTrendData')
   return (
     <>
     <DashboardLayout
@@ -502,7 +572,7 @@ export default function AgentManagementPage() {
     >
           <div className="max-w-7xl mx-auto space-y-6">
             {/* Statistics Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
               <StatCard
                 title="Total Agents"
                 value={stats.totalAgents}
@@ -530,24 +600,17 @@ export default function AgentManagementPage() {
               />
               <StatCard
                 title="Total Entries"
-                value={stats.totalEntries}
+                value={
+                  //@ts-ignore
+                  statistics.dncEntries.count}
                 icon={Activity}
                 gradient="from-purple-500 to-pink-600"
                 iconBg="bg-gradient-to-br from-purple-200 to-pink-200"
                 iconColor="text-purple-600"
               />
               <StatCard
-                title="Avg Entries"
-                value={stats.averageEntries}
-                icon={TrendingUp}
-                gradient="from-orange-500 to-red-600"
-                iconBg="bg-gradient-to-br from-orange-200 to-red-200"
-                iconColor="text-orange-600"
-                subtitle="per agent"
-              />
-              <StatCard
                 title="Active Today"
-                value={stats.recentActivityCount}
+                value={statistics.activeToday.count}
                 icon={Clock}
                 gradient="from-cyan-500 to-blue-600"
                 iconBg="bg-gradient-to-br from-cyan-200 to-blue-200"
@@ -879,7 +942,54 @@ export default function AgentManagementPage() {
       
 
       {/* Status Change Dialog */}
-      {statusDialogOpen && agentToUpdate && (
+      { 
+      loadingModal ? (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div
+      className="relative rounded-full"
+      style={{
+        width: "48px",
+        height: "48px",
+        animation: "rotate 1s linear infinite"
+      }}
+    >
+      {/* Before */}
+      <span
+        className="absolute inset-0 rounded-full box-border"
+        style={{
+          border: "5px solid #FFF",
+          animation: "prixClipFix 2s linear infinite"
+        }}
+      />
+
+      {/* After */}
+      <span
+        className="absolute inset-0 rounded-full box-border"
+        style={{
+          border: "5px solid #001affff",
+          transform: "rotate3d(90, 90, 0, 180deg)",
+          animation: "prixClipFix 2s linear infinite"
+        }}
+      />
+
+      {/* KEYFRAMES */}
+      <style>
+        {`
+          @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+          }
+
+          @keyframes prixClipFix {
+            0% { clip-path: polygon(50% 50%,0 0,0 0,0 0,0 0,0 0); }
+            50% { clip-path: polygon(50% 50%,0 0,100% 0,100% 0,100% 0,100% 0); }
+            75%,100% { clip-path: polygon(50% 50%,0 0,100% 0,100% 100%,100% 100%,100% 100%); }
+          }
+        `}
+      </style>
+    </div>
+        </div>
+      ) : statusDialogOpen && agentToUpdate && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl">
             <h3 className="text-xl font-bold mb-4">
@@ -1252,13 +1362,66 @@ export default function AgentManagementPage() {
         <AgentAIInsights agents={agents} />
       </AIInsightsSheet>
     </DashboardLayout>
+    
+    {/* Loading Modal */}
+    {loadingModal && (
+      <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div
+          className="relative rounded-full"
+          style={{
+            width: "48px",
+            height: "48px",
+            animation: "rotate 1s linear infinite"
+          }}
+        >
+          {/* Before */}
+          <span
+            className="absolute inset-0 rounded-full box-border"
+            style={{
+              border: "5px solid #FFF",
+              animation: "prixClipFix 2s linear infinite"
+            }}
+          />
+
+          {/* After */}
+          <span
+            className="absolute inset-0 rounded-full box-border"
+            style={{
+              border: "5px solid #001affff",
+              transform: "rotate3d(90, 90, 0, 180deg)",
+              animation: "prixClipFix 2s linear infinite"
+            }}
+          />
+
+          {/* KEYFRAMES */}
+          <style>
+            {`
+              @keyframes rotate {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+              }
+
+              @keyframes prixClipFix {
+                0% { clip-path: polygon(50% 50%,0 0,0 0,0 0,0 0,0 0); }
+                50% { clip-path: polygon(50% 50%,0 0,100% 0,100% 0,100% 0,100% 0); }
+                75%,100% { clip-path: polygon(50% 50%,0 0,100% 0,100% 100%,100% 100%,100% 100%); }
+              }
+            `}
+          </style>
+        </div>
+      </div>
+    )}
+    
+    {/* Agent Sidebar */}
     <AgentSidebar
-        open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        mode={sidebarMode}
-        values={editValues}
-        onSave={handleSaveAgent}
-      />
+      open={sidebarOpen}
+      onClose={() => {setSidebarOpen(false);setEditValues(emptyAgentValues);setPreserveFormValues(undefined);}}
+      mode={sidebarMode}
+      values={editValues}
+      preserveValues={preserveFormValues}
+      onSave={handleSaveAgent}
+      loadingModal={loadingModal}
+    />
     </>
   );
 }

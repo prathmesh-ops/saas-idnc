@@ -20,6 +20,11 @@ import {
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import {
+  AgentSidebar,
+  AgentFormValues,
+  emptyAgentValues,
+} from "@/components/admin/agent-sidebar";
 import { toast } from "react-toastify";
 import { formatDistanceToNow, format } from "date-fns";
 
@@ -42,10 +47,23 @@ export default function AgentDetailsPage() {
   const router = useRouter();
   const params = useParams();
   const agentId = params?.id as string;
-  
+
   const [agent, setAgent] = useState<AgentDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeView, setActiveView] = useState("agents");
+
+  // Sidebar state
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarMode, setSidebarMode] = useState<"add" | "edit" | "view">(
+    "edit"
+  );
+  const [editValues, setEditValues] = useState<AgentFormValues | undefined>(
+    undefined
+  );
+  const [preserveFormValues, setPreserveFormValues] = useState<
+    AgentFormValues | undefined
+  >(undefined);
+  const [loadingModal, setLoadingModal] = useState(false);
 
   useEffect(() => {
     if (agentId) {
@@ -77,14 +95,14 @@ export default function AgentDetailsPage() {
       const { default: dncAgentsService } = await import(
         "@/services/dncAgentsService"
       );
-      const data:any={
-status:agent.is_active ? "inactive" : "active"
-      }
+      const data: any = {
+        status: agent.is_active ? "inactive" : "active",
+      };
       if (agent.is_active) {
-        await dncAgentsService.deactivateAgent(parseInt(agentId),data);
+        await dncAgentsService.deactivateAgent(parseInt(agentId), data);
         toast.success("Agent deactivated successfully");
       } else {
-        await dncAgentsService.activateAgent(parseInt(agentId),data);
+        await dncAgentsService.activateAgent(parseInt(agentId), data);
         toast.success("Agent activated successfully");
       }
 
@@ -95,19 +113,121 @@ status:agent.is_active ? "inactive" : "active"
     }
   };
 
+  const handleEditAgent = () => {
+    if (!agent) return;
+
+    setEditValues({
+      id: agent.id,
+      agent_name: `${agent.first_name} ${agent.last_name}`,
+      email: agent.email,
+      phone: agent.phone,
+      status: agent.is_active ? "active" : "inactive",
+    });
+    setSidebarMode("edit");
+    setSidebarOpen(true);
+  };
+
+  const handleSaveAgent = async (values: AgentFormValues) => {
+    setLoadingModal(true);
+
+    try {
+      const { default: dncAgentsService } = await import(
+        "@/services/dncAgentsService"
+      );
+
+      // Update existing agent
+      await dncAgentsService.updateAgent(parseInt(values.id || "0"), {
+        agentName: values.agent_name,
+        phone: values.phone,
+        status: values.status,
+      });
+
+      toast.success("Agent updated successfully.");
+      await fetchAgentDetails(); // Refresh agent data
+      setSidebarOpen(false);
+      // Clear preserved values on success
+      setPreserveFormValues(undefined);
+    } catch (error: any) {
+      console.error("Failed to save agent:", error);
+
+      // Preserve the form values for retry
+      setPreserveFormValues(values);
+
+      // Handle specific error messages
+      let errorMessage = "Failed to save agent";
+      let fieldError = null;
+
+      // Extract error message from different possible formats
+      let errorMsg = error.message;
+      if (error.response?.data?.message) {
+        errorMsg = error.response.data.message;
+      } else if (error.data?.message) {
+        errorMsg = error.data.message;
+      }
+
+      console.log("Extracted error message:", errorMsg);
+
+      if (errorMsg) {
+        if (
+          errorMsg.toLowerCase().includes("email already exists") ||
+          errorMsg.toLowerCase().includes("duplicate")
+        ) {
+          errorMessage = "Email already exists";
+          fieldError = { email: "This email is already registered" };
+        } else if (
+          errorMsg.toLowerCase().includes("email") &&
+          errorMsg.toLowerCase().includes("invalid")
+        ) {
+          errorMessage = "Please enter a valid email format.";
+          fieldError = { email: "Please enter a valid email format" };
+        } else {
+          errorMessage = errorMsg;
+        }
+      }
+
+      // If there's a field error (like email duplicate), don't close sidebar and set the error
+      if (fieldError) {
+        console.log("Field error detected:", fieldError);
+        // Ensure sidebar stays open
+        setSidebarOpen(true);
+        // Set the error in the AgentSidebar component with a small delay to ensure it's processed
+        setTimeout(() => {
+          const event = new CustomEvent("agentFormError", {
+            detail: fieldError,
+          });
+          window.dispatchEvent(event);
+        }, 100);
+      } else {
+        console.log("No field error, closing sidebar");
+        // For other errors, close sidebar and show toast
+        toast.error(errorMessage);
+        setSidebarOpen(false);
+        setPreserveFormValues(undefined);
+      }
+    }
+    setLoadingModal(false);
+  };
+
   const handleViewChange = (view: string) => {
     setActiveView(view);
-    if (view !== "agents") {
+    if (view === "agents") {
+      router.push("/dnc/admin/agents");
+    } else {
       router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`);
     }
   };
-console.log(agent,"agent");
+  console.log(agent, "agent");
   if (loading) {
     return (
       <DashboardLayout
         title="Agent Details"
         subtitle="Loading agent information"
-        sidebar={<AdminSidebar activeView={activeView} onViewChange={handleViewChange} />}
+        sidebar={
+          <AdminSidebar
+            activeView={activeView}
+            onViewChange={handleViewChange}
+          />
+        }
       >
         <div className="flex items-center justify-center min-h-[400px]">
           <LoadingSpinner size="xl" message="Loading agent details..." />
@@ -121,7 +241,12 @@ console.log(agent,"agent");
       <DashboardLayout
         title="Agent Details"
         subtitle="Agent not found"
-        sidebar={<AdminSidebar activeView={activeView} onViewChange={handleViewChange} />}
+        sidebar={
+          <AdminSidebar
+            activeView={activeView}
+            onViewChange={handleViewChange}
+          />
+        }
       >
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
@@ -145,211 +270,313 @@ console.log(agent,"agent");
   const fullName = `${agent.first_name} ${agent.last_name}`;
 
   return (
-    <DashboardLayout
-      title="Agent Details"
-      subtitle={fullName}
-      sidebar={<AdminSidebar activeView={activeView} onViewChange={handleViewChange} />}
-    >
-      <div className="max-w-5xl mx-auto space-y-6">
-        {/* Back Button */}
-        <button
-          onClick={() => router.push("/dnc/admin/agents")}
-          className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span className="font-medium">Back to Agents</span>
-        </button>
+    <>
+      <DashboardLayout
+        title="Agent Details"
+        subtitle={fullName}
+        sidebar={
+          <AdminSidebar
+            activeView={activeView}
+            onViewChange={handleViewChange}
+          />
+        }
+      >
+        <div className="max-w-5xl mx-auto space-y-6">
+          {/* Back Button */}
+          <button
+            onClick={() => router.push("/dnc/admin/agents")}
+            className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span className="font-medium">Back to Agents</span>
+          </button>
 
-        {/* Agent Profile Card */}
-        <div className="bg-card border rounded-2xl overflow-hidden shadow-lg">
-          {/* Header with gradient */}
-          <div className="bg-gradient-to-r from-blue-200 to-indigo-200 p-8 text-white">
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-6">
-                <div className="w-24 h-24 bg-white/70 backdrop-blur-sm text-primary rounded-2xl flex items-center justify-center text-4xl font-bold">
-                  {agent.first_name?.charAt(0)}{agent.last_name?.charAt(0)}
-                </div>
-                <div>
-                  <h1 className="text-3xl font-bold mb-2">{fullName}</h1>
-                  <div className="flex items-center gap-3">
-                    <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-semibold ${
-                      agent.is_active
-                        ? "bg-green-500/80 text-green-100"
-                        : "bg-gray-500/80 text-gray-100"
-                    }`}>
-                      <div className={`w-2 h-2 rounded-full ${
-                        agent.is_active ? "bg-green-800" : "bg-gray-800"
-                      }`}></div>
-                      {agent.is_active ? "Active" : "Inactive"}
-                    </span>
-                    <span className="px-4 py-1.5 bg-white/80 backdrop-blur-sm rounded-full text-sm font-medium text-primary">
-                      {agent.role_name}
-                    </span>
+          {/* Agent Profile Card */}
+          <div className="bg-card border rounded-2xl overflow-hidden shadow-lg">
+            {/* Header with gradient */}
+            <div className="bg-gradient-to-r from-blue-200 to-indigo-200 p-8 text-white">
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-6">
+                  <div className="w-24 h-24 bg-white/70 backdrop-blur-sm text-primary rounded-2xl flex items-center justify-center text-4xl font-bold">
+                    {agent.first_name?.charAt(0)}
+                    {agent.last_name?.charAt(0)}
+                  </div>
+                  <div>
+                    <h1 className="text-3xl font-bold mb-2">{fullName}</h1>
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-semibold ${
+                          agent.is_active
+                            ? "bg-green-500/80 text-green-100"
+                            : "bg-gray-500/80 text-gray-100"
+                        }`}
+                      >
+                        <div
+                          className={`w-2 h-2 rounded-full ${
+                            agent.is_active ? "bg-green-800" : "bg-gray-800"
+                          }`}
+                        ></div>
+                        {agent.is_active ? "Active" : "Inactive"}
+                      </span>
+                      <span className="px-4 py-1.5 bg-white/80 backdrop-blur-sm rounded-full text-sm font-medium text-primary">
+                        {agent.role_name}
+                      </span>
+                    </div>
                   </div>
                 </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleEditAgent}
+                    className="p-3 bg-white/90 hover:bg-white/90 backdrop-blur-sm text-blue-600 rounded-lg transition-all"
+                    title="Edit Agent"
+                  >
+                    <Edit className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={handleStatusToggle}
+                    className={`p-3 backdrop-blur-sm rounded-lg transition-all ${
+                      agent.is_active
+                        ? "bg-red-500/80 hover:bg-red-500/30"
+                        : "bg-green-500/80 hover:bg-green-500/30"
+                    }`}
+                    title={
+                      agent.is_active ? "Deactivate Agent" : "Activate Agent"
+                    }
+                  >
+                    {agent.is_active ? (
+                      <UserX className="w-5 h-5" />
+                    ) : (
+                      <UserCheck className="w-5 h-5" />
+                    )}
+                  </button>
+                </div>
               </div>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => router.push(`/dnc/admin/agents?edit=${agentId}`)}
-                  className="p-3 bg-white/90 hover:bg-white/90 backdrop-blur-sm text-blue-600 rounded-lg transition-all"
-                  title="Edit Agent"
-                >
-                  <Edit className="w-5 h-5" />
-                </button>
-                <button
-                  onClick={handleStatusToggle}
-                  className={`p-3 backdrop-blur-sm rounded-lg transition-all ${
-                    agent.is_active
-                      ? "bg-red-500/80 hover:bg-red-500/30"
-                      : "bg-green-500/80 hover:bg-green-500/30"
-                  }`}
-                  title={agent.is_active ? "Deactivate Agent" : "Activate Agent"}
-                >
+            </div>
+
+            {/* Contact Information */}
+            <div className="p-8">
+              <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
+                <User className="w-5 h-5 text-primary" />
+                Contact Information
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                    <Mail className="w-4 h-4" />
+                    Email Address
+                  </label>
+                  <p className="text-lg font-semibold">{agent.email}</p>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                    <Phone className="w-4 h-4" />
+                    Phone Number
+                  </label>
+                  <p className="text-lg font-semibold">
+                    {agent.phone || "Not provided"}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Account Information */}
+            <div className="p-8 border-t">
+              <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
+                <Calendar className="w-5 h-5 text-primary" />
+                Account Information
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-muted-foreground">
+                    Agent ID
+                  </label>
+                  <p className="text-lg font-semibold font-mono">#{agent.id}</p>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                    <Calendar className="w-4 h-4" />
+                    Created At
+                  </label>
+                  <p className="text-lg font-noraml font-mono">
+                    {new Date(agent.created_at).toLocaleString("en-US", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                      hour: "numeric",
+                      minute: "numeric",
+                      second: "numeric",
+                      hour12: true,
+                    })}
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                    <Clock className="w-4 h-4" />
+                    Last Updated
+                  </label>
+                  <p className="text-lg font-normal font-mono">
+                    {new Date(agent.updated_at).toLocaleString("en-US", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                      hour: "numeric",
+                      minute: "numeric",
+                      second: "numeric",
+                      hour12: true,
+                    })}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Activity Statistics */}
+            <div className="p-8 border-t bg-muted/30">
+              <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
+                <Activity className="w-5 h-5 text-primary" />
+                Activity & Performance
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="bg-card border rounded-xl p-6 text-center">
+                  <FileText className="w-8 h-8 text-purple-600 mx-auto mb-3" />
+                  <p className="text-3xl font-bold text-foreground mb-1">
+                    {agent.total_entries || 0}
+                  </p>
+                  <p className="text-sm text-muted-foreground">Total Entries</p>
+                </div>
+                <div className="bg-card border rounded-xl p-6 text-center">
+                  <Clock className="w-8 h-8 text-blue-600 mx-auto mb-3" />
+                  <p className="text-lg font-bold text-foreground mb-1">
+                    {agent.last_activity
+                      ? formatDistanceToNow(new Date(agent.last_activity), {
+                          addSuffix: true,
+                        })
+                      : "No activity"}
+                  </p>
+                  <p className="text-sm text-muted-foreground">Last Activity</p>
+                </div>
+                <div className="bg-card border rounded-xl p-6 text-center">
                   {agent.is_active ? (
-                    <UserX className="w-5 h-5" />
+                    <>
+                      <CheckCircle2 className="w-8 h-8 text-green-600 mx-auto mb-3" />
+                      <p className="text-lg font-bold text-green-600 mb-1">
+                        Active
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Account Status
+                      </p>
+                    </>
                   ) : (
-                    <UserCheck className="w-5 h-5" />
+                    <>
+                      <AlertCircle className="w-8 h-8 text-gray-600 mx-auto mb-3" />
+                      <p className="text-lg font-bold text-gray-600 mb-1">
+                        Inactive
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Account Status
+                      </p>
+                    </>
                   )}
-                </button>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Contact Information */}
-          <div className="p-8">
-            <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-              <User className="w-5 h-5 text-primary" />
-              Contact Information
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                  <Mail className="w-4 h-4" />
-                  Email Address
-                </label>
-                <p className="text-lg font-semibold">{agent.email}</p>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                  <Phone className="w-4 h-4" />
-                  Phone Number
-                </label>
-                <p className="text-lg font-semibold">{agent.phone || "Not provided"}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Account Information */}
-          <div className="p-8 border-t">
-            <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-primary" />
-              Account Information
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-muted-foreground">Agent ID</label>
-                <p className="text-lg font-semibold font-mono">#{agent.id}</p>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                  <Calendar className="w-4 h-4" />
-                  Created At
-                </label>
-                <p className="text-lg font-semibold">
-                  {/* {format(new Date(agent.created_at), "MMM dd, yyyy")} */}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {/* {formatDistanceToNow(new Date(agent.created_at), { addSuffix: true })} */}
-                </p>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                  <Clock className="w-4 h-4" />
-                  Last Updated
-                </label>
-                <p className="text-lg font-semibold">
-                  {/* {format(new Date(agent.updated_at), "MMM dd, yyyy")} */}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {/* {formatDistanceToNow(new Date(agent.updated_at), { addSuffix: true })} */}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Activity Statistics */}
-          <div className="p-8 border-t bg-muted/30">
-            <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-              <Activity className="w-5 h-5 text-primary" />
-              Activity & Performance
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-card border rounded-xl p-6 text-center">
-                <FileText className="w-8 h-8 text-purple-600 mx-auto mb-3" />
-                <p className="text-3xl font-bold text-foreground mb-1">
-                  {agent.total_entries || 0}
-                </p>
-                <p className="text-sm text-muted-foreground">Total Entries</p>
-              </div>
-              <div className="bg-card border rounded-xl p-6 text-center">
-                <Clock className="w-8 h-8 text-blue-600 mx-auto mb-3" />
-                <p className="text-lg font-bold text-foreground mb-1">
-                  {agent.last_activity
-                    ? formatDistanceToNow(new Date(agent.last_activity), { addSuffix: true })
-                    : "No activity"}
-                </p>
-                <p className="text-sm text-muted-foreground">Last Activity</p>
-              </div>
-              <div className="bg-card border rounded-xl p-6 text-center">
-                {agent.is_active ? (
-                  <>
-                    <CheckCircle2 className="w-8 h-8 text-green-600 mx-auto mb-3" />
-                    <p className="text-lg font-bold text-green-600 mb-1">Active</p>
-                    <p className="text-sm text-muted-foreground">Account Status</p>
-                  </>
-                ) : (
-                  <>
-                    <AlertCircle className="w-8 h-8 text-gray-600 mx-auto mb-3" />
-                    <p className="text-lg font-bold text-gray-600 mb-1">Inactive</p>
-                    <p className="text-sm text-muted-foreground">Account Status</p>
-                  </>
-                )}
-              </div>
-            </div>
+          {/* Action Buttons */}
+          <div className="flex gap-4">
+            <button
+              onClick={handleEditAgent}
+              className="flex-1 bg-primary text-primary-foreground px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+            >
+              <Edit className="w-5 h-5" />
+              Edit Agent
+            </button>
+            <button
+              onClick={handleStatusToggle}
+              className={`flex-1 px-6 py-3 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 ${
+                agent.is_active
+                  ? "bg-red-600 text-white hover:bg-red-700"
+                  : "bg-green-600 text-white hover:bg-green-700"
+              }`}
+            >
+              {agent.is_active ? (
+                <>
+                  <UserX className="w-5 h-5" />
+                  Deactivate Agent
+                </>
+              ) : (
+                <>
+                  <UserCheck className="w-5 h-5" />
+                  Activate Agent
+                </>
+              )}
+            </button>
           </div>
         </div>
+      </DashboardLayout>
 
-        {/* Action Buttons */}
-        <div className="flex gap-4">
-          <button
-            onClick={() => router.push(`/dnc/admin/agents?edit=${agentId}`)}
-            className="flex-1 bg-primary text-primary-foreground px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+      {/* Loading Modal */}
+      {loadingModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div
+            className="relative rounded-full"
+            style={{
+              width: "48px",
+              height: "48px",
+              animation: "rotate 1s linear infinite",
+            }}
           >
-            <Edit className="w-5 h-5" />
-            Edit Agent
-          </button>
-          <button
-            onClick={handleStatusToggle}
-            className={`flex-1 px-6 py-3 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 ${
-              agent.is_active
-                ? "bg-red-600 text-white hover:bg-red-700"
-                : "bg-green-600 text-white hover:bg-green-700"
-            }`}
-          >
-            {agent.is_active ? (
-              <>
-                <UserX className="w-5 h-5" />
-                Deactivate Agent
-              </>
-            ) : (
-              <>
-                <UserCheck className="w-5 h-5" />
-                Activate Agent
-              </>
-            )}
-          </button>
+            {/* Before */}
+            <span
+              className="absolute inset-0 rounded-full box-border"
+              style={{
+                border: "5px solid #FFF",
+                animation: "prixClipFix 2s linear infinite",
+              }}
+            />
+
+            {/* After */}
+            <span
+              className="absolute inset-0 rounded-full box-border"
+              style={{
+                border: "5px solid #001affff",
+                transform: "rotate3d(90, 90, 0, 180deg)",
+                animation: "prixClipFix 2s linear infinite",
+              }}
+            />
+
+            {/* KEYFRAMES */}
+            <style>
+              {`
+              @keyframes rotate {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+              }
+
+              @keyframes prixClipFix {
+                0% { clip-path: polygon(50% 50%,0 0,0 0,0 0,0 0,0 0); }
+                50% { clip-path: polygon(50% 50%,0 0,100% 0,100% 0,100% 0,100% 0); }
+                75%,100% { clip-path: polygon(50% 50%,0 0,100% 0,100% 100%,100% 100%,100% 100%); }
+              }
+            `}
+            </style>
+          </div>
         </div>
-      </div>
-    </DashboardLayout>
+      )}
+
+      {/* Agent Sidebar */}
+      <AgentSidebar
+        open={sidebarOpen}
+        onClose={() => {
+          setSidebarOpen(false);
+          setEditValues(emptyAgentValues);
+          setPreserveFormValues(undefined);
+        }}
+        mode={sidebarMode}
+        values={editValues}
+        preserveValues={preserveFormValues}
+        onSave={handleSaveAgent}
+        loadingModal={loadingModal}
+      />
+    </>
   );
 }
