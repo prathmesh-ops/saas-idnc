@@ -523,14 +523,14 @@ export default function AgentManagementPage() {
       )}
 
       {/* AI Insights */}
-      <AIInsightsButton onClick={() => setAiInsightsOpen(true)} count={4} />
+      {/* <AIInsightsButton onClick={() => setAiInsightsOpen(true)} count={4} />
       <AIInsightsSheet
         open={aiInsightsOpen}
         onClose={() => setAiInsightsOpen(false)}
         title="Agent Management Insights"
       >
         <AgentAIInsights agents={agents} />
-      </AIInsightsSheet>
+      </AIInsightsSheet> */}
     </div>
   );
 }
