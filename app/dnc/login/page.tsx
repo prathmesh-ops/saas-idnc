@@ -119,7 +119,7 @@ export default function DNCLoginPage() {
       if (userRole === "organization_admin" || userRole === "admin") {
         router.replace("/dnc/admin/dashboard");
       } else if (userRole === "agent") {
-        router.replace("/dnc/verify");
+        router.push("/dnc/agent/verify");
       } else {
         router.replace("/dnc/admin/dashboard");
       }

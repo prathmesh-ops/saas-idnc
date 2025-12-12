@@ -271,9 +271,7 @@ export default function AgentManagementPage() {
         <div className="hidden md:block flex-shrink-0">
           <AdminSidebar
             activeView="agents"
-            onViewChange={(view) =>
-              router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`)
-            }
+            
           />
         </div>
 
@@ -474,10 +472,6 @@ export default function AgentManagementPage() {
           <div className="w-72 bg-white h-full" onClick={(e) => e.stopPropagation()}>
             <AdminSidebar
               activeView="agents"
-              onViewChange={(view) => {
-                router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`);
-                setMobileMenuOpen(false);
-              }}
             />
           </div>
         </div>

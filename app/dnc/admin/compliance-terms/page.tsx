@@ -362,7 +362,6 @@ export default function ComplianceManagementPage() {
         sidebar={
           <AdminSidebar
             activeView="compliance-terms"
-            onViewChange={(view) => router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`)}
           />
         }
       >

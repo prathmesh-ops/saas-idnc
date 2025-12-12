@@ -348,7 +348,6 @@ export default function AgentDetailsPage() {
         sidebar={
           <AdminSidebar
             activeView={activeView}
-            onViewChange={handleViewChange}
           />
         }
       >
@@ -367,7 +366,6 @@ export default function AgentDetailsPage() {
         sidebar={
           <AdminSidebar
             activeView={activeView}
-            onViewChange={handleViewChange}
           />
         }
       >
@@ -400,7 +398,6 @@ export default function AgentDetailsPage() {
         sidebar={
           <AdminSidebar
             activeView={activeView}
-            onViewChange={handleViewChange}
           />
         }
       >

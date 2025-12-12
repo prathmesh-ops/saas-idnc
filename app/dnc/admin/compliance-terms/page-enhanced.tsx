@@ -90,7 +90,7 @@ export default function ComplianceManagementPage() {
 
       <div className="flex flex-1 overflow-hidden">
         <div className="hidden md:block flex-shrink-0">
-          <AdminSidebar activeView="compliance-terms" onViewChange={(view) => router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`)} />
+          <AdminSidebar activeView="compliance-terms"  />
         </div>
 
         <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-background/70 backdrop-blur">
@@ -313,7 +313,7 @@ export default function ComplianceManagementPage() {
       {mobileMenuOpen && (
         <div className="fixed inset-0 bg-black/50 z-50 md:hidden" onClick={() => setMobileMenuOpen(false)}>
           <div className="w-72 bg-white h-full" onClick={(e) => e.stopPropagation()}>
-            <AdminSidebar activeView="compliance-terms" onViewChange={(view) => { router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`); setMobileMenuOpen(false); }} />
+            <AdminSidebar activeView="compliance-terms"  />
           </div>
         </div>
       )}

@@ -564,7 +564,7 @@ console.log(dncTrendData,statistics,'dncTrendData')
     <DashboardLayout
       title="Agent Management"
       subtitle="Manage agents and permissions"
-      sidebar={<AdminSidebar activeView={activeView} onViewChange={handleViewChange} />}
+      sidebar={<AdminSidebar activeView={activeView}  />}
     >
           <div className="max-w-7xl mx-auto space-y-6">
             {/* Statistics Cards */}

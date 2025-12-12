@@ -642,7 +642,6 @@ export default function InternalDNCPage() {
         sidebar={
           <AdminSidebar
             activeView={activeView}
-            onViewChange={handleViewChange}
           />
         }
       >
