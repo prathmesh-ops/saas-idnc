@@ -210,7 +210,6 @@ export default function ActivityLogsPage() {
         sidebar={
           <AdminSidebar
             activeView="activity"
-            onViewChange={(view) => router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`)}
           />
         }
       >

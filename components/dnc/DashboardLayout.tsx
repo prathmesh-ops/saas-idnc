@@ -17,12 +17,11 @@ interface DashboardLayoutProps {
 
 export function DashboardLayout({ children, sidebar, title, subtitle }: DashboardLayoutProps) {
   const router = useRouter();
-  const { branding } = useBranding();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  const primaryColor = branding?.primaryColor || '#6366f1';
-  const secondaryColor = branding?.secondaryColor || '#8b5cf6';
+  const primaryColor = '#6366f1';
+  const secondaryColor = '#8b5cf6';
 
   const handleLogout = async () => {
     if (loggingOut) return;
@@ -81,26 +80,18 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
             
             {/* Logo with enhanced styling */}
             <div className="relative flex-shrink-0 hidden sm:block">
-              {branding?.logoUrl && typeof branding.logoUrl === 'string' ? (
                 <div className="relative group">
                   <div className="absolute inset-0 bg-primary/10 rounded-2xl blur-md group-hover:blur-lg transition-all" />
                   <Image 
-                    src={branding.logoUrl} 
-                    alt={branding.organizationName || "Logo"} 
+                    src={"/dnc-logo.png"} 
+                    alt={"Logo"} 
                     width={48} 
                     height={48} 
-                    className="relative rounded-2xl shadow-md w-[170px] h-auto object-contain"
+                    className="relative rounded-2xl shadow-md w-[170px] h-[54px] object-contain"
                     unoptimized
                   />
                 </div>
-              ) : (
-                <div className="relative group">
-                  <div className="absolute inset-0 rounded-2xl blur-lg opacity-40 group-hover:opacity-60 transition-opacity" style={{ background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})` }}></div>
-                  <div className="relative p-3 rounded-2xl shadow-lg border border-white/20 backdrop-blur-sm" style={{ background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})` }}>
-                    <Shield className="w-6 h-6 text-white" />
-                  </div>
-                </div>
-              )}
+          
             </div>
             
             {/* Title section with breadcrumb style */}
@@ -179,20 +170,14 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
             <div className="flex items-center justify-between p-4 border-b bg-muted/30">
               <div className="flex items-center gap-3">
                 <div className="relative group">
-                  {branding?.logoUrl && typeof branding.logoUrl === 'string' ? (
                     <Image 
-                      src={branding.logoUrl} 
+                      src={"/dnc-logo.png"} 
                       alt="Logo" 
                       width={32} 
                       height={32} 
                       className="rounded-lg"
                       unoptimized
                     />
-                  ) : (
-                    <div className="p-2 rounded-lg shadow-sm" style={{ background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})` }}>
-                      <Shield className="w-5 h-5 text-white" />
-                    </div>
-                  )}
                 </div>
                 <span className="font-semibold text-foreground">Menu</span>
               </div>

@@ -3,10 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Search, Filter, RotateCcw, Download, Eye, Edit, Trash2, FileSpreadsheet, Calendar, TrendingUp, X, CheckCircle, Power, Phone, User, Clock, ChevronLeft, ChevronRight } from "lucide-react";
-import { useTenant } from "@/app/tenant/TenantContext";
-import { useBranding } from "../BrandingContext";
-import { DashboardLayout } from "@/components/dnc/DashboardLayout";
-import { UserSidebar } from "@/components/user-sidebar";
+import { AgentLayout } from "@/components/agent/AgentLayout";
 import { StatCard } from "@/components/admin/stat-card";
 import { Button } from "@/components/ui/button";
 import api from "@/services/api";
@@ -42,8 +39,6 @@ interface Statistics {
 
 export default function MyEntriesPage() {
   const router = useRouter();
-  const { tenant } = useTenant();
-  const { branding } = useBranding();
   const [activeView, setActiveView] = useState("entries");
   const [entries, setEntries] = useState<DNCEntry[]>([]);
   const [filteredEntries, setFilteredEntries] = useState<DNCEntry[]>([]);
@@ -328,11 +323,11 @@ export default function MyEntriesPage() {
 
   return (
     <>
-    <DashboardLayout
-      title="My Entries"
-      subtitle="Manage your personal DNC entries"
-      sidebar={<UserSidebar activeView={activeView} onViewChange={setActiveView} />}
-    >
+      <AgentLayout
+        title="My Entries"
+        subtitle="Manage your personal DNC entries"
+        activeView="my-entries"
+      >
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header with Add Entry Button */}
         <div className="flex justify-between items-center">
@@ -341,9 +336,8 @@ export default function MyEntriesPage() {
             <p className="text-sm text-muted-foreground mt-1">Manage your personal DNC entries</p>
           </div>
           <Button
-            onClick={() => router.push("/dnc/add-entry")}
+            onClick={() => router.push("/dnc/agent/add-entry")}
             className="gap-2"
-            style={{ backgroundColor: branding?.primaryColor }}
           >
             <Plus className="h-4 w-4" />
             Add Entry
@@ -678,7 +672,8 @@ export default function MyEntriesPage() {
           </div>
         )}
       </div>
-    </DashboardLayout>
+      </AgentLayout>
+      
       {/* View Entry Dialog - Enhanced */}
         {viewEntry && (
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">

@@ -141,7 +141,7 @@ export function AgentSidebar({
         <div className="sticky top-0 bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-6 shadow-lg z-10">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-2xl font-bold">
+              <h2 className="text-2xl text-blue-100 font-bold">
                 {mode === "add" && "Add Agent"}
                 {mode === "edit" && "Edit Agent"}
                 {mode === "view" && "Agent Details"}
@@ -262,8 +262,8 @@ export function AgentSidebar({
               disabled={isReadOnly || loadingModal}
               className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
             >
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="active">Activate</option>
+              <option value="inactive">Deactivate</option>
             </select>
           </div>
 

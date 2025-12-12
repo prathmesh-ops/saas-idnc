@@ -23,7 +23,6 @@ export function RouteLoadingProvider({ children }: { children: React.ReactNode }
 
   return (
     <>
-      {loading && <PageLoader message="Loading page..." />}
       {children}
     </>
   );

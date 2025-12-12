@@ -192,9 +192,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [pathname, router]);
 
   // Show loader while checking authentication
-  if (isChecking) {
-    return <PageLoader message="Verifying authentication..." />;
-  }
+  // if (isChecking) {
+  //   return <PageLoader message="Verifying authentication..." />;
+  // }
 
   // Show loader while redirecting to login
   if (isAuthenticated === false && !isPublicRoute(pathname)) {

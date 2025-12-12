@@ -1,11 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useTenant } from "@/app/tenant/TenantContext";
-import { useBranding } from "../BrandingContext";
-import { DashboardLayout } from "@/components/dnc/DashboardLayout";
+import { AgentLayout } from "@/components/agent/AgentLayout";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import { UserSidebar } from "@/components/user-sidebar";
 import {
   Upload,
   X,
@@ -32,8 +29,7 @@ interface EntryForm {
 }
 
 export default function AddEntryPage() {
-  const { tenant } = useTenant();
-  const { branding } = useBranding();
+  
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -340,12 +336,10 @@ export default function AddEntryPage() {
 
   return (
     <>
-      <DashboardLayout
-        title={`Add to ${branding?.organizationName || "West USA"} IDNC`}
-        subtitle="Register phone numbers to the Internal Do Not Call registry"
-        sidebar={
-          <UserSidebar activeView={activeView} onViewChange={setActiveView} />
-        }
+      <AgentLayout
+        title="Add Entry"
+        subtitle="Register phone numbers to the Internal DNC"
+        activeView="add"
       >
         <div className="max-w-5xl mx-auto space-y-6">
           {/* Header Section with Actions */}
@@ -601,16 +595,16 @@ export default function AddEntryPage() {
                 <p className="text-sm text-amber-900 dark:text-amber-200">
                   <span className="font-semibold">Important:</span> By
                   submitting, you confirm these numbers should not be contacted
-                  by {branding?.organizationName || "West USA"} and will be
+                  by {"West USA"} and will be
                   added to the Internal DNC registry.
                 </p>
               </div>
             </div>
           </form>
         </div>
-      </DashboardLayout>
+      </AgentLayout>
 
-      {/* Bulk Upload Right Drawer - Outside DashboardLayout */}
+      {/* Bulk Upload Right Drawer - Outside AgentLayout */}
       {showBulkUpload && (
         <>
           {/* Backdrop */}
@@ -756,7 +750,7 @@ export default function AddEntryPage() {
                     onClick={handleBulkUpload}
                     disabled={loading}
                     className="w-full"
-                    style={{ backgroundColor: branding?.primaryColor }}
+                    style={{ backgroundColor: "#000" }}
                   >
                     {loading ? (
                       <span className="flex items-center justify-center gap-2">
@@ -931,7 +925,7 @@ export default function AddEntryPage() {
                   setUploadResults(null);
                 }}
                 className="w-full"
-                style={{ backgroundColor: branding?.primaryColor }}
+                style={{ backgroundColor: "#124fc0ff373ff" }}
               >
                 Close
               </Button>

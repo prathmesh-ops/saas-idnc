@@ -95,50 +95,62 @@ console.log(formValues,"formValues")
     };
 
     // First Name validation
-    if (!formValues.consumer_first_name.trim()) {
+    if (!formValues.consumer_first_name?.trim()) {
       newErrors.consumer_first_name = "First name is required";
       if (!firstErrorField) firstErrorField = 'firstNameRef';
-    } else if (formValues.consumer_first_name.trim().length < 2) {
+    } else if (!/^[a-zA-Z\s]+$/.test(formValues.consumer_first_name?.trim())) {
+      newErrors.consumer_first_name = "First name can only contain letters and spaces";
+      if (!firstErrorField) firstErrorField = 'firstNameRef';
+    } else if (formValues.consumer_first_name?.trim().length < 2) {
       newErrors.consumer_first_name = "First name must be at least 2 characters";
       if (!firstErrorField) firstErrorField = 'firstNameRef';
     }
 
     // Last Name validation
-    if (!formValues.consumer_last_name.trim()) {
+    if (!formValues.consumer_last_name?.trim()) {
       newErrors.consumer_last_name = "Last name is required";
       if (!firstErrorField) firstErrorField = 'lastNameRef';
-    } else if (formValues.consumer_last_name.trim().length < 2) {
+    } else if (!/^[a-zA-Z\s]+$/.test(formValues.consumer_last_name?.trim())) {
+      newErrors.consumer_last_name = "Last name can only contain letters and spaces";
+      if (!firstErrorField) firstErrorField = 'lastNameRef';
+    } else if (formValues.consumer_last_name?.trim().length < 2) {
       newErrors.consumer_last_name = "Last name must be at least 2 characters";
       if (!firstErrorField) firstErrorField = 'lastNameRef';
     }
 
     // Phone 1 validation
-    const phone1Digits = formValues.phone_1.replace(/\D/g, '');
+    const phone1Digits = formValues.phone_1?.replace(/\D/g, '');
     if (!phone1Digits) {
       newErrors.phone_1 = "Phone number 1 is required";
       if (!firstErrorField) firstErrorField = 'phone1Ref';
+    } else if (!/^\d{3}-\d{3}-\d{4}$/.test(formValues.phone_1)) {
+      newErrors.phone_1 = "Phone number must be in xxx-xxx-xxxx format";
+      if (!firstErrorField) firstErrorField = 'phone1Ref';
     } else if (phone1Digits.length !== 10) {
-      newErrors.phone_1 = "Phone number 1 must be exactly 10 digits";
+      newErrors.phone_1 = "Phone number must be exactly 10 digits";
       if (!firstErrorField) firstErrorField = 'phone1Ref';
     }
 
-    // Phone 2 validation (optional but if provided, must be 10 digits)
+    // Phone 2 validation (optional but if provided, must be in xxx-xxx-xxxx format)
     if (formValues.phone_2) {
-      const phone2Digits = formValues.phone_2.replace(/\D/g, '');
-      if (phone2Digits.length !== 10) {
-        newErrors.phone_2 = "Phone number 2 must be exactly 10 digits";
+      const phone2Digits = formValues.phone_2?.replace(/\D/g, '');
+      if (!/^\d{3}-\d{3}-\d{4}$/.test(formValues.phone_2)) {
+        newErrors.phone_2 = "Phone number must be in xxx-xxx-xxxx format";
+        if (!firstErrorField) firstErrorField = 'phone2Ref';
+      } else if (phone2Digits.length !== 10) {
+        newErrors.phone_2 = "Phone number must be exactly 10 digits";
         if (!firstErrorField) firstErrorField = 'phone2Ref';
       }
     }
 
     // Remarks validation
-    if (!formValues.remarks.trim()) {
+    if (!formValues.remarks?.trim()) {
       newErrors.remarks = "Remarks are required";
       if (!firstErrorField) firstErrorField = 'remarksRef';
     }
 
     // Agent validation
-    if (!formValues.created_by_name.trim()) {
+    if (!formValues.created_by_name?.trim()) {
       newErrors.created_by_name = "Agent selection is required";
       if (!firstErrorField) firstErrorField = 'agentRef';
     }
@@ -212,12 +224,14 @@ console.log(formValues,"formValues")
             <Input
               type="text"
               value={formValues.consumer_first_name}
-              onChange={(e) =>
+              onChange={(e) => {
+                // Only allow letters and spaces
+                const value = e.target.value.replace(/[^a-zA-Z\s]/g, '');
                 setFormValues({
                   ...formValues,
-                  consumer_first_name: e.target.value,
-                })
-              }
+                  consumer_first_name: value,
+                });
+              }}
               placeholder="Enter consumer name"
               disabled={isReadOnly}
               className={errors.consumer_first_name ? "border-red-500" : ""}
@@ -241,12 +255,14 @@ console.log(formValues,"formValues")
             <Input
               type="text"
               value={formValues.consumer_last_name}
-              onChange={(e) =>
+              onChange={(e) => {
+                // Only allow letters and spaces
+                const value = e.target.value.replace(/[^a-zA-Z\s]/g, '');
                 setFormValues({
                   ...formValues,
-                  consumer_last_name: e.target.value,
-                })
-              }
+                  consumer_last_name: value,
+                });
+              }}
               placeholder="Enter consumer last name"
               disabled={isReadOnly}
               className={errors.consumer_last_name ? "border-red-500" : ""}
@@ -270,10 +286,17 @@ console.log(formValues,"formValues")
             <Input
               type="tel"
               value={formValues.phone_1}
-              onChange={(e) =>
-                setFormValues({ ...formValues, phone_1: e.target.value })
-              }
-              placeholder="+1 (555) 123-4567"
+              onChange={(e) => {
+                // Format phone number as xxx-xxx-xxxx
+                let value = e.target.value.replace(/\D/g, ''); // Remove all non-digits
+                if (value.length >= 6) {
+                  value = value.slice(0, 3) + '-' + value.slice(3, 6) + '-' + value.slice(6, 10);
+                } else if (value.length >= 3) {
+                  value = value.slice(0, 3) + '-' + value.slice(3, 6);
+                }
+                setFormValues({ ...formValues, phone_1: value });
+              }}
+              placeholder="xxx-xxx-xxxx"
               disabled={isReadOnly}
               className={errors.phone_1 ? "border-red-500" : ""}
               ref={phone1Ref}
@@ -293,10 +316,17 @@ console.log(formValues,"formValues")
             <Input
               type="tel"
               value={formValues.phone_2}
-              onChange={(e) =>
-                setFormValues({ ...formValues, phone_2: e.target.value })
-              }
-              placeholder="+1 (555) 123-4567"
+              onChange={(e) => {
+                // Format phone number as xxx-xxx-xxxx
+                let value = e.target.value.replace(/\D/g, ''); // Remove all non-digits
+                if (value.length >= 6) {
+                  value = value.slice(0, 3) + '-' + value.slice(3, 6) + '-' + value.slice(6, 10);
+                } else if (value.length >= 3) {
+                  value = value.slice(0, 3) + '-' + value.slice(3, 6);
+                }
+                setFormValues({ ...formValues, phone_2: value });
+              }}
+              placeholder="xxx-xxx-xxxx"
               disabled={isReadOnly}
               className={errors.phone_2 ? "border-red-500" : ""}
               ref={phone2Ref}

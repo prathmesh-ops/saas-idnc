@@ -24,7 +24,7 @@ const DEFAULT_BRANDING: OrganizationBrandingInfo = {
 
 const BrandingContext = createContext<BrandingContextType>({
   branding: DEFAULT_BRANDING,
-  loading: true,
+  loading: false,
   error: null,
 });
 
@@ -32,57 +32,67 @@ export const useBranding = () => useContext(BrandingContext);
 
 export function BrandingProvider({ children }: { children: React.ReactNode }) {
   const [branding, setBranding] = useState<OrganizationBrandingInfo>(DEFAULT_BRANDING);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false); // Set to false for now
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchBranding = async () => {
-      try {
-        // Get domain from window location
-        const hostname = window.location.hostname;
-        
-        // Extract subdomain or custom domain
-        let customDomain = hostname;
-        
-        // If it's a subdomain like vinuu.onpointsoft.com, extract 'vinuu'
-        if (hostname.includes('.onpointsoft.com')) {
-          customDomain = hostname.split('.')[0];
-        }
-        
-        // For localhost, use a default or skip
-        if (hostname === 'localhost' || hostname === '127.0.0.1') {
-          customDomain = 'westusa'; // Default for local testing
-        }
+    // Commented out API fetching logic
+    // const fetchBranding = async () => {
+    //   try {
+    //     // Get domain from window location
+    //     const hostname = window.location.hostname;
+    //     
+    //     // Extract subdomain or custom domain
+    //     let customDomain = hostname;
+    //     
+    //     // If it's a subdomain like vinuu.onpointsoft.com, extract 'vinuu'
+    //     if (hostname.includes('.onpointsoft.com')) {
+    //       customDomain = hostname.split('.')[0];
+    //     }
+    //     
+    //     // For localhost, use a default or skip
+    //     if (hostname === 'localhost' || hostname === '127.0.0.1') {
+    //       customDomain = 'westusa'; // Default for local testing
+    //     }
 
-        const brandingData = await organizationService.getOrganizationByDomain(customDomain);
-        console.log("API Response:", brandingData);
-        
-        // Validate that brandingData has required properties
-        if (brandingData && typeof brandingData === 'object') {
-          // Merge with defaults to ensure all properties exist
-          const validatedBranding = {
-            ...DEFAULT_BRANDING,
-            ...brandingData,
-          };
-          setBranding(validatedBranding);
-          applyBrandingTheme(validatedBranding);
-        } else {
-          console.warn("Invalid branding data received, using defaults");
-          setBranding(DEFAULT_BRANDING);
-          applyBrandingTheme(DEFAULT_BRANDING);
-        }
-        
-      } catch (err) {
-        console.error("Error fetching branding:", err);
-        setError(err instanceof Error ? err.message : "Failed to load branding");
-        // Use default branding on error
-        applyBrandingTheme(DEFAULT_BRANDING);
-      } finally {
-        setLoading(false);
-      }
-    };
+    //     // Commented out API call for now
+    //     // const brandingData = await organizationService.getOrganizationByDomain(customDomain);
+    //     // console.log("API Response:", brandingData);
+    //     
+    //     // Use default branding for now
+    //     const brandingData = null;
+    //     console.log("Using default branding - API call commented out");
+    //     
+    //     // Validate that brandingData has required properties
+    //     if (brandingData && typeof brandingData === 'object') {
+    //       // Merge with defaults to ensure all properties exist
+    //       const validatedBranding = {
+    //         ...DEFAULT_BRANDING,
+    //         ...brandingData,
+    //       };
+    //       setBranding(validatedBranding);
+    //       applyBrandingTheme(validatedBranding);
+    //     } else {
+    //       console.warn("Invalid branding data received, using defaults");
+    //       setBranding(DEFAULT_BRANDING);
+    //       applyBrandingTheme(DEFAULT_BRANDING);
+    //     }
+    //     
+    //   } catch (err) {
+    //     console.error("Error fetching branding:", err);
+    //     setError(err instanceof Error ? err.message : "Failed to load branding");
+    //     // Use default branding on error
+    //     applyBrandingTheme(DEFAULT_BRANDING);
+    //   } finally {
+    //     setLoading(false);
+    //   }
+    // };
 
-    fetchBranding();
+    // fetchBranding();
+    
+    // Use default branding directly
+    setBranding(DEFAULT_BRANDING);
+    applyBrandingTheme(DEFAULT_BRANDING);
   }, []);
 
   return (

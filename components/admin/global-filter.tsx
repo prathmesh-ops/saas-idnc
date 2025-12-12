@@ -46,11 +46,11 @@ export function GlobalFilter({
   };
 
   const handleStartDateChange = (value: string) => {
-    onFiltersChange({ ...filters, startDate: value, dateRange: undefined });
+    onFiltersChange({ ...filters, startDate: value });
   };
 
   const handleEndDateChange = (value: string) => {
-    onFiltersChange({ ...filters, endDate: value, dateRange: undefined });
+    onFiltersChange({ ...filters, endDate: value });
   };
 
   const handleAgentFilterChange = (value: string) => {
@@ -62,7 +62,7 @@ export function GlobalFilter({
   };
 
   const handleDateRangeChange = (value: string) => {
-    onFiltersChange({ ...filters, dateRange: value as any, startDate: "", endDate: "" });
+    onFiltersChange({ ...filters, startDate: "", endDate: "" });
   };
 
   const handleReset = () => {

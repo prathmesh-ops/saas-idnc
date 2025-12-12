@@ -15,13 +15,8 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [emailSent, setEmailSent] = useState(false);
-  const { branding, loading: brandingLoading } = useBranding();
 
-  if (brandingLoading) {
-    return <PageLoader message="Loading..." />;
-  }
 
-  const primaryColor = branding?.primaryColor || "#065f46";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,25 +88,15 @@ export default function ForgotPasswordPage() {
         {/* Logo */}
         <div className="mb-8 text-center">
           <div className="flex items-center gap-3 mb-2 justify-center">
-            {branding?.logoUrl && typeof branding.logoUrl === "string" ? (
-              <Image
-                src={branding.logoUrl}
-                alt={branding.organizationName || "Logo"}
-                width={48}
-                height={48}
-                className="rounded-lg w-fit h-auto"
-                unoptimized
+            <Image
+              src={"https://idnc-media.s3.us-east-1.amazonaws.com/organizations/logos/West%20USA-logos1.png"}
+              alt={"Logo"}
+              width={48}
+              height={48}
+              className="rounded-lg w-fit h-auto"
+              unoptimized
               />
-            ) : (
-              <div
-                className="w-12 h-12 rounded-lg flex items-center justify-center"
-                style={{ backgroundColor: primaryColor }}
-              >
-                <span className="text-white font-bold text-2xl">
-                  {branding?.organizationName?.charAt(0) || "S"}
-                </span>
-              </div>
-            )}
+           
           </div>
         </div>
 
@@ -143,7 +128,7 @@ export default function ForgotPasswordPage() {
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="example@gmail.com"
                       className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent text-gray-900 bg-gray-50"
-                      onFocus={(e) => (e.target.style.borderColor = primaryColor)}
+                      onFocus={(e) => (e.target.style.borderColor = "#12205f")}
                       onBlur={(e) => (e.target.style.borderColor = "#d1d5db")}
                     />
                   </div>
@@ -153,7 +138,7 @@ export default function ForgotPasswordPage() {
                   type="submit"
                   disabled={loading}
                   className="w-full text-white font-semibold py-3.5 rounded-lg transition-all disabled:opacity-50 hover:opacity-90"
-                  style={{ backgroundColor: primaryColor }}
+                  style={{ backgroundColor: "#12205f" }}
                 >
                   {loading ? "Sending..." : "Send Reset Link"}
                 </button>
@@ -163,11 +148,11 @@ export default function ForgotPasswordPage() {
             <div className="text-center">
               <div
                 className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6"
-                style={{ backgroundColor: `${primaryColor}15` }}
+                style={{ backgroundColor: "#12205f15" }}
               >
                 <CheckCircle
                   className="w-8 h-8"
-                  style={{ color: primaryColor }}
+                  style={{ color: "#12205f" }}
                 />
               </div>
               <h2 className="text-2xl font-bold text-gray-900 mb-2">
@@ -182,7 +167,7 @@ export default function ForgotPasswordPage() {
                 <button
                   onClick={() => setEmailSent(false)}
                   className="font-semibold hover:underline"
-                  style={{ color: primaryColor }}
+                  style={{ color: "#12205f" }}
                 >
                   try again
                 </button>
@@ -190,7 +175,7 @@ export default function ForgotPasswordPage() {
               <Link
                 href="/dnc/login"
                 className="inline-flex items-center gap-2 text-sm font-medium hover:underline"
-                style={{ color: primaryColor }}
+                style={{ color: "#12205f" }}
               >
                 <ArrowLeft className="w-4 h-4" />
                 Back to Sign In
@@ -206,7 +191,7 @@ export default function ForgotPasswordPage() {
             <Link
               href="/dnc/login"
               className="font-semibold hover:underline"
-              style={{ color: primaryColor }}
+              style={{ color: "#12205f" }}
             >
               Sign in
             </Link>

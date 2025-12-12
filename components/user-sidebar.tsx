@@ -18,28 +18,28 @@ export function UserSidebar({ activeView, onViewChange }: UserSidebarProps) {
       label: "Home",
       icon: Home,
       gradient: "from-slate-500 to-slate-600",
-      route: "/dnc/dashboard",
+      route: "/dnc/agent/dashboard",
     },
     {
       id: "add",
       label: "Add to IDNC",
       icon: Plus,
       gradient: "from-blue-500 to-indigo-600",
-      route: "/dnc/add-entry",
+      route: "/dnc/agent/add-entry",
     },
     {
       id: "verify",
       label: "Verify Numbers",
       icon: Search,
       gradient: "from-emerald-500 to-teal-600",
-      route: "/dnc/verify",
+      route: "/dnc/agent/verify",
     },
     {
       id: "entries",
       label: "My Entries",
       icon: FileText,
       gradient: "from-purple-500 to-pink-600",
-      route: "/dnc/my-entries",
+      route: "/dnc/agent/my-entries",
     },
   ];
 

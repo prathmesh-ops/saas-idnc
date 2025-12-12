@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { useBranding } from "../BrandingContext";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -114,7 +113,6 @@ export default function DNCLoginPage() {
       toast.success("Login successful!");
 
       // Small delay to ensure token is stored
-      await new Promise(resolve => setTimeout(resolve, 200));
 
       // Redirect based on role using replace to avoid back button issues
       const userRole = response.user.role_code;

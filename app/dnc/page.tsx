@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { TrendingUp, BarChart3, Users, Shield, Check, ArrowRight, Menu, Star, Zap, Lock, Globe, Search, FileCheck } from "lucide-react";
 import Link from "next/link";
-import { useBranding } from "./BrandingContext";
 import Image from "next/image";
 import { PageLoader } from "@/components/ui/page-loader";
 import { useEffect } from "react";

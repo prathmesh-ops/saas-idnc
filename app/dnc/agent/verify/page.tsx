@@ -1,10 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useTenant } from "@/app/tenant/TenantContext";
-import { useBranding } from "../BrandingContext";
-import { DashboardLayout } from "@/components/dnc/DashboardLayout";
-import { UserSidebar } from "@/components/user-sidebar";
+import { AgentLayout } from "@/components/agent/AgentLayout";
 import { Upload, X, Plus, Download, AlertCircle, Phone, CheckCircle, XCircle, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import api from "@/services/api";
@@ -32,8 +29,6 @@ interface VerificationResult {
 }
 
 export default function VerifyPage() {
-  const { tenant } = useTenant();
-  const { branding } = useBranding();
   const [activeView, setActiveView] = useState("verify");
   const [phoneNumbers, setPhoneNumbers] = useState<string[]>([""]);
   const [acknowledged, setAcknowledged] = useState(false);
@@ -316,10 +311,10 @@ export default function VerifyPage() {
           />
         ))}
       </Head>
-      <DashboardLayout
+      <AgentLayout
         title="Verify Numbers"
-        subtitle="Check if phone numbers are registered in IDNC or National DNC"
-        sidebar={<UserSidebar activeView={activeView} onViewChange={setActiveView} />}
+        subtitle="Check phone numbers against DNC registries"
+        activeView="verify"
       >
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Header Section with Actions */}
@@ -659,7 +654,7 @@ export default function VerifyPage() {
                   <li className="flex items-start gap-2">
                     <span className="text-red-500 font-bold mt-0.5">•</span>
                     <span>
-                      This tool only searches the {branding?.organizationName || "West USA"} Internal DNC (IDNC) and provides simulated NDNC results for demonstration
+                      This tool only searches the {"West USA"} Internal DNC (IDNC) and provides simulated NDNC results for demonstration
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
@@ -707,9 +702,9 @@ export default function VerifyPage() {
 
         
       </div>
-    </DashboardLayout>
+      </AgentLayout>
 
-    {/* Bulk Upload Right Drawer - Outside DashboardLayout */}
+    {/* Bulk Upload Right Drawer - Outside AgentLayout */}
         {showBulkUpload && (
           <>
             {/* Backdrop */}
@@ -828,7 +823,6 @@ export default function VerifyPage() {
                       onClick={handleBulkVerify}
                       disabled={loading}
                       className="w-full"
-                      style={{ backgroundColor: branding?.primaryColor }}
                     >
                       {loading ? (
                         <span className="flex items-center justify-center gap-2">
