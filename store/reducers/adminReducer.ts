@@ -22,6 +22,29 @@ export interface AdminState {
   activityLogs: ActivityLog[];
   loading: boolean;
   error: string | null;
+  
+  // Dashboard statistics
+  statistics?: any;
+  recentActivity?: any;
+  agentPerformance?: any;
+  dncTrendData?: any;
+  agentActivityData?: any;
+  statsError?: string | null;
+  
+  // Agents data
+  agents?: any[];
+  agentsLoading?: boolean;
+  agentsError?: string | null;
+  createAgentLoading?: boolean;
+  updateAgentLoading?: boolean;
+  deleteAgentLoading?: boolean;
+  toggleStatusLoading?: boolean;
+  bulkImportLoading?: boolean;
+  createAgentError?: string | null;
+  updateAgentError?: string | null;
+  deleteAgentError?: string | null;
+  toggleStatusError?: string | null;
+  bulkImportError?: string | null;
 }
 
 const initialState: AdminState = {
