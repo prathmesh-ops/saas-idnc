@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Search, Filter, RotateCcw, Download, Eye, Edit, Trash2, FileSpreadsheet, Calendar, TrendingUp, X, CheckCircle, Power, Phone, User, Clock, ChevronLeft, ChevronRight, SlidersHorizontal, Save, AlertCircle } from "lucide-react";
+import { Plus, Search, Filter, RotateCcw, Download, Eye, Edit, Trash2, FileSpreadsheet, Calendar, TrendingUp, X, CheckCircle, Power, Phone, User, Clock, ChevronLeft, ChevronRight, SlidersHorizontal, Save, AlertCircle, Upload } from "lucide-react";
 import { AgentLayout } from "@/components/agent/AgentLayout";
 import { StatCard } from "@/components/admin/stat-card";
 import { Button } from "@/components/ui/button";
@@ -93,6 +93,31 @@ export default function MyEntriesPage() {
     thisWeek: 0,
     thisMonth: 0,
   });
+
+  // Bulk Upload State
+  const [showBulkUpload, setShowBulkUpload] = useState(false);
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [parsedEntries, setParsedEntries] = useState<Array<{
+    consumer_first_name: string;
+    consumer_last_name: string;
+    phone_1: string;
+    phone_2: string;
+    address: string;
+    remarks: string;
+    status: string;
+  }>>([]);
+  const [dragActive, setDragActive] = useState(false);
+  const [bulkUploadLoading, setBulkUploadLoading] = useState(false);
+  const [uploadResults, setUploadResults] = useState<{
+    totalProcessed: number;
+    successCount: number;
+    failedCount: number;
+    duplicateCount: number;
+    successEntries: any[];
+    failedEntries: any[];
+    duplicateEntries: any[];
+  } | null>(null);
+  const [showResults, setShowResults] = useState(false);
 
   useEffect(() => {
     fetchEntries();
@@ -579,6 +604,154 @@ export default function MyEntriesPage() {
     setAddEntryErrors({});
   };
 
+  // Bulk Upload Functions
+  const handleDrag = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFileSelect(e.dataTransfer.files[0]);
+    }
+  };
+
+  const handleFileSelect = async (file: File) => {
+    if (file.type !== "text/csv" && !file.name.endsWith(".csv")) {
+      toast.error("Please upload a CSV file");
+      return;
+    }
+    setCsvFile(file);
+
+    try {
+      const text = await file.text();
+      const lines = text.split("\n").filter((line) => line.trim());
+      const headers = lines[0].toLowerCase().split(",");
+
+      const parsed: typeof parsedEntries = [];
+      const invalidRows: number[] = [];
+
+      for (let i = 1; i < lines.length; i++) {
+        const values = lines[i].split(",");
+        const entry = {
+          consumer_first_name: "",
+          consumer_last_name: "",
+          phone_1: "",
+          phone_2: "",
+          address: "",
+          remarks: "Customer requested to be added to DNC list",
+          status: "active",
+        };
+
+        headers.forEach((header, index) => {
+          const value = values[index]?.trim().replace(/^"|"$/g, "") || "";
+          if (header.includes("first") || header.includes("firstname")) {
+            entry.consumer_first_name = value.replace(/[^a-zA-Z\s]/g, '').slice(0, 50);
+          } else if (header.includes("last") || header.includes("lastname")) {
+            entry.consumer_last_name = value.replace(/[^a-zA-Z\s]/g, '').slice(0, 50);
+          } else if (header.includes("phone_1") || header.includes("phone1") || header === "phone") {
+            entry.phone_1 = formatPhoneNumber(value);
+          } else if (header.includes("phone_2") || header.includes("phone2")) {
+            entry.phone_2 = formatPhoneNumber(value);
+          } else if (header.includes("address")) {
+            entry.address = value.slice(0, 250);
+          } else if (header.includes("remarks") || header.includes("remark")) {
+            entry.remarks = value.slice(0, 200) || "Customer requested to be added to DNC list";
+          }
+        });
+
+        // Validate required fields
+        const phone1Digits = entry.phone_1.replace(/\D/g, '');
+        if (entry.consumer_first_name && phone1Digits.length === 10) {
+          parsed.push(entry);
+        } else {
+          invalidRows.push(i);
+        }
+      }
+
+      if (invalidRows.length > 0) {
+        toast.warning(`${invalidRows.length} row(s) skipped due to invalid data`);
+      }
+
+      if (parsed.length === 0) {
+        toast.error("No valid entries found in CSV. Ensure first_name and phone_1 (10 digits) are present.");
+        setCsvFile(null);
+        return;
+      }
+
+      setParsedEntries(parsed);
+      toast.success(`Parsed ${parsed.length} valid entries from CSV`);
+    } catch (err) {
+      toast.error("Failed to parse CSV file");
+      setCsvFile(null);
+    }
+  };
+
+  const handleBulkUpload = async () => {
+    if (parsedEntries.length === 0) {
+      toast.error("No entries to upload");
+      return;
+    }
+
+    setBulkUploadLoading(true);
+    try {
+      const response = await api.post("/dnc/bulk/create", {
+        entries: parsedEntries,
+      });
+
+      if (response.success && response.data) {
+        setUploadResults(response.data);
+        setShowBulkUpload(false);
+        setShowResults(true);
+
+        const { successCount, failedCount, duplicateCount } = response.data;
+        if (successCount > 0) {
+          toast.success(`Successfully created ${successCount} entries`);
+        }
+        if (duplicateCount > 0) {
+          toast.warning(`${duplicateCount} duplicate entries found`);
+        }
+        if (failedCount > 0) {
+          toast.error(`${failedCount} entries failed`);
+        }
+
+        setCsvFile(null);
+        setParsedEntries([]);
+        fetchEntries(); // Refresh the entries list
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to upload entries");
+    } finally {
+      setBulkUploadLoading(false);
+    }
+  };
+
+  const handleCancelBulkUpload = () => {
+    setShowBulkUpload(false);
+    setCsvFile(null);
+    setParsedEntries([]);
+  };
+
+  const downloadSample = () => {
+    const csvContent =
+      "consumer_first_name,consumer_last_name,phone_1,phone_2,address,remarks\nJohn,Doe,5551234567,5559876543,123 Main St New York NY,Customer requested DNC\nJane,Smith,5551122334,,456 Oak Ave Los Angeles CA,Do not contact";
+    const blob = new Blob([csvContent], { type: "text/csv" });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "sample_dnc_entries.csv";
+    a.click();
+    window.URL.revokeObjectURL(url);
+  };
+
   // Generate page numbers for pagination
   const getPageNumbers = () => {
     const pages = [];
@@ -622,13 +795,23 @@ export default function MyEntriesPage() {
             <h1 className="text-3xl font-bold">My Entries</h1>
             <p className="text-sm text-muted-foreground mt-1">Manage your personal DNC entries</p>
           </div>
-          <Button
-            onClick={() => setAddEntryDrawerOpen(true)}
-            className="gap-2"
-          >
-            <Plus className="h-4 w-4" />
-            Add Entry
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              onClick={() => setShowBulkUpload(true)}
+              variant="outline"
+              className="gap-2"
+            >
+              <Upload className="h-4 w-4" />
+              Bulk Upload
+            </Button>
+            <Button
+              onClick={() => setAddEntryDrawerOpen(true)}
+              className="gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              Add Entry
+            </Button>
+          </div>
         </div>
 
         {/* Statistics Cards - Using StatCard Component */}
@@ -732,9 +915,9 @@ export default function MyEntriesPage() {
                   onChange={(e) => setStatusFilter(e.target.value)}
                   className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 focus:border-primary transition-all appearance-none bg-[url('data:image/svg+xml,%3csvg xmlns=\\'http://www.w3.org/2000/svg\\' fill=\\'none\\' viewBox=\\'0 0 20 20\\'%3e%3cpath stroke=\\'%236b7280\\' stroke-linecap=\\'round\\' stroke-linejoin=\\'round\\' stroke-width=\\'1.5\\' d=\\'M6 8l4 4 4-4\\'/%3e%3c/svg%3e')] bg-no-repeat bg-right pr-10"
                 >
-                  <option>All Status</option>
-                  <option>active</option>
-                  <option>inactive</option>
+                  <option value="">All Status</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
                 </select>
               </div>
             </div>
@@ -1756,6 +1939,222 @@ export default function MyEntriesPage() {
               </div>
             </div>
           </>
+        )}
+
+        {/* Bulk Upload Modal */}
+        {showBulkUpload && (
+          <>
+            <div className="fixed inset-0 bg-black/50 z-40" onClick={handleCancelBulkUpload} />
+            <div className="fixed inset-y-0 right-0 w-full max-w-xl bg-background shadow-2xl z-50 flex flex-col">
+              {/* Header */}
+              <div className="p-6 border-b bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-md">
+                      <Upload className="h-5 w-5 text-white" />
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-bold">Bulk Upload Entries</h2>
+                      <p className="text-sm text-muted-foreground">Upload a CSV file with DNC entries</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={handleCancelBulkUpload}
+                    className="p-2 hover:bg-muted rounded-lg transition-colors"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Content */}
+              <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                {/* Download Sample */}
+                <div className="flex items-center justify-between p-4 bg-muted/50 rounded-xl">
+                  <div>
+                    <p className="font-medium">Need a template?</p>
+                    <p className="text-sm text-muted-foreground">Download our sample CSV file</p>
+                  </div>
+                  <Button onClick={downloadSample} variant="outline" size="sm" className="gap-2">
+                    <Download className="h-4 w-4" />
+                    Download Sample
+                  </Button>
+                </div>
+
+                {/* Drop Zone */}
+                <div
+                  onDragEnter={handleDrag}
+                  onDragLeave={handleDrag}
+                  onDragOver={handleDrag}
+                  onDrop={handleDrop}
+                  className={`border-2 border-dashed rounded-xl p-8 text-center transition-all ${
+                    dragActive
+                      ? "border-primary bg-primary/5"
+                      : "border-border hover:border-primary/50"
+                  }`}
+                >
+                  <Upload className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <p className="font-medium mb-2">Drag and drop your CSV file here</p>
+                  <p className="text-sm text-muted-foreground mb-4">or</p>
+                  <label className="cursor-pointer">
+                    <input
+                      type="file"
+                      accept=".csv"
+                      className="hidden"
+                      onChange={(e) => e.target.files?.[0] && handleFileSelect(e.target.files[0])}
+                    />
+                    <span className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors">
+                      Browse Files
+                    </span>
+                  </label>
+                </div>
+
+                {/* Selected File */}
+                {csvFile && (
+                  <div className="flex items-center justify-between p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl">
+                    <div className="flex items-center gap-3">
+                      <FileSpreadsheet className="h-5 w-5 text-green-600" />
+                      <div>
+                        <p className="font-medium text-green-800 dark:text-green-200">{csvFile.name}</p>
+                        <p className="text-sm text-green-600 dark:text-green-400">
+                          {parsedEntries.length} entries parsed
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => {
+                        setCsvFile(null);
+                        setParsedEntries([]);
+                      }}
+                      className="p-2 hover:bg-green-100 dark:hover:bg-green-900 rounded-lg transition-colors"
+                    >
+                      <X className="h-4 w-4 text-green-600" />
+                    </button>
+                  </div>
+                )}
+
+                {/* Preview */}
+                {parsedEntries.length > 0 && (
+                  <div className="space-y-3">
+                    <h3 className="font-semibold">Preview (First 5 entries)</h3>
+                    <div className="border rounded-xl overflow-hidden">
+                      <table className="w-full text-sm">
+                        <thead className="bg-muted">
+                          <tr>
+                            <th className="p-3 text-left font-medium">Name</th>
+                            <th className="p-3 text-left font-medium">Phone 1</th>
+                            <th className="p-3 text-left font-medium">Phone 2</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {parsedEntries.slice(0, 5).map((entry, idx) => (
+                            <tr key={idx} className="border-t">
+                              <td className="p-3">{entry.consumer_first_name} {entry.consumer_last_name}</td>
+                              <td className="p-3 font-mono">{entry.phone_1}</td>
+                              <td className="p-3 font-mono">{entry.phone_2 || '-'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {parsedEntries.length > 5 && (
+                      <p className="text-sm text-muted-foreground text-center">
+                        And {parsedEntries.length - 5} more entries...
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* Format Info */}
+                <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl">
+                  <h4 className="font-medium text-blue-800 dark:text-blue-200 mb-2">CSV Format Requirements</h4>
+                  <ul className="text-sm text-blue-600 dark:text-blue-400 space-y-1">
+                    <li>• Headers: consumer_first_name, consumer_last_name, phone_1, phone_2, address, remarks</li>
+                    <li>• First name and phone_1 are required</li>
+                    <li>• Phone numbers must be 10 digits</li>
+                    <li>• Address max 250 chars, remarks max 200 chars</li>
+                  </ul>
+                </div>
+              </div>
+
+              {/* Footer */}
+              <div className="p-6 border-t bg-gradient-to-r from-muted/30 to-transparent">
+                <div className="flex gap-3">
+                  <Button
+                    onClick={handleCancelBulkUpload}
+                    variant="outline"
+                    className="flex-1"
+                    disabled={bulkUploadLoading}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={handleBulkUpload}
+                    className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700"
+                    disabled={bulkUploadLoading || parsedEntries.length === 0}
+                  >
+                    {bulkUploadLoading ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-4 w-4 mr-2" />
+                        Upload {parsedEntries.length} Entries
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Upload Results Modal */}
+        {showResults && uploadResults && (
+          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+            <div className="bg-background rounded-2xl p-6 max-w-md w-full shadow-2xl">
+              <div className="text-center mb-6">
+                <div className={`w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-4 ${
+                  uploadResults.failedCount === 0 ? 'bg-green-100' : 'bg-yellow-100'
+                }`}>
+                  {uploadResults.failedCount === 0 ? (
+                    <CheckCircle className="h-8 w-8 text-green-600" />
+                  ) : (
+                    <AlertCircle className="h-8 w-8 text-yellow-600" />
+                  )}
+                </div>
+                <h3 className="text-xl font-bold mb-2">Upload Complete</h3>
+              </div>
+
+              <div className="space-y-3 mb-6">
+                <div className="flex justify-between p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                  <span className="text-green-700 dark:text-green-300">Successful</span>
+                  <span className="font-bold text-green-700 dark:text-green-300">{uploadResults.successCount}</span>
+                </div>
+                {uploadResults.duplicateCount > 0 && (
+                  <div className="flex justify-between p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
+                    <span className="text-yellow-700 dark:text-yellow-300">Duplicates</span>
+                    <span className="font-bold text-yellow-700 dark:text-yellow-300">{uploadResults.duplicateCount}</span>
+                  </div>
+                )}
+                {uploadResults.failedCount > 0 && (
+                  <div className="flex justify-between p-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
+                    <span className="text-red-700 dark:text-red-300">Failed</span>
+                    <span className="font-bold text-red-700 dark:text-red-300">{uploadResults.failedCount}</span>
+                  </div>
+                )}
+              </div>
+
+              <Button
+                onClick={() => setShowResults(false)}
+                className="w-full"
+              >
+                Close
+              </Button>
+            </div>
+          </div>
         )}
     </>
   );
