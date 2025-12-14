@@ -2,11 +2,9 @@
 
 import { ReactNode, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useBranding } from "@/app/dnc/BrandingContext";
 import Image from "next/image";
-import { Shield, LogOut, Menu, X, ChevronRight } from "lucide-react";
+import { LogOut, Menu, ChevronRight } from "lucide-react";
 import { toast } from "react-toastify";
-import api from "@/services/api";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -19,9 +17,6 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-
-  const primaryColor = '#6366f1';
-  const secondaryColor = '#8b5cf6';
 
   const handleLogout = async () => {
     if (loggingOut) return;
@@ -57,146 +52,106 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
   };
 
   return (
-    <div className="h-screen bg-background flex flex-col relative overflow-hidden">
-      {/* Subtle decorative background gradients */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute -top-40 -right-40 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-secondary/5 rounded-full blur-3xl" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-gradient-to-br from-primary/3 via-transparent to-secondary/3 rounded-full blur-3xl" />
-      </div>
-      
-      {/* Professional Header with Glass Morphism */}
-      <header className="relative bg-card/80 backdrop-blur-xl border-b shadow-sm z-20 flex-shrink-0">
-        <div className="px-4 py-4 md:px-8 md:py-5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 md:gap-5 min-w-0 flex-1">
-            {/* Mobile menu trigger */}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden flex-shrink-0 p-2.5 hover:bg-muted rounded-xl transition-colors"
-              aria-label="Toggle menu"
-            >
-              <Menu className="w-5 h-5 text-foreground" />
-            </button>
-            
-            {/* Logo with enhanced styling */}
-            <div className="relative flex-shrink-0 hidden sm:block">
-                <div className="relative group">
-                  <div className="absolute inset-0 bg-primary/10 rounded-2xl blur-md group-hover:blur-lg transition-all" />
-                  <Image 
-                    src={"/dnc-logo.png"} 
-                    alt={"Logo"} 
-                    width={48} 
-                    height={48} 
-                    className="relative rounded-2xl shadow-md w-[170px] h-[54px] object-contain"
-                    unoptimized
-                  />
-                </div>
-          
-            </div>
-            
-            {/* Title section with breadcrumb style */}
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-foreground truncate">
-                  Internal DNC Management System
-                </h1>
-                {subtitle && (
-                  <>
-                    <ChevronRight className="w-4 h-4 text-muted-foreground hidden md:block flex-shrink-0" />
-                    <span className="text-sm md:text-base text-muted-foreground font-medium hidden md:block truncate">
-                      {subtitle}
-                    </span>
-                  </>
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground mt-0.5 hidden sm:block truncate md:hidden">
-                {subtitle}
-              </p>
-            </div>
-          </div>
-          
-          {/* Action buttons with enhanced styling */}
-          <div className="flex items-center gap-3 flex-shrink-0">
-            <div className="hidden lg:flex items-center gap-2.5 px-4 py-2.5 bg-emerald-50 dark:bg-emerald-950/30 rounded-xl border border-emerald-200 dark:border-emerald-800">
-              <div className="relative">
-                <div className="w-2 h-2 rounded-full bg-emerald-500" />
-                <div className="absolute inset-0 w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-              </div>
-              <span className="text-sm font-medium text-emerald-700 dark:text-emerald-400 capitalize">{typeof window !== undefined && localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')!).first_name : 'User'}</span>
-            </div>
-            <button
-              onClick={handleLogout}
-              disabled={loggingOut}
-              className="group relative gap-2 bg-gradient-to-r from-red-50 to-rose-50 dark:from-red-950/30 dark:to-rose-950/30 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 hover:shadow-md hover:-translate-y-0.5 px-4 py-2.5 rounded-xl font-semibold text-sm flex items-center transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <LogOut className={`w-4 h-4 transition-transform duration-200 ${loggingOut ? 'animate-spin' : 'group-hover:rotate-12'}`} />
-              <span className="hidden sm:inline">{loggingOut ? 'Signing Out...' : 'Sign Out'}</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content Area with Professional Layout */}
-      <div className="flex flex-1 overflow-hidden relative">
-        {/* Desktop Sidebar with subtle shadow */}
-        <div className="hidden md:block flex-shrink-0 border-r bg-card/50 backdrop-blur-sm">
-          {sidebar}
-        </div>
-        
-        {/* Main content area with refined styling */}
-        <main className="flex-1 overflow-y-auto relative">
-          <div className="min-h-full p-4 md:p-6 lg:p-8">
-            {children}
-          </div>
-        </main>
+    <div className="h-screen flex bg-slate-100">
+      {/* Desktop Sidebar */}
+      <div className="hidden md:flex flex-shrink-0">
+        {sidebar}
       </div>
 
-      {/* Enhanced Mobile Sidebar with Smooth Animations */}
+      {/* Mobile Menu Overlay */}
       {mobileMenuOpen && (
-        <>
-          {/* Backdrop with fade-in */}
+        <div 
+          className="fixed inset-0 bg-black/50 z-40 md:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        >
           <div 
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 md:hidden animate-in fade-in duration-200" 
-            onClick={() => setMobileMenuOpen(false)}
-            aria-label="Close menu"
-          />
-          
-          {/* Sliding sidebar panel */}
-          <div 
-            className="fixed inset-y-0 left-0 w-72 bg-card border-r shadow-2xl z-50 md:hidden animate-in slide-in-from-left duration-300"
+            className="w-72 h-full"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Mobile sidebar header */}
-            <div className="flex items-center justify-between p-4 border-b bg-muted/30">
-              <div className="flex items-center gap-3">
-                <div className="relative group">
-                    <Image 
-                      src={"/dnc-logo.png"} 
-                      alt="Logo" 
-                      width={32} 
-                      height={32} 
-                      className="rounded-lg"
-                      unoptimized
-                    />
-                </div>
-                <span className="font-semibold text-foreground">Menu</span>
-              </div>
+            {sidebar}
+          </div>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col overflow-hidden">
+        {/* Header */}
+        <header className="bg-white border-b border-gray-200 z-20 flex-shrink-0">
+          <div className="px-6 py-4 flex items-center justify-between">
+            {/* Left Section - Title */}
+            <div className="flex items-center gap-4">
+              {/* Mobile menu trigger */}
               <button
-                onClick={() => setMobileMenuOpen(false)}
-                className="p-2 hover:bg-muted rounded-lg transition-colors"
-                aria-label="Close menu"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="md:hidden flex-shrink-0 p-2 hover:bg-gray-100 rounded-lg transition-colors"
               >
-                <X className="w-5 h-5 text-muted-foreground" />
+                <Menu className="w-5 h-5 text-gray-600" />
               </button>
+              
+              <div className="flex items-center gap-3">
+                <span className="text-gray-400">☰</span>
+                <h1 className="text-lg font-semibold text-gray-900">{title}</h1>
+                {/* {subtitle && (
+                  <>
+                    <ChevronRight className="w-4 h-4 text-gray-400 hidden md:block" />
+                    <span className="text-sm text-gray-600 hidden md:block">{subtitle}</span>
+                  </>
+                )} */}
+              </div>
             </div>
             
-            {/* Sidebar content */}
-            <div className="overflow-y-auto h-[calc(100vh-73px)]">
-              {sidebar}
+            {/* Right Section - User Info */}
+            <div className="flex items-center gap-4">
+              {/* Notification & Settings Icons */}
+              <div className="flex items-center gap-2">
+                <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                  <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                  </svg>
+                </button>
+                <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                  <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                </button>
+              </div>
+              
+              {/* User Profile */}
+              <div className="flex items-center gap-3 pl-4 border-l border-gray-200">
+                <div className="text-right hidden sm:block">
+                  <p className="text-sm font-medium text-gray-900">
+                    {typeof window !== 'undefined' && localStorage.getItem('user') 
+                      ? JSON.parse(localStorage.getItem('user')!).first_name 
+                      : 'Admin'}
+                  </p>
+                  <p className="text-xs text-gray-500">Administrator</p>
+                </div>
+                <div className="w-9 h-9 bg-slate-200 rounded-full flex items-center justify-center">
+                  <span className="text-sm font-medium text-slate-600">
+                    {typeof window !== 'undefined' && localStorage.getItem('user') 
+                      ? JSON.parse(localStorage.getItem('user')!).first_name?.charAt(0).toUpperCase() 
+                      : 'A'}
+                  </span>
+                </div>
+                <button
+                  onClick={handleLogout}
+                  disabled={loggingOut}
+                  className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                  title="Logout"
+                >
+                  <LogOut className="w-4 h-4 text-gray-500" />
+                </button>
+              </div>
             </div>
           </div>
-        </>
-      )}
+        </header>
+
+        {/* Main Content */}
+        <main className="flex-1 overflow-y-auto p-6 md:p-8 bg-slate-100">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useSelector, useDispatch } from 'react-redux';
-import { RootState, AppDispatch } from '../store';
+import { RootState, AppDispatch } from '../../store';
 
 // Typed hooks
 export const useAppDispatch = () => useDispatch<AppDispatch>();

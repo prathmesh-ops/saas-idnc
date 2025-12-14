@@ -61,6 +61,17 @@ export default function AddEntryPage() {
     },
   ]);
 
+  const [fieldErrors, setFieldErrors] = useState<{
+    [key: string]: {
+      consumer_first_name?: string;
+      consumer_last_name?: string;
+      phone_1?: string;
+      phone_2?: string;
+      address?: string;
+      remarks?: string;
+    };
+  }>({});
+
   const addEntry = () => {
     setEntries([
       ...entries,
@@ -88,22 +99,41 @@ export default function AddEntryPage() {
     value: string
   ) => {
     const newEntries = [...entries];
-    newEntries[index][field] = value;
+    
+    // Apply validation and formatting based on field
+    if (field === 'consumer_first_name' || field === 'consumer_last_name') {
+      // Only allow letters and spaces, no hyphens or apostrophes
+      const cleanedValue = value.replace(/[^a-zA-Z\s]/g, '');
+      newEntries[index][field] = cleanedValue;
+    } else if (field === 'phone_1' || field === 'phone_2') {
+      // Format phone number as XXX-XXX-XXXX
+      const formattedValue = formatPhoneNumber(value);
+      newEntries[index][field] = formattedValue;
+    } else {
+      newEntries[index][field] = value;
+    }
+    
+    // Clear field error when user starts typing
+    if (fieldErrors[index] && fieldErrors[index][field as keyof typeof fieldErrors[typeof index]]) {
+      const newFieldErrors = { ...fieldErrors };
+      delete newFieldErrors[index][field as keyof typeof fieldErrors[typeof index]];
+      setFieldErrors(newFieldErrors);
+    }
+    
     setEntries(newEntries);
   };
 
   const validateName = (name: string): boolean => {
-    // Name should contain only letters, spaces, hyphens, and apostrophes
-    // Minimum 2 characters, maximum 50 characters
-    const nameRegex = /^[a-zA-Z][a-zA-Z\s'-]{1,49}$/;
+    // Only allow letters and spaces, minimum 2 characters
+    const nameRegex = /^[a-zA-Z\s]{2,50}$/;
     return nameRegex.test(name.trim());
   };
 
   const validatePhone = (phone: string): boolean => {
     // Remove all non-digit characters for validation
     const digitsOnly = phone.replace(/\D/g, '');
-    // Phone should be 10-15 digits (supports international formats)
-    return digitsOnly.length >= 10 && digitsOnly.length <= 15;
+    // Phone should be exactly 10 digits
+    return digitsOnly.length === 10;
   };
 
   const formatPhoneNumber = (value: string): string => {
@@ -134,50 +164,79 @@ export default function AddEntryPage() {
     setError(null);
     setSuccess(false);
 
-    try {
-      // Validate required fields for each entry
-      for (let i = 0; i < entries.length; i++) {
-        const entry = entries[i];
-        
-        // First Name validation
-        if (!entry.consumer_first_name.trim()) {
-          throw new Error(`Entry ${i + 1}: First Name is required`);
-        }
-        if (!validateName(entry.consumer_first_name)) {
-          throw new Error(`Entry ${i + 1}: First Name must be 2-50 characters and contain only letters, spaces, hyphens, or apostrophes`);
-        }
+    // Clear previous field errors
+    setFieldErrors({});
 
-        // Last Name validation
-        if (!entry.consumer_last_name.trim()) {
-          throw new Error(`Entry ${i + 1}: Last Name is required`);
-        }
-        if (!validateName(entry.consumer_last_name)) {
-          throw new Error(`Entry ${i + 1}: Last Name must be 2-50 characters and contain only letters, spaces, hyphens, or apostrophes`);
-        }
+    // Validate all fields and collect errors
+    const newFieldErrors: typeof fieldErrors = {};
+    let hasErrors = false;
 
-        // Phone 1 validation
-        if (!entry.phone_1.trim()) {
-          throw new Error(`Entry ${i + 1}: Phone Number 1 is required`);
-        }
-        if (!validatePhone(entry.phone_1)) {
-          throw new Error(`Entry ${i + 1}: Phone Number 1 must be a valid phone number (10-15 digits)`);
-        }
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
+      const errors: any = {};
 
-        // Phone 2 validation (optional but must be valid if provided)
-        if (entry.phone_2 && entry.phone_2.trim() && !validatePhone(entry.phone_2)) {
-          throw new Error(`Entry ${i + 1}: Phone Number 2 must be a valid phone number (10-15 digits)`);
-        }
+      // First Name validation
+      if (!entry.consumer_first_name.trim()) {
+        errors.consumer_first_name = "Please enter a valid first name (letters only).";
+        hasErrors = true;
+      } else if (!validateName(entry.consumer_first_name)) {
+        errors.consumer_first_name = "Please enter a valid first name (letters only).";
+        hasErrors = true;
       }
 
+      // Last Name validation (optional but must be valid if provided)
+      if (entry.consumer_last_name.trim() && !validateName(entry.consumer_last_name)) {
+        errors.consumer_last_name = "Please enter a valid last name (letters only).";
+        hasErrors = true;
+      }
+
+      // Phone 1 validation
+      if (!entry.phone_1.trim()) {
+        errors.phone_1 = "Enter a valid 10-digit phone number.";
+        hasErrors = true;
+      } else if (!validatePhone(entry.phone_1)) {
+        errors.phone_1 = "Enter a valid 10-digit phone number.";
+        hasErrors = true;
+      }
+
+      // Phone 2 validation (optional but must be valid if provided)
+      if (entry.phone_2 && entry.phone_2.trim() && !validatePhone(entry.phone_2)) {
+        errors.phone_2 = "Enter a valid 10-digit phone number.";
+        hasErrors = true;
+      }
+
+      // Address validation (optional, max 250 chars)
+      if (entry.address && entry.address.length > 250) {
+        errors.address = "Address should not exceed 250 characters.";
+        hasErrors = true;
+      }
+
+      // Remarks validation (required, max 200 chars)
+      if (!entry.remarks.trim()) {
+        errors.remarks = "Remarks are required.";
+        hasErrors = true;
+      } else if (entry.remarks.length > 200) {
+        errors.remarks = "Remarks should not exceed 200 characters.";
+        hasErrors = true;
+      }
+
+      if (Object.keys(errors).length > 0) {
+        newFieldErrors[i] = errors;
+      }
+    }
+
+    if (hasErrors) {
+      setFieldErrors(newFieldErrors);
+      setLoading(false);
+      return;
+    }
+
+    try {
       // Submit all entries
       const response = await api.post("/dnc/entries", entries?.[0]);
 
       if (response.success) {
-        toast.success(
-          `Successfully added ${entries.length} ${
-            entries.length === 1 ? "entry" : "entries"
-          } to DNC list`
-        );
+        toast.success("Number(s) successfully added to Internal DNC registry.");
         setSuccess(true);
         // Reset to single empty entry
         setEntries([
@@ -341,124 +400,132 @@ export default function AddEntryPage() {
         subtitle="Register phone numbers to the Internal DNC"
         activeView="add"
       >
-        <div className="max-w-5xl mx-auto space-y-6">
-          {/* Header Section with Actions */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-gradient-to-r from-primary/5 via-primary/3 to-transparent rounded-2xl p-6 border border-primary/10">
+        <div className="max-w-5xl mx-auto space-y-3">
+        
+        {/* Header Section */}
+        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-xl p-6 shadow-sm">
+          <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="p-3 bg-gradient-to-br from-primary to-primary/80 rounded-2xl shadow-lg">
+              <div className="p-3 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-md">
                 <Plus className="h-6 w-6 text-white" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-foreground">
-                  Add New Entries
-                </h2>
-                <p className="text-sm text-muted-foreground mt-0.5">
-                  Register phone numbers to your Internal DNC list
+                <h1 className="text-2xl font-bold text-gray-900">
+                  Add DNC Entry
+                </h1>
+                <p className="text-sm text-gray-600 mt-1">
+                  Register new phone numbers to the Internal DNC registry
                 </p>
               </div>
             </div>
+            
             <Button
               onClick={() => setShowBulkUpload(true)}
-              variant="outline"
-              className="gap-2 hover:shadow-md hover:scale-105 transition-all duration-200 border-primary/30 hover:border-primary"
+              className="gap-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-5 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
             >
               <Upload className="h-4 w-4" />
               Bulk Upload
             </Button>
           </div>
+        </div>
 
-          {/* Success Message with Animation */}
+          {/* Success Message */}
           {success && (
-            <div className="bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-200 rounded-2xl p-5 animate-in slide-in-from-top duration-300 shadow-lg">
+            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-emerald-100 rounded-xl animate-bounce">
-                  <CheckCircle className="h-6 w-6 text-emerald-600" />
+                <div className="p-2 bg-green-100 rounded-lg">
+                  <CheckCircle className="h-5 w-5 text-green-600" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-emerald-900">
+                  <h3 className="text-sm font-semibold text-green-900">
                     Success! Entries Added
                   </h3>
-                  <p className="text-sm text-emerald-700 mt-0.5">
-                    The phone numbers have been successfully added to the
-                    internal DNC registry.
+                  <p className="text-sm text-green-700 mt-1">
+                    The phone numbers have been successfully added to the internal DNC registry.
                   </p>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Error Message with Animation */}
+          {/* Error Message */}
           {error && (
-            <div className="bg-gradient-to-r from-red-50 to-rose-50 border border-red-200 rounded-2xl p-5 animate-in slide-in-from-top duration-300 shadow-lg">
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-red-100 rounded-xl animate-pulse">
-                  <AlertCircle className="h-6 w-6 text-red-600" />
+                <div className="p-2 bg-red-100 rounded-lg">
+                  <AlertCircle className="h-5 w-5 text-red-600" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-red-900">Error Occurred</h3>
-                  <p className="text-sm text-red-700 mt-0.5">{error}</p>
+                  <h3 className="text-sm font-semibold text-red-900">Error Occurred</h3>
+                  <p className="text-sm text-red-700 mt-1">{error}</p>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Form with Enhanced UI */}
+          {/* Form Section */}
           <form onSubmit={handleSubmit} className="space-y-6">
             {entries.map((entry, index) => (
               <div
                 key={index}
-                className="group relative bg-gradient-to-br from-card to-card/50 border border-border/50 rounded-2xl p-6 shadow-sm hover:shadow-xl hover:border-primary/30 transition-all duration-300 animate-in fade-in-50 slide-in-from-bottom-4"
-                style={{ animationDelay: `${index * 100}ms` }}
+                className="bg-white border border-gray-200 rounded-xl p-8 shadow-md hover:shadow-lg transition-shadow duration-200"
               >
-                {/* Decorative gradient */}
-                <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 rounded-2xl transition-opacity duration-300 pointer-events-none" />
-
-                {/* Remove Button */}
-                {entries.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => removeEntry(index)}
-                    className="absolute top-4 right-4 p-2 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-all duration-200 z-10"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
-                )}
-
-                <div className="flex items-center gap-3 mb-6 relative z-10">
-                  <div className="p-2.5 bg-gradient-to-br from-primary/20 to-primary/10 rounded-xl">
-                    <User className="h-5 w-5 text-primary" />
+                {/* Entry Header */}
+                <div className="flex items-center justify-between mb-8 pb-6 border-b border-gray-100">
+                  <div className="flex items-center gap-4">
+                    <div className="p-3 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl shadow-md">
+                      <User className="h-6 w-6 text-white" />
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-bold text-gray-900">
+                        Entry {index + 1}
+                      </h3>
+                      <p className="text-sm text-gray-500 mt-0.5">Complete all required consumer details</p>
+                    </div>
                   </div>
-                  <h3 className="text-lg font-bold text-foreground">
-                    Entry {index + 1}
-                  </h3>
+                  {entries.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removeEntry(index)}
+                      className="text-gray-400 hover:text-red-500 hover:bg-red-50 p-2.5 rounded-lg transition-all duration-200"
+                    >
+                      <X className="h-5 w-5" />
+                    </button>
+                  )}
                 </div>
 
-                {/* Consumer Name with Icons */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 relative z-10">
-                  <div className="group/input">
-                    <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
-                      <User className="h-4 w-4 text-primary" />
+                {/* Form Fields Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  {/* First Name */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-3">
                       First Name <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
                       value={entry.consumer_first_name}
                       onChange={(e) =>
-                        updateEntry(
-                          index,
-                          "consumer_first_name",
-                          e.target.value
-                        )
+                        updateEntry(index, "consumer_first_name", e.target.value)
                       }
-                      placeholder="John"
-                      className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md"
-                      required
+                      placeholder="Enter first name"
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base transition-all duration-200 ${
+                        fieldErrors[index]?.consumer_first_name
+                          ? 'border-red-400 bg-red-50/50'
+                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                      }`}
                     />
+                    {fieldErrors[index]?.consumer_first_name && (
+                      <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
+                        <AlertCircle className="h-4 w-4" />
+                        {fieldErrors[index].consumer_first_name}
+                      </p>
+                    )}
                   </div>
-                  <div className="group/input">
-                    <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
-                      <User className="h-4 w-4 text-primary" />
-                      Last Name <span className="text-red-500">*</span>
+
+                  {/* Last Name */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-3">
+                      Last Name
                     </label>
                     <input
                       type="text"
@@ -466,18 +533,24 @@ export default function AddEntryPage() {
                       onChange={(e) =>
                         updateEntry(index, "consumer_last_name", e.target.value)
                       }
-                      placeholder="Doe"
-                      className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md"
-                      required
+                      placeholder="Enter last name"
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base transition-all duration-200 ${
+                        fieldErrors[index]?.consumer_last_name
+                          ? 'border-red-400 bg-red-50/50'
+                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                      }`}
                     />
+                    {fieldErrors[index]?.consumer_last_name && (
+                      <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
+                        <AlertCircle className="h-4 w-4" />
+                        {fieldErrors[index].consumer_last_name}
+                      </p>
+                    )}
                   </div>
-                </div>
 
-                {/* Phone Numbers with Icons */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 relative z-10">
-                  <div className="group/input">
-                    <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
-                      <Phone className="h-4 w-4 text-primary" />
+                  {/* Phone Number 1 */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-3">
                       Phone Number 1 <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -486,15 +559,25 @@ export default function AddEntryPage() {
                       onChange={(e) =>
                         handlePhoneChange(index, "phone_1", e.target.value)
                       }
-                      placeholder="555-123-4567"
+                      placeholder="XXX-XXX-XXXX"
                       maxLength={12}
-                      className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md font-mono"
-                      required
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base font-mono transition-all duration-200 ${
+                        fieldErrors[index]?.phone_1
+                          ? 'border-red-400 bg-red-50/50'
+                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                      }`}
                     />
+                    {fieldErrors[index]?.phone_1 && (
+                      <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
+                        <AlertCircle className="h-4 w-4" />
+                        {fieldErrors[index].phone_1}
+                      </p>
+                    )}
                   </div>
-                  <div className="group/input">
-                    <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
-                      <Phone className="h-4 w-4 text-muted-foreground" />
+
+                  {/* Phone Number 2 */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-3">
                       Phone Number 2
                     </label>
                     <input
@@ -503,101 +586,121 @@ export default function AddEntryPage() {
                       onChange={(e) =>
                         handlePhoneChange(index, "phone_2", e.target.value)
                       }
-                      placeholder="555-987-6543"
+                      placeholder="XXX-XXX-XXXX"
                       maxLength={12}
-                      className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md font-mono"
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base font-mono transition-all duration-200 ${
+                        fieldErrors[index]?.phone_2
+                          ? 'border-red-400 bg-red-50/50'
+                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                      }`}
                     />
+                    {fieldErrors[index]?.phone_2 && (
+                      <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
+                        <AlertCircle className="h-4 w-4" />
+                        {fieldErrors[index].phone_2}
+                      </p>
+                    )}
                   </div>
-                </div>
 
-                {/* Address Field */}
-                <div className="mb-4 relative z-10">
-                  <div className="group/input">
-                    <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
-                      <svg className="w-4 h-4 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                      </svg>
-                      Address (Optional)
+                  {/* Address */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-3">
+                      Address
                     </label>
                     <textarea
                       value={entry.address || ""}
                       onChange={(e) =>
                         updateEntry(index, "address", e.target.value)
                       }
-                      placeholder="123 Main St, City, State, ZIP"
-                      rows={2}
-                      className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md resize-none"
+                      placeholder="Enter complete address"
+                      rows={4}
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none text-base transition-all duration-200 ${
+                        fieldErrors[index]?.address
+                          ? 'border-red-400 bg-red-50/50'
+                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                      }`}
                     />
+                    {fieldErrors[index]?.address && (
+                      <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
+                        <AlertCircle className="h-4 w-4" />
+                        {fieldErrors[index].address}
+                      </p>
+                    )}
                   </div>
-                </div>
 
-                {/* Remarks Field */}
-                <div className="mb-4 relative z-10">
-                  <div className="group/input">
-                    <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
-                      <svg className="w-4 h-4 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
-                      </svg>
-                      Remarks (Optional)
+                  {/* Remarks */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-3">
+                      Remarks <span className="text-red-500">*</span>
                     </label>
                     <textarea
                       value={entry.remarks || ""}
                       onChange={(e) =>
                         updateEntry(index, "remarks", e.target.value)
                       }
-                      placeholder="Customer requested to be added to DNC list"
-                      rows={2}
-                      className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md resize-none"
+                      placeholder="Add any additional notes or remarks"
+                      rows={4}
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none text-base transition-all duration-200 ${
+                        fieldErrors[index]?.remarks
+                          ? 'border-red-400 bg-red-50/50'
+                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                      }`}
                     />
+                    {fieldErrors[index]?.remarks && (
+                      <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
+                        <AlertCircle className="h-4 w-4" />
+                        {fieldErrors[index].remarks}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
             ))}
 
-            {/* Add Another Entry Button with Animation */}
-            <Button
-              type="button"
-              onClick={addEntry}
-              variant="outline"
-              className="w-full gap-2 group hover:shadow-lg hover:scale-[1.02] transition-all duration-300 border-2 border-dashed hover:border-solid hover:border-primary py-6"
-            >
-              <div className="p-1.5 bg-primary/10 rounded-lg group-hover:bg-primary group-hover:scale-110 transition-all duration-200">
-                <Plus className="h-5 w-5 text-primary group-hover:text-white" />
-              </div>
-              <span className="font-semibold">Add Another Entry</span>
-            </Button>
-
-            {/* Submit Button with Gradient */}
-            <Button
-              type="submit"
-              disabled={loading}
-              className="w-full py-6 text-lg font-bold bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all duration-300 relative overflow-hidden group"
-            >
-              <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
-              {loading ? (
-                <span className="flex items-center justify-center gap-3">
-                  <LoadingSpinner size="sm" />
-                  Processing Entries...
-                </span>
-              ) : (
-                <span className="flex items-center justify-center gap-2">
-                  <CheckCircle className="h-5 w-5" />
-                  Submit All Entries
-                </span>
-              )}
-            </Button>
-
-            {/* Disclaimer with Icon */}
-            <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4">
-              <div className="flex items-start gap-3">
-                <AlertCircle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
-                <p className="text-sm text-amber-900 dark:text-amber-200">
-                  <span className="font-semibold">Important:</span> By
-                  submitting, you confirm these numbers should not be contacted
-                  by {"West USA"} and will be
-                  added to the Internal DNC registry.
-                </p>
+            {/* Form Actions */}
+            <div className="bg-gradient-to-r from-gray-50 to-blue-50/30 border border-gray-200 rounded-xl p-6 shadow-md">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <Button
+                    type="button"
+                    onClick={addEntry}
+                    className="gap-2 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white px-5 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add Another Entry
+                  </Button>
+                  <span className="text-sm font-medium text-gray-700">
+                    {entries.length} {entries.length === 1 ? 'entry' : 'entries'} ready
+                  </span>
+                </div>
+                
+                <div className="flex gap-3">
+                  <Button
+                    type="button"
+                    onClick={() => window.history.back()}
+                    variant="ghost"
+                    className="px-5 py-2.5 text-gray-600 hover:text-gray-900 hover:bg-white rounded-lg transition-all duration-200 border border-gray-200"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={loading}
+                    className="gap-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-6 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50"
+                  >
+                    {loading ? (
+                      <>
+                        <LoadingSpinner size="sm" />
+                        Processing...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle className="h-4 w-4" />
+                        Submit {entries.length} {entries.length === 1 ? 'Entry' : 'Entries'}
+                      </>
+                    )}
+                  </Button>
+                </div>
               </div>
             </div>
           </form>

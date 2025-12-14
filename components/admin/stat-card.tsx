@@ -10,7 +10,7 @@ interface StatCardProps {
   trend?: {
     value: number;
     isPositive: boolean;
-  };
+  } | any;
   subtitle?: string;
 }
 

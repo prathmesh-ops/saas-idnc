@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { AgentLayout } from "@/components/agent/AgentLayout";
 import { Upload, X, Plus, Download, AlertCircle, Phone, CheckCircle, XCircle, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import api from "@/services/api";
 import { toast } from "react-toastify";
 import Head from "next/head";
@@ -316,194 +317,199 @@ export default function VerifyPage() {
         subtitle="Check phone numbers against DNC registries"
         activeView="verify"
       >
-      <div className="max-w-5xl mx-auto space-y-6">
-        {/* Header Section with Actions */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-gradient-to-r from-emerald-500/5 via-teal-500/3 to-transparent rounded-2xl p-6 border border-emerald-500/10">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl shadow-lg">
-              <CheckCircle className="h-6 w-6 text-white" />
+      <div className="max-w-5xl mx-auto space-y-8">
+        
+        {/* Header Section */}
+        <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-100 rounded-xl p-6 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl shadow-md">
+                <CheckCircle className="h-6 w-6 text-white" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">
+                  Verify Phone Numbers
+                </h1>
+                <p className="text-sm text-gray-600 mt-1">
+                  Check against IDNC and National DNC registries
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-xl font-bold text-foreground">Verify Phone Numbers</h2>
-              <p className="text-sm text-muted-foreground mt-0.5">Check against IDNC and National DNC registries</p>
-            </div>
+            
+            <Button
+              onClick={() => setShowBulkUpload(true)}
+              className="gap-2 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white px-5 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+            >
+              <Upload className="h-4 w-4" />
+              Bulk Verify
+            </Button>
           </div>
-          <Button
-            onClick={() => setShowBulkUpload(true)}
-            variant="outline"
-            className="gap-2 hover:shadow-md hover:scale-105 transition-all duration-200 border-emerald-500/30 hover:border-emerald-500"
-          >
-            <Upload className="h-4 w-4" />
-            Bulk Verify
-          </Button>
         </div>
 
-        {/* Verification Form with Enhanced UI */}
+        {/* Verification Form */}
         {results.length === 0 && (
           <form onSubmit={handleSubmit} className="space-y-6">
             {phoneNumbers.map((number, index) => (
               <div 
                 key={index} 
-                className="group relative bg-gradient-to-br from-card to-card/50 border border-border/50 rounded-2xl p-6 shadow-sm hover:shadow-xl hover:border-emerald-500/30 transition-all duration-300 animate-in fade-in-50 slide-in-from-bottom-4"
-                style={{ animationDelay: `${index * 100}ms` }}
+                className="bg-white border border-gray-200 rounded-xl p-8 shadow-md hover:shadow-lg transition-shadow duration-200"
               >
-                {/* Decorative gradient */}
-                <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-transparent opacity-0 group-hover:opacity-100 rounded-2xl transition-opacity duration-300 pointer-events-none" />
                 
-                {phoneNumbers.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => removePhoneNumber(index)}
-                    className="absolute top-4 right-4 p-2 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-all duration-200 z-10"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
-                )}
-
-                <div className="flex items-center gap-3 mb-6 relative z-10">
-                  <div className="p-2.5 bg-gradient-to-br from-emerald-500/20 to-emerald-500/10 rounded-xl">
-                    <Phone className="h-5 w-5 text-emerald-600" />
+                {/* Entry Header */}
+                <div className="flex items-center justify-between mb-8 pb-6 border-b border-gray-100">
+                  <div className="flex items-center gap-4">
+                    <div className="p-3 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl shadow-md">
+                      <Phone className="h-6 w-6 text-white" />
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-bold text-gray-900">
+                        Phone Number {index + 1}
+                      </h3>
+                      <p className="text-sm text-gray-500 mt-0.5">Enter the number to verify against DNC registries</p>
+                    </div>
                   </div>
-                  <h3 className="text-lg font-bold text-foreground">Phone Number {index + 1}</h3>
+                  {phoneNumbers.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removePhoneNumber(index)}
+                      className="text-gray-400 hover:text-red-500 hover:bg-red-50 p-2.5 rounded-lg transition-all duration-200"
+                    >
+                      <X className="h-5 w-5" />
+                    </button>
+                  )}
                 </div>
 
-                <div className="relative z-10 group/input">
-                  <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
-                    <Phone className="h-4 w-4 text-emerald-600" />
+                {/* Phone Input */}
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-3">
                     Phone Number <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="tel"
                     value={number}
                     onChange={(e) => updatePhoneNumber(index, e.target.value)}
-                    placeholder="555-123-4567"
+                    placeholder="XXX-XXX-XXXX"
                     maxLength={12}
-                    className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-background hover:border-emerald-500/50 transition-all duration-200 group-hover/input:shadow-md font-mono"
+                    className="w-full px-4 py-3 border-2 border-gray-200 hover:border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base font-mono transition-all duration-200 bg-white"
                     required
                   />
                 </div>
               </div>
             ))}
 
-            {/* Add Another Number Button with Animation */}
-            <Button
-              type="button"
-              onClick={addPhoneNumber}
-              variant="outline"
-              className="w-full gap-2 group hover:shadow-lg hover:scale-[1.02] transition-all duration-300 border-2 border-dashed hover:border-solid hover:border-emerald-500 py-6"
-            >
-              <div className="p-1.5 bg-emerald-500/10 rounded-lg group-hover:bg-emerald-500 group-hover:scale-110 transition-all duration-200">
-                <Plus className="h-5 w-5 text-emerald-600 group-hover:text-white" />
-              </div>
-              <span className="font-semibold">Add Another Number</span>
-            </Button>
-
-            {/* Enhanced Acknowledgment Checkbox */}
-            <div className="bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-950/20 dark:to-cyan-950/20 border border-blue-200 dark:border-blue-800 rounded-2xl p-5 animate-in fade-in-50">
-              <div className="flex items-start gap-4">
-                <input
-                  type="checkbox"
-                  id="acknowledge"
-                  checked={acknowledged}
-                  onChange={(e) => setAcknowledged(e.target.checked)}
-                  className="mt-1 h-5 w-5 rounded border-gray-300 text-emerald-600 focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-                />
-                <label htmlFor="acknowledge" className="text-sm text-blue-900 dark:text-blue-200 cursor-pointer leading-relaxed">
-                  <span className="font-semibold">I acknowledge</span> that I am responsible for verifying all numbers before making calls and that I will also check the <span className="font-semibold">National DNC Registry</span> separately
-                </label>
-              </div>
-            </div>
-
-            {/* Submit Button with Gradient */}
-            <Button
-              type="submit"
-              disabled={loading}
-              className="w-full py-6 text-lg font-bold bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all duration-300 relative overflow-hidden group"
-            >
-              <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
-              {loading ? (
-                <span className="flex items-center justify-center gap-3">
-                  <div className="w-5 h-5 border-3 border-white/30 border-t-white rounded-full animate-spin" />
-                  Searching Registries...
-                </span>
-              ) : (
-                <span className="flex items-center justify-center gap-2">
-                  <CheckCircle className="h-5 w-5" />
-                  Search IDNC & NDNC
-                </span>
-              )}
-            </Button>
-
-            {/* Disclaimer with Icon */}
-            <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4">
-              <div className="flex items-start gap-3">
-                <AlertCircle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
-                <p className="text-sm text-amber-900 dark:text-amber-200">
-                  <span className="font-semibold">Important:</span> By submitting, you confirm you will verify against the National DNC Registry before making any calls.
-                </p>
+            {/* Form Actions */}
+            <div className="bg-gradient-to-r from-gray-50 to-emerald-50/30 border border-gray-200 rounded-xl p-6 shadow-md">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <Button
+                    type="button"
+                    onClick={addPhoneNumber}
+                    className="gap-2 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white px-5 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add Another Number
+                  </Button>
+                  <span className="text-sm font-medium text-gray-700">
+                    {phoneNumbers.length} {phoneNumbers.length === 1 ? 'number' : 'numbers'} ready
+                  </span>
+                </div>
+                
+                <div className="flex gap-3">
+                  <Button
+                    type="button"
+                    onClick={() => window.history.back()}
+                    variant="ghost"
+                    className="px-5 py-2.5 text-gray-600 hover:text-gray-900 hover:bg-white rounded-lg transition-all duration-200 border border-gray-200"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={loading}
+                    className="gap-2 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white px-6 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50"
+                  >
+                    {loading ? (
+                      <>
+                        <LoadingSpinner size="sm" />
+                        Verifying...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle className="h-4 w-4" />
+                        Verify {phoneNumbers.length} {phoneNumbers.length === 1 ? 'Number' : 'Numbers'}
+                      </>
+                    )}
+                  </Button>
+                </div>
               </div>
             </div>
           </form>
         )}
 
-        {/* Verification Results with Animation */}
+        {/* Verification Results */}
         {results.length > 0 && (
-          <div className="space-y-6 animate-in fade-in-50 slide-in-from-bottom-4 duration-500">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-gradient-to-r from-card to-card/50 border rounded-2xl p-6 shadow-sm">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-gradient-to-br from-emerald-500/20 to-emerald-500/10 rounded-xl">
-                  <CheckCircle className="h-6 w-6 text-emerald-600" />
+          <div className="space-y-6">
+            {/* Results Header */}
+            <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-100 rounded-xl p-6 shadow-sm">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl shadow-md">
+                    <CheckCircle className="h-6 w-6 text-white" />
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-bold text-gray-900">
+                      Verification Results
+                    </h2>
+                    <p className="text-sm text-gray-600 mt-1">
+                      {results.length} number(s) verified successfully
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h2 className="text-2xl font-bold">Verification Results</h2>
-                  <p className="text-sm text-muted-foreground mt-0.5">{results.length} number(s) verified</p>
-                </div>
+                <Button
+                  onClick={() => {
+                    setResults([]);
+                    setPhoneNumbers([""]);
+                    setAcknowledged(false);
+                  }}
+                  className="gap-2 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white px-5 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+                >
+                  <Plus className="h-4 w-4" />
+                  New Search
+                </Button>
               </div>
-              <Button
-                onClick={() => {
-                  setResults([]);
-                  setPhoneNumbers([""]);
-                  setAcknowledged(false);
-                }}
-                variant="outline"
-                className="gap-2 hover:shadow-md hover:scale-105 transition-all duration-200"
-              >
-                <Plus className="h-4 w-4" />
-                New Search
-              </Button>
             </div>
 
-            {/* Stats and Filters Bar */}
-            <div className="bg-card border rounded-2xl p-5 shadow-sm">
+            {/* Stats and Filters */}
+            <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
               <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-                <p className="text-sm font-medium text-muted-foreground">
-                  Showing <span className="text-foreground font-bold">{filteredResults.length}</span> of <span className="text-foreground font-bold">{results.length}</span> results
+                <p className="text-sm text-gray-600">
+                  Showing <span className="font-semibold text-gray-900">{filteredResults.length}</span> of <span className="font-semibold text-gray-900">{results.length}</span> results
                 </p>
 
                 {/* Filter Buttons */}
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-3 flex-wrap">
                   <Button
                     onClick={() => setFilterStatus("all")}
-                    variant={filterStatus === "all" ? "default" : "outline"}
+                    variant={filterStatus === "all" ? "default" : "ghost"}
                     size="sm"
-                    className="hover:scale-105 transition-all duration-200"
+                    className="px-4 py-2 rounded-lg transition-colors"
                   >
                     All Results
                   </Button>
                   <Button
                     onClick={() => setFilterStatus("Not Available To Call")}
-                    variant={filterStatus === "Not Available To Call" ? "default" : "outline"}
+                    variant={filterStatus === "Not Available To Call" ? "default" : "ghost"}
                     size="sm"
-                    className="gap-2 hover:scale-105 transition-all duration-200"
+                    className="gap-2 px-4 py-2 rounded-lg transition-colors"
                   >
                     <XCircle className="h-4 w-4" />
                     Not Available
                   </Button>
                   <Button
                     onClick={() => setFilterStatus("Available To Call")}
-                    variant={filterStatus === "Available To Call" ? "default" : "outline"}
+                    variant={filterStatus === "Available To Call" ? "default" : "ghost"}
                     size="sm"
-                    className="gap-2 hover:scale-105 transition-all duration-200"
+                    className="gap-2 px-4 py-2 rounded-lg transition-colors"
                   >
                     <CheckCircle className="h-4 w-4" />
                     Available
@@ -513,7 +519,7 @@ export default function VerifyPage() {
                       onClick={() => exportResults("csv")}
                       variant="outline"
                       size="sm"
-                      className="gap-2 bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200 text-emerald-700 hover:shadow-md transition-all"
+                      className="gap-2 px-3 py-2 rounded-lg transition-colors"
                     >
                       <FileDown className="h-4 w-4" />
                       CSV
@@ -522,7 +528,7 @@ export default function VerifyPage() {
                       onClick={() => exportResults("excel")}
                       variant="outline"
                       size="sm"
-                      className="gap-2 bg-gradient-to-r from-blue-50 to-cyan-50 border-blue-200 text-blue-700 hover:shadow-md transition-all"
+                      className="gap-2 px-3 py-2 rounded-lg transition-colors"
                     >
                       <FileDown className="h-4 w-4" />
                       Excel
@@ -532,36 +538,39 @@ export default function VerifyPage() {
               </div>
             </div>
 
-            {/* Results List with Animation */}
+            {/* Results List */}
             <div className="space-y-4">
               {filteredResults.map((result, index) => (
                 <div
                   key={index}
-                  className={`group border rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all duration-300 animate-in fade-in-50 slide-in-from-bottom-2 ${
+                  className={`bg-white border-2 rounded-xl p-6 shadow-md hover:shadow-lg transition-all duration-200 ${
                     result.status === "Available To Call"
-                      ? "bg-gradient-to-br from-emerald-50 to-green-50 border-emerald-200 hover:border-emerald-400"
-                      : "bg-gradient-to-br from-gray-50 to-slate-50 border-gray-200 hover:border-gray-400"
+                      ? "border-emerald-200 hover:border-emerald-300"
+                      : "border-gray-200 hover:border-gray-300"
                   }`}
-                  style={{ animationDelay: `${index * 50}ms` }}
                 >
                   <div className="flex items-start gap-4">
-                    <div className={`p-3 rounded-full ${
-                      result.status === "Available To Call" ? "bg-green-100" : "bg-gray-100"
+                    <div className={`p-3 rounded-xl shadow-sm ${
+                      result.status === "Available To Call" 
+                        ? "bg-gradient-to-br from-emerald-500 to-emerald-600" 
+                        : "bg-gradient-to-br from-gray-400 to-gray-500"
                     }`}>
-                      <Phone className={`h-6 w-6 ${
-                        result.status === "Available To Call" ? "text-green-600" : "text-gray-600"
-                      }`} />
+                      <Phone className="h-6 w-6 text-white" />
                     </div>
                     <div className="flex-1">
-                      <div className="flex items-center justify-between mb-2">
-                        <h3 className="text-lg font-semibold">{result.status}</h3>
-                        <span className="text-sm font-mono text-primary">{result.phone_number}</span>
+                      <div className="flex items-center justify-between mb-4">
+                        <h3 className={`text-lg font-bold ${
+                          result.status === "Available To Call" ? "text-emerald-700" : "text-gray-700"
+                        }`}>
+                          {result.status}
+                        </h3>
+                        <span className="text-base font-mono font-semibold text-gray-700">{result.phone_number}</span>
                       </div>
                       
                       {/* Entry Details if in DNC */}
                       {result.entry && (
-                        <div className="mb-3 p-3 bg-white rounded-lg border">
-                          <div className="grid grid-cols-2 gap-2 text-sm">
+                        <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                             <div>
                               <span className="font-medium text-gray-700">Name:</span>
                               <span className="ml-2 text-gray-900">
@@ -575,12 +584,12 @@ export default function VerifyPage() {
                               </div>
                             )}
                             {result.entry.address && (
-                              <div className="col-span-2">
+                              <div className="md:col-span-2">
                                 <span className="font-medium text-gray-700">Address:</span>
                                 <span className="ml-2 text-gray-900">{result.entry.address}</span>
                               </div>
                             )}
-                            <div className="col-span-2">
+                            <div className="md:col-span-2">
                               <span className="font-medium text-gray-700">Remarks:</span>
                               <span className="ml-2 text-gray-900">{result.entry.remarks}</span>
                             </div>
@@ -592,7 +601,7 @@ export default function VerifyPage() {
                             </div>
                             <div>
                               <span className="font-medium text-gray-700">Status:</span>
-                              <span className={`ml-2 px-2 py-0.5 rounded text-xs font-medium ${
+                              <span className={`ml-1 px-1 py-0 rounded text-xs font-medium ${
                                 result.entry.status === 'active' 
                                   ? 'bg-green-100 text-green-700' 
                                   : 'bg-gray-100 text-gray-700'
@@ -605,17 +614,17 @@ export default function VerifyPage() {
                       )}
                       
                       <div className="flex gap-2">
-                        <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
+                        <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
                           result.in_idnc
-                            ? "bg-red-100 text-red-700"
-                            : "bg-green-100 text-green-700"
+                            ? "bg-red-500 text-white"
+                            : "bg-green-800 text-white"
                         }`}>
                           {result.in_idnc ? "In IDNC" : "Not in IDNC"}
                         </span>
-                        <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
+                        <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
                           result.in_ndnc
-                            ? "bg-red-100 text-red-700"
-                            : "bg-green-100 text-green-700"
+                            ? "bg-red-500 text-white"
+                            : "bg-green-800 text-white"
                         }`}>
                           {result.in_ndnc ? "In NDNC" : "Not in NDNC"}
                         </span>
@@ -631,17 +640,17 @@ export default function VerifyPage() {
         {/* Important Reminder Dialog */}
         {showReminder && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg max-w-2xl w-full p-8">
-              <div className="flex items-center gap-3 mb-6">
+            <div className="bg-white rounded-lg max-w-2xl w-full p-4">
+              <div className="flex items-center gap-3 mb-4">
                 <div className="flex items-center justify-center w-10 h-10 rounded-full bg-red-100">
                   <AlertCircle className="h-6 w-6 text-red-600" />
                 </div>
                 <h2 className="text-xl font-bold text-red-600">Important Reminder</h2>
               </div>
 
-              <div className="bg-red-50 border border-red-200 rounded-lg p-6 mb-6">
-                <p className="font-semibold mb-4 text-gray-900">Before viewing results, please remember:</p>
-                <ul className="space-y-3 text-sm text-gray-700">
+              <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+                <p className="font-semibold mb-2 text-gray-900">Before viewing results, please remember:</p>
+                <ul className="space-y-2 text-sm text-gray-700">
                   <li className="flex items-start gap-2">
                     <span className="text-red-500 font-bold mt-0.5">•</span>
                     <span>
@@ -726,16 +735,16 @@ export default function VerifyPage() {
                     onClick={handleCancelBulkUpload}
                     className="text-gray-400 hover:text-gray-600"
                   >
-                    <X className="h-6 w-6" />
+                    <X className="h-4 w-4" />
                   </button>
                 </div>
 
                 {/* CSV Format Info */}
                 {parsedNumbers.length === 0 && (
                   <>
-                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-2 mb-2">
                 <div className="flex items-start gap-2">
-                  <AlertCircle className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                  <AlertCircle className="h-4 w-4 text-blue-600 flex-shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm font-medium text-blue-900">CSV Format:</p>
                     <p className="text-xs text-blue-700 mt-1">phone_number</p>
@@ -747,7 +756,7 @@ export default function VerifyPage() {
                   onClick={downloadSample}
                   variant="outline"
                   size="sm"
-                  className="mt-3 w-full gap-2"
+                  className="mt-2 w-full gap-2"
                 >
                   <Download className="h-4 w-4" />
                   Download sample
@@ -768,7 +777,7 @@ export default function VerifyPage() {
                       <p className="text-sm font-medium mb-2">Drag and drop CSV file here</p>
                       <p className="text-xs text-gray-500 mb-4">or</p>
                       <label className="cursor-pointer">
-                        <span className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:opacity-90">
+                        <span className="inline-flex items-center gap-2 px-2 py-1 bg-primary text-white rounded-lg hover:opacity-90">
                           <Upload className="h-4 w-4" />
                           Select CSV File
                         </span>
@@ -802,10 +811,10 @@ export default function VerifyPage() {
                     {/* Numbers List */}
                     <div className="max-h-[400px] overflow-y-auto space-y-2">
                       {parsedNumbers.map((number, index) => (
-                        <div key={index} className="p-3 bg-gray-50 rounded-lg border flex items-center justify-between">
+                        <div key={index} className="p-2 bg-gray-50 rounded-lg border flex items-center justify-between">
                           <div className="flex items-center gap-3">
                             <Phone className="h-4 w-4 text-gray-400" />
-                            <span className="font-mono text-sm">{number}</span>
+                            <span className="font-mono text-xs">{number}</span>
                             <span className="text-xs text-gray-500">#{index + 1}</span>
                           </div>
                           <button

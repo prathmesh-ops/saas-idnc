@@ -128,10 +128,7 @@ export default function RootLayout({
                 storageKey="dnc-theme"
               >
                 <AuthProvider>
-                  <SessionTimeoutHandler />
-                  <RouteLoadingProvider>
                     {children}
-                  </RouteLoadingProvider>
                 </AuthProvider>
                 <ToastContainer
                   position="top-right"

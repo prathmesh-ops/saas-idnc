@@ -75,22 +75,27 @@ export function AgentSidebar({
   };
 
   return (
-    <div className={`bg-white border-r border-gray-200 ${isMobile ? 'w-72 h-full' : 'w-64 min-h-screen'} flex-shrink-0`}>
+    <div className={`bg-slate-900 ${isMobile ? 'w-72 h-full' : 'w-64 min-h-screen'} flex-shrink-0 flex flex-col`}>
       {/* Sidebar Header */}
-      <div className="p-6 border-b border-gray-100">
+      <div className="p-5 border-b border-slate-800">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-blue-600 rounded-lg">
+          <div className="p-2.5 bg-cyan-500 rounded-xl">
             <Shield className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-gray-900">Agent Portal</h2>
-            <p className="text-xs text-gray-500">DNC Management</p>
+            <h2 className="text-sm font-semibold text-white">Agent Portal</h2>
+            <p className="text-xs text-slate-400">DNC Management</p>
           </div>
         </div>
       </div>
 
+      {/* Main Menu Label */}
+      <div className="px-5 pt-5 pb-2">
+        <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">Main Menu</span>
+      </div>
+
       {/* Navigation Menu */}
-      <nav className="p-3 space-y-1">
+      <nav className="px-3 space-y-1 flex-1">
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeView === item.id;
@@ -99,23 +104,25 @@ export function AgentSidebar({
             <button
               key={item.id}
               onClick={() => handleNavigation(item.href, item.id)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-150 ${
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 ${
                 isActive
-                  ? "bg-blue-50 text-blue-700 border border-blue-100"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                  ? "bg-cyan-500 text-white"
+                  : "text-slate-400 hover:bg-slate-800 hover:text-white"
               }`}
             >
-              <Icon className={`w-4 h-4 ${isActive ? "text-blue-600" : "text-gray-400"}`} />
-              <span className={`text-sm font-medium ${isActive ? "text-blue-700" : "text-gray-700"}`}>
+              <Icon className={`w-5 h-5 ${isActive ? "text-white" : "text-slate-400"}`} />
+              <span className="text-sm font-medium">
                 {item.label}
               </span>
-              {isActive && (
-                <div className="ml-auto w-1.5 h-1.5 bg-blue-600 rounded-full" />
-              )}
             </button>
           );
         })}
       </nav>
+
+      {/* Settings Section */}
+      <div className="px-5 py-4 border-t border-slate-800">
+        <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">Settings</span>
+      </div>
     </div>
   );
 }

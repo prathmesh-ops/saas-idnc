@@ -138,7 +138,7 @@ export function AgentSidebar({
       {/* Sidebar */}
       <div className="fixed right-0 top-0 bottom-0 w-full md:w-[500px] bg-background z-50 shadow-2xl transform transition-transform duration-300 overflow-y-auto">
         {/* Header */}
-        <div className="sticky top-0 bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-6 shadow-lg z-10">
+        <div className="sticky top-0 bg-gradient-to-r from-slate-800 to-slate-900 text-white p-6 shadow-lg z-10">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-2xl text-blue-100 font-bold">

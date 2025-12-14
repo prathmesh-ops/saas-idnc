@@ -1,182 +1,66 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { AgentLayout } from "@/components/agent/AgentLayout";
-import {
-  Shield,
-  Plus,
-  Search,
-  FileText,
-  ArrowRight,
-  BarChart3,
-  Users,
-  Phone,
-  TrendingUp,
-  Home,
+import { 
+  Users, 
+  Phone, 
+  Shield, 
+  Activity, 
+  TrendingUp, 
+  FileText, 
+  Search, 
+  Plus, 
+  Upload,
+  CheckCircle,
+  XCircle,
+  AlertCircle,
+  Calendar,
+  Clock,
+  Filter,
+  RotateCcw,
+  ChevronRight,
+  Info,
+  Download,
+  Eye,
+  Zap
 } from "lucide-react";
+import { AgentLayout } from "@/components/agent/AgentLayout";
+import { Button } from "@/components/ui/button";
+import { toast } from "react-toastify";
+import api from "@/services/api";
+import { StatCard } from "@/components/admin/stat-card";
 
-// Add custom styles
-const customStyles = `
-  .grid-pattern {
-    background-image: 
-      linear-gradient(rgba(0,0,0,0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0,0,0,0.03) 1px, transparent 1px);
-    background-size: 50px 50px;
-  }
-  
-  @keyframes fadeInUp {
-    from {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-  
-  .animate-fadeInUp {
-    animation: fadeInUp 0.6s ease-out forwards;
-  }
-  
-  .animation-delay-200 {
-    animation-delay: 200ms;
-  }
-  
-  .animation-delay-400 {
-    animation-delay: 400ms;
-  }
-  
-  .animation-delay-600 {
-    animation-delay: 600ms;
-  }
-  
-  .animation-delay-1000 {
-    animation-delay: 1000ms;
-  }
-  
-  .animation-delay-1500 {
-    animation-delay: 1500ms;
-  }
-  
-  .animation-delay-900 {
-    animation-delay: 900ms;
-  }
-  
-  .animation-delay-1200 {
-    animation-delay: 1200ms;
-  }
-  
-  .animation-delay-500 {
-    animation-delay: 500ms;
-  }
-  
-  @keyframes float {
-    0%, 100% {
-      transform: translateY(0px);
-    }
-    50% {
-      transform: translateY(-10px);
-    }
-  }
-  
-  .animate-float {
-    animation: float 3s ease-in-out infinite;
-  }
-  
-  @keyframes sparkle {
-    0%, 100% {
-      opacity: 0;
-      transform: scale(0);
-    }
-    50% {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-  
-  .animate-sparkle {
-    animation: sparkle 2s ease-in-out infinite;
-  }
-  
-  @keyframes morph {
-    0%, 100% {
-      border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
-      transform: rotate(0deg) scale(1);
-    }
-    50% {
-      border-radius: 30% 60% 70% 40% / 50% 60% 30% 60%;
-      transform: rotate(180deg) scale(1.1);
-    }
-  }
-  
-  .animate-morph {
-    animation: morph 8s ease-in-out infinite;
-  }
-  
-  @keyframes liquid {
-    0%, 100% {
-      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-      transform: scale(1) rotate(0deg);
-    }
-    50% {
-      border-radius: 40% 60% 60% 40% / 60% 40% 60% 40%;
-      transform: scale(1.05) rotate(180deg);
-    }
-  }
-  
-  .animate-liquid {
-    animation: liquid 6s ease-in-out infinite;
-  }
-  
-  @keyframes pulse-glow {
-    0%, 100% {
-      box-shadow: 0 0 20px rgba(59, 130, 246, 0.4), inset 0 0 20px rgba(59, 130, 246, 0.1);
-    }
-    50% {
-      box-shadow: 0 0 40px rgba(59, 130, 246, 0.8), inset 0 0 30px rgba(59, 130, 246, 0.2);
-    }
-  }
-  
-  .animate-pulse-glow {
-    animation: pulse-glow 3s ease-in-out infinite;
-  }
-  
-  @keyframes glow {
-    0%, 100% {
-      box-shadow: 0 0 5px rgba(59, 130, 246, 0.5);
-    }
-    50% {
-      box-shadow: 0 0 20px rgba(59, 130, 246, 0.8), 0 0 30px rgba(59, 130, 246, 0.4);
-    }
-  }
-  
-  .animate-glow {
-    animation: glow 3s ease-in-out infinite;
-  }
-  
-  @keyframes slideIn {
-    from {
-      opacity: 0;
-      transform: translateX(-30px);
-    }
-    to {
-      opacity: 1;
-      transform: translateX(0);
-    }
-  }
-  
-  .animate-slideIn {
-    animation: slideIn 0.8s ease-out forwards;
-  }
-  
-  .glass-effect {
-    background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-  }
-`;
+interface DashboardStats {
+  totalEntriesAdded: number;
+  numbersVerified: number;
+  flaggedNumbers: number;
+  recentVerifications: number;
+  totalActiveEntries: number;
+  entriesChangePercent: number;
+  verifiedChangePercent: number;
+  flaggedChangePercent: number;
+  recentChangePercent: number;
+  activeChangePercent: number;
+}
+
+interface RecentActivity {
+  id: string;
+  timestamp: string;
+  activityType: "add" | "verify" | "remove";
+  consumerName: string;
+  phoneNumber: string;
+  status: "success" | "failed";
+  summary: string;
+}
+
+interface ComplianceBanner {
+  header: string;
+  highlights: string[];
+  learnMoreUrl: string;
+  pendingCompliance: boolean;
+  warningMessage?: string;
+}
 
 interface DNCStats {
   total_entries: number;
@@ -187,13 +71,29 @@ interface DNCStats {
 
 export default function AgentDashboard() {
   const router = useRouter();
-  const [stats, setStats] = useState<DNCStats | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeView, setActiveView] = useState("home");
+  const [stats, setStats] = useState<DashboardStats>({
+    totalEntriesAdded: 0,
+    numbersVerified: 0,
+    flaggedNumbers: 0,
+    recentVerifications: 0,
+    totalActiveEntries: 0,
+    entriesChangePercent: 0,
+    verifiedChangePercent: 0,
+    flaggedChangePercent: 0,
+    recentChangePercent: 0,
+    activeChangePercent: 0
+  });
+  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([]);
+  const [complianceBanner, setComplianceBanner] = useState<ComplianceBanner | null>(null);
+  const [dateFilter, setDateFilter] = useState("7days");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [userName, setUserName] = useState<string>("Agent");
 
   useEffect(() => {
-    fetchDashboardStats();
+    fetchDashboardData();
 
     // Get user name from local storage
     const userData = localStorage.getItem("user");
@@ -203,300 +103,713 @@ export default function AgentDashboard() {
         const name = user.first_name || user.agent_name || user.name || "Agent";
         setUserName(name);
       } catch (error) {
-        console.error("Failed to parse user data:", error);
+        console.error("Error parsing user data:", error);
       }
     }
-  }, []);
+  }, [dateFilter, searchQuery, currentPage]);
 
-  const fetchDashboardStats = async () => {
+  const fetchDashboardData = async () => {
+    setLoading(true);
     try {
-      setLoading(true);
+      // Fetch dashboard summary
+      const summaryResponse = await api.get(`/agent/dashboard/summary?dateRange=${dateFilter}`);
+      if (summaryResponse.success) {
+        setStats(summaryResponse.data);
+      }
 
-      // Fetch DNC entries
-      const entriesRes = await fetch("/api/dnc/entries");
-      const entriesData = await entriesRes.json();
+      // Fetch recent activities
+      const activitiesResponse = await api.get(
+        `/agent/recent-activity?page=${currentPage}&search=${searchQuery}`
+      );
+      if (activitiesResponse.success) {
+        setRecentActivities(activitiesResponse.data.activities);
+        setTotalPages(activitiesResponse.data.totalPages);
+      }
 
-      // Fetch agents
-      const agentsRes = await fetch("/api/dnc/agents");
-      const agentsData = await agentsRes.json();
-
-      const activeEntries =
-        entriesData.entries?.filter((e: any) => e.status === "active").length ||
-        0;
-
-      const compliantAgents =
-        agentsData.agents?.filter((a: any) => a.compliance_accepted).length ||
-        0;
-
-      setStats({
-        total_entries: entriesData.total || 0,
-        active_entries: activeEntries,
-        total_agents: agentsData.total || 0,
-        compliance_rate:
-          agentsData.total > 0
-            ? Math.round((compliantAgents / agentsData.total) * 100)
-            : 0,
-      });
+      // Fetch compliance banner
+      const complianceResponse = await api.get("/compliance/latest");
+      if (complianceResponse.success) {
+        setComplianceBanner(complianceResponse.data);
+      } else {
+        // Fallback compliance banner
+        setComplianceBanner({
+          header: "Stay Compliant. Protect Yourself and Your Organization.",
+          highlights: [
+            "Always verify numbers with both Internal and National DNC registries before calling.",
+            "TCPA violations can lead to penalties of $500–$1,500 per call.",
+            "Keep IDNC entries accurate and up to date."
+          ],
+          learnMoreUrl: "/compliance",
+          pendingCompliance: false
+        });
+      }
     } catch (error) {
-      console.error("Failed to fetch dashboard stats:", error);
+      console.error("Failed to fetch dashboard data:", error);
+      toast.error("Failed to load dashboard data");
     } finally {
       setLoading(false);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading dashboard...</p>
-        </div>
-      </div>
-    );
-  }
-
-  const dashboardCards = [
-    {
-      id: "add",
-      title: "Add Entry",
-      description:
-        "Register new phone numbers to the Internal Do Not Call registry",
-      icon: Plus,
-      bgColor: "bg-white",
-      borderColor: "border-blue-200",
-      iconBg: "bg-blue-50",
-      iconColor: "text-blue-600",
-      hoverColor: "hover:border-blue-300 hover:bg-blue-50",
-    },
-    {
-      id: "verify",
-      title: "Verify Numbers",
-      description:
-        "Search and verify phone numbers against IDNC and National DNC",
-      icon: Search,
-      bgColor: "bg-white",
-      borderColor: "border-emerald-200",
-      iconBg: "bg-emerald-50",
-      iconColor: "text-emerald-600",
-      hoverColor: "hover:border-emerald-300 hover:bg-emerald-50",
-    },
-    {
-      id: "entries",
-      title: "My Entries",
-      description: "View and manage your registered IDNC entries",
-      icon: FileText,
-      bgColor: "bg-white",
-      borderColor: "border-purple-200",
-      iconBg: "bg-purple-50",
-      iconColor: "text-purple-600",
-      hoverColor: "hover:border-purple-300 hover:bg-purple-50",
-    },
-  ];
-  const primaryColor =  "#6366f1";
-  const secondaryColor = "#8b5cf6";
-  const renderContent = () => {
-    if (activeView === "add") {
-      router.push("/dnc/agent/add-entry");
-      return null;
+  const handleCardClick = (cardType: string) => {
+    switch (cardType) {
+      case "entries":
+        router.push("/dnc/agent/my-entries");
+        break;
+      case "verify":
+        router.push("/dnc/agent/verify");
+        break;
+      case "add":
+        router.push("/dnc/agent/add-entry");
+        break;
+      case "upload":
+        router.push("/dnc/agent/add-entry?mode=bulk");
+        break;
+      default:
+        break;
     }
-    if (activeView === "verify") {
-      router.push("/dnc/agent/verify");
-      return null;
+  };
+
+  const handleQuickAction = (action: string) => {
+    switch (action) {
+      case "verify":
+        router.push("/dnc/agent/verify");
+        break;
+      case "add":
+        router.push("/dnc/agent/add-entry");
+        break;
+      case "bulk":
+        router.push("/dnc/agent/add-entry?mode=bulk");
+        break;
+      case "entries":
+        router.push("/dnc/agent/my-entries");
+        break;
+      default:
+        break;
     }
-    if (activeView === "entries") {
-      router.push("/dnc/agent/my-entries");
-      return null;
+  };
+
+  const formatDate = (timestamp: string) => {
+    const date = new Date(timestamp);
+    return date.toLocaleString("en-US", {
+      month: "2-digit",
+      day: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true
+    });
+  };
+
+  const getActivityIcon = (type: string) => {
+    switch (type) {
+      case "add":
+        return <Plus className="h-4 w-4 text-green-600" />;
+      case "verify":
+        return <Search className="h-4 w-4 text-blue-600" />;
+      case "remove":
+        return <XCircle className="h-4 w-4 text-red-600" />;
+      default:
+        return <Activity className="h-4 w-4 text-gray-600" />;
     }
+  };
 
-    return (
-      <div className="max-w-7xl mx-auto">
-        {/* Header Section */}
-        <div className="bg-gradient-to-br from-white via-blue-50 to-indigo-50 rounded-xl border border-blue-200 p-6 mb-6 shadow-xl relative overflow-hidden" style={{ transformStyle: 'preserve-3d' }}>
-          {/* Animated floating orbs */}
-          <div className="absolute inset-0">
-            <div className="absolute top-10 right-10 w-4 h-4 bg-gradient-to-br from-blue-400 to-purple-400 rounded-full animate-float opacity-60 blur-sm"></div>
-            <div className="absolute top-20 right-32 w-6 h-6 bg-gradient-to-br from-purple-400 to-pink-400 rounded-full animate-float animation-delay-500 opacity-60 blur-sm"></div>
-            <div className="absolute bottom-20 left-10 w-5 h-5 bg-gradient-to-br from-emerald-400 to-cyan-400 rounded-full animate-float animation-delay-1000 opacity-60 blur-sm"></div>
-            <div className="absolute bottom-10 left-32 w-8 h-8 bg-gradient-to-br from-cyan-400 to-blue-400 rounded-full animate-float animation-delay-1500 opacity-60 blur-sm"></div>
-            
-            {/* Particle effects */}
-            <div className="absolute top-10 right-10 w-2 h-2 bg-blue-400/30 rounded-full animate-ping"></div>
-            <div className="absolute top-20 right-32 w-3 h-3 bg-purple-400/30 rounded-full animate-ping animation-delay-200"></div>
-            <div className="absolute bottom-20 left-10 w-2 h-2 bg-emerald-400/30 rounded-full animate-ping animation-delay-400"></div>
-            <div className="absolute bottom-10 left-32 w-4 h-4 bg-cyan-400/30 rounded-full animate-ping animation-delay-600"></div>
-          </div>
-          
-          {/* Background decoration */}
-          <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-400/10 to-purple-400/10 rounded-full blur-2xl animate-pulse"></div>
-          <div className="absolute bottom-0 left-0 w-40 h-40 bg-gradient-to-br from-emerald-400/10 to-cyan-400/10 rounded-full blur-2xl animate-pulse animation-delay-1000"></div>
-          
-          <div className="relative z-10">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-3 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl shadow-lg">
-                    <Home className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
-                      Dashboard
-                    </h1>
-                    <p className="text-gray-600 mt-1">Welcome to your DNC management portal</p>
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 p-3 bg-white/80 backdrop-blur rounded-lg border border-white/50 shadow-lg hover:shadow-xl transition-shadow duration-300">
-                <div className="relative">
-                  <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse shadow-lg"></div>
-                  <div className="absolute inset-0 w-3 h-3 bg-green-400 rounded-full animate-ping"></div>
-                </div>
-                <span className="text-sm font-medium text-gray-700">System Active</span>
-                <div className="w-2 h-2 bg-green-500 rounded-full animate-float"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white rounded-xl border border-gray-200 p-6 hover:shadow-lg hover:border-blue-300 transition-all duration-300">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-3 bg-blue-100 rounded-lg">
-                <FileText className="w-6 h-6 text-blue-600" />
-              </div>
-              <div className="flex items-center gap-1 text-xs font-medium text-green-600">
-                <TrendingUp className="w-3 h-3" />
-                <span>+8%</span>
-              </div>
-            </div>
-            <div className="space-y-1">
-              <div className="text-2xl font-bold text-gray-900">142</div>
-              <div className="text-sm text-gray-600">Total Entries</div>
-            </div>
-            <div className="mt-4 pt-4 border-t border-gray-100">
-              <div className="text-xs text-gray-500">Last updated: 2 hours ago</div>
-            </div>
-          </div>
-          
-          <div className="bg-white rounded-xl border border-gray-200 p-6 hover:shadow-lg hover:border-emerald-300 transition-all duration-300">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-3 bg-emerald-100 rounded-lg">
-                <Plus className="w-6 h-6 text-emerald-600" />
-              </div>
-              <div className="flex items-center gap-1 text-xs font-medium text-blue-600">
-                <Plus className="w-3 h-3" />
-                <span>+12</span>
-              </div>
-            </div>
-            <div className="space-y-1">
-              <div className="text-2xl font-bold text-gray-900">24</div>
-              <div className="text-sm text-gray-600">Today's Activity</div>
-            </div>
-            <div className="mt-4 pt-4 border-t border-gray-100">
-              <div className="text-xs text-gray-500">12 entries added</div>
-            </div>
-          </div>
-          
-          <div className="bg-white rounded-xl border border-gray-200 p-6 hover:shadow-lg hover:border-purple-300 transition-all duration-300">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-3 bg-purple-100 rounded-lg">
-                <Search className="w-6 h-6 text-purple-600" />
-              </div>
-              <div className="flex items-center gap-1 text-xs font-medium text-purple-600">
-                <TrendingUp className="w-3 h-3" />
-                <span>+25%</span>
-              </div>
-            </div>
-            <div className="space-y-1">
-              <div className="text-2xl font-bold text-gray-900">8</div>
-              <div className="text-sm text-gray-600">Verified Today</div>
-            </div>
-            <div className="mt-4 pt-4 border-t border-gray-100">
-              <div className="text-xs text-gray-500">25% increase</div>
-            </div>
-          </div>
-          
-          <div className="bg-white rounded-xl border border-gray-200 p-6 hover:shadow-lg hover:border-amber-300 transition-all duration-300">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-3 bg-amber-100 rounded-lg">
-                <Shield className="w-6 h-6 text-amber-600" />
-              </div>
-              <div className="flex items-center gap-1 text-xs font-medium text-green-600">
-                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                <span>+2%</span>
-              </div>
-            </div>
-            <div className="space-y-1">
-              <div className="text-2xl font-bold text-gray-900">98%</div>
-              <div className="text-sm text-gray-600">Compliance Rate</div>
-            </div>
-            <div className="mt-4 pt-4 border-t border-gray-100">
-              <div className="text-xs text-gray-500">Above target</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Quick Actions */}
-        <div className="bg-white rounded-xl border border-gray-200 p-6 mb-8">
-          <div className="mb-6">
-            <h2 className="text-xl font-semibold text-gray-900 mb-2">Quick Actions</h2>
-            <p className="text-sm text-gray-600">Get started with common tasks</p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {dashboardCards.map((card) => {
-              const Icon = card.icon;
-              return (
-                <button
-                  key={card.id}
-                  onClick={() => setActiveView(card.id)}
-                  className={`group flex items-center gap-4 p-5 border border-gray-200 bg-white rounded-xl hover:shadow-lg hover:border-blue-300 transition-all duration-300 text-left`}
-                >
-                  <div className={`p-3 ${card.iconBg} rounded-lg group-hover:scale-105 transition-transform duration-300`}>
-                    <Icon className={`w-6 h-6 ${card.iconColor}`} />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="font-semibold text-gray-900 mb-1">{card.title}</h3>
-                    <p className="text-sm text-gray-600">{card.description}</p>
-                  </div>
-                  <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-gray-600 group-hover:translate-x-1 transition-all duration-300" />
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Compliance Notice */}
-        <div className="bg-blue-50 border border-blue-200 rounded-xl p-6">
-          <div className="flex items-start gap-4">
-            <div className="p-3 bg-blue-500 rounded-lg">
-              <Shield className="w-6 h-6 text-white" />
-            </div>
-            <div className="flex-1">
-              <h3 className="font-semibold text-blue-900 mb-2">Compliance Reminder</h3>
-              <p className="text-sm text-blue-800 mb-3">
-                Always verify phone numbers against both IDNC and National DNC registries before making calls.
-              </p>
-              <div className="flex items-center gap-2 p-3 bg-white rounded-lg border border-blue-200">
-                <div className="w-2 h-2 bg-amber-500 rounded-full"></div>
-                <span className="text-sm font-medium text-blue-900">
-                  TCPA violations can result in penalties up to $1,500 per call
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+  const getStatusIcon = (status: string) => {
+    return status === "success" ? (
+      <CheckCircle className="h-4 w-4 text-green-600" />
+    ) : (
+      <XCircle className="h-4 w-4 text-red-600" />
     );
   };
 
+  if (loading) {
+    return (
+      <AgentLayout title="Dashboard" subtitle="Loading your dashboard..." activeView="dashboard">
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        </div>
+      </AgentLayout>
+    );
+  }
+
   return (
     <AgentLayout
-      title="IDNC Dashboard"
-      subtitle="Welcome back"
-      activeView="home"
-      userName={userName}
+      title="Dashboard"
+      subtitle="Track your performance and compliance"
+      activeView="dashboard"
     >
-      {renderContent()}
+      <div className="max-w-7xl mx-auto space-y-6">
+        
+        {/* Compliance Reminder Banner */}
+        {complianceBanner && (
+          <div className={`rounded-xl p-6 border ${
+            complianceBanner.pendingCompliance 
+              ? "bg-red-50 border-red-200" 
+              : "bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200"
+          }`}>
+            <div className="flex items-start gap-4">
+              <div className={`p-2 rounded-xl ${
+                complianceBanner.pendingCompliance ? "bg-red-100" : "bg-blue-100"
+              }`}>
+                <Info className={`h-5 w-5 ${
+                  complianceBanner.pendingCompliance ? "text-red-600" : "text-blue-600"
+                }`} />
+              </div>
+              <div className="flex-1">
+                <h3 className="font-semibold text-lg text-foreground mb-2">
+                  {complianceBanner.header}
+                </h3>
+                {complianceBanner.pendingCompliance && complianceBanner.warningMessage && (
+                  <div className="bg-red-100 border border-red-200 rounded-lg p-3 mb-3">
+                    <p className="text-sm text-red-800 font-medium">
+                      {complianceBanner.warningMessage}
+                    </p>
+                  </div>
+                )}
+                <ul className="space-y-2 mb-4">
+                  {complianceBanner.highlights.map((highlight, index) => (
+                    <li key={index} className="text-sm text-muted-foreground flex items-start gap-2">
+                      <ChevronRight className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                      {highlight}
+                    </li>
+                  ))}
+                </ul>
+                <Button
+                  onClick={() => router.push(complianceBanner.learnMoreUrl)}
+                  variant="outline"
+                  size="sm"
+                  className="gap-2"
+                >
+                  <Eye className="h-4 w-4" />
+                  Learn More
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Filters & Search */}
+        <div className="bg-gradient-to-r from-muted/30 via-muted/20 to-transparent border rounded-2xl p-6 shadow-lg space-y-4">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-primary/10 rounded-xl">
+                <Filter className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-lg text-foreground">Filters</h3>
+                <p className="text-xs text-muted-foreground">Filter dashboard data</p>
+              </div>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setDateFilter("7days");
+                setSearchQuery("");
+              }}
+              className="text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all"
+            >
+              <RotateCcw className="h-4 w-4 mr-2" />
+              Reset
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Date Range Filter */}
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5 mb-2">
+                <Calendar className="w-3.5 h-3.5" />
+                Date Range
+              </label>
+              <select
+                value={dateFilter}
+                onChange={(e) => setDateFilter(e.target.value)}
+                className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 transition-all"
+              >
+                <option value="7days">Last 7 Days</option>
+                <option value="30days">Last 30 Days</option>
+                <option value="90days">Last 90 Days</option>
+                <option value="custom">Custom Range</option>
+              </select>
+            </div>
+
+            {/* Search */}
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5 mb-2">
+                <Search className="w-3.5 h-3.5" />
+                Search Activities
+              </label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <input
+                  type="text"
+                  placeholder="Search by name or phone..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 transition-all"
+                />
+              </div>
+            </div>
+
+            {/* Export */}
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5 mb-2">
+                <Download className="w-3.5 h-3.5" />
+                Export
+              </label>
+              <Button
+                onClick={() => router.push("/dnc/agent/my-entries")}
+                variant="outline"
+                className="w-full gap-2"
+              >
+                <Download className="h-4 w-4" />
+                Export Data
+              </Button>
+            </div>
+          </div>
+        </div>
+
+  {/* Dashboard Summary Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 lg:gap-6">
+          <div
+            onClick={() => handleCardClick("entries")}
+            className="group cursor-pointer transform transition-all duration-300 hover:scale-105 hover:-translate-y-1"
+            title="Total phone numbers added to Internal DNC by the agent"
+          >
+            <div className="relative overflow-hidden bg-gradient-to-br from-emerald-50 via-emerald-100 to-teal-50 dark:from-emerald-900/20 dark:via-emerald-800/20 dark:to-teal-900/20 border border-emerald-200/50 dark:border-emerald-700/30 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
+              {/* Decorative gradient overlay */}
+              <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-teal-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl" />
+              
+              <div className="relative z-10">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="p-3 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl shadow-lg group-hover:shadow-xl group-hover:scale-110 transition-all duration-300">
+                    <Plus className="w-6 h-6 text-white" />
+                  </div>
+                  <div className={`flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full ${
+                    stats.entriesChangePercent >= 0 
+                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-800/30 dark:text-emerald-300' 
+                      : 'bg-red-100 text-red-700 dark:bg-red-800/30 dark:text-red-300'
+                  }`}>
+                    {stats.entriesChangePercent >= 0 ? (
+                      <TrendingUp className="w-3 h-3" />
+                    ) : (
+                      <TrendingUp className="w-3 h-3 rotate-180" />
+                    )}
+                    {Math.abs(stats.entriesChangePercent)}%
+                  </div>
+                </div>
+                <h3 className="text-2xl lg:text-3xl font-bold text-foreground mb-1">
+                  {stats.totalEntriesAdded.toLocaleString()}
+                </h3>
+                <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">Total Entries Added</p>
+                <p className="text-xs text-muted-foreground mt-2">vs last period</p>
+              </div>
+            </div>
+          </div>
+          
+          <div
+            onClick={() => handleCardClick("verify")}
+            className="group cursor-pointer transform transition-all duration-300 hover:scale-105 hover:-translate-y-1"
+            title="Total numbers verified (Internal + National DNC)"
+          >
+            <div className="relative overflow-hidden bg-gradient-to-br from-blue-50 via-blue-100 to-cyan-50 dark:from-blue-900/20 dark:via-blue-800/20 dark:to-cyan-900/20 border border-blue-200/50 dark:border-blue-700/30 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
+              {/* Decorative gradient overlay */}
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-cyan-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl" />
+              
+              <div className="relative z-10">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="p-3 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-xl shadow-lg group-hover:shadow-xl group-hover:scale-110 transition-all duration-300">
+                    <Search className="w-6 h-6 text-white" />
+                  </div>
+                  <div className={`flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full ${
+                    stats.verifiedChangePercent >= 0 
+                      ? 'bg-blue-100 text-blue-700 dark:bg-blue-800/30 dark:text-blue-300' 
+                      : 'bg-red-100 text-red-700 dark:bg-red-800/30 dark:text-red-300'
+                  }`}>
+                    {stats.verifiedChangePercent >= 0 ? (
+                      <TrendingUp className="w-3 h-3" />
+                    ) : (
+                      <TrendingUp className="w-3 h-3 rotate-180" />
+                    )}
+                    {Math.abs(stats.verifiedChangePercent)}%
+                  </div>
+                </div>
+                <h3 className="text-2xl lg:text-3xl font-bold text-foreground mb-1">
+                  {stats.numbersVerified.toLocaleString()}
+                </h3>
+                <p className="text-sm font-medium text-blue-700 dark:text-blue-300">Numbers Verified</p>
+                <p className="text-xs text-muted-foreground mt-2">vs last period</p>
+              </div>
+            </div>
+          </div>
+          
+          <div
+            onClick={() => handleCardClick("flagged")}
+            className="group cursor-pointer transform transition-all duration-300 hover:scale-105 hover:-translate-y-1"
+            title="Count of numbers found in any DNC registry"
+          >
+            <div className="relative overflow-hidden bg-gradient-to-br from-orange-50 via-orange-100 to-red-50 dark:from-orange-900/20 dark:via-orange-800/20 dark:to-red-900/20 border border-orange-200/50 dark:border-orange-700/30 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
+              {/* Decorative gradient overlay */}
+              <div className="absolute inset-0 bg-gradient-to-br from-orange-500/5 to-red-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl" />
+              
+              <div className="relative z-10">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="p-3 bg-gradient-to-br from-orange-500 to-red-600 rounded-xl shadow-lg group-hover:shadow-xl group-hover:scale-110 transition-all duration-300">
+                    <Shield className="w-6 h-6 text-white" />
+                  </div>
+                  <div className={`flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full ${
+                    stats.flaggedChangePercent >= 0 
+                      ? 'bg-orange-100 text-orange-700 dark:bg-orange-800/30 dark:text-orange-300' 
+                      : 'bg-green-100 text-green-700 dark:bg-green-800/30 dark:text-green-300'
+                  }`}>
+                    {stats.flaggedChangePercent >= 0 ? (
+                      <TrendingUp className="w-3 h-3" />
+                    ) : (
+                      <TrendingUp className="w-3 h-3 rotate-180" />
+                    )}
+                    {Math.abs(stats.flaggedChangePercent)}%
+                  </div>
+                </div>
+                <h3 className="text-2xl lg:text-3xl font-bold text-foreground mb-1">
+                  {stats.flaggedNumbers.toLocaleString()}
+                </h3>
+                <p className="text-sm font-medium text-orange-700 dark:text-orange-300">Flagged Numbers</p>
+                <p className="text-xs text-muted-foreground mt-2">DNC registry matches</p>
+              </div>
+            </div>
+          </div>
+          
+          <div
+            onClick={() => handleCardClick("recent")}
+            className="group cursor-pointer transform transition-all duration-300 hover:scale-105 hover:-translate-y-1"
+            title="Count of verification actions performed in last 24 hours"
+          >
+            <div className="relative overflow-hidden bg-gradient-to-br from-purple-50 via-purple-100 to-indigo-50 dark:from-purple-900/20 dark:via-purple-800/20 dark:to-indigo-900/20 border border-purple-200/50 dark:border-purple-700/30 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
+              {/* Decorative gradient overlay */}
+              <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-indigo-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl" />
+              
+              <div className="relative z-10">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="p-3 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-xl shadow-lg group-hover:shadow-xl group-hover:scale-110 transition-all duration-300">
+                    <Clock className="w-6 h-6 text-white" />
+                  </div>
+                  <div className={`flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full ${
+                    stats.recentChangePercent >= 0 
+                      ? 'bg-purple-100 text-purple-700 dark:bg-purple-800/30 dark:text-purple-300' 
+                      : 'bg-red-100 text-red-700 dark:bg-red-800/30 dark:text-red-300'
+                  }`}>
+                    {stats.recentChangePercent >= 0 ? (
+                      <TrendingUp className="w-3 h-3" />
+                    ) : (
+                      <TrendingUp className="w-3 h-3 rotate-180" />
+                    )}
+                    {Math.abs(stats.recentChangePercent)}%
+                  </div>
+                </div>
+                <h3 className="text-2xl lg:text-3xl font-bold text-foreground mb-1">
+                  {stats.recentVerifications.toLocaleString()}
+                </h3>
+                <p className="text-sm font-medium text-purple-700 dark:text-purple-300">Recent Verifications</p>
+                <p className="text-xs text-muted-foreground mt-2">Last 24 hours</p>
+              </div>
+            </div>
+          </div>
+          
+          <div
+            onClick={() => handleCardClick("active")}
+            className="group cursor-pointer transform transition-all duration-300 hover:scale-105 hover:-translate-y-1"
+            title="Count of all active records added by agent"
+          >
+            <div className="relative overflow-hidden bg-gradient-to-br from-green-50 via-green-100 to-emerald-50 dark:from-green-900/20 dark:via-green-800/20 dark:to-emerald-900/20 border border-green-200/50 dark:border-green-700/30 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
+              {/* Decorative gradient overlay */}
+              <div className="absolute inset-0 bg-gradient-to-br from-green-500/5 to-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl" />
+              
+              <div className="relative z-10">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="p-3 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl shadow-lg group-hover:shadow-xl group-hover:scale-110 transition-all duration-300">
+                    <CheckCircle className="w-6 h-6 text-white" />
+                  </div>
+                  <div className={`flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full ${
+                    stats.activeChangePercent >= 0 
+                      ? 'bg-green-100 text-green-700 dark:bg-green-800/30 dark:text-green-300' 
+                      : 'bg-red-100 text-red-700 dark:bg-red-800/30 dark:text-red-300'
+                  }`}>
+                    {stats.activeChangePercent >= 0 ? (
+                      <TrendingUp className="w-3 h-3" />
+                    ) : (
+                      <TrendingUp className="w-3 h-3 rotate-180" />
+                    )}
+                    {Math.abs(stats.activeChangePercent)}%
+                  </div>
+                </div>
+                <h3 className="text-2xl lg:text-3xl font-bold text-foreground mb-1">
+                  {stats.totalActiveEntries.toLocaleString()}
+                </h3>
+                <p className="text-sm font-medium text-green-700 dark:text-green-300">Active IDNC Entries</p>
+                <p className="text-xs text-muted-foreground mt-2">Currently active</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Recent Activities Section and Quick Actions */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Recent Activities Section */}
+          <div className="lg:col-span-2">
+            <div className="bg-gradient-to-br from-card via-card to-card/95 border border-border/50 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                  <div className="p-3 bg-gradient-to-br from-amber-100 to-orange-100 dark:from-amber-900/30 dark:to-orange-900/30 rounded-xl shadow-md">
+                    <Activity className="w-6 h-6 text-amber-600 dark:text-amber-400" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-foreground">Recent Activities</h3>
+                    <p className="text-sm text-muted-foreground">Your latest actions and their results</p>
+                  </div>
+                </div>
+                <Button
+                  onClick={() => router.push("/dnc/agent/my-entries")}
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 hover:bg-primary/10 hover:border-primary/50 transition-all duration-300"
+                >
+                  <Eye className="h-4 w-4" />
+                  View All
+                </Button>
+              </div>
+
+              {recentActivities.length === 0 ? (
+                <div className="text-center py-16">
+                  <div className="p-4 bg-gradient-to-br from-muted/50 to-muted/30 rounded-full w-20 h-20 mx-auto mb-6 flex items-center justify-center shadow-inner">
+                    <Activity className="h-10 w-10 text-muted-foreground/50" />
+                  </div>
+                  <h4 className="text-lg font-semibold text-foreground mb-2">No recent activity yet</h4>
+                  <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                    Start by verifying numbers or adding entries to see your activity here.
+                  </p>
+                  <div className="flex gap-3 justify-center mt-6">
+                    <Button
+                      onClick={() => handleQuickAction("verify")}
+                      size="sm"
+                      className="gap-2"
+                    >
+                      <Search className="h-4 w-4" />
+                      Verify Number
+                    </Button>
+                    <Button
+                      onClick={() => handleQuickAction("add")}
+                      variant="outline"
+                      size="sm"
+                      className="gap-2"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Add Entry
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {recentActivities.map((activity, index) => (
+                    <div
+                      key={activity.id}
+                      className={`group relative overflow-hidden bg-gradient-to-r from-muted/40 via-muted/30 to-muted/40 hover:from-muted/60 hover:via-muted/50 hover:to-muted/60 border border-border/30 hover:border-border/60 rounded-xl p-4 transition-all duration-300 cursor-pointer transform hover:scale-[1.02] hover:shadow-md ${
+                        index === 0 ? 'ring-2 ring-primary/20 ring-offset-2 ring-offset-background' : ''
+                      }`}
+                      onClick={() => {
+                        console.log("Activity clicked:", activity.id);
+                      }}
+                    >
+                      {/* Activity indicator for newest item */}
+                      {index === 0 && (
+                        <div className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full animate-pulse" />
+                      )}
+                      
+                      <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-3">
+                          <div className={`p-2 rounded-lg shadow-sm group-hover:shadow-md transition-all duration-300 ${
+                            activity.activityType === 'add' ? 'bg-emerald-100 dark:bg-emerald-900/30' :
+                            activity.activityType === 'verify' ? 'bg-blue-100 dark:bg-blue-900/30' :
+                            'bg-red-100 dark:bg-red-900/30'
+                          }`}>
+                            {getActivityIcon(activity.activityType)}
+                          </div>
+                          <div className={`p-1.5 rounded-full ${
+                            activity.status === 'success' ? 'bg-green-100 dark:bg-green-900/30' : 'bg-red-100 dark:bg-red-900/30'
+                          }`}>
+                            {getStatusIcon(activity.status)}
+                          </div>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <p className="text-sm font-semibold text-foreground truncate group-hover:text-primary transition-colors">
+                              {activity.consumerName}
+                            </p>
+                            <span className="text-xs text-muted-foreground/70 whitespace-nowrap flex items-center gap-1">
+                              <Clock className="w-3 h-3" />
+                              {formatDate(activity.timestamp)}
+                            </span>
+                          </div>
+                          <p className="text-xs text-muted-foreground font-mono bg-muted/50 px-2 py-1 rounded-md inline-block mb-2">
+                            {activity.phoneNumber}
+                          </p>
+                          <p className="text-xs text-muted-foreground leading-relaxed">{activity.summary}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  
+                  {/* Enhanced Pagination */}
+                  {totalPages > 1 && (
+                    <div className="flex items-center justify-center gap-3 pt-6 mt-6 border-t border-border/30">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                        disabled={currentPage === 1}
+                        className="gap-2 hover:bg-primary/10 hover:border-primary/50 transition-all duration-300"
+                      >
+                        <ChevronRight className="h-4 w-4 rotate-180" />
+                        Previous
+                      </Button>
+                      <div className="flex items-center gap-2">
+                        {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                          const pageNum = i + 1;
+                          return (
+                            <Button
+                              key={pageNum}
+                              variant={currentPage === pageNum ? "default" : "outline"}
+                              size="sm"
+                              onClick={() => setCurrentPage(pageNum)}
+                              className={`w-8 h-8 p-0 transition-all duration-300 ${
+                                currentPage === pageNum ? 'shadow-lg scale-110' : 'hover:bg-primary/10 hover:border-primary/50'
+                              }`}
+                            >
+                              {pageNum}
+                            </Button>
+                          );
+                        })}
+                        {totalPages > 5 && (
+                          <>
+                            <span className="text-xs text-muted-foreground">...</span>
+                            <Button
+                              variant={currentPage === totalPages ? "default" : "outline"}
+                              size="sm"
+                              onClick={() => setCurrentPage(totalPages)}
+                              className={`w-8 h-8 p-0 transition-all duration-300 ${
+                                currentPage === totalPages ? 'shadow-lg scale-110' : 'hover:bg-primary/10 hover:border-primary/50'
+                              }`}
+                            >
+                              {totalPages}
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                        disabled={currentPage === totalPages}
+                        className="gap-2 hover:bg-primary/10 hover:border-primary/50 transition-all duration-300"
+                      >
+                        Next
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Quick Actions Panel */}
+          <div className="lg:col-span-1">
+            <div className="bg-gradient-to-br from-card via-card to-card/95 border border-border/50 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="p-3 bg-gradient-to-br from-purple-100 via-purple-200 to-indigo-100 dark:from-purple-900/30 dark:via-purple-800/40 dark:to-indigo-900/30 rounded-xl shadow-md">
+                  <Zap className="w-6 h-6 text-purple-600 dark:text-purple-400" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-foreground">Quick Actions</h3>
+                  <p className="text-sm text-muted-foreground">Common tasks and shortcuts</p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <Button
+                  onClick={() => handleQuickAction("verify")}
+                  className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-blue-50 via-blue-100 to-cyan-50 hover:from-blue-100 hover:via-blue-200 hover:to-cyan-100 dark:from-blue-900/20 dark:via-blue-800/30 dark:to-cyan-900/20 border border-blue-200/50 dark:border-blue-700/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
+                  variant="outline"
+                >
+                  <div className="p-3 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-xl shadow-sm group-hover:shadow-md group-hover:scale-110 transition-all duration-300">
+                    <Search className="h-5 w-5 text-white" />
+                  </div>
+                  <div className="text-left flex-1">
+                    <p className="font-semibold text-sm text-blue-800 dark:text-blue-200 group-hover:text-blue-900 dark:group-hover:text-blue-100 transition-colors">Verify Number</p>
+                    <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">Check against DNC registries</p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-blue-600 dark:text-blue-400 opacity-0 group-hover:opacity-100 transition-all duration-300" />
+                </Button>
+
+                <Button
+                  onClick={() => handleQuickAction("add")}
+                  className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-emerald-50 via-emerald-100 to-green-50 hover:from-emerald-100 hover:via-emerald-200 hover:to-green-100 dark:from-emerald-900/20 dark:via-emerald-800/30 dark:to-green-900/20 border border-emerald-200/50 dark:border-emerald-700/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
+                  variant="outline"
+                >
+                  <div className="p-3 bg-gradient-to-br from-emerald-500 to-green-600 rounded-xl shadow-sm group-hover:shadow-md group-hover:scale-110 transition-all duration-300">
+                    <Plus className="h-5 w-5 text-white" />
+                  </div>
+                  <div className="text-left flex-1">
+                    <p className="font-semibold text-sm text-emerald-800 dark:text-emerald-200 group-hover:text-emerald-900 dark:group-hover:text-emerald-100 transition-colors">Add to IDNC</p>
+                    <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1">Add new DNC entry</p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-emerald-600 dark:text-emerald-400 opacity-0 group-hover:opacity-100 transition-all duration-300" />
+                </Button>
+
+                <Button
+                  onClick={() => handleQuickAction("bulk")}
+                  className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-purple-50 via-purple-100 to-indigo-50 hover:from-purple-100 hover:via-purple-200 hover:to-indigo-100 dark:from-purple-900/20 dark:via-purple-800/30 dark:to-indigo-900/20 border border-purple-200/50 dark:border-purple-700/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
+                  variant="outline"
+                >
+                  <div className="p-3 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-xl shadow-sm group-hover:shadow-md group-hover:scale-110 transition-all duration-300">
+                    <Upload className="h-5 w-5 text-white" />
+                  </div>
+                  <div className="text-left flex-1">
+                    <p className="font-semibold text-sm text-purple-800 dark:text-purple-200 group-hover:text-purple-900 dark:group-hover:text-purple-100 transition-colors">Bulk Upload</p>
+                    <p className="text-xs text-purple-600 dark:text-purple-400 mt-1">Upload CSV file</p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-purple-600 dark:text-purple-400 opacity-0 group-hover:opacity-100 transition-all duration-300" />
+                </Button>
+
+                <Button
+                  onClick={() => handleQuickAction("entries")}
+                  className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-orange-50 via-orange-100 to-amber-50 hover:from-orange-100 hover:via-orange-200 hover:to-amber-100 dark:from-orange-900/20 dark:via-orange-800/30 dark:to-amber-900/20 border border-orange-200/50 dark:border-orange-700/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
+                  variant="outline"
+                >
+                  <div className="p-3 bg-gradient-to-br from-orange-500 to-amber-600 rounded-xl shadow-sm group-hover:shadow-md group-hover:scale-110 transition-all duration-300">
+                    <FileText className="h-5 w-5 text-white" />
+                  </div>
+                  <div className="text-left flex-1">
+                    <p className="font-semibold text-sm text-orange-800 dark:text-orange-200 group-hover:text-orange-900 dark:group-hover:text-orange-100 transition-colors">My Entries</p>
+                    <p className="text-xs text-orange-600 dark:text-orange-400 mt-1">View all entries</p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-orange-600 dark:text-orange-400 opacity-0 group-hover:opacity-100 transition-all duration-300" />
+                </Button>
+              </div>
+
+              {/* Additional Info */}
+              <div className="mt-6 p-4 bg-gradient-to-r from-muted/50 to-muted/30 border border-border/30 rounded-xl">
+                <div className="flex items-center gap-2 mb-2">
+                  <Info className="h-4 w-4 text-primary" />
+                  <p className="text-sm font-medium text-foreground">Pro Tip</p>
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Use keyboard shortcuts to navigate quickly. Press <kbd className="px-1.5 py-0.5 bg-muted border border-border rounded text-xs font-mono">Ctrl</kbd> + <kbd className="px-1.5 py-0.5 bg-muted border border-border rounded text-xs font-mono">K</kbd> to open quick actions.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </AgentLayout>
   );
 }

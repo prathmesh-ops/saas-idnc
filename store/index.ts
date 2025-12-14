@@ -2,10 +2,11 @@ import { createStore, combineReducers, applyMiddleware, Store, Dispatch, AnyActi
 import { tenantReducer, TenantState } from "./reducers/tenantReducer";
 import { authReducer, AuthState } from "./reducers/authReducer";
 import { settingsReducer, SettingsState } from "./reducers/settingsReducer";
-import { adminReducer, AdminState } from "./reducers/adminReducer";
+import { adminReducer, AdminState } from "../redux/reducers/adminReducer";
 import organizationReducer from "./reducers/organizationReducer";
 import dashboardReducer from "./reducers/dashboardReducer";
 import agentReducer, { AgentState } from "./reducers/agentReducer";
+import { complianceReducer, ComplianceState } from "./reducers/complianceReducer";
 
 export interface RootState {
   tenant: TenantState;
@@ -15,6 +16,7 @@ export interface RootState {
   organizations: ReturnType<typeof organizationReducer>;
   dashboard: ReturnType<typeof dashboardReducer>;
   agents: AgentState;
+  compliance: ComplianceState;
 }
 
 const rootReducer = combineReducers<RootState>({
@@ -25,6 +27,7 @@ const rootReducer = combineReducers<RootState>({
   organizations: organizationReducer,
   dashboard: dashboardReducer,
   agents: agentReducer,
+  compliance: complianceReducer,
 });
 
 // Thunk middleware to handle async actions
@@ -56,6 +59,7 @@ export function configureStore(preloadedState?: Partial<RootState>) {
 }
 
 export const store = configureStore();
+export default store;
 
 // Enhanced AppDispatch type that supports thunk actions
 export type AppDispatch = typeof store.dispatch & {

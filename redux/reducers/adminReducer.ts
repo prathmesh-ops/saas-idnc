@@ -63,7 +63,7 @@ interface Agent {
   updatedAt: string;
 }
 
-interface AdminState {
+export interface AdminState {
   // Dashboard Data
   statistics: Statistics;
   recentActivity: RecentActivity[];

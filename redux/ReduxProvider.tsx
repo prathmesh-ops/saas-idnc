@@ -2,7 +2,7 @@
 
 import { ReactNode } from 'react';
 import { Provider } from 'react-redux';
-import store, { RootState, AppDispatch } from './store';
+import { store, RootState, AppDispatch } from '../store';
 
 interface ReduxProviderProps {
   children: ReactNode;

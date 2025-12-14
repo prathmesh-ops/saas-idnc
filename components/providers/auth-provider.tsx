@@ -133,7 +133,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           const userRole = userData.role_code;
           
           if (userRole === "agent") {
-            router.replace("/dnc/verify");
+            router.push("/dnc/agent/dashboard");
           } else {
             router.replace("/dnc/admin/dashboard");
           }
@@ -154,7 +154,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
     
     // Set up periodic token validation (every 30 seconds for better responsiveness)
-    const tokenCheckInterval = setInterval(() => {
+  
       const token = localStorage.getItem("access_token");
       
       if (token && !isPublicRoute(pathname)) {
@@ -165,7 +165,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
           handleSessionTimeout(router, pathname);
         }
       }
-    }, 30000); // Check every 30 seconds
     
     // Handle page visibility change (user returns to tab)
     const handleVisibilityChange = () => {
@@ -177,7 +176,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
           
           if (!tokenValid) {
             setIsAuthenticated(false);
-            handleSessionTimeout(router, pathname);
           }
         }
       }
@@ -186,7 +184,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     document.addEventListener("visibilitychange", handleVisibilityChange);
     
     return () => {
-      clearInterval(tokenCheckInterval);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [pathname, router]);

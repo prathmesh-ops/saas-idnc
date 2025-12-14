@@ -635,9 +635,9 @@ export default function AgentDetailsPage() {
                 {activeTab === "activity" && (
                   <div className="space-y-4">
                     <h3 className="text-lg font-semibold mb-4">Recent Activity Logs</h3>
-                    {stats.recentActivityLogs.length > 0 ? (
+                    {stats?.recentActivityLogs?.length > 0 ? (
                       <div className="space-y-3">
-                        {stats.recentActivityLogs.map((log:any) => (
+                        {stats?.recentActivityLogs?.map((log:any) => (
                           <div
                             key={log._id}
                             className="bg-card border rounded-lg p-4 hover:shadow-md transition-shadow"
@@ -690,7 +690,7 @@ export default function AgentDetailsPage() {
                 {activeTab === "entries" && (
                   <div className="space-y-4">
                     <h3 className="text-lg font-semibold mb-4">Latest DNC Entries</h3>
-                    {stats.recentIdncEntries.length > 0 ? (
+                    {stats?.recentIdncEntries?.length > 0 ? (
                       <div className="overflow-x-auto">
                         <table className="w-full border-collapse">
                           <thead>
@@ -703,7 +703,7 @@ export default function AgentDetailsPage() {
                             </tr>
                           </thead>
                           <tbody>
-                            {stats.recentIdncEntries.map((entry:any) => (
+                            {stats?.recentIdncEntries?.map((entry:any) => (
                               <tr key={entry.id} className="border-b hover:bg-muted/50">
                                 <td className="py-3 px-4">
                                   <div className="font-medium">

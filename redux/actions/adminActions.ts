@@ -31,7 +31,6 @@ export const fetchAdminStats = () => async (dispatch: any) => {
     dispatch({ type: FETCH_ADMIN_STATS_REQUEST });
 
     const response = await api.get("/organizations/dashboard/admin");
-    
     if (response.success && response.data) {
       // Process the data for charts
       let dncTrendData = [];

@@ -1,19 +1,34 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { useSelector, useDispatch } from "react-redux";
 import { 
   Shield, FileCheck, Plus, Search, Eye, History, Users, 
   Clock, AlertCircle, CheckCircle2, Edit, Archive, Trash2, 
   ExternalLink, Calendar, User, ChevronDown, ChevronUp,
-  X, Save, FileText, Link as LinkIcon, ArrowUpDown, Download
+  X, Save, FileText, Link as LinkIcon, ArrowUpDown, Download, Loader2
 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { StatCard } from "@/components/admin/stat-card";
 import { Input } from "@/components/ui/input";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { formatDistanceToNow } from "date-fns";
+import { RootState, AppDispatch } from "@/store";
+import { 
+  clearComplianceMessages, 
+  ComplianceTerm as ReduxComplianceTerm 
+} from "@/store/actions/complianceActions";
+import {
+  fetchComplianceTerms,
+  createComplianceTerm,
+  updateComplianceTerm,
+  deleteComplianceTerm,
+  fetchVersionHistory,
+  publishComplianceTerm,
+} from "@/store/thunks/complianceThunks";
 
 // Compliance Document Interface
 interface ComplianceTerm {
@@ -57,91 +72,102 @@ interface ComplianceAcceptanceLog {
 }
 
 // Mock Compliance Terms
-const mockComplianceTerms: ComplianceTerm[] = [
-  {
-    id: "ct1",
-    title: "TCPA Compliance",
-    type: "TCPA",
-    version: "2.1",
-    description: "<p>Federal law regulating telemarketing communications and automated telephone equipment.</p><p>This compliance ensures all agents understand and follow TCPA regulations for consumer protection.</p>",
-    keyPoints: [
-      "Obtain prior express written consent before making calls",
-      "Maintain internal Do Not Call lists",
-      "Honor opt-out requests immediately",
-      "Comply with call time restrictions (8 AM - 9 PM local time)"
-    ],
-    referenceUrl: "https://www.fcc.gov/tcpa",
-    effectiveDate: "2024-02-01",
-    status: "Active",
-    lastUpdated: new Date(Date.now() - 2592000000).toISOString(),
-    modifiedBy: "Admin User",
-    createdAt: "2024-01-15"
-  },
-  {
-    id: "ct2",
-    title: "National DNC Registry Compliance",
-    type: "National DNC",
-    version: "1.5",
-    description: "<p>National-level Do Not Call policy and regulatory terms.</p><p>Agents must verify phone numbers against the National DNC Registry before initiating contact.</p>",
-    keyPoints: [
-      "Scrub calling lists against National DNC Registry every 31 days",
-      "Maintain proper documentation of DNC checks",
-      "Train agents on DNC compliance procedures",
-      "Implement technical safeguards to prevent violations"
-    ],
-    referenceUrl: "https://www.donotcall.gov",
-    effectiveDate: "2024-01-10",
-    status: "Active",
-    lastUpdated: new Date(Date.now() - 7776000000).toISOString(),
-    modifiedBy: "Compliance Team",
-    createdAt: "2023-12-01"
-  },
-  {
-    id: "ct3",
-    title: "Internal DNC Policy",
-    type: "Internal DNC",
-    version: "1.0",
-    description: "<p>Organization-specific internal Do Not Call policy.</p><p>Supplementary guidelines beyond federal requirements to maintain customer satisfaction.</p>",
-    keyPoints: [
-      "Honor customer requests to be added to internal DNC list",
-      "Review and update internal DNC list weekly",
-      "Escalate DNC violations to management immediately",
-      "Conduct quarterly audits of DNC compliance"
-    ],
-    effectiveDate: "2024-01-01",
-    status: "Active",
-    lastUpdated: new Date(Date.now() - 5184000000).toISOString(),
-    modifiedBy: "Operations Manager",
-    createdAt: "2023-11-20"
-  }
-];
+// const mockComplianceTerms: ComplianceTerm[] = [
+//   {
+//     id: "ct1",
+//     title: "TCPA Compliance",
+//     type: "TCPA",
+//     version: "2.1",
+//     description: "<p>Federal law regulating telemarketing communications and automated telephone equipment.</p><p>This compliance ensures all agents understand and follow TCPA regulations for consumer protection.</p>",
+//     keyPoints: [
+//       "Obtain prior express written consent before making calls",
+//       "Maintain internal Do Not Call lists",
+//       "Honor opt-out requests immediately",
+//       "Comply with call time restrictions (8 AM - 9 PM local time)"
+//     ],
+//     referenceUrl: "https://www.fcc.gov/tcpa",
+//     effectiveDate: "2024-02-01",
+//     status: "Active",
+//     lastUpdated: new Date(Date.now() - 2592000000).toISOString(),
+//     modifiedBy: "Admin User",
+//     createdAt: "2024-01-15"
+//   },
+//   {
+//     id: "ct2",
+//     title: "National DNC Registry Compliance",
+//     type: "National DNC",
+//     version: "1.5",
+//     description: "<p>National-level Do Not Call policy and regulatory terms.</p><p>Agents must verify phone numbers against the National DNC Registry before initiating contact.</p>",
+//     keyPoints: [
+//       "Scrub calling lists against National DNC Registry every 31 days",
+//       "Maintain proper documentation of DNC checks",
+//       "Train agents on DNC compliance procedures",
+//       "Implement technical safeguards to prevent violations"
+//     ],
+//     referenceUrl: "https://www.donotcall.gov",
+//     effectiveDate: "2024-01-10",
+//     status: "Active",
+//     lastUpdated: new Date(Date.now() - 7776000000).toISOString(),
+//     modifiedBy: "Compliance Team",
+//     createdAt: "2023-12-01"
+//   },
+//   {
+//     id: "ct3",
+//     title: "Internal DNC Policy",
+//     type: "Internal DNC",
+//     version: "1.0",
+//     description: "<p>Organization-specific internal Do Not Call policy.</p><p>Supplementary guidelines beyond federal requirements to maintain customer satisfaction.</p>",
+//     keyPoints: [
+//       "Honor customer requests to be added to internal DNC list",
+//       "Review and update internal DNC list weekly",
+//       "Escalate DNC violations to management immediately",
+//       "Conduct quarterly audits of DNC compliance"
+//     ],
+//     effectiveDate: "2024-01-01",
+//     status: "Active",
+//     lastUpdated: new Date(Date.now() - 5184000000).toISOString(),
+//     modifiedBy: "Operations Manager",
+//     createdAt: "2023-11-20"
+//   }
+// ];
 
 // Mock Version History
-const mockVersionHistory: ComplianceVersion[] = [
-  { id: "v1", complianceId: "ct1", version: "2.1", effectiveDate: "2024-02-01", status: "Active", lastUpdated: new Date(Date.now() - 2592000000).toISOString(), modifiedBy: "Admin User", description: "Updated TCPA guidelines for 2024" },
-  { id: "v2", complianceId: "ct1", version: "2.0", effectiveDate: "2023-06-15", status: "Archived", lastUpdated: "2023-06-15T10:00:00Z", modifiedBy: "Compliance Team", description: "Major revision with new consent requirements" },
-  { id: "v3", complianceId: "ct2", version: "1.5", effectiveDate: "2024-01-10", status: "Active", lastUpdated: new Date(Date.now() - 7776000000).toISOString(), modifiedBy: "Compliance Team", description: "Added DNC scrubbing frequency requirements" },
-  { id: "v4", complianceId: "ct2", version: "1.0", effectiveDate: "2023-01-01", status: "Archived", lastUpdated: "2023-01-01T10:00:00Z", modifiedBy: "Legal Team", description: "Initial DNC compliance documentation" },
-];
+// const mockVersionHistory: ComplianceVersion[] = [
+//   { id: "v1", complianceId: "ct1", version: "2.1", effectiveDate: "2024-02-01", status: "Active", lastUpdated: new Date(Date.now() - 2592000000).toISOString(), modifiedBy: "Admin User", description: "Updated TCPA guidelines for 2024" },
+//   { id: "v2", complianceId: "ct1", version: "2.0", effectiveDate: "2023-06-15", status: "Archived", lastUpdated: "2023-06-15T10:00:00Z", modifiedBy: "Compliance Team", description: "Major revision with new consent requirements" },
+//   { id: "v3", complianceId: "ct2", version: "1.5", effectiveDate: "2024-01-10", status: "Active", lastUpdated: new Date(Date.now() - 7776000000).toISOString(), modifiedBy: "Compliance Team", description: "Added DNC scrubbing frequency requirements" },
+//   { id: "v4", complianceId: "ct2", version: "1.0", effectiveDate: "2023-01-01", status: "Archived", lastUpdated: "2023-01-01T10:00:00Z", modifiedBy: "Legal Team", description: "Initial DNC compliance documentation" },
+// ];
 
 // Mock Agent Acceptance Logs
-const mockAcceptanceLogs: ComplianceAcceptanceLog[] = [
-  { id: "log1", agentName: "John Doe", email: "john@example.com", complianceId: "ct1", complianceType: "TCPA", version: "2.1", acceptedOn: new Date(Date.now() - 86400000).toISOString(), ipAddress: "192.168.1.100", status: "Accepted" },
-  { id: "log2", agentName: "Jane Smith", email: "jane@example.com", complianceId: "ct2", complianceType: "National DNC", version: "1.5", acceptedOn: new Date(Date.now() - 172800000).toISOString(), ipAddress: "192.168.1.101", status: "Accepted" },
-  { id: "log3", agentName: "Mike Johnson", email: "mike@example.com", complianceId: "ct1", complianceType: "TCPA", version: "2.1", acceptedOn: new Date(Date.now() - 259200000).toISOString(), ipAddress: "192.168.1.102", status: "Pending" },
-  { id: "log4", agentName: "Sarah Wilson", email: "sarah@example.com", complianceId: "ct3", complianceType: "Internal DNC", version: "1.0", acceptedOn: new Date(Date.now() - 604800000).toISOString(), ipAddress: "192.168.1.103", status: "Accepted" },
-  { id: "log5", agentName: "Tom Brown", email: "tom@example.com", complianceId: "ct2", complianceType: "National DNC", version: "1.5", acceptedOn: new Date(Date.now() - 1209600000).toISOString(), ipAddress: "192.168.1.104", status: "Accepted" },
-];
+// const mockAcceptanceLogs: ComplianceAcceptanceLog[] = [
+//   { id: "log1", agentName: "John Doe", email: "john@example.com", complianceId: "ct1", complianceType: "TCPA", version: "2.1", acceptedOn: new Date(Date.now() - 86400000).toISOString(), ipAddress: "192.168.1.100", status: "Accepted" },
+//   { id: "log2", agentName: "Jane Smith", email: "jane@example.com", complianceId: "ct2", complianceType: "National DNC", version: "1.5", acceptedOn: new Date(Date.now() - 172800000).toISOString(), ipAddress: "192.168.1.101", status: "Accepted" },
+//   { id: "log3", agentName: "Mike Johnson", email: "mike@example.com", complianceId: "ct1", complianceType: "TCPA", version: "2.1", acceptedOn: new Date(Date.now() - 259200000).toISOString(), ipAddress: "192.168.1.102", status: "Pending" },
+//   { id: "log4", agentName: "Sarah Wilson", email: "sarah@example.com", complianceId: "ct3", complianceType: "Internal DNC", version: "1.0", acceptedOn: new Date(Date.now() - 604800000).toISOString(), ipAddress: "192.168.1.103", status: "Accepted" },
+//   { id: "log5", agentName: "Tom Brown", email: "tom@example.com", complianceId: "ct2", complianceType: "National DNC", version: "1.5", acceptedOn: new Date(Date.now() - 1209600000).toISOString(), ipAddress: "192.168.1.104", status: "Accepted" },
+// ];
 
 export default function ComplianceManagementPage() {
   const router = useRouter();
+  const dispatch = useDispatch<AppDispatch>();
   const { tenant } = useTenant();
   
-  // State management
+  // Redux state
+  const complianceState = useSelector((state: RootState) => state.compliance || {});
+  const { 
+    items: reduxComplianceTerms = [], 
+    versionHistory: reduxVersionHistory = [],
+    loading: reduxLoading = false, 
+    error: reduxError = null, 
+    successMessage: reduxSuccessMessage = null 
+  } = complianceState;
+
+  // Local state management
   const [activeTab, setActiveTab] = useState<"list" | "history" | "logs">("list");
-  const [complianceTerms, setComplianceTerms] = useState<ComplianceTerm[]>(mockComplianceTerms);
-  const [versionHistory, setVersionHistory] = useState<ComplianceVersion[]>(mockVersionHistory);
-  const [acceptanceLogs, setAcceptanceLogs] = useState<ComplianceAcceptanceLog[]>(mockAcceptanceLogs);
+  const [complianceTerms, setComplianceTerms] = useState<ComplianceTerm[]>([]);
+  const [versionHistory, setVersionHistory] = useState<ComplianceVersion[]>([]);
+  const [acceptanceLogs, setAcceptanceLogs] = useState<ComplianceAcceptanceLog[]>([]);
   
   // Search and filter
   const [searchTerm, setSearchTerm] = useState("");
@@ -152,13 +178,41 @@ export default function ComplianceManagementPage() {
   const [addEditModalOpen, setAddEditModalOpen] = useState(false);
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
-  const [selectedCompliance, setSelectedCompliance] = useState<ComplianceTerm | null>(null);
+  const [selectedComplianceLocal, setSelectedComplianceLocal] = useState<ComplianceTerm | null>(null);
   const [editingCompliance, setEditingCompliance] = useState<Partial<ComplianceTerm> | null>(null);
   
   // Form state
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+
+  // Fetch compliance terms on mount
+  useEffect(() => {
+    dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
+  }, [dispatch]);
+
+  // Update local state when Redux state changes
+  useEffect(() => {
+    if (reduxComplianceTerms && reduxComplianceTerms.length > 0) {
+      // Map Redux compliance terms to local format
+      const mappedTerms: ComplianceTerm[] = reduxComplianceTerms.map((term: any) => ({
+        id: term.id,
+        title: term.title,
+        type: term.compliance_type as "TCPA" | "National DNC" | "Internal DNC" | "Other",
+        version: term.version,
+        description: term.description,
+        keyPoints: [], // Empty array since key points are commented out
+        referenceUrl: term.reference_url,
+        effectiveDate: term.effective_date ? new Date(term.effective_date).toISOString().split('T')[0] : "",
+        status: term.status === "active" ? "Active" : "Archived",
+        lastUpdated: term.updated_at,
+        modifiedBy: term.created_by || "Admin", // Use created_by as fallback
+        createdAt: term.created_at,
+      }));
+      setComplianceTerms(mappedTerms);
+    }
+  }, [reduxComplianceTerms]);
+
 
   // Filtered and sorted compliance terms
   const filteredComplianceTerms = useMemo(() => {
@@ -233,13 +287,11 @@ export default function ComplianceManagementPage() {
   };
 
   const handleEdit = (compliance: ComplianceTerm) => {
-    setEditingCompliance(compliance);
-    setFormErrors({});
-    setAddEditModalOpen(true);
+    router.push(`/dnc/admin/compliance-terms/editor/${compliance.id}`);
   };
 
   const handleView = (compliance: ComplianceTerm) => {
-    setSelectedCompliance(compliance);
+    setSelectedComplianceLocal(compliance);
     setViewModalOpen(true);
   };
 
@@ -250,23 +302,39 @@ export default function ComplianceManagementPage() {
   };
 
   const handleArchive = (id: string) => {
-    setComplianceTerms(prev => 
-      prev.map(term => term.id === id ? { ...term, status: "Archived" as const } : term)
-    );
-    setSuccessMessage("Compliance archived successfully.");
-    setTimeout(() => setSuccessMessage(""), 3000);
+    // Find the compliance term to get its current data
+    const term = complianceTerms.find(t => t.id === id);
+    if (term) {
+      // Update using Redux thunk
+      dispatch(updateComplianceTerm(id, {
+        compliance_type: term.type,
+        version: term.version,
+        title: term.title,
+        description: term.description,
+        key_points: "",
+        reference_url: term.referenceUrl,
+        effective_date: term.effectiveDate,
+        status: "archived"
+      }) as any);
+    }
   };
 
   const validateForm = (): boolean => {
     const errors: Record<string, string> = {};
 
+    // Validate compliance title - should only accept letters and spaces
     if (!editingCompliance?.title?.trim()) {
-      errors.title = "Select compliance type.";
+      errors.title = "Enter Compliance Title";
+    } else if (!/^[a-zA-Z\s]+$/.test(editingCompliance.title.trim())) {
+      errors.title = "Enter Valid Compliance Title";
     }
+    
     if (!editingCompliance?.version?.trim()) {
       errors.version = "Version number is required.";
     }
-    if (!editingCompliance?.description?.trim()) {
+    // Check if description has content (strip HTML tags)
+    const descText = editingCompliance?.description?.replace(/<[^>]*>/g, '').trim();
+    if (!descText) {
       errors.description = "Enter compliance description.";
     }
     if (editingCompliance?.referenceUrl && editingCompliance.referenceUrl.trim()) {
@@ -283,10 +351,20 @@ export default function ComplianceManagementPage() {
     }
 
     setFormErrors(errors);
+    
+    // Auto-focus on first error field
+    if (Object.keys(errors).length > 0) {
+      const firstErrorField = Object.keys(errors)[0];
+      const element = document.querySelector(`[name="${firstErrorField}"]`) as HTMLInputElement;
+      if (element) {
+        element.focus();
+      }
+    }
+    
     return Object.keys(errors).length === 0;
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!validateForm() || !editingCompliance) return;
 
     const isEdit = editingCompliance.id;
@@ -304,30 +382,30 @@ export default function ComplianceManagementPage() {
       return;
     }
 
-    if (isEdit) {
-      setComplianceTerms(prev =>
-        prev.map(term => 
-          term.id === editingCompliance.id 
-            ? { ...term, ...(editingCompliance as ComplianceTerm), lastUpdated: new Date().toISOString() }
-            : term
-        )
-      );
-      setSuccessMessage("Compliance details updated successfully.");
-    } else {
-      const newCompliance: ComplianceTerm = {
-        id: `ct${Date.now()}`,
-        ...(editingCompliance as Omit<ComplianceTerm, 'id' | 'createdAt' | 'lastUpdated' | 'modifiedBy'>),
-        createdAt: new Date().toISOString(),
-        lastUpdated: new Date().toISOString(),
-        modifiedBy: "Current User"
-      };
-      setComplianceTerms(prev => [...prev, newCompliance]);
-      setSuccessMessage("Compliance content added successfully.");
-    }
+    const complianceData = {
+      compliance_type: editingCompliance.type!,
+      version: editingCompliance.version!,
+      title: editingCompliance.title!,
+      description: editingCompliance.description!,
+      key_points: "", // Empty array since key points are commented out
+      reference_url: editingCompliance.referenceUrl,
+      effective_date: editingCompliance.effectiveDate!,
+      // status: editingCompliance.status?.toLowerCase() || "active"
+    };
 
-    setAddEditModalOpen(false);
-    setEditingCompliance(null);
-    setTimeout(() => setSuccessMessage(""), 3000);
+    try {
+      if (isEdit) {
+        await dispatch(updateComplianceTerm(editingCompliance.id!, complianceData) as any);
+      } else {
+        await dispatch(createComplianceTerm(complianceData) as any);
+      }
+
+      setAddEditModalOpen(false);
+      setEditingCompliance(null);
+    } catch (error) {
+      // Error is handled by Redux state
+      console.error("Failed to save compliance:", error);
+    }
   };
 
   const handleExport = () => {
@@ -353,8 +431,7 @@ export default function ComplianceManagementPage() {
     link.download = `compliance-logs-${new Date().toISOString().split("T")[0]}.csv`;
     link.click();
   };
-
-  return (
+return (
     <>
       <DashboardLayout
         title="Compliance Management"
@@ -367,6 +444,43 @@ export default function ComplianceManagementPage() {
       >
         <main className="flex-1 overflow-y-auto">
           <div className="max-w-6xl mx-auto space-y-6">
+            {/* Header with Actions */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-2xl font-bold text-foreground">Compliance Terms</h2>
+                <p className="text-muted-foreground mt-1">
+                  Manage and track compliance documentation
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <input
+                    type="text"
+                    placeholder="Search compliance terms..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent bg-background w-full sm:w-64"
+                  />
+                </div>
+                <button
+                  onClick={() => router.push('/dnc/admin/compliance-terms/editor')}
+                  className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
+                >
+                  <Plus className="w-4 h-4" />
+                  Create New
+                </button>
+              </div>
+            </div>
+
+            {/* Loading Indicator */}
+            {reduxLoading && (
+              <div className="bg-blue-100 border border-blue-400 text-blue-700 px-4 py-3 rounded-xl flex items-center gap-2">
+                <Loader2 className="w-5 h-5 animate-spin" />
+                <span>Processing...</span>
+              </div>
+            )}
+
             {/* Success/Error Messages */}
             {successMessage && (
               <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-xl flex items-center gap-2">
@@ -782,21 +896,21 @@ export default function ComplianceManagementPage() {
       </DashboardLayout>
 
       {/* View Compliance Modal */}
-      {viewModalOpen && selectedCompliance && (
+      {viewModalOpen && selectedComplianceLocal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
           <div className="bg-card border rounded-2xl p-6 max-w-3xl w-full shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between mb-6">
               <div>
                 <h3 className="text-2xl font-bold text-foreground flex items-center gap-3">
                   <FileText className="w-7 h-7 text-primary" />
-                  {selectedCompliance.title}
+                  {selectedComplianceLocal.title}
                 </h3>
-                <p className="text-sm text-muted-foreground mt-1">{selectedCompliance.type} • Version {selectedCompliance.version}</p>
+                <p className="text-sm text-muted-foreground mt-1">{selectedComplianceLocal.type} • Version {selectedComplianceLocal.version}</p>
               </div>
               <button
                 onClick={() => {
                   setViewModalOpen(false);
-                  setSelectedCompliance(null);
+                  setSelectedComplianceLocal(null);
                 }}
                 className="p-2 hover:bg-muted rounded-lg transition-colors"
               >
@@ -809,27 +923,27 @@ export default function ComplianceManagementPage() {
                 <div>
                   <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Status</p>
                   <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
-                    selectedCompliance.status === "Active"
+                    selectedComplianceLocal.status === "Active"
                       ? "bg-emerald-100 text-emerald-700"
                       : "bg-gray-100 text-gray-700"
                   }`}>
                     <div className={`w-1.5 h-1.5 rounded-full ${
-                      selectedCompliance.status === "Active" ? "bg-emerald-500" : "bg-gray-500"
+                      selectedComplianceLocal.status === "Active" ? "bg-emerald-500" : "bg-gray-500"
                     }`}></div>
-                    {selectedCompliance.status}
+                    {selectedComplianceLocal.status}
                   </span>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Effective Date</p>
-                  <p className="font-semibold text-foreground">{new Date(selectedCompliance.effectiveDate).toLocaleDateString()}</p>
+                  <p className="font-semibold text-foreground">{new Date(selectedComplianceLocal.effectiveDate).toLocaleDateString()}</p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Last Updated</p>
-                  <p className="font-semibold text-foreground">{formatDistanceToNow(new Date(selectedCompliance.lastUpdated), { addSuffix: true })}</p>
+                  <p className="font-semibold text-foreground">{formatDistanceToNow(new Date(selectedComplianceLocal.lastUpdated), { addSuffix: true })}</p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Modified By</p>
-                  <p className="font-semibold text-foreground">{selectedCompliance.modifiedBy}</p>
+                  <p className="font-semibold text-foreground">{selectedComplianceLocal.modifiedBy}</p>
                 </div>
               </div>
 
@@ -837,15 +951,15 @@ export default function ComplianceManagementPage() {
                 <h4 className="font-semibold text-foreground mb-3">Description</h4>
                 <div 
                   className="prose prose-sm max-w-none text-muted-foreground"
-                  dangerouslySetInnerHTML={{ __html: selectedCompliance.description }}
+                  dangerouslySetInnerHTML={{ __html: selectedComplianceLocal.description }}
                 />
               </div>
 
-              {selectedCompliance.keyPoints && selectedCompliance.keyPoints.length > 0 && (
+              {selectedComplianceLocal.keyPoints && selectedComplianceLocal.keyPoints.length > 0 && (
                 <div>
                   <h4 className="font-semibold text-foreground mb-3">Key Points</h4>
                   <ul className="space-y-2">
-                    {selectedCompliance.keyPoints.map((point, idx) => (
+                    {selectedComplianceLocal.keyPoints.map((point, idx) => (
                       <li key={idx} className="flex items-start gap-3">
                         <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
                         <span className="text-sm text-foreground">{point}</span>
@@ -855,17 +969,17 @@ export default function ComplianceManagementPage() {
                 </div>
               )}
 
-              {selectedCompliance.referenceUrl && (
+              {selectedComplianceLocal.referenceUrl && (
                 <div>
                   <h4 className="font-semibold text-foreground mb-3">Reference</h4>
                   <a
-                    href={selectedCompliance.referenceUrl}
+                    href={selectedComplianceLocal.referenceUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 text-primary hover:underline"
                   >
                     <ExternalLink className="w-4 h-4" />
-                    <span>{selectedCompliance.referenceUrl}</span>
+                    <span>{selectedComplianceLocal.referenceUrl}</span>
                   </a>
                 </div>
               )}
@@ -875,7 +989,7 @@ export default function ComplianceManagementPage() {
               <button
                 onClick={() => {
                   setViewModalOpen(false);
-                  setSelectedCompliance(null);
+                  setSelectedComplianceLocal(null);
                 }}
                 className="px-6 py-2 border rounded-xl font-semibold hover:bg-muted transition-colors"
               >
@@ -883,7 +997,7 @@ export default function ComplianceManagementPage() {
               </button>
               <button
                 onClick={() => {
-                  handleEdit(selectedCompliance);
+                  handleEdit(selectedComplianceLocal);
                   setViewModalOpen(false);
                 }}
                 className="px-6 py-2 bg-primary text-primary-foreground rounded-xl font-semibold hover:opacity-90 transition-opacity flex items-center gap-2"
@@ -941,6 +1055,7 @@ export default function ComplianceManagementPage() {
                   Compliance Title <span className="text-red-500">*</span>
                 </label>
                 <Input
+                  name="title"
                   value={editingCompliance.title || ""}
                   onChange={(e) => setEditingCompliance({ ...editingCompliance, title: e.target.value })}
                   placeholder="e.g., TCPA Compliance"
@@ -956,6 +1071,7 @@ export default function ComplianceManagementPage() {
                     Version Number <span className="text-red-500">*</span>
                   </label>
                   <Input
+                    name="version"
                     value={editingCompliance.version || ""}
                     onChange={(e) => setEditingCompliance({ ...editingCompliance, version: e.target.value })}
                     placeholder="e.g., 1.0"
@@ -968,6 +1084,7 @@ export default function ComplianceManagementPage() {
                     Effective Date <span className="text-red-500">*</span>
                   </label>
                   <Input
+                    name="effectiveDate"
                     type="date"
                     value={editingCompliance.effectiveDate || ""}
                     onChange={(e) => setEditingCompliance({ ...editingCompliance, effectiveDate: e.target.value })}
@@ -982,18 +1099,18 @@ export default function ComplianceManagementPage() {
                 <label className="block text-sm font-semibold text-foreground mb-2">
                   Description <span className="text-red-500">*</span>
                 </label>
-                <textarea
-                  value={editingCompliance.description?.replace(/<[^>]*>/g, '') || ""}
-                  onChange={(e) => setEditingCompliance({ ...editingCompliance, description: `<p>${e.target.value}</p>` })}
+                <RichTextEditor
+                  value={editingCompliance.description || ""}
+                  onChange={(value) => setEditingCompliance({ ...editingCompliance, description: value })}
                   placeholder="Enter compliance description..."
                   rows={4}
-                  className="w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent bg-background resize-none"
+                  className={formErrors.description ? "border-red-500" : ""}
                 />
                 {formErrors.description && <p className="text-red-500 text-xs mt-1">{formErrors.description}</p>}
               </div>
 
-              {/* Key Points */}
-              <div>
+              {/* Key Points - Commented out for now */}
+              {/* <div>
                 <label className="block text-sm font-semibold text-foreground mb-2">Key Points</label>
                 {(editingCompliance.keyPoints || [""]).map((point, idx) => (
                   <div key={idx} className="flex items-center gap-2 mb-2">
@@ -1025,12 +1142,12 @@ export default function ComplianceManagementPage() {
                     const newPoints = [...(editingCompliance.keyPoints || [""]), ""];
                     setEditingCompliance({ ...editingCompliance, keyPoints: newPoints });
                   }}
-                  className="mt-2 text-sm text-primary hover:underline flex items-center gap-1"
+                  className="flex items-center gap-2 px-3 py-2 text-sm bg-muted hover:bg-muted/80 rounded-lg transition-colors"
                 >
                   <Plus className="w-4 h-4" />
                   Add Key Point
                 </button>
-              </div>
+              </div> */}
 
               {/* Reference URL */}
               <div>
@@ -1049,7 +1166,7 @@ export default function ComplianceManagementPage() {
               </div>
 
               {/* Status */}
-              <div>
+              {/* <div>
                 <label className="block text-sm font-semibold text-foreground mb-2">Status</label>
                 <select
                   value={editingCompliance.status || "Active"}
@@ -1059,7 +1176,7 @@ export default function ComplianceManagementPage() {
                   <option value="Active">Active</option>
                   <option value="Archived">Archived</option>
                 </select>
-              </div>
+              </div> */}
             </div>
 
             <div className="flex justify-between items-center gap-3 mt-6 pt-6 border-t">

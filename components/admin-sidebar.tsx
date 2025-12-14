@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { LayoutDashboard, Users, Shield, Activity, FileCheck, Settings } from "lucide-react";
+import Image from "next/image";
 
 interface AdminSidebarProps {
   activeView: string;
@@ -56,53 +57,51 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
   ];
 
   return (
-    <div className="w-72 bg-white border-r border-gray-200 h-full overflow-y-auto">
-      <div className="p-6">
-        <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">
-          Admin Panel
-        </h2>
-        <nav className="space-y-2">
-          {menuItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeView === item.id;
-            
-            return (
-              <button
-                key={item.id}
-                onClick={() => router.push(item.href)}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
-                  isActive
-                    ? `bg-gradient-to-r ${item.gradient} text-white shadow-lg`
-                    : "text-gray-700 hover:bg-gray-100"
-                }`}
-              >
-                <Icon className="w-5 h-5" />
-                <span className="font-medium">{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-      </div>
-
-      {/* System Stats */}
-      <div className="p-6 border-t border-gray-200">
-        <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">
-          System Stats
-        </h3>
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-gray-600">Total Agents</span>
-            <span className="text-sm font-bold text-gray-900">0</span>
+    <div className="w-72 bg-slate-900 h-full overflow-y-auto flex flex-col">
+      {/* Logo Header */}
+      <div className="p-2 border-b bg-gray-300 border-slate-800">
+        <div className="flex flex-col items-center gap-2">
+          <div className="justify-center flex rounded-xl">
+            <Image src={"/dnc-logo.png"} width={160} height={54} alt="DNC Logo"/>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-gray-600">DNC Entries</span>
-            <span className="text-sm font-bold text-gray-900">0</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-gray-600">Active Today</span>
-            <span className="text-sm font-bold text-green-600">0</span>
+          <div className="flex gap-2 items-center">
+            <div className="text-sm font-semibold text-gray-800">Admin Portal:</div>
+            <div className="text-xs text-gray-800">DNC Management</div>
           </div>
         </div>
+      </div>
+
+      {/* Main Menu Label */}
+      <div className="px-5 pt-5 pb-2">
+        <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">Main Menu</span>
+      </div>
+
+      {/* Navigation */}
+      <nav className="px-3 space-y-1 flex-1">
+        {menuItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = activeView === item.id;
+          
+          return (
+            <button
+              key={item.id}
+              onClick={() => router.push(item.href)}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 ${
+                isActive
+                  ? "bg-cyan-500 text-white"
+                  : "text-slate-400 hover:bg-slate-800 hover:text-white"
+              }`}
+            >
+              <Icon className={`w-5 h-5 ${isActive ? "text-white" : "text-slate-400"}`} />
+              <span className="text-sm font-medium">{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Settings Section */}
+      <div className="px-5 py-4 border-t border-slate-800">
+        <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">Settings</span>
       </div>
     </div>
   );

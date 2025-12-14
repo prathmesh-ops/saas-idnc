@@ -1,9 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Menu, LogOut } from "lucide-react";
-import Image from "next/image";
 
 interface AgentHeaderProps {
   title: string;
@@ -29,9 +27,10 @@ export function AgentHeader({
   };
 
   return (
-    <header className="bg-white border-b border-gray-200 shadow-sm z-20 flex-shrink-0">
-      <div className="px-4 py-3 md:px-6 md:py-4 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 md:gap-4 min-w-0 flex-1">
+    <header className="bg-white border-b border-gray-200 z-20 flex-shrink-0">
+      <div className="px-6 py-4 flex items-center justify-between">
+        {/* Left Section - Title */}
+        <div className="flex items-center gap-4">
           {/* Mobile menu trigger */}
           {onMobileMenuToggle && (
             <button
@@ -42,51 +41,48 @@ export function AgentHeader({
             </button>
           )}
           
-          {/* Logo */}
-          <div className="flex-shrink-0 hidden sm:block">
-            <div className="bg-white border border-gray-200 rounded-lg p-2 shadow-sm">
-              <Image
-                src={"/dnc-logo.png"}
-                alt={"Logo"}
-                width={40}
-                height={40}
-                unoptimized
-                className="w-[140px] h-[44px]"
-              />
-            </div>
-          </div>
-          
-          {/* Title Section */}
-          <div className="min-w-0 flex-1">
-            <h1 className="text-base sm:text-lg md:text-xl font-semibold text-gray-900 truncate">
-              {title}
-            </h1>
-            {subtitle && (
-              <p className="text-xs md:text-sm text-gray-500 hidden sm:block truncate">
-                {subtitle}
-              </p>
-            )}
+          <div className="flex items-center gap-3">
+            <span className="text-gray-400">☰</span>
+            <h1 className="text-lg font-semibold text-gray-900">{title}</h1>
           </div>
         </div>
         
-        {/* Right Section */}
-        <div className="flex items-center gap-2 md:gap-4 flex-shrink-0">
-          {/* User Status */}
-          <div className="hidden lg:flex items-center gap-2 px-3 py-2 bg-gray-50 rounded-lg border border-gray-200">
-            <div className="w-2 h-2 rounded-full bg-green-500"></div>
-            <span className="text-sm text-gray-700 font-medium">
-              {userName}
-            </span>
+        {/* Right Section - User Info */}
+        <div className="flex items-center gap-4">
+          {/* Notification & Settings Icons */}
+          <div className="flex items-center gap-2">
+            <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+              <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+              </svg>
+            </button>
+            <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+              <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </button>
           </div>
           
-          {/* Logout Button */}
-          <button
-            onClick={handleLogout}
-            className="gap-2 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 px-3 py-2 rounded-lg font-medium text-sm flex items-center transition-colors"
-          >
-            <LogOut className="w-4 h-4" />
-            <span className="hidden sm:inline">Logout</span>
-          </button>
+          {/* User Profile */}
+          <div className="flex items-center gap-3 pl-4 border-l border-gray-200">
+            <div className="text-right hidden sm:block">
+              <p className="text-sm font-medium text-gray-900">{userName}</p>
+              <p className="text-xs text-gray-500">Agent</p>
+            </div>
+            <div className="w-9 h-9 bg-slate-200 rounded-full flex items-center justify-center">
+              <span className="text-sm font-medium text-slate-600">
+                {userName.charAt(0).toUpperCase()}
+              </span>
+            </div>
+            <button
+              onClick={handleLogout}
+              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              title="Logout"
+            >
+              <LogOut className="w-4 h-4 text-gray-500" />
+            </button>
+          </div>
         </div>
       </div>
     </header>

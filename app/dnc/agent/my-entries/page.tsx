@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Search, Filter, RotateCcw, Download, Eye, Edit, Trash2, FileSpreadsheet, Calendar, TrendingUp, X, CheckCircle, Power, Phone, User, Clock, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Search, Filter, RotateCcw, Download, Eye, Edit, Trash2, FileSpreadsheet, Calendar, TrendingUp, X, CheckCircle, Power, Phone, User, Clock, ChevronLeft, ChevronRight, SlidersHorizontal, Save, AlertCircle } from "lucide-react";
 import { AgentLayout } from "@/components/agent/AgentLayout";
 import { StatCard } from "@/components/admin/stat-card";
 import { Button } from "@/components/ui/button";
@@ -60,8 +60,30 @@ export default function MyEntriesPage() {
     address: "",
     remarks: ""
   });
+  const [editFieldErrors, setEditFieldErrors] = useState<Record<string, string>>({});
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [addEntryDrawerOpen, setAddEntryDrawerOpen] = useState(false);
+  const [newEntry, setNewEntry] = useState({
+    consumer_first_name: "",
+    consumer_last_name: "",
+    phone_1: "",
+    phone_2: "",
+    address: "",
+    remarks: ""
+  });
+  const [addEntryLoading, setAddEntryLoading] = useState(false);
+  const [addEntryErrors, setAddEntryErrors] = useState<Record<string, string>>({});
+  const [advancedFilters, setAdvancedFilters] = useState({
+    phoneNumber: "",
+    nameContains: "",
+    remarksContains: "",
+    createdBy: "",
+    sortBy: "created_at",
+    sortOrder: "desc" as "asc" | "desc",
+    entriesPerPage: 10
+  });
   
   const [statistics, setStatistics] = useState<Statistics>({
     total: 0,
@@ -224,6 +246,11 @@ export default function MyEntriesPage() {
     e.preventDefault();
     if (!editEntry) return;
 
+    // Validate form before submission
+    if (!validateEditForm()) {
+      return;
+    }
+
     try {
       // Prepare request body matching API spec
       const updatePayload = {
@@ -248,6 +275,7 @@ export default function MyEntriesPage() {
       ));
       
       setEditEntry(null);
+      setEditFieldErrors({});
       toast.success("Entry updated successfully");
       fetchEntries(); // Refresh the list to get latest data from server
     } catch (error: any) {
@@ -259,6 +287,7 @@ export default function MyEntriesPage() {
 
   const handleCancelEdit = () => {
     setEditEntry(null);
+    setEditFieldErrors({});
     setEditFormData({
       consumer_first_name: "",
       consumer_last_name: "",
@@ -267,6 +296,136 @@ export default function MyEntriesPage() {
       address: "",
       remarks: ""
     });
+  };
+
+  // Validation functions for edit form
+  const validateEditField = (name: string, value: string): string => {
+    switch (name) {
+      case 'consumer_first_name':
+        if (!value.trim()) {
+          return 'First name is required';
+        }
+        if (!/^[a-zA-Z\s]+$/.test(value)) {
+          return 'First name should contain only letters and spaces';
+        }
+        if (value.trim().length < 2) {
+          return 'First name must be at least 2 characters long';
+        }
+        return '';
+      
+      case 'consumer_last_name':
+        if (value && !/^[a-zA-Z\s]+$/.test(value)) {
+          return 'Last name should contain only letters and spaces';
+        }
+        return '';
+      
+      case 'phone_1':
+        if (!value.trim()) {
+          return 'Phone number 1 is required';
+        }
+        if (!/^\d{3}-\d{3}-\d{4}$/.test(value)) {
+          return 'Phone number must be in XXX-XXX-XXXX format';
+        }
+        return '';
+      
+      case 'phone_2':
+        if (value && !/^\d{3}-\d{3}-\d{4}$/.test(value)) {
+          return 'Phone number must be in XXX-XXX-XXXX format';
+        }
+        return '';
+      
+      case 'address':
+        if (value && value.length > 250) {
+          return 'Address must not exceed 250 characters';
+        }
+        return '';
+      
+      case 'remarks':
+        if (!value.trim()) {
+          return 'Remarks are required';
+        }
+        if (value.length > 200) {
+          return 'Remarks must not exceed 200 characters';
+        }
+        return '';
+      
+      default:
+        return '';
+    }
+  };
+
+  const updateEditField = (name: string, value: string) => {
+    let filteredValue = value;
+    
+    // Apply input filtering based on field type
+    switch (name) {
+      case 'consumer_first_name':
+      case 'consumer_last_name':
+        // Only allow letters and spaces
+        filteredValue = value.replace(/[^a-zA-Z\s]/g, '');
+        break;
+      case 'phone_1':
+      case 'phone_2':
+        // Only allow numbers, will be formatted by handleEditPhoneChange
+        filteredValue = value.replace(/\D/g, '');
+        break;
+      case 'address':
+        // Allow all characters for address (no restriction)
+        break;
+      case 'remarks':
+        // Allow all characters for remarks (no restriction)
+        break;
+    }
+    
+    setEditFormData({ ...editFormData, [name]: filteredValue });
+    
+    // Clear error for this field when user starts typing
+    if (editFieldErrors[name]) {
+      setEditFieldErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[name];
+        return newErrors;
+      });
+    }
+  };
+
+  const validateEditForm = (): boolean => {
+    const errors: Record<string, string> = {};
+    
+    // Validate all fields
+    Object.keys(editFormData).forEach(field => {
+      const error = validateEditField(field, editFormData[field as keyof typeof editFormData]);
+      if (error) {
+        errors[field] = error;
+      }
+    });
+    
+    setEditFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  // Phone formatting function for edit form
+  const formatEditPhoneNumber = (value: string): string => {
+    const cleaned = value.replace(/\D/g, '');
+    if (cleaned.length <= 3) return cleaned;
+    if (cleaned.length <= 6) return `${cleaned.slice(0, 3)}-${cleaned.slice(3)}`;
+    return `${cleaned.slice(0, 3)}-${cleaned.slice(3, 6)}-${cleaned.slice(6, 10)}`;
+  };
+
+  const handleEditPhoneChange = (field: 'phone_1' | 'phone_2', value: string) => {
+    // Filter to only allow numbers
+    const numbersOnly = value.replace(/\D/g, '');
+    const formatted = formatEditPhoneNumber(numbersOnly);
+    setEditFormData({ ...editFormData, [field]: formatted });
+    
+    // Clear error for this field when user starts typing
+    if (editFieldErrors[field]) {
+      setEditFieldErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[field];
+        return newErrors;
+      });
+    }
   };
 
   const formatDate = (dateString: string) => {
@@ -290,6 +449,118 @@ export default function MyEntriesPage() {
   const handlePageChange = (pageNumber: number) => {
     setCurrentPage(pageNumber);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Add Entry Drawer Functions
+  const validateName = (name: string): boolean => {
+    const nameRegex = /^[a-zA-Z][a-zA-Z\s'-]{1,49}$/;
+    return nameRegex.test(name.trim());
+  };
+
+  const validatePhone = (phone: string): boolean => {
+    const digitsOnly = phone.replace(/\D/g, '');
+    return digitsOnly.length >= 10 && digitsOnly.length <= 15;
+  };
+
+  const formatPhoneNumber = (value: string): string => {
+    const digitsOnly = value.replace(/\D/g, '');
+    const limitedDigits = digitsOnly.slice(0, 10);
+    if (limitedDigits.length <= 3) {
+      return limitedDigits;
+    } else if (limitedDigits.length <= 6) {
+      return `${limitedDigits.slice(0, 3)}-${limitedDigits.slice(3)}`;
+    } else {
+      return `${limitedDigits.slice(0, 3)}-${limitedDigits.slice(3, 6)}-${limitedDigits.slice(6)}`;
+    }
+  };
+
+  const handleNewEntryChange = (field: keyof typeof newEntry, value: string) => {
+    const errors = { ...addEntryErrors };
+    delete errors[field];
+    setAddEntryErrors(errors);
+
+    if (field === 'consumer_first_name' || field === 'consumer_last_name') {
+      const cleanedValue = value.replace(/[^a-zA-Z\s'-]/g, '');
+      setNewEntry({ ...newEntry, [field]: cleanedValue });
+    } else if (field === 'phone_1' || field === 'phone_2') {
+      const formattedValue = formatPhoneNumber(value);
+      setNewEntry({ ...newEntry, [field]: formattedValue });
+    } else {
+      setNewEntry({ ...newEntry, [field]: value });
+    }
+  };
+
+  const validateNewEntry = (): boolean => {
+    const errors: Record<string, string> = {};
+
+    if (!newEntry.consumer_first_name.trim()) {
+      errors.consumer_first_name = "First name is required";
+    } else if (!validateName(newEntry.consumer_first_name)) {
+      errors.consumer_first_name = "First name should only contain letters, spaces, hyphens, and apostrophes";
+    }
+
+    if (!newEntry.consumer_last_name.trim()) {
+      errors.consumer_last_name = "Last name is required";
+    } else if (!validateName(newEntry.consumer_last_name)) {
+      errors.consumer_last_name = "Last name should only contain letters, spaces, hyphens, and apostrophes";
+    }
+
+    if (!newEntry.phone_1.trim()) {
+      errors.phone_1 = "Phone number is required";
+    } else if (!validatePhone(newEntry.phone_1)) {
+      errors.phone_1 = "Phone number must be in xxx-xxx-xxxx format";
+    }
+
+    if (newEntry.phone_2 && !validatePhone(newEntry.phone_2)) {
+      errors.phone_2 = "Phone number must be in xxx-xxx-xxxx format";
+    }
+
+    setAddEntryErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleAddEntrySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!validateNewEntry()) {
+      return;
+    }
+
+    setAddEntryLoading(true);
+    try {
+      await api.post("/dnc/entries", newEntry);
+      toast.success("Entry added successfully");
+      setAddEntryDrawerOpen(false);
+      setNewEntry({
+        consumer_first_name: "",
+        consumer_last_name: "",
+        phone_1: "",
+        phone_2: "",
+        address: "",
+        remarks: ""
+      });
+      setAddEntryErrors({});
+      fetchEntries(); // Refresh the list
+    } catch (error: any) {
+      console.error("Failed to add entry:", error);
+      const errorMessage = error.response?.data?.message || "Failed to add entry";
+      toast.error(errorMessage);
+    } finally {
+      setAddEntryLoading(false);
+    }
+  };
+
+  const handleCancelAddEntry = () => {
+    setAddEntryDrawerOpen(false);
+    setNewEntry({
+      consumer_first_name: "",
+      consumer_last_name: "",
+      phone_1: "",
+      phone_2: "",
+      address: "",
+      remarks: ""
+    });
+    setAddEntryErrors({});
   };
 
   // Generate page numbers for pagination
@@ -336,7 +607,7 @@ export default function MyEntriesPage() {
             <p className="text-sm text-muted-foreground mt-1">Manage your personal DNC entries</p>
           </div>
           <Button
-            onClick={() => router.push("/dnc/agent/add-entry")}
+            onClick={() => setAddEntryDrawerOpen(true)}
             className="gap-2"
           >
             <Plus className="h-4 w-4" />
@@ -390,71 +661,118 @@ export default function MyEntriesPage() {
           />
         </div>
 
-        {/* Global Filters - Enhanced */}
-        <div className="bg-card border rounded-2xl shadow-sm p-6">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 bg-primary/10 rounded-xl">
-              <Filter className="h-5 w-5 text-primary" />
+        {/* Global Filters - Enhanced to match admin styling */}
+        <div className="bg-gradient-to-r from-muted/30 via-muted/20 to-transparent border rounded-2xl p-6 shadow-lg space-y-4">
+          {/* Header */}
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-primary/10 rounded-xl">
+                <Filter className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-lg text-foreground">Filters & Search</h3>
+                <p className="text-xs text-muted-foreground">Refine your results</p>
+              </div>
             </div>
-            <div>
-              <h3 className="font-semibold text-lg">Global Filters</h3>
-              <span className="text-xs text-muted-foreground">Refine your data view</span>
-            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleReset}
+              className="text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all"
+            >
+              Reset All
+            </Button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
+          {/* Filters */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Search */}
-            <div className="md:col-span-2">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                <Search className="w-3.5 h-3.5" />
+                Search
+              </label>
+              <div className="relative group">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
                 <input
                   type="text"
-                  placeholder="Search across all data..."
+                  placeholder="Search entries..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
+                  className="w-full pl-10 pr-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 focus:border-primary transition-all"
                 />
               </div>
             </div>
 
             {/* Status Filter */}
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
-            >
-              <option>All Status</option>
-              <option>active</option>
-              <option>inactive</option>
-            </select>
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                <Filter className="w-3.5 h-3.5" />
+                Status
+              </label>
+              <div className="relative group">
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 focus:border-primary transition-all appearance-none bg-[url('data:image/svg+xml,%3csvg xmlns=\\'http://www.w3.org/2000/svg\\' fill=\\'none\\' viewBox=\\'0 0 20 20\\'%3e%3cpath stroke=\\'%236b7280\\' stroke-linecap=\\'round\\' stroke-linejoin=\\'round\\' stroke-width=\\'1.5\\' d=\\'M6 8l4 4 4-4\\'/%3e%3c/svg%3e')] bg-no-repeat bg-right pr-10"
+                >
+                  <option>All Status</option>
+                  <option>active</option>
+                  <option>inactive</option>
+                </select>
+              </div>
+            </div>
 
             {/* Start Date */}
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              placeholder="Start date (YYYY-MM-DD)"
-              className="px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
-            />
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5" />
+                Start Date
+              </label>
+              <div className="relative group">
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  max={new Date().toISOString().split("T")[0]}
+                  className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 focus:border-primary transition-all"
+                />
+              </div>
+            </div>
 
             {/* End Date */}
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              placeholder="End date (YYYY-MM-DD)"
-              className="px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
-            />
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5" />
+                End Date
+              </label>
+              <div className="relative group">
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  max={new Date().toISOString().split("T")[0]}
+                  min={startDate || ""}
+                  className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 focus:border-primary transition-all"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="flex gap-2 mt-4">
-            <Button onClick={handleReset} variant="outline" size="sm" className="gap-2 hover:shadow-md transition-shadow">
-              <RotateCcw className="h-4 w-4" />
-              Reset Filters
-            </Button>
+          {/* Action Buttons */}
+          <div className="flex gap-3 pt-2">
             <Button onClick={handleExport} variant="outline" size="sm" className="gap-2 bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200 text-emerald-700 hover:shadow-md transition-all">
               <Download className="h-4 w-4" />
               Export CSV
+            </Button>
+            <Button 
+              onClick={() => setIsDrawerOpen(true)} 
+              variant="outline" 
+              size="sm" 
+              className="gap-2 bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200 text-blue-700 hover:shadow-md transition-all"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              Advanced Filters
             </Button>
           </div>
         </div>
@@ -873,10 +1191,19 @@ export default function MyEntriesPage() {
                       <input
                         type="text"
                         value={editFormData.consumer_first_name}
-                        onChange={(e) => setEditFormData({ ...editFormData, consumer_first_name: e.target.value })}
-                        className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-background hover:border-emerald-500/50 transition-all duration-200 group-hover/input:shadow-md"
-                        required
+                        onChange={(e) => updateEditField('consumer_first_name', e.target.value)}
+                        className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base transition-all duration-200 ${
+                          editFieldErrors.consumer_first_name
+                            ? 'border-red-400 bg-red-50/50'
+                            : 'border-gray-200 hover:border-gray-300 bg-white'
+                        }`}
                       />
+                      {editFieldErrors.consumer_first_name && (
+                        <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
+                          <AlertCircle className="h-4 w-4" />
+                          {editFieldErrors.consumer_first_name}
+                        </p>
+                      )}
                     </div>
                     <div className="group/input">
                       <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
@@ -886,10 +1213,19 @@ export default function MyEntriesPage() {
                       <input
                         type="text"
                         value={editFormData.consumer_last_name}
-                        onChange={(e) => setEditFormData({ ...editFormData, consumer_last_name: e.target.value })}
-                        className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-background hover:border-emerald-500/50 transition-all duration-200 group-hover/input:shadow-md"
-                        required
+                        onChange={(e) => updateEditField('consumer_last_name', e.target.value)}
+                        className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base transition-all duration-200 ${
+                          editFieldErrors.consumer_last_name
+                            ? 'border-red-400 bg-red-50/50'
+                            : 'border-gray-200 hover:border-gray-300 bg-white'
+                        }`}
                       />
+                      {editFieldErrors.consumer_last_name && (
+                        <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
+                          <AlertCircle className="h-4 w-4" />
+                          {editFieldErrors.consumer_last_name}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -903,10 +1239,21 @@ export default function MyEntriesPage() {
                       <input
                         type="tel"
                         value={editFormData.phone_1}
-                        onChange={(e) => setEditFormData({ ...editFormData, phone_1: e.target.value })}
-                        className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-background hover:border-emerald-500/50 transition-all duration-200 group-hover/input:shadow-md font-mono"
-                        required
+                        onChange={(e) => handleEditPhoneChange('phone_1', e.target.value)}
+                        placeholder="XXX-XXX-XXXX"
+                        maxLength={12}
+                        className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base font-mono transition-all duration-200 ${
+                          editFieldErrors.phone_1
+                            ? 'border-red-400 bg-red-50/50'
+                            : 'border-gray-200 hover:border-gray-300 bg-white'
+                        }`}
                       />
+                      {editFieldErrors.phone_1 && (
+                        <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
+                          <AlertCircle className="h-4 w-4" />
+                          {editFieldErrors.phone_1}
+                        </p>
+                      )}
                     </div>
                     <div className="group/input">
                       <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
@@ -916,9 +1263,21 @@ export default function MyEntriesPage() {
                       <input
                         type="tel"
                         value={editFormData.phone_2}
-                        onChange={(e) => setEditFormData({ ...editFormData, phone_2: e.target.value })}
-                        className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-background hover:border-emerald-500/50 transition-all duration-200 group-hover/input:shadow-md font-mono"
+                        onChange={(e) => handleEditPhoneChange('phone_2', e.target.value)}
+                        placeholder="XXX-XXX-XXXX"
+                        maxLength={12}
+                        className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base font-mono transition-all duration-200 ${
+                          editFieldErrors.phone_2
+                            ? 'border-red-400 bg-red-50/50'
+                            : 'border-gray-200 hover:border-gray-300 bg-white'
+                        }`}
                       />
+                      {editFieldErrors.phone_2 && (
+                        <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
+                          <AlertCircle className="h-4 w-4" />
+                          {editFieldErrors.phone_2}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -931,9 +1290,20 @@ export default function MyEntriesPage() {
                     <input
                       type="text"
                       value={editFormData.address}
-                      onChange={(e) => setEditFormData({ ...editFormData, address: e.target.value })}
-                      className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-background hover:border-emerald-500/50 transition-all duration-200 group-hover/input:shadow-md"
+                      onChange={(e) => updateEditField('address', e.target.value)}
+                      placeholder="Enter complete address"
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base transition-all duration-200 ${
+                        editFieldErrors.address
+                          ? 'border-red-400 bg-red-50/50'
+                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                      }`}
                     />
+                    {editFieldErrors.address && (
+                      <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
+                        <AlertCircle className="h-4 w-4" />
+                        {editFieldErrors.address}
+                      </p>
+                    )}
                   </div>
 
                   {/* Remarks */}
@@ -944,10 +1314,21 @@ export default function MyEntriesPage() {
                     </label>
                     <textarea
                       value={editFormData.remarks}
-                      onChange={(e) => setEditFormData({ ...editFormData, remarks: e.target.value })}
+                      onChange={(e) => updateEditField('remarks', e.target.value)}
+                      placeholder="Add any additional notes or remarks"
                       rows={4}
-                      className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-background hover:border-emerald-500/50 transition-all duration-200 group-hover/input:shadow-md resize-none"
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 resize-none text-base transition-all duration-200 ${
+                        editFieldErrors.remarks
+                          ? 'border-red-400 bg-red-50/50'
+                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                      }`}
                     />
+                    {editFieldErrors.remarks && (
+                      <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
+                        <AlertCircle className="h-4 w-4" />
+                        {editFieldErrors.remarks}
+                      </p>
+                    )}
                   </div>
 
                   {/* Status Display */}
@@ -992,6 +1373,370 @@ export default function MyEntriesPage() {
                     </Button>
                   </div>
                 </form>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Right-Side Drawer for Advanced Filters */}
+        {isDrawerOpen && (
+          <>
+            {/* Backdrop */}
+            <div 
+              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
+              onClick={() => setIsDrawerOpen(false)}
+            />
+            
+            {/* Drawer */}
+            <div className="fixed right-0 top-0 h-full w-96 bg-card border-l shadow-2xl z-50 transform transition-transform duration-300 ease-in-out">
+              <div className="h-full flex flex-col">
+                {/* Header */}
+                <div className="p-6 border-b bg-gradient-to-r from-primary/5 to-transparent">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-primary/10 rounded-xl">
+                        <SlidersHorizontal className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-semibold text-foreground">Advanced Filters</h3>
+                        <p className="text-xs text-muted-foreground">Fine-tune your search</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setIsDrawerOpen(false)}
+                      className="p-2 hover:bg-muted rounded-lg transition-colors"
+                    >
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Content */}
+                <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                  {/* Phone Number Filter */}
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                      <Phone className="h-4 w-4 text-primary" />
+                      Phone Number
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Search phone numbers..."
+                      value={advancedFilters.phoneNumber}
+                      onChange={(e) => setAdvancedFilters({...advancedFilters, phoneNumber: e.target.value})}
+                      className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
+                    />
+                  </div>
+
+                  {/* Name Contains Filter */}
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                      <User className="h-4 w-4 text-primary" />
+                      Name Contains
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Search in names..."
+                      value={advancedFilters.nameContains}
+                      onChange={(e) => setAdvancedFilters({...advancedFilters, nameContains: e.target.value})}
+                      className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
+                    />
+                  </div>
+
+                  {/* Remarks Contains Filter */}
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                      <FileSpreadsheet className="h-4 w-4 text-primary" />
+                      Remarks Contains
+                    </label>
+                    <textarea
+                      placeholder="Search in remarks..."
+                      value={advancedFilters.remarksContains}
+                      onChange={(e) => setAdvancedFilters({...advancedFilters, remarksContains: e.target.value})}
+                      rows={3}
+                      className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background resize-none"
+                    />
+                  </div>
+
+                  {/* Sort Options */}
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                      <TrendingUp className="h-4 w-4 text-primary" />
+                      Sort By
+                    </label>
+                    <select
+                      value={advancedFilters.sortBy}
+                      onChange={(e) => setAdvancedFilters({...advancedFilters, sortBy: e.target.value})}
+                      className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
+                    >
+                      <option value="created_at">Date Created</option>
+                      <option value="updated_at">Last Updated</option>
+                      <option value="consumer_first_name">First Name</option>
+                      <option value="consumer_last_name">Last Name</option>
+                      <option value="phone_1">Phone Number</option>
+                    </select>
+                  </div>
+
+                  {/* Sort Order */}
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                      <ChevronRight className="h-4 w-4 text-primary" />
+                      Sort Order
+                    </label>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => setAdvancedFilters({...advancedFilters, sortOrder: 'asc'})}
+                        className={`flex-1 px-4 py-2 rounded-lg border transition-colors ${
+                          advancedFilters.sortOrder === 'asc'
+                            ? 'bg-primary text-primary-foreground border-primary'
+                            : 'bg-background hover:bg-muted border-border'
+                        }`}
+                      >
+                        Ascending
+                      </button>
+                      <button
+                        onClick={() => setAdvancedFilters({...advancedFilters, sortOrder: 'desc'})}
+                        className={`flex-1 px-4 py-2 rounded-lg border transition-colors ${
+                          advancedFilters.sortOrder === 'desc'
+                            ? 'bg-primary text-primary-foreground border-primary'
+                            : 'bg-background hover:bg-muted border-border'
+                        }`}
+                      >
+                        Descending
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Entries Per Page */}
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                      <FileSpreadsheet className="h-4 w-4 text-primary" />
+                      Entries Per Page
+                    </label>
+                    <select
+                      value={advancedFilters.entriesPerPage}
+                      onChange={(e) => setAdvancedFilters({...advancedFilters, entriesPerPage: parseInt(e.target.value)})}
+                      className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
+                    >
+                      <option value={5}>5 entries</option>
+                      <option value={10}>10 entries</option>
+                      <option value={25}>25 entries</option>
+                      <option value={50}>50 entries</option>
+                      <option value={100}>100 entries</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Footer */}
+                <div className="p-6 border-t bg-gradient-to-r from-muted/30 to-transparent">
+                  <div className="flex gap-3">
+                    <Button
+                      onClick={() => {
+                        setAdvancedFilters({
+                          phoneNumber: "",
+                          nameContains: "",
+                          remarksContains: "",
+                          createdBy: "",
+                          sortBy: "created_at",
+                          sortOrder: "desc",
+                          entriesPerPage: 10
+                        });
+                        setIsDrawerOpen(false);
+                      }}
+                      variant="outline"
+                      className="flex-1"
+                    >
+                      Reset All
+                    </Button>
+                    <Button
+                      onClick={() => setIsDrawerOpen(false)}
+                      className="flex-1 bg-gradient-to-r from-primary to-primary/80"
+                    >
+                      <Save className="h-4 w-4 mr-2" />
+                      Apply Filters
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Add Entry Drawer */}
+        {addEntryDrawerOpen && (
+          <>
+            {/* Backdrop */}
+            <div 
+              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
+              onClick={handleCancelAddEntry}
+            />
+            
+            {/* Drawer */}
+            <div className="fixed right-0 top-0 h-full w-[500px] bg-card border-l shadow-2xl z-50 transform transition-transform duration-300 ease-in-out">
+              <div className="h-full flex flex-col">
+                {/* Header */}
+                <div className="p-6 border-b bg-gradient-to-r from-primary/5 to-transparent">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-primary/10 rounded-xl">
+                        <Plus className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-semibold text-foreground">Add New Entry</h3>
+                        <p className="text-xs text-muted-foreground">Create a new DNC registry entry</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={handleCancelAddEntry}
+                      className="p-2 hover:bg-muted rounded-lg transition-colors"
+                    >
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Content */}
+                <div className="flex-1 overflow-y-auto p-6">
+                  <form onSubmit={handleAddEntrySubmit} className="space-y-6">
+                    {/* Consumer Name */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                          <User className="h-4 w-4 text-primary" />
+                          First Name <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={newEntry.consumer_first_name}
+                          onChange={(e) => handleNewEntryChange('consumer_first_name', e.target.value)}
+                          placeholder="John"
+                          className={`w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 ${addEntryErrors.consumer_first_name ? 'border-red-500' : ''}`}
+                        />
+                        {addEntryErrors.consumer_first_name && (
+                          <p className="text-xs text-red-500 mt-1">{addEntryErrors.consumer_first_name}</p>
+                        )}
+                      </div>
+                      <div>
+                        <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                          <User className="h-4 w-4 text-primary" />
+                          Last Name <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={newEntry.consumer_last_name}
+                          onChange={(e) => handleNewEntryChange('consumer_last_name', e.target.value)}
+                          placeholder="Doe"
+                          className={`w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 ${addEntryErrors.consumer_last_name ? 'border-red-500' : ''}`}
+                        />
+                        {addEntryErrors.consumer_last_name && (
+                          <p className="text-xs text-red-500 mt-1">{addEntryErrors.consumer_last_name}</p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Phone Numbers */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                          <Phone className="h-4 w-4 text-primary" />
+                          Phone Number 1 <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="tel"
+                          value={newEntry.phone_1}
+                          onChange={(e) => handleNewEntryChange('phone_1', e.target.value)}
+                          placeholder="555-123-4567"
+                          maxLength={12}
+                          className={`w-full px-4 py-3 font-mono border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 ${addEntryErrors.phone_1 ? 'border-red-500' : ''}`}
+                        />
+                        {addEntryErrors.phone_1 && (
+                          <p className="text-xs text-red-500 mt-1">{addEntryErrors.phone_1}</p>
+                        )}
+                      </div>
+                      <div>
+                        <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                          <Phone className="h-4 w-4 text-muted-foreground" />
+                          Phone Number 2
+                        </label>
+                        <input
+                          type="tel"
+                          value={newEntry.phone_2}
+                          onChange={(e) => handleNewEntryChange('phone_2', e.target.value)}
+                          placeholder="555-987-6543"
+                          maxLength={12}
+                          className={`w-full px-4 py-3 font-mono border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 ${addEntryErrors.phone_2 ? 'border-red-500' : ''}`}
+                        />
+                        {addEntryErrors.phone_2 && (
+                          <p className="text-xs text-red-500 mt-1">{addEntryErrors.phone_2}</p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Address */}
+                    <div>
+                      <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                        <svg className="w-4 h-4 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        Address
+                      </label>
+                      <input
+                        type="text"
+                        value={newEntry.address}
+                        onChange={(e) => handleNewEntryChange('address', e.target.value)}
+                        placeholder="123 Main St, City, State"
+                        className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200"
+                      />
+                    </div>
+
+                    {/* Remarks */}
+                    <div>
+                      <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                        <FileSpreadsheet className="h-4 w-4 text-muted-foreground" />
+                        Remarks
+                      </label>
+                      <textarea
+                        value={newEntry.remarks}
+                        onChange={(e) => handleNewEntryChange('remarks', e.target.value)}
+                        placeholder="Additional notes or comments..."
+                        rows={4}
+                        className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 resize-none"
+                      />
+                    </div>
+                  </form>
+                </div>
+
+                {/* Footer */}
+                <div className="p-6 border-t bg-gradient-to-r from-muted/30 to-transparent">
+                  <div className="flex gap-3">
+                    <Button
+                      onClick={handleCancelAddEntry}
+                      variant="outline"
+                      className="flex-1"
+                      disabled={addEntryLoading}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      onClick={handleAddEntrySubmit}
+                      className="flex-1 bg-gradient-to-r from-primary to-primary/80"
+                      disabled={addEntryLoading}
+                    >
+                      {addEntryLoading ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+                          Adding...
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle className="h-4 w-4 mr-2" />
+                          Add Entry
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
               </div>
             </div>
           </>

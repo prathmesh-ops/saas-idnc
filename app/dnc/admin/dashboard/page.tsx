@@ -39,7 +39,6 @@ interface RecentActivity {
 
 export default function AdminDashboardPage() {
   const router = useRouter();
-  const { tenant } = useTenant();
   const { branding } = useBranding();
   const dispatch = useAppDispatch();
   
@@ -55,7 +54,7 @@ export default function AdminDashboardPage() {
   } = useDashboardStats();
   
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
+console.log(statistics,'statistics')
   useEffect(() => {
     dispatch(fetchAdminStats());
   }, [dispatch]);
@@ -87,49 +86,88 @@ export default function AdminDashboardPage() {
             Admin Overview
           </h2>
           <p className="text-sm sm:text-base text-muted-foreground">
-            Manage agents, DNC entries, and compliance for {tenant?.name}
+            Manage agents, DNC entries, and compliance for West USA
           </p>
         </div>
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-          <div onClick={() => router.push('/dnc/admin/agents')} className="cursor-pointer">
+          <div 
+            onClick={() => router.push('/dnc/admin/agents')} 
+            className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-xl"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                router.push('/dnc/admin/agents');
+              }
+            }}
+          >
             <StatCard
               title="Total Agents"
-              value={statistics.totalAgents.count}
+              value={statistics?.totalAgents.count}
               icon={Users}
               gradient="from-blue-500 to-indigo-600"
-              change={statistics.totalAgents.percentChange > 0 ? `+${statistics.totalAgents.percentChange}%` : `${statistics.totalAgents.percentChange}%`}
-              changePositive={statistics.totalAgents.trend === 'up'}
+              change={statistics?.totalAgents.percentChange > 0 ? `+${statistics?.totalAgents.percentChange}%` : `${statistics?.totalAgents.percentChange}%`}
+              changePositive={statistics?.totalAgents.trend === 'up'}
               subtitle="Active users in system"
             />
           </div>
-          <div onClick={() => router.push('/dnc/admin/internal-dnc')} className="cursor-pointer">
+          <div 
+            onClick={() => router.push('/dnc/admin/internal-dnc')} 
+            className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-xl"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                router.push('/dnc/admin/internal-dnc');
+              }
+            }}
+          >
             <StatCard
               title="DNC Entries"
-              value={statistics.dncEntries.count}
+              value={statistics?.dncEntries.count}
               icon={FileText}
               gradient="from-emerald-500 to-teal-600"
-              change={statistics.dncEntries.percentChange > 0 ? `+${statistics.dncEntries.percentChange}%` : `${statistics.dncEntries.percentChange}%`}
-              changePositive={statistics.dncEntries.trend === 'up'}
-              subtitle={`${statistics.dncEntries.activeCount} active • ${statistics.dncEntries.removedCount} removed`}
+              change={statistics?.dncEntries.percentChange > 0 ? `+${statistics?.dncEntries.percentChange}%` : `${statistics?.dncEntries.percentChange}%`}
+              changePositive={statistics?.dncEntries.trend === 'up'}
+              subtitle={`${statistics?.dncEntries.activeCount} active • ${statistics?.dncEntries.removedCount} removed`}
             />
           </div>
-          <div onClick={() => router.push('/dnc/admin/activity')} className="cursor-pointer">
+          <div 
+            onClick={() => router.push('/dnc/admin/activity')} 
+            className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-xl"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                router.push('/dnc/admin/activity');
+              }
+            }}
+          >
             <StatCard
               title="Active Today"
-              value={statistics.activeToday.count}
+              value={statistics?.activeToday.count}
               icon={Activity}
               gradient="from-purple-500 to-pink-600"
-              change={statistics.activeToday.percentChange > 0 ? `+${statistics.activeToday.percentChange}%` : `${statistics.activeToday.percentChange}%`}
-              changePositive={statistics.activeToday.trend === 'up'}
+              change={statistics?.activeToday.percentChange > 0 ? `+${statistics?.activeToday.percentChange}%` : `${statistics?.activeToday.percentChange}%`}
+              changePositive={statistics?.activeToday.trend === 'up'}
               subtitle="Currently online"
             />
           </div>
-          <div className="cursor-pointer">
+          <div 
+            className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-xl"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                // Add navigation for compliance rate if needed
+              }
+            }}
+          >
             <StatCard
               title="Compliance Rate"
-              value={statistics.complianceRate}
+              value={statistics?.complianceRate}
               icon={Shield}
               gradient="from-orange-500 to-red-600"
               subtitle="System compliance"
@@ -138,7 +176,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Charts Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6 mt-6 sm:mt-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-2 gap-4 sm:gap-6 mt-6 sm:mt-8">
           {/* DNC Registrations Trend */}
           <div className="bg-card border rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-lg hover:shadow-xl transition-shadow">
             <div className="flex items-center gap-3 mb-4 sm:mb-6">
@@ -206,7 +244,7 @@ export default function AdminDashboardPage() {
                   labelStyle={{ color: 'hsl(var(--foreground))' }}
                 />
                 <Legend />
-                {agentActivityData.length > 0 && Object.keys(agentActivityData[0])
+                {agentActivityData?.length > 0 && Object.keys(agentActivityData[0])
                   .filter(key => key !== 'week')
                   .map((agentKey, index) => {
                     const colors = ['#a855f7', '#ec4899', '#3b82f6', '#10b981', '#f59e0b'];
@@ -226,7 +264,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Top Agent Performance */}
-        {agentPerformance.length > 0 && (
+        {agentPerformance?.length > 0 && (
           <div className="mt-6 bg-card border rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-3">
@@ -240,7 +278,8 @@ export default function AdminDashboardPage() {
               </div>
               <button
                 onClick={() => router.push('/dnc/admin/agents')}
-                className="text-xs text-primary hover:text-primary/80 font-medium transition-colors flex items-center gap-1"
+                className="text-xs text-primary hover:text-primary/80 font-medium transition-colors flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded px-2 py-1"
+                tabIndex={0}
               >
                 View All <ArrowRight className="w-3 h-3" />
               </button>
@@ -257,7 +296,7 @@ export default function AdminDashboardPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {agentPerformance.slice(0, 5).map((agent: any, index: number) => (
+                  {agentPerformance?.slice(0, 5).map((agent: any, index: number) => (
                     <tr key={agent.agentId} className="border-b last:border-0 hover:bg-muted/20 transition-colors">
                       <td className="p-3">
                         <div>
@@ -307,7 +346,8 @@ export default function AdminDashboardPage() {
             </div>
             <button 
               onClick={() => router.push('/dnc/admin/activity')}
-              className="text-xs text-primary hover:text-primary/80 font-medium transition-colors cursor-pointer flex items-center gap-1 hover:gap-2 transition-all"
+              className="text-xs text-primary hover:text-primary/80 font-medium transition-colors cursor-pointer flex items-center gap-1 hover:gap-2 transition-all focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded px-2 py-1"
+              tabIndex={0}
             >
               View All <ArrowRight className="w-3 h-3" />
             </button>
@@ -316,7 +356,7 @@ export default function AdminDashboardPage() {
             <div className="text-center py-12">
               <LoadingSpinner size="md" message="Loading activity..." />
             </div>
-          ) : recentActivity.length === 0 ? (
+          ) : recentActivity?.length === 0 ? (
             <div className="text-center py-12">
               <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-3">
                 <Activity className="w-8 h-8 text-muted-foreground" />
@@ -325,7 +365,7 @@ export default function AdminDashboardPage() {
             </div>
           ) : (
             <div className="space-y-1">
-              {recentActivity.map((activity, index) => (
+              {recentActivity?.map((activity: any, index: number) => (
                 <ActivityListItem
                   key={index}
                   user={activity.userName}
