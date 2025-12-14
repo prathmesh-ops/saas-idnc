@@ -748,9 +748,12 @@ console.log(dncTrendData,statistics,'dncTrendData')
                                 {agent.agent_name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
                               </div>
                               <div>
-                                <p className="font-semibold text-foreground group-hover:text-primary transition-colors">
+                                <button
+                                  onClick={() => router.push(`/dnc/admin/agents/${agent.id}`)}
+                                  className="font-semibold text-foreground hover:text-primary hover:underline transition-colors cursor-pointer text-left"
+                                >
                                   {agent.agent_name}
-                                </p>
+                                </button>
                               </div>
                             </div>
                           </td>

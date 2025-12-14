@@ -47,6 +47,7 @@ export async function middleware(request: NextRequest) {
     const dncRoutes = [
       "/dashboard",
       "/login",
+      "/signup",
       "/verify",
       "/my-entries",
       "/add-entry",

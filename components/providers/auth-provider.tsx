@@ -12,6 +12,7 @@ interface AuthProviderProps {
 // Public routes that don't require authentication
 const PUBLIC_ROUTES = [
   "/dnc/login",
+  "/dnc/signup",
   "/dnc/forgot-password",
   "/dnc/reset-password",
   "/dnc",

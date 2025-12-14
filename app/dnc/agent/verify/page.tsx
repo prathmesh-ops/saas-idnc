@@ -105,6 +105,12 @@ export default function VerifyPage() {
       return;
     }
 
+    // Check network connectivity first (Bug #8)
+    if (!navigator.onLine) {
+      toast.error("No internet connection. Please check your network and try again.");
+      return;
+    }
+
     setLoading(true);
     try {
       // Filter out empty phone numbers
@@ -114,15 +120,21 @@ export default function VerifyPage() {
         throw new Error("Please enter at least one phone number");
       }
 
+      // Check for duplicate phone numbers (Bug #3)
+      const uniqueNumbers = Array.from(new Set(validNumbers));
+      if (uniqueNumbers.length !== validNumbers.length) {
+        toast.warning("Duplicate phone numbers detected and removed");
+      }
+
       // Validate phone number format
-      for (let i = 0; i < validNumbers.length; i++) {
-        if (!validatePhone(validNumbers[i])) {
+      for (let i = 0; i < uniqueNumbers.length; i++) {
+        if (!validatePhone(uniqueNumbers[i])) {
           throw new Error(`Phone number ${i + 1} must be a valid phone number (10-15 digits)`);
         }
       }
 
-      // Call API for each phone number
-      const verificationPromises:any = validNumbers.map(async (phoneNumber) => {
+      // Call API for each phone number (using unique numbers only)
+      const verificationPromises:any = uniqueNumbers.map(async (phoneNumber) => {
         try {
           const response = await api.get(`/dnc/check/${phoneNumber}`);
           return {
@@ -186,14 +198,58 @@ export default function VerifyPage() {
     try {
       const text = await file.text();
       const lines = text.split("\n").filter(line => line.trim());
-      const numbers = lines.slice(1).map(line => line.split(",")[0].trim()).filter(Boolean);
+      const rawNumbers = lines.slice(1).map(line => line.split(",")[0].trim()).filter(Boolean);
       
-      if (numbers.length === 0) {
+      if (rawNumbers.length === 0) {
         throw new Error("No valid phone numbers found in CSV");
       }
 
-      setParsedNumbers(numbers);
-      toast.success(`Parsed ${numbers.length} phone numbers`);
+      // Bug #5, #6, #7: Validate and filter phone numbers during bulk upload
+      const validatedNumbers: string[] = [];
+      const invalidNumbers: string[] = [];
+      const duplicates: string[] = [];
+      const seenNumbers = new Set<string>();
+
+      rawNumbers.forEach((num) => {
+        // Remove all non-digit characters for validation
+        const digitsOnly = num.replace(/\D/g, '');
+        
+        // Bug #5: Check for non-numeric characters (original had letters)
+        if (!/^[\d\s\-().+]+$/.test(num) && digitsOnly.length === 0) {
+          invalidNumbers.push(num);
+          return;
+        }
+        
+        // Bug #7: Check for phone number length (must be exactly 10 digits)
+        if (digitsOnly.length !== 10) {
+          invalidNumbers.push(num);
+          return;
+        }
+        
+        // Bug #6: Check for duplicates
+        if (seenNumbers.has(digitsOnly)) {
+          duplicates.push(num);
+          return;
+        }
+        
+        seenNumbers.add(digitsOnly);
+        validatedNumbers.push(formatPhoneNumber(num));
+      });
+
+      // Show validation messages
+      if (invalidNumbers.length > 0) {
+        toast.warning(`${invalidNumbers.length} invalid phone number(s) removed (must be 10 digits, numbers only)`);
+      }
+      if (duplicates.length > 0) {
+        toast.warning(`${duplicates.length} duplicate phone number(s) removed`);
+      }
+      
+      if (validatedNumbers.length === 0) {
+        throw new Error("No valid phone numbers found after validation");
+      }
+
+      setParsedNumbers(validatedNumbers);
+      toast.success(`Parsed ${validatedNumbers.length} valid phone numbers`);
     } catch (err: any) {
       toast.error(err.message || "Failed to parse CSV");
       setCsvFile(null);
@@ -208,6 +264,12 @@ export default function VerifyPage() {
 
     // Prevent double execution
     if (isVerifying) {
+      return;
+    }
+
+    // Check network connectivity first (Bug #8)
+    if (!navigator.onLine) {
+      toast.error("No internet connection. Please check your network and try again.");
       return;
     }
 
@@ -278,13 +340,40 @@ export default function VerifyPage() {
       return;
     }
 
-    const headers = "Phone Number,Status,In IDNC,In NDNC,Checked At\n";
-    const rows = results.map(r => 
-      `${r.phone_number},${r.status},${r.in_idnc ? "Yes" : "No"},${r.in_ndnc ? "Yes" : "No"},${r.checked_at || ""}`
-    ).join("\n");
+    // Bug #9: Improved CSV formatting with proper quoting and alignment
+    const headers = ["Phone Number", "Status", "In IDNC", "In NDNC", "Checked At", "Consumer Name", "Address", "Remarks"];
+    const headerRow = headers.join(",") + "\n";
     
-    const csvContent = headers + rows;
-    const blob = new Blob([csvContent], { type: "text/csv" });
+    const rows = results.map(r => {
+      const consumerName = r.entry ? `${r.entry.consumer_first_name} ${r.entry.consumer_last_name}`.trim() : "";
+      const address = r.entry?.address || "";
+      const remarks = r.entry?.remarks || "";
+      const checkedAt = r.checked_at ? new Date(r.checked_at).toLocaleString() : "";
+      
+      // Escape quotes and wrap fields containing commas in quotes
+      const escapeField = (field: string) => {
+        if (field.includes(',') || field.includes('"') || field.includes('\n')) {
+          return `"${field.replace(/"/g, '""')}"`;
+        }
+        return field;
+      };
+      
+      return [
+        escapeField(r.phone_number),
+        escapeField(r.status),
+        r.in_idnc ? "Yes" : "No",
+        r.in_ndnc ? "Yes" : "No",
+        escapeField(checkedAt),
+        escapeField(consumerName),
+        escapeField(address),
+        escapeField(remarks)
+      ].join(",");
+    }).join("\n");
+    
+    // Add BOM for Excel compatibility
+    const BOM = "\uFEFF";
+    const csvContent = BOM + headerRow + rows;
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

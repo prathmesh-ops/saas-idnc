@@ -224,9 +224,20 @@ export default function MyEntriesPage() {
       setToggleStatusId(null);
       toast.success(`Entry ${newStatus === "active" ? "activated" : "deactivated"} successfully`);
       fetchEntries(); // Refresh the list
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to toggle status:", error);
-      toast.error("Failed to update status");
+      
+      // Bug #10 Fix: Provide specific error messages for auth issues
+      if (error.response?.status === 401) {
+        toast.error("Session expired. Please login again.");
+        // Redirect to login page
+        window.location.href = "/dnc/login";
+      } else if (error.response?.status === 403) {
+        toast.error("You don't have permission to perform this action.");
+      } else {
+        const errorMessage = error.response?.data?.message || "Failed to update status. Please try again.";
+        toast.error(errorMessage);
+      }
     }
   };
 
@@ -431,8 +442,13 @@ export default function MyEntriesPage() {
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     const now = new Date();
-    const diffTime = Math.abs(now.getTime() - date.getTime());
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    // Bug #11 Fix: Compare dates by calendar day, not time difference
+    const dateOnly = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const nowOnly = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    
+    const diffTime = nowOnly.getTime() - dateOnly.getTime();
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
     
     if (diffDays === 0) return "Today";
     if (diffDays === 1) return "Yesterday";

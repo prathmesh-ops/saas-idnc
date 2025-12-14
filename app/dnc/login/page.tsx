@@ -194,16 +194,16 @@ export default function DNCLoginPage() {
 
         <div className="w-full max-w-lg md:max-w-md mx-auto px-4 sm:px-0">
           <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-6 sm:mb-10">Sign in</h1>
-          {/* <p className="text-gray-600 mb-8">
+          <p className="text-gray-600 mb-8">
             Don't have an account?{" "}
             <Link
-              href="/dnc/register"
+              href="/dnc/signup"
               className="font-semibold hover:underline"
               style={{ color: primaryColor }}
             >
               Sign up
             </Link>
-          </p> */}
+          </p>
 
           {error && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">

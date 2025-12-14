@@ -9,6 +9,7 @@ import {
   Settings,
   Shield,
 } from "lucide-react";
+import Image from "next/image";
 
 interface AgentSidebarProps {
   activeView: string;
@@ -77,17 +78,17 @@ export function AgentSidebar({
   return (
     <div className={`bg-slate-900 ${isMobile ? 'w-72 h-full' : 'w-64 min-h-screen'} flex-shrink-0 flex flex-col`}>
       {/* Sidebar Header */}
-      <div className="p-5 border-b border-slate-800">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-cyan-500 rounded-xl">
-            <Shield className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <h2 className="text-sm font-semibold text-white">Agent Portal</h2>
-            <p className="text-xs text-slate-400">DNC Management</p>
-          </div>
-        </div>
-      </div>
+       <div className="p-2 border-b bg-gray-300 border-slate-800">
+              <div className="flex flex-col items-center gap-2">
+                <div className="justify-center flex rounded-xl">
+                  <Image src={"/dnc-logo.png"} width={160} height={54} alt="DNC Logo"/>
+                </div>
+                <div className="flex gap-2 items-center">
+                  <div className="text-sm font-semibold text-gray-800">Agent Portal:</div>
+                  <div className="text-xs text-gray-800">DNC Management</div>
+                </div>
+              </div>
+            </div>
 
       {/* Main Menu Label */}
       <div className="px-5 pt-5 pb-2">

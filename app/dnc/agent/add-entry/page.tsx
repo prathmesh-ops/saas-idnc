@@ -109,6 +109,12 @@ export default function AddEntryPage() {
       // Format phone number as XXX-XXX-XXXX
       const formattedValue = formatPhoneNumber(value);
       newEntries[index][field] = formattedValue;
+    } else if (field === 'address') {
+      // Limit address to 250 characters
+      newEntries[index][field] = value.slice(0, 250);
+    } else if (field === 'remarks') {
+      // Limit remarks to 200 characters
+      newEntries[index][field] = value.slice(0, 200);
     } else {
       newEntries[index][field] = value;
     }
