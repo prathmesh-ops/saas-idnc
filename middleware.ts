@@ -1,149 +1,180 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+const validDNCRoutes = [
+  "/dnc",
+  "/dnc/dashboard",
+  "/dnc/login",
+  "/dnc/signup",
+  "/dnc/my-entries",
+  "/dnc/add-entry",
+  "/dnc/admin",
+  "/dnc/agent",
+  // "/dnc/verify",
+];
+
 export async function middleware(request: NextRequest) {
   const hostname = request.headers.get("host") || "";
-  const domain = hostname.split(":")[0]; // Remove port if present
+  const domain = hostname.split(":")[0]; // remove port
   const url = request.nextUrl;
 
-  // Domain-based routing
-  // Super Admin: idnc.onpointsoft.com or localhost -> /admin routes
-  // DNC Tenant: any other subdomain (*.onpointsoft.com) -> /dnc routes
-  
-  // Check if it's the super admin domain
-  const isSuperAdminDomain = domain === "idnc.onpointsoft.com"
-  
-  // Check if it's a DNC tenant domain (any subdomain except idnc)
-  const isDNCTenantDomain = domain.endsWith(".onpointsoft.com") && 
-                            !domain.startsWith("idnc.");
-  
+  const isSuperAdminDomain = domain === "idnc.onpointsoft.com";
+
+  const isDNCTenantDomain =
+    (domain.endsWith(".onpointsoft.com") && !domain.startsWith("idnc.")) ||
+    domain === "localhost" ||
+    domain.startsWith("localhost:");
+
+  /* ---------------- SUPER ADMIN ---------------- */
   if (isSuperAdminDomain) {
-    // Super admin domain
-    // Allow root path "/" to work normally (landing page)
-    // Only redirect if explicitly trying to access admin without full path
-    
-    // If trying to access /dnc routes on super admin domain, redirect to admin
     if (url.pathname.startsWith("/dnc")) {
-      return NextResponse.redirect(new URL("/admin/dashboard", request.url));
+      return NextResponse.redirect(
+        new URL("/admin/dashboard", request.url)
+      );
     }
-    
-    // Set tenant_id for super admin
+
     const response = NextResponse.next();
     response.cookies.set("tenant_id", "super_admin", {
       httpOnly: false,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 60 * 60 * 24, // 24 hours
+      maxAge: 60 * 60 * 24,
     });
     return response;
   }
-  
+
+  /* ---------------- DNC TENANT ---------------- */
   if (isDNCTenantDomain) {
-    // DNC tenant domain (any subdomain except idnc)
-    // Extract subdomain for tenant identification
-    const subdomain = domain.split(".")[0];
-    
-    // List of DNC routes that should be rewritten
+    const subdomain = domain === "localhost" ? "dev" : domain.split(".")[0];
+    const accessToken = request.cookies.get("access_token")?.value;
+    const isAuthenticated = !!accessToken;
+
     const dncRoutes = [
       "/dashboard",
       "/login",
       "/signup",
-      "/verify",
       "/my-entries",
       "/add-entry",
       "/admin",
-      "/agent"
+      "/agent",
     ];
-    
-    // Check if the path matches a DNC route (without /dnc prefix)
-    const isDNCRoute = dncRoutes.some(route => 
-      url.pathname === route || url.pathname.startsWith(route + "/")
+
+    const isDNCRoute = dncRoutes.some(
+      route =>
+        url.pathname === route ||
+        url.pathname.startsWith(route + "/")
     );
-    
-    // Rewrite clean URLs to /dnc/* routes
+
+    /* /dnc */
+    if (url.pathname === "/dnc") {
+      if (isAuthenticated) {
+        return NextResponse.redirect(
+          new URL("/dnc/dashboard", request.url)
+        );
+      }
+
+      const response = NextResponse.rewrite(url);
+      response.cookies.set("tenant_id", `dnc_${subdomain}`, {
+        httpOnly: false,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24,
+      });
+      return response;
+    }
+
+    /* Root → /dnc */
     if (url.pathname === "/" || url.pathname === "") {
-      // Root path -> /dnc
       url.pathname = "/dnc";
       const response = NextResponse.rewrite(url);
       response.cookies.set("tenant_id", `dnc_${subdomain}`, {
         httpOnly: false,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
-        maxAge: 60 * 60 * 24, // 24 hours
+        maxAge: 60 * 60 * 24,
       });
       return response;
-    } else if (isDNCRoute) {
-      // Rewrite /dashboard -> /dnc/dashboard, /login -> /dnc/login, etc.
-      const rewritePath = `/dnc${url.pathname}`;
-      url.pathname = rewritePath;
+    }
+
+    /* Clean URLs → /dnc/* */
+    if (isDNCRoute) {
+      url.pathname = `/dnc${url.pathname}`;
       const response = NextResponse.rewrite(url);
       response.cookies.set("tenant_id", `dnc_${subdomain}`, {
         httpOnly: false,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
-        maxAge: 60 * 60 * 24, // 24 hours
+        maxAge: 60 * 60 * 24,
       });
       return response;
-    } else if (url.pathname.startsWith("/dnc")) {
-      // If someone directly accesses /dnc/*, allow it but set cookie
+    }
+
+    /* Unknown /dnc/* → /dnc */
+    if (url.pathname.startsWith("/dnc")) {
+      const isValid = validDNCRoutes.some(
+        route =>
+          url.pathname === route ||
+          url.pathname.startsWith(route + "/")
+      );
+
+      if (!isValid) {
+        return NextResponse.redirect(new URL("/dnc", request.url));
+      }
+
       const response = NextResponse.next();
       response.cookies.set("tenant_id", `dnc_${subdomain}`, {
         httpOnly: false,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
-        maxAge: 60 * 60 * 24, // 24 hours
+        maxAge: 60 * 60 * 24,
       });
       return response;
-    } else if (url.pathname.startsWith("/admin")) {
-      // Block admin routes on DNC domain
+    }
+
+    /* Block admin */
+    if (url.pathname.startsWith("/admin")) {
       url.pathname = "/dnc";
       return NextResponse.rewrite(url);
     }
-    
-    // For all other routes, just set the cookie
-    const response = NextResponse.next();
+
+    /* Catch-all: redirect unknown routes to /dnc */
+    url.pathname = "/dnc";
+    const response = NextResponse.rewrite(url);
     response.cookies.set("tenant_id", `dnc_${subdomain}`, {
       httpOnly: false,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 60 * 60 * 24, // 24 hours
+      maxAge: 60 * 60 * 24,
     });
     return response;
   }
 
-  // Default behavior for other domains
+  /* ---------------- FALLBACK ---------------- */
   const tenantId = await resolveTenantFromDomain(domain);
   const response = NextResponse.next();
   response.cookies.set("tenant_id", tenantId, {
     httpOnly: false,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    maxAge: 60 * 60 * 24, // 24 hours
+    maxAge: 60 * 60 * 24,
   });
-  
+
   return response;
 }
 
+/* ---------------- HELPERS ---------------- */
 async function resolveTenantFromDomain(domain: string): Promise<string> {
-  // For development/demo purposes, map domains to tenant IDs
   const tenantMap: Record<string, string> = {
-    "localhost": "tenant_default",
+    localhost: "tenant_default",
     "tenant1.localhost": "tenant_1",
     "tenant2.localhost": "tenant_2",
   };
-  
+
   return tenantMap[domain] || "tenant_default";
 }
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - api (API routes)
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     */
     "/((?!api|_next/static|_next/image|favicon.ico).*)",
   ],
 };

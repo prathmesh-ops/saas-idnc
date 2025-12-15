@@ -2,7 +2,7 @@ import { createStore, combineReducers, applyMiddleware, Store, Dispatch, AnyActi
 import { tenantReducer, TenantState } from "./reducers/tenantReducer";
 import { authReducer, AuthState } from "./reducers/authReducer";
 import { settingsReducer, SettingsState } from "./reducers/settingsReducer";
-import { adminReducer, AdminState } from "./reducers/adminReducer";
+import { adminReducer, AdminState } from "../redux/reducers/adminReducer";
 import organizationReducer from "./reducers/organizationReducer";
 import dashboardReducer from "./reducers/dashboardReducer";
 import agentReducer, { AgentState } from "./reducers/agentReducer";

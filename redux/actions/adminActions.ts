@@ -35,7 +35,7 @@ export const fetchAdminStats = () => async (dispatch: any) => {
       // Process the data for charts
       let dncTrendData = [];
       let agentActivityData = [];
-
+      console.log(response.data,"response.data")
       // Process DNC registrations chart data
       if (response.data.charts?.dncRegistrations) {
         const { labels, datasets } = response.data.charts.dncRegistrations;
@@ -67,7 +67,7 @@ export const fetchAdminStats = () => async (dispatch: any) => {
             totalAgents: response.data.statistics?.totalAgents || { count: 0, percentChange: 0, trend: 'stable' },
             dncEntries: response.data.statistics?.dncEntries || { count: 0, percentChange: 0, trend: 'stable', activeCount: 0, removedCount: 0 },
             activeToday: response.data.statistics?.activeToday || { count: 0, percentChange: 0, trend: 'stable' },
-            complianceRate: response.data.complianceRate || "0%",
+            complianceRate: response.data.statistics?.complianceRate || "0%",
           },
           recentActivity: response.data.recentActivity || [],
           agentPerformance: response.data.agentPerformance || [],

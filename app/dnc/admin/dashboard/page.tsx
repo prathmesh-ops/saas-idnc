@@ -54,7 +54,8 @@ export default function AdminDashboardPage() {
   } = useDashboardStats();
   
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-console.log(statistics,'statistics')
+  
+  // Debug logging
   useEffect(() => {
     dispatch(fetchAdminStats());
   }, [dispatch]);
@@ -73,6 +74,21 @@ console.log(statistics,'statistics')
     if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
     return date.toLocaleDateString();
   };
+
+  // Show loading state while fetching data
+  if (loading || !statistics) {
+    return (
+      <DashboardLayout
+        title="Internal DNC Management System"
+        subtitle="Compliance & Registry Management"
+        sidebar={<AdminSidebar activeView="overview" />}
+      >
+        <div className="flex items-center justify-center h-64">
+          <LoadingSpinner />
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout

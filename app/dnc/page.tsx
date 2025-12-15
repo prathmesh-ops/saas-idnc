@@ -23,8 +23,9 @@ export default function DNCLandingPage() {
         if (userRole === "organization_admin" || userRole === "admin") {
           router.push("/dnc/admin/dashboard");
         } else if (userRole === "agent") {
-          router.push("/dnc/verify");
+          router.push("/dnc/agent/dashboard");
         } else {
+          // Default to admin dashboard for unknown roles
           router.push("/dnc/admin/dashboard");
         }
       } catch (error) {
