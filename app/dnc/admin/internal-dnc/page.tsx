@@ -789,11 +789,11 @@ export default function InternalDNCPage() {
                         <td className="p-4">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 bg-gradient-to-br from-primary/20 to-primary/10 rounded-full flex items-center justify-center font-semibold text-primary">
-                              {entry.consumer_first_name.charAt(0).toUpperCase()}{entry.consumer_last_name.charAt(0).toUpperCase()}
+                              {entry?.consumer_first_name?.charAt(0).toUpperCase()}{entry?.consumer_last_name?.charAt(0).toUpperCase()}
                             </div>
                             <div>
                               <p className="font-semibold text-foreground group-hover:text-primary transition-colors">
-                                {entry.consumer_first_name} {entry.consumer_last_name}
+                                {entry?.consumer_first_name} {entry?.consumer_last_name}
                               </p>
                             </div>
                           </div>
@@ -802,12 +802,12 @@ export default function InternalDNCPage() {
                           <div className="space-y-1.5">
                             <div className="flex items-center gap-2 text-sm font-mono">
                               <Phone className="w-3.5 h-3.5 text-muted-foreground" />
-                              <span className="text-foreground">{entry.phone_1}</span>
+                              <span className="text-foreground">{entry?.phone_1}</span>
                             </div>
-                            {entry.phone_2 && (
+                            {entry?.phone_2 && (
                               <div className="flex items-center gap-2 text-xs font-mono">
                                 <Phone className="w-3 h-3 text-muted-foreground" />
-                                <span className="text-muted-foreground">{entry.phone_2}</span>
+                                <span className="text-muted-foreground">{entry?.phone_2}</span>
                               </div>
                             )}
                           </div>
@@ -815,14 +815,14 @@ export default function InternalDNCPage() {
                         <td className="p-4">
                           <div className="flex items-center gap-2">
                             <User className="w-3.5 h-3.5 text-muted-foreground" />
-                            <span className="text-sm text-foreground">{entry.created_by_name}</span>
+                            <span className="text-sm text-foreground">{entry?.created_by_name}</span>
                           </div>
                         </td>
                         <td className="p-4">
                           <div className="flex items-center gap-2 text-sm text-muted-foreground">
                             <Clock className="w-3.5 h-3.5" />
                             <span>
-                              {formatDistanceToNow(new Date(entry.created_at), {
+                              {formatDistanceToNow(new Date(entry?.created_at), {
                                 addSuffix: true,
                               })}
                             </span>
@@ -831,17 +831,17 @@ export default function InternalDNCPage() {
                         <td className="p-4 text-center">
                           <span
                             className={`inline-flex items-center gap-1.5 px-3 py-1.5 capitalize rounded-full text-xs font-semibold shadow-sm ${
-                              entry.status === "active"
+                              entry?.status === "active"
                                 ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
-                                : entry.status === "inactive"
+                                : entry?.status === "inactive"
                                 ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400"
                                 : "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
                             }`}
                           >
                             <div className={`w-1.5 h-1.5 rounded-full ${
-                              entry.status === "active" ? "bg-emerald-500" : entry.status === "inactive" ? "bg-yellow-500" : "bg-red-500"
+                              entry?.status === "active" ? "bg-emerald-500" : entry?.status === "inactive" ? "bg-yellow-500" : "bg-red-500"
                             }`}></div>
-                            {entry.status}
+                            {entry?.status}
                           </span>
                         </td>
                         <td className="p-4">
@@ -861,16 +861,16 @@ export default function InternalDNCPage() {
                               <Edit className="w-4 h-4 text-emerald-600 group-hover/btn:scale-110 transition-transform" />
                             </button>
                             <button
-                              onClick={() => handleStatusChange(entry, entry.status === "active" ? "deactivate" : "activate")}
+                              onClick={() => handleStatusChange(entry, entry?.status === "active" ? "deactivate" : "activate")}
                               className={`p-2 rounded-lg transition-all duration-200 group/btn ${
-                                entry.status === "active"
+                                entry?.status === "active"
                                   ? "hover:bg-yellow-100 dark:hover:bg-yellow-900/30"
                                   : "hover:bg-green-100 dark:hover:bg-green-900/30"
                               }`}
-                              title={entry.status === "active" ? "Deactivate" : "Activate"}
+                              title={entry?.status === "active" ? "Deactivate" : "Activate"}
                             >
                               <Power className={`w-4 h-4 group-hover/btn:scale-110 transition-transform ${
-                                entry.status === "active" ? "text-yellow-600" : "text-green-600"
+                                entry?.status === "active" ? "text-yellow-600" : "text-green-600"
                               }`} />
                             </button>
                             <button
