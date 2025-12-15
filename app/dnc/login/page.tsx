@@ -226,7 +226,6 @@ export default function DNCLoginPage() {
                 onFocus={(e) => (e.target.style.borderColor = primaryColor)}
                 onBlur={(e) => (e.target.style.borderColor = "#d1d5db")}
                 autoComplete="email"
-                required
               />
             </div>
 
@@ -245,7 +244,6 @@ export default function DNCLoginPage() {
                   onFocus={(e) => (e.target.style.borderColor = primaryColor)}
                   onBlur={(e) => (e.target.style.borderColor = "#d1d5db")}
                   autoComplete="current-password"
-                  required
                 />
                 <button
                   type="button"

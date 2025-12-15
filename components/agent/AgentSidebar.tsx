@@ -78,15 +78,15 @@ export function AgentSidebar({
   return (
     <div className={`bg-slate-900 ${isMobile ? 'w-72 h-full' : 'w-64 min-h-screen'} flex-shrink-0 flex flex-col`}>
       {/* Sidebar Header */}
-       <div className="p-2 border-b bg-gray-300 border-slate-800">
+       <div className="p-2 border-b bg-slate-100 border-slate-800">
               <div className="flex flex-col items-center gap-2">
                 <div className="justify-center flex rounded-xl">
                   <Image src={"/dnc-logo.png"} width={160} height={54} alt="DNC Logo"/>
                 </div>
-                <div className="flex gap-2 items-center">
+                {/* <div className="flex gap-2 items-center">
                   <div className="text-sm font-semibold text-gray-800">Agent Portal:</div>
                   <div className="text-xs text-gray-800">DNC Management</div>
-                </div>
+                </div> */}
               </div>
             </div>
 

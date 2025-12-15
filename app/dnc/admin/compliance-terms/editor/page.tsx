@@ -21,6 +21,7 @@ import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { RootState, AppDispatch } from "@/store";
+import { toast } from "react-toastify";
 import {
   clearComplianceMessages,
   ComplianceTerm as ReduxComplianceTerm
@@ -32,7 +33,6 @@ import {
 
 interface ComplianceFormData {
   type: "TCPA" | "National DNC" | "Internal DNC" | "Other";
-  version: string;
   title: string;
   description: string;
   referenceUrl?: string;
@@ -52,7 +52,6 @@ export default function ComplianceCreatePage() {
   const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState<ComplianceFormData>({
     type: "TCPA",
-    version: "",
     title: "",
     description: "",
     referenceUrl: "",
@@ -69,11 +68,11 @@ export default function ComplianceCreatePage() {
   useEffect(() => {
     if (successMessage) {
       console.log("Success:", successMessage);
+      toast.success(successMessage);
       dispatch(clearComplianceMessages());
       // Reset form after successful creation
       setFormData({
         type: "TCPA",
-        version: "",
         title: "",
         description: "",
         referenceUrl: "",
@@ -82,6 +81,7 @@ export default function ComplianceCreatePage() {
     }
     if (error) {
       console.error("Error:", error);
+      toast.error(error);
       dispatch(clearComplianceMessages());
     }
   }, [successMessage, error, dispatch]);
@@ -92,9 +92,7 @@ export default function ComplianceCreatePage() {
     if (!formData.type) {
       newErrors.type = "Compliance type is required";
     }
-    if (!formData.version.trim()) {
-      newErrors.version = "Version is required";
-    }
+   
     if (!formData.title.trim()) {
       newErrors.title = "Title is required";
     }
@@ -124,7 +122,10 @@ export default function ComplianceCreatePage() {
   }, [formData]);
 
   const handleSave = useCallback(async () => {
-    if (!validateForm()) return;
+    if (!validateForm()) {
+      toast.error("Please fix all validation errors before submitting");
+      return;
+    }
 
     setIsSaving(true);
     try {
@@ -144,8 +145,10 @@ export default function ComplianceCreatePage() {
       setTimeout(() => {
         router.push("/dnc/admin/compliance-terms");
       }, 1500);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to save compliance term:", error);
+      const errorMessage = error.response?.data?.message || error.message || "Failed to create compliance term";
+      toast.error(errorMessage);
     } finally {
       setIsSaving(false);
     }
@@ -231,19 +234,7 @@ export default function ComplianceCreatePage() {
                 {errors.type && <p className="text-red-500 text-xs mt-1">{errors.type}</p>}
               </div>
 
-              {/* <div>
-                <label className="block text-sm font-semibold text-foreground mb-2">
-                  Version <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  type="text"
-                  value={formData.version}
-                  onChange={(e) => handleInputChange("version", e.target.value)}
-                  placeholder="e.g., 1.0, 2.1"
-                  className={errors.version ? "border-red-500" : ""}
-                />
-                {errors.version && <p className="text-red-500 text-xs mt-1">{errors.version}</p>}
-              </div> */}
+             
 
               <div className="md:col-span-2">
                 <label className="block text-sm font-semibold text-foreground mb-2">
