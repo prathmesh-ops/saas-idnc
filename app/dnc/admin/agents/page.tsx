@@ -221,7 +221,7 @@ const {
         agent_name: `${agent.first_name} ${agent.last_name}`,
         email: agent.email,
         phone: agent.phone || "-",
-        dnc_count: agent.dnc_count, // API doesn't provide this yet
+        dnc_count: agent.dnc_count || 0,
         last_activity: agent.updated_at,
         status: (agent.is_active ? "active" : "inactive") as
           | "active"

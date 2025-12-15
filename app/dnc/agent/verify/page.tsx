@@ -248,6 +248,11 @@ export default function VerifyPage() {
         throw new Error("No valid phone numbers found after validation");
       }
 
+      // Validate row limit (Issue #10)
+      if (validatedNumbers.length > 5000) {
+        throw new Error("File exceeds maximum limit of 5000 rows. Please split your file and try again.");
+      }
+
       setParsedNumbers(validatedNumbers);
       toast.success(`Parsed ${validatedNumbers.length} valid phone numbers`);
     } catch (err: any) {

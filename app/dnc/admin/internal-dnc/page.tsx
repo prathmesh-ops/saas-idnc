@@ -549,6 +549,14 @@ export default function InternalDNCPage() {
           return;
       }
       
+      // Issue #20: Optimistic update to maintain row position
+      const updatedEntries = entries.map(entry => 
+        entry.id === entryToUpdate.id 
+          ? { ...entry, status: newStatus, removed_at: newStatus === "removed" ? new Date().toISOString() : entry.removed_at }
+          : entry
+      );
+      setEntries(updatedEntries);
+      
       await dncInternalService.updateEntry(parseInt(entryToUpdate.id), {
         status: newStatus,
       });
@@ -556,11 +564,14 @@ export default function InternalDNCPage() {
       toast.success(successMessage);
       setStatusDialogOpen(false);
       setEntryToUpdate(null);
-      await fetchEntries();
+      
+      // Update stats without refetching entire list
       await fetchStats();
     } catch (error: any) {
       console.error("Failed to update entry status:", error);
       toast.error(error.message || "Failed to update DNC entry status");
+      // Revert optimistic update on error
+      await fetchEntries();
     }
   };
 

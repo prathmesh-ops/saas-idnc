@@ -122,25 +122,37 @@ export default function ActivityLogsPage() {
   };
 
   const handleExport = () => {
+    // Issue #11: Properly format CSV with escaped quotes and special characters
+    const escapeCSV = (value: string) => {
+      if (value === null || value === undefined) return '';
+      const stringValue = String(value);
+      // Escape quotes and wrap in quotes if contains comma, quote, or newline
+      if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
+        return `"${stringValue.replace(/"/g, '""')}"`;
+      }
+      return stringValue;
+    };
+
     const csv = [
       ["User", "Action", "Type", "Timestamp", "Details"],
       ...filteredActivities.map((a) => [
-        a.user,
-        a.action,
-        a.type,
-        new Date(a.timestamp).toLocaleString(),
-        a.details || "",
+        escapeCSV(a.user),
+        escapeCSV(a.action),
+        escapeCSV(a.type),
+        escapeCSV(new Date(a.timestamp).toLocaleString()),
+        escapeCSV(a.details || ""),
       ]),
     ]
       .map((row) => row.join(","))
       .join("\n");
 
-    const blob = new Blob([csv], { type: "text/csv" });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
     link.download = `activity-logs-${new Date().toISOString().split("T")[0]}.csv`;
     link.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -186,6 +198,7 @@ export default function ActivityLogsPage() {
               onFiltersChange={setGlobalFilters}
               availableAgents={availableAgents}
               statusOptions={activityTypes}
+              statusFilterLabel="Activity"
             />
 
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
