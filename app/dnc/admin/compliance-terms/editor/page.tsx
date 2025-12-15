@@ -130,10 +130,9 @@ export default function ComplianceCreatePage() {
     try {
       const complianceData = {
         compliance_type: formData.type,
-        version: formData.version,
         title: formData.title,
         description: formData.description,
-        key_points: [], // Empty array since key points are commented out
+        key_points: "", // Empty string since key points are commented out
         reference_url: formData.referenceUrl || undefined,
         effective_date: formData.effectiveDate,
       };
@@ -232,7 +231,7 @@ export default function ComplianceCreatePage() {
                 {errors.type && <p className="text-red-500 text-xs mt-1">{errors.type}</p>}
               </div>
 
-              <div>
+              {/* <div>
                 <label className="block text-sm font-semibold text-foreground mb-2">
                   Version <span className="text-red-500">*</span>
                 </label>
@@ -244,7 +243,7 @@ export default function ComplianceCreatePage() {
                   className={errors.version ? "border-red-500" : ""}
                 />
                 {errors.version && <p className="text-red-500 text-xs mt-1">{errors.version}</p>}
-              </div>
+              </div> */}
 
               <div className="md:col-span-2">
                 <label className="block text-sm font-semibold text-foreground mb-2">

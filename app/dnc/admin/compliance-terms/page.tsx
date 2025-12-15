@@ -16,6 +16,7 @@ import { StatCard } from "@/components/admin/stat-card";
 import { Input } from "@/components/ui/input";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { formatDistanceToNow } from "date-fns";
+import { toast } from "react-toastify";
 import { RootState, AppDispatch } from "@/store";
 import { 
   clearComplianceMessages, 
@@ -180,6 +181,7 @@ export default function ComplianceManagementPage() {
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const [selectedComplianceLocal, setSelectedComplianceLocal] = useState<ComplianceTerm | null>(null);
   const [editingCompliance, setEditingCompliance] = useState<Partial<ComplianceTerm> | null>(null);
+  const [archiveConfirm, setArchiveConfirm] = useState<string | null>(null);
   
   // Form state
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
@@ -302,20 +304,30 @@ export default function ComplianceManagementPage() {
   };
 
   const handleArchive = (id: string) => {
-    // Find the compliance term to get its current data
-    const term = complianceTerms.find(t => t.id === id);
-    if (term) {
-      // Update using Redux thunk
-      dispatch(updateComplianceTerm(id, {
-        compliance_type: term.type,
-        version: term.version,
-        title: term.title,
-        description: term.description,
-        key_points: "",
-        reference_url: term.referenceUrl,
-        effective_date: term.effectiveDate,
-        status: "archived"
-      }) as any);
+    setArchiveConfirm(id);
+  };
+
+  const confirmArchive = () => {
+    if (archiveConfirm) {
+      const term = complianceTerms.find(t => t.id === archiveConfirm);
+      if (term) {
+        // Update using Redux thunk
+        dispatch(updateComplianceTerm(archiveConfirm, {
+          compliance_type: term.type,
+          title: term.title,
+          description: term.description,
+          key_points: "",
+          reference_url: term.referenceUrl,
+          effective_date: term.effectiveDate,
+          status: "archived"
+        }) as any).then(() => {
+          // Show success toast
+          toast.success("Compliance term archived successfully!");
+          // Refresh the list
+          dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
+        });
+      }
+      setArchiveConfirm(null);
     }
   };
 
@@ -384,7 +396,7 @@ export default function ComplianceManagementPage() {
 
     const complianceData = {
       compliance_type: editingCompliance.type!,
-      version: editingCompliance.version!,
+      // version: editingCompliance.version!,
       title: editingCompliance.title!,
       description: editingCompliance.description!,
       key_points: "", // Empty array since key points are commented out
@@ -584,13 +596,13 @@ return (
                           className="pl-10"
                         />
                       </div>
-                      <button 
+                      {/* <button 
                         onClick={handleAddNew}
                         className="bg-gradient-to-r from-cyan-600 to-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
                       >
                         <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
                         Add Compliance
-                      </button>
+                      </button> */}
                     </div>
 
                     <div className="overflow-x-auto">
@@ -1271,6 +1283,32 @@ return (
                 className="px-6 py-2 border rounded-xl font-semibold hover:bg-muted transition-colors"
               >
                 Close Preview
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Archive Confirmation Dialog */}
+      {archiveConfirm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-md mx-4 shadow-xl">
+            <h3 className="text-lg font-semibold text-foreground mb-2">Archive Compliance Term</h3>
+            <p className="text-muted-foreground mb-6">
+              Are you sure you want to archive this compliance term? This action can be reversed.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => setArchiveConfirm(null)}
+                className="px-4 py-2 border rounded-lg font-semibold hover:bg-muted transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmArchive}
+                className="px-4 py-2 bg-orange-600 text-white rounded-lg font-semibold hover:bg-orange-700 transition-colors"
+              >
+                Archive
               </button>
             </div>
           </div>
