@@ -16,7 +16,53 @@ interface Step1BasicInfoProps {
 }
 
 export function Step1BasicInfo({ data, onChange, errors }: Step1BasicInfoProps) {
-  const { organizations } = useSelector((state: RootState) => state.admin);
+  const { organizations } = useSelector((state: RootState) => state.organizations);
+  
+  // Convert organizations data to match the expected type for slug checking
+  const organizationsForSlugCheck = organizations?.map((org: any) => ({
+    id: org.id,
+    name: org.organization_name,
+    slug: org.subdomain,
+    description: org.address,
+    status: org.status,
+    admin: {
+      name: '',
+      email: '',
+      phone: '',
+      status: 'active' as const,
+    },
+    tenant: {
+      subdomain: org.subdomain,
+      customDomain: org.custom_domain,
+      sslStatus: 'pending' as const,
+    },
+    branding: {
+      primaryColor: org.primary_color,
+      secondaryColor: org.secondary_color,
+      metaTitle: '',
+      metaDescription: '',
+      metaKeywords: [],
+    },
+    stats: {
+      totalAgents: 0,
+      activeAgents: 0,
+      pendingInvites: 0,
+      storageUsed: 0,
+      storageQuota: 0,
+    },
+    provisioning: {
+      status: 'complete' as const,
+      steps: {
+        infrastructure: true,
+        database: true,
+        ssl: false,
+        templates: true,
+      },
+    },
+    createdAt: '',
+    updatedAt: '',
+    tenant_id: '',
+  })) || [];
   const [slugChecking, setSlugChecking] = useState(false);
   const [slugAvailable, setSlugAvailable] = useState<boolean | null>(null);
   const [slugSuggestions, setSlugSuggestions] = useState<string[]>([]);
@@ -43,14 +89,14 @@ export function Step1BasicInfo({ data, onChange, errors }: Step1BasicInfoProps) 
 
     setSlugChecking(true);
     const timer = setTimeout(() => {
-      const result = checkSlugAvailability(data.slug, organizations);
+      const result = checkSlugAvailability(data.slug, organizationsForSlugCheck);
       setSlugAvailable(result.available);
       setSlugSuggestions(result.suggestions);
       setSlugChecking(false);
     }, 500);
 
     return () => clearTimeout(timer);
-  }, [data.slug, organizations]);
+  }, [data.slug, organizationsForSlugCheck]);
 
   const charCount = data.description?.length || 0;
   const maxChars = 500;
