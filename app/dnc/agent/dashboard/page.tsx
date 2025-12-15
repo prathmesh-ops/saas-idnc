@@ -111,15 +111,15 @@ export default function AgentDashboard() {
   const fetchDashboardData = async () => {
     setLoading(true);
     try {
-      // Fetch dashboard summary
-      const summaryResponse = await api.get(`/agent/dashboard/summary?dateRange=${dateFilter}`);
+      // Fetch dashboard summary - Issue #6: Fixed endpoint
+      const summaryResponse = await api.get(`/dnc/agent/dashboard/summary?dateRange=${dateFilter}`);
       if (summaryResponse.success) {
         setStats(summaryResponse.data);
       }
 
       // Fetch recent activities
       const activitiesResponse = await api.get(
-        `/agent/recent-activity?page=${currentPage}&search=${searchQuery}`
+        `/dnc/agent/recent-activity?page=${currentPage}&search=${searchQuery}`
       );
       if (activitiesResponse.success) {
         setRecentActivities(activitiesResponse.data.activities);
