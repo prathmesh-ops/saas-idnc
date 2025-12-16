@@ -72,6 +72,7 @@ interface DNCStats {
 export default function AgentDashboard() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
+  const [termsAccepted, setTermsAccepted] = useState<boolean | null>(null);
   const [stats, setStats] = useState<DashboardStats>({
     totalEntriesAdded: 0,
     numbersVerified: 0,
@@ -93,6 +94,7 @@ export default function AgentDashboard() {
   const [userName, setUserName] = useState<string>("Agent");
 
   useEffect(() => {
+    checkTermsAcceptance();
     fetchDashboardData();
 
     // Get user name from local storage
@@ -107,6 +109,38 @@ export default function AgentDashboard() {
       }
     }
   }, [dateFilter, searchQuery, currentPage]);
+
+  const checkTermsAcceptance = async () => {
+    try {
+      // Check if terms were accepted in this session
+      const sessionAccepted = sessionStorage.getItem("terms_accepted");
+      
+      if (sessionAccepted === "true") {
+        setTermsAccepted(true);
+        return;
+      }
+
+      // TODO: Call API to check if agent has accepted terms
+      // const response = await api.get("/agent/terms-acceptance/status");
+      // if (!response.data.accepted) {
+      //   router.push("/dnc/agent/terms-acceptance");
+      // } else {
+      //   setTermsAccepted(true);
+      // }
+
+      // For now, always redirect to terms acceptance on first load
+      const hasAcceptedTerms = sessionStorage.getItem("terms_accepted") === "true";
+      if (!hasAcceptedTerms) {
+        router.push("/dnc/agent/terms-acceptance");
+      } else {
+        setTermsAccepted(true);
+      }
+    } catch (error) {
+      console.error("Error checking terms acceptance:", error);
+      // On error, allow access but log the issue
+      setTermsAccepted(true);
+    }
+  };
 
   const fetchDashboardData = async () => {
     setLoading(true);

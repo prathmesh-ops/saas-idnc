@@ -59,15 +59,15 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
   return (
     <div className="w-72 bg-slate-900 h-full overflow-y-auto flex flex-col">
       {/* Logo Header */}
-      <div className="p-2 border-b bg-gray-300 border-slate-800">
+      <div className="p-2 border-b bg-slate-100 border-slate-800">
         <div className="flex flex-col items-center gap-2">
           <div className="justify-center flex rounded-xl">
             <Image src={"/dnc-logo.png"} width={160} height={54} alt="DNC Logo"/>
           </div>
-          <div className="flex gap-2 items-center">
+          {/* <div className="flex gap-2 items-center">
             <div className="text-sm font-semibold text-gray-800">Admin Portal:</div>
             <div className="text-xs text-gray-800">DNC Management</div>
-          </div>
+          </div> */}
         </div>
       </div>
 

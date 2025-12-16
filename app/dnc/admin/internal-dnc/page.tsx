@@ -265,8 +265,8 @@ export default function InternalDNCPage() {
     
     // Apply validation and formatting
     if (field === 'consumer_first_name' || field === 'consumer_last_name') {
-      // Remove special characters, allow only letters, spaces, hyphens, and apostrophes
-      updated[index][field] = value.replace(/[^a-zA-Z\s\-']/g, '');
+      // Remove special characters, allow only letters and spaces
+      updated[index][field] = value.replace(/[^a-zA-Z\s]/g, '');
     } else if (field === 'phone_1' || field === 'phone_2') {
       // Format phone number to xxx-xxx-xxxx
       const digits = value.replace(/\D/g, '');
@@ -292,18 +292,22 @@ export default function InternalDNCPage() {
     const validationErrors: string[] = [];
     
     addEntries.forEach((entry, index) => {
-      // Validate first name
+      // Validate first name (allow only letters and spaces)
       if (!entry.consumer_first_name.trim()) {
         validationErrors.push(`Entry ${index + 1}: First name is required`);
       } else if (entry.consumer_first_name.length < 2) {
         validationErrors.push(`Entry ${index + 1}: First name must be at least 2 characters`);
+      } else if (!/^[a-zA-Z\s]+$/.test(entry.consumer_first_name.trim())) {
+        validationErrors.push(`Entry ${index + 1}: First name can only contain letters and spaces`);
       }
       
-      // Validate last name
+      // Validate last name (allow only letters and spaces)
       if (!entry.consumer_last_name.trim()) {
         validationErrors.push(`Entry ${index + 1}: Last name is required`);
       } else if (entry.consumer_last_name.length < 2) {
         validationErrors.push(`Entry ${index + 1}: Last name must be at least 2 characters`);
+      } else if (!/^[a-zA-Z\s]+$/.test(entry.consumer_last_name.trim())) {
+        validationErrors.push(`Entry ${index + 1}: Last name can only contain letters and spaces`);
       }
       
       // Validate phone number 1

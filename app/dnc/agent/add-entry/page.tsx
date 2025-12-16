@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { AgentLayout } from "@/components/agent/AgentLayout";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import {
@@ -29,6 +30,7 @@ interface EntryForm {
 }
 
 export default function AddEntryPage() {
+  const searchParams = useSearchParams();
   
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -48,6 +50,7 @@ export default function AddEntryPage() {
     duplicateEntries: any[];
   } | null>(null);
   const [showResults, setShowResults] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
   const [entries, setEntries] = useState<EntryForm[]>([
     {
@@ -71,6 +74,31 @@ export default function AddEntryPage() {
       remarks?: string;
     };
   }>({});
+
+  // Validate name (letters and spaces only)
+  // const validateName = (name: string): boolean => {
+  //   return /^[a-zA-Z\s]+$/.test(name.trim()) && name.trim().length >= 2;
+  // };
+
+  // Validate phone number (extract last 10 digits from full numbers)
+  const validatePhoneNumber = (phone: string): boolean => {
+    const digits = phone.replace(/\D/g, '');
+    return digits.length >= 10; // Accept numbers with 10 or more digits
+  };
+
+  // Check for duplicate phone numbers
+  const checkDuplicatePhone = (phone: string, existingEntries: EntryForm[]): boolean => {
+    return existingEntries.some(entry => entry.phone_1 === phone);
+  };
+
+  // Check for bulk mode parameter and open bulk upload sidebar
+  useEffect(() => {
+    const mode = searchParams.get('mode');
+    if (mode === 'bulk') {
+      setActiveView('bulk');
+      setShowBulkUpload(true);
+    }
+  }, [searchParams]);
 
   const addEntry = () => {
     setEntries([
@@ -146,16 +174,16 @@ export default function AddEntryPage() {
     // Remove all non-digit characters
     const digitsOnly = value.replace(/\D/g, '');
     
-    // Limit to 10 digits
-    const limitedDigits = digitsOnly.slice(0, 10);
+    // Extract last 10 digits (for full numbers like +1-xxx-xxx-xxxx)
+    const last10Digits = digitsOnly.length > 10 ? digitsOnly.slice(-10) : digitsOnly;
     
     // Format as XXX-XXX-XXXX
-    if (limitedDigits.length <= 3) {
-      return limitedDigits;
-    } else if (limitedDigits.length <= 6) {
-      return `${limitedDigits.slice(0, 3)}-${limitedDigits.slice(3)}`;
+    if (last10Digits.length <= 3) {
+      return last10Digits;
+    } else if (last10Digits.length <= 6) {
+      return `${last10Digits.slice(0, 3)}-${last10Digits.slice(3)}`;
     } else {
-      return `${limitedDigits.slice(0, 3)}-${limitedDigits.slice(3, 6)}-${limitedDigits.slice(6)}`;
+      return `${last10Digits.slice(0, 3)}-${last10Digits.slice(3, 6)}-${last10Digits.slice(6)}`;
     }
   };
 
@@ -300,6 +328,12 @@ export default function AddEntryPage() {
       const headers = lines[0].toLowerCase().split(",");
 
       const parsed: EntryForm[] = [];
+      const errors: string[] = [];
+      const phoneNumbers = new Set<string>();
+
+      // Clear previous validation errors
+      setValidationErrors([]);
+
       for (let i = 1; i < lines.length; i++) {
         const values = lines[i].split(",");
         const entry: EntryForm = {
@@ -329,13 +363,49 @@ export default function AddEntryPage() {
           }
         });
 
-        if (entry.phone_1) {
-          parsed.push(entry);
+        // Validate the entry
+        if (!entry.phone_1) {
+          errors.push(`Row ${i + 1}: Phone number is required`);
+          continue;
         }
+
+        // Validate and format phone number
+        if (!validatePhoneNumber(entry.phone_1)) {
+          errors.push(`Row ${i + 1}: Invalid phone number format: ${entry.phone_1} (must be 10 digits)`);
+          continue;
+        }
+
+        const formattedPhone = formatPhoneNumber(entry.phone_1);
+
+        // Check for duplicate phone numbers within the CSV (skip duplicates after first)
+        if (phoneNumbers.has(formattedPhone)) {
+          errors.push(`Row ${i + 1}: Duplicate phone number found: ${formattedPhone} (first occurrence kept)`);
+          continue;
+        }
+
+        // Format phone number and check duplicates
+        entry.phone_1 = formattedPhone;
+        if (entry.phone_2) {
+          if (!validatePhoneNumber(entry.phone_2)) {
+            errors.push(`Row ${i + 1}: Invalid phone2 format: ${entry.phone_2} (must be 10 digits)`);
+            continue;
+          }
+          entry.phone_2 = formatPhoneNumber(entry.phone_2);
+        }
+
+        phoneNumbers.add(formattedPhone);
+        parsed.push(entry);
+      }
+
+      // Show errors if any
+      if (errors.length > 0) {
+        setValidationErrors(errors);
+        setCsvFile(null);
+        return;
       }
 
       setParsedEntries(parsed);
-      toast.success(`Parsed ${parsed.length} entries from CSV`);
+      toast.success(`Successfully parsed and validated ${parsed.length} entries from CSV`);
     } catch (err) {
       toast.error("Failed to parse CSV file");
       setCsvFile(null);
@@ -740,6 +810,38 @@ export default function AddEntryPage() {
                   <X className="h-6 w-6" />
                 </button>
               </div>
+
+              {/* Validation Errors */}
+              {validationErrors.length > 0 && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
+                    <div className="flex-1">
+                      <h4 className="text-sm font-semibold text-red-800 mb-2">
+                        CSV Validation Errors ({validationErrors.length})
+                      </h4>
+                      <div className="max-h-40 overflow-y-auto">
+                        {validationErrors.slice(0, 5).map((error, index) => (
+                          <p key={index} className="text-sm text-red-700 mb-1">
+                            {error}
+                          </p>
+                        ))}
+                        {validationErrors.length > 5 && (
+                          <p className="text-sm text-red-600 italic">
+                            ... and {validationErrors.length - 5} more errors
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        onClick={() => setValidationErrors([])}
+                        className="text-xs text-red-600 hover:text-red-800 mt-2 underline"
+                      >
+                        Clear errors
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* CSV Format Info */}
               {parsedEntries.length === 0 && (

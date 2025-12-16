@@ -292,9 +292,8 @@ export default function ComplianceManagementPage() {
     router.push(`/dnc/admin/compliance-terms/editor/${compliance.id}`);
   };
 
-  const handleView = (compliance: ComplianceTerm) => {
-    setSelectedComplianceLocal(compliance);
-    setViewModalOpen(true);
+  const handleView = (term: ComplianceTerm) => {
+    router.push(`/dnc/admin/compliance-terms/${term.id}`);
   };
 
   const handlePreview = () => {

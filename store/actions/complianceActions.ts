@@ -62,12 +62,17 @@ export interface ComplianceTerm {
 export interface ComplianceVersion {
   id: string;
   compliance_id: string;
+  compliance_type: string;
+  title: string;
   version: string;
   effective_date: string;
   status: string;
+  created_at: string;
   updated_at: string;
   modified_by: string;
   description: string;
+  reference_url?: string;
+  created_by?: string;
 }
 
 // Create/Update Compliance Payload
@@ -303,9 +308,23 @@ export const fetchVersionHistorySuccess = (data: {
   payload: data,
 });
 
+export const fetchVersionHistoryFailure = (error: string): FetchVersionHistoryFailureAction => ({
+  type: COMPLIANCE_ACTIONS.FETCH_VERSION_HISTORY_FAILURE,
+  payload: error,
+});
+
+export const publishComplianceRequest = (): PublishComplianceRequestAction => ({
+  type: COMPLIANCE_ACTIONS.PUBLISH_COMPLIANCE_REQUEST,
+});
+
 export const publishComplianceSuccess = (compliance: ComplianceTerm): PublishComplianceSuccessAction => ({
   type: COMPLIANCE_ACTIONS.PUBLISH_COMPLIANCE_SUCCESS,
   payload: compliance,
+});
+
+export const publishComplianceFailure = (error: string): PublishComplianceFailureAction => ({
+  type: COMPLIANCE_ACTIONS.PUBLISH_COMPLIANCE_FAILURE,
+  payload: error,
 });
 
 export const clearComplianceMessages = (): ClearComplianceMessagesAction => ({
