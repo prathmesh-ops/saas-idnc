@@ -221,7 +221,7 @@ const {
         agent_name: `${agent.first_name} ${agent.last_name}`,
         email: agent.email,
         phone: agent.phone || "-",
-        dnc_count: agent.dnc_count, // API doesn't provide this yet
+        dnc_count: agent.dnc_count || 0,
         last_activity: agent.updated_at,
         status: (agent.is_active ? "active" : "inactive") as
           | "active"
@@ -242,25 +242,15 @@ const {
     }
   };
 
-  // Calculate statistics (for current page only, as we don't have all agents loaded)
+  // Use overall statistics from API instead of calculating from current page
   const stats = useMemo(() => {
-    const activeAgents = agents.filter(
-      (a) => (a.status || "active") === "active"
-    ).length;
-    const inactiveAgents = agents.filter((a) => a.status === "inactive").length;
-  
-    const oneDayAgo = new Date(Date.now() - 86400000);
-    const recentActivityCount = agents.filter(
-      (a) => new Date(a.last_activity) > oneDayAgo
-    ).length;
-
     return {
-      totalAgents: totalAgents, // Use total from API pagination
-      activeAgents,
-      inactiveAgents,
-      recentActivityCount,
+      totalAgents: statistics?.agents?.total || totalAgents,
+      activeAgents: statistics?.agents?.active || 0,
+      inactiveAgents: statistics?.agents?.inactive || 0,
+      recentActivityCount: statistics?.activeToday?.count || 0,
     };
-  }, [agents, totalAgents]);
+  }, [statistics, totalAgents]);
 
   // Agents are now filtered by API, so we just use the agents directly
   const filteredAgents = useMemo(() => {

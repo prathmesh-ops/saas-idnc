@@ -63,6 +63,8 @@ export default function MyEntriesPage() {
   const [editFieldErrors, setEditFieldErrors] = useState<Record<string, string>>({});
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalEntries, setTotalEntries] = useState(0);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [addEntryDrawerOpen, setAddEntryDrawerOpen] = useState(false);
   const [newEntry, setNewEntry] = useState({
@@ -120,16 +122,25 @@ export default function MyEntriesPage() {
   const [showResults, setShowResults] = useState(false);
 
   useEffect(() => {
-    fetchEntries();
+    // Reset to page 1 when filters change (but not when only page changes)
+    if (currentPage !== 1) {
+      setCurrentPage(1);
+    } else {
+      fetchEntries();
+    }
   }, [searchQuery, agentFilter, statusFilter, startDate, endDate]);
+
+  useEffect(() => {
+    fetchEntries();
+  }, [currentPage]);
 
   const fetchEntries = async () => {
     setLoading(true);
     try {
       // Build query parameters
       const params: any = {
-        page: 1,
-        limit: 50,
+        page: currentPage,
+        limit: itemsPerPage,
       };
 
       // Add search filter
@@ -158,8 +169,20 @@ export default function MyEntriesPage() {
 
       const response = await api.get("/dnc/entries", { params });
       const entriesData = response.data?.data || response.data || [];
+      const pagination = response.pagination || response.data?.pagination;
+      
       setEntries(entriesData);
       setFilteredEntries(entriesData);
+      
+      // Update pagination state from API response
+      if (pagination) {
+        setTotalPages(pagination.totalPages || 1);
+        setTotalEntries(pagination.total || entriesData.length);
+      } else {
+        setTotalPages(1);
+        setTotalEntries(entriesData.length);
+      }
+      
       calculateStatistics(entriesData);
     } catch (error) {
       console.error("Failed to fetch entries:", error);
@@ -195,6 +218,7 @@ export default function MyEntriesPage() {
     setStatusFilter("All Status");
     setStartDate("");
     setEndDate("");
+    setCurrentPage(1);
   };
 
   const handleExport = () => {
@@ -481,11 +505,8 @@ export default function MyEntriesPage() {
     return date.toLocaleDateString();
   };
 
-  // Pagination calculations
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentEntries = filteredEntries.slice(indexOfFirstItem, indexOfLastItem);
-  const totalPages = Math.ceil(filteredEntries.length / itemsPerPage);
+  // Pagination calculations - now using server-side pagination
+  const currentEntries = filteredEntries; // Already paginated by server
 
   const handlePageChange = (pageNumber: number) => {
     setCurrentPage(pageNumber);
@@ -1113,11 +1134,11 @@ export default function MyEntriesPage() {
         </div>
 
         {/* Pagination */}
-        {filteredEntries.length > itemsPerPage && (
+        {totalPages > 1 && (
           <div className="bg-card border rounded-2xl shadow-sm p-6">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
               <p className="text-sm text-muted-foreground">
-                Showing {indexOfFirstItem + 1} to {Math.min(indexOfLastItem, filteredEntries.length)} of {filteredEntries.length} entries
+                Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, totalEntries)} of {totalEntries} entries
               </p>
               
               <div className="flex items-center gap-2">

@@ -6,9 +6,13 @@ import { useRouter, usePathname } from "next/navigation";
 interface UserSidebarProps {
   activeView: string;
   onViewChange: (view: string) => void;
+  stats?: {
+    totalEntries?: number;
+    thisMonth?: number;
+  };
 }
 
-export function UserSidebar({ activeView, onViewChange }: UserSidebarProps) {
+export function UserSidebar({ activeView, onViewChange, stats }: UserSidebarProps) {
   const router = useRouter();
   const pathname = usePathname();
 
@@ -83,11 +87,11 @@ export function UserSidebar({ activeView, onViewChange }: UserSidebarProps) {
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-sm text-gray-600">Total Entries</span>
-            <span className="text-sm font-bold text-gray-900">0</span>
+            <span className="text-sm font-bold text-gray-900">{stats?.totalEntries || 0}</span>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-sm text-gray-600">This Month</span>
-            <span className="text-sm font-bold text-gray-900">0</span>
+            <span className="text-sm font-bold text-gray-900">{stats?.thisMonth || 0}</span>
           </div>
         </div>
       </div>

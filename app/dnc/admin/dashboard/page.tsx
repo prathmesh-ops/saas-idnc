@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Shield, LogOut, Menu, Users, FileText, Activity, TrendingUp, BarChart3, LineChart as LineChartIcon, PieChart, ArrowUp, ArrowDown, Clock, CheckCircle2, XCircle, AlertCircle, ArrowRight } from "lucide-react";
+import { Shield, LogOut, Menu, Users, FileText, Activity, TrendingUp, BarChart3, LineChart as LineChartIcon, PieChart, ArrowUp, ArrowDown, Clock, CheckCircle2, XCircle, AlertCircle, ArrowRight, Search, Calendar, RotateCcw } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { useBranding } from "../../BrandingContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
@@ -55,10 +55,27 @@ export default function AdminDashboardPage() {
   
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   
+  // Issue #23: Add dashboard filter state
+  const [searchQuery, setSearchQuery] = useState("");
+  const [dateRange, setDateRange] = useState("7days");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  
   // Debug logging
   useEffect(() => {
     dispatch(fetchAdminStats());
   }, [dispatch]);
+
+  const handleRefresh = () => {
+    dispatch(fetchAdminStats());
+  };
+
+  const handleResetFilters = () => {
+    setSearchQuery("");
+    setDateRange("7days");
+    setStartDate("");
+    setEndDate("");
+  };
 
   const formatTimestamp = (timestamp: string) => {
     const date = new Date(timestamp);
@@ -98,12 +115,80 @@ export default function AdminDashboardPage() {
     >
       <div className="space-y-4 sm:space-y-6">
         <div className="mb-6 sm:mb-8">
-          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground mb-2">
-            Admin Overview
-          </h2>
-          <p className="text-sm sm:text-base text-muted-foreground">
-            Manage agents, DNC entries, and compliance for West USA
-          </p>
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground mb-2">
+                Admin Overview
+              </h2>
+              <p className="text-sm sm:text-base text-muted-foreground">
+                Manage agents, DNC entries, and compliance for West USA
+              </p>
+            </div>
+            
+            {/* Issue #23: Dashboard Header Filters */}
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Search */}
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <input
+                  type="text"
+                  placeholder="Search..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10 pr-4 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary w-48"
+                />
+              </div>
+
+              {/* Date Range */}
+              <select
+                value={dateRange}
+                onChange={(e) => setDateRange(e.target.value)}
+                className="px-4 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+              >
+                <option value="7days">Last 7 Days</option>
+                <option value="30days">Last 30 Days</option>
+                <option value="90days">Last 90 Days</option>
+                <option value="custom">Custom Range</option>
+              </select>
+
+              {/* Refresh Button */}
+              <button
+                onClick={handleRefresh}
+                className="p-2 border rounded-lg hover:bg-muted transition-colors"
+                title="Refresh Dashboard"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Custom Date Range (shown when custom is selected) */}
+          {dateRange === "custom" && (
+            <div className="flex flex-wrap items-center gap-2 mb-4">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-muted-foreground" />
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+                <span className="text-muted-foreground">to</span>
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+              </div>
+              <button
+                onClick={handleResetFilters}
+                className="px-3 py-2 text-sm border rounded-lg hover:bg-muted transition-colors"
+              >
+                Reset Filters
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Stats Grid */}
