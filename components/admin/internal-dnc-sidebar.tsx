@@ -188,7 +188,7 @@ console.log(formValues,"formValues")
       {/* Sidebar */}
       <div className="fixed right-0 top-0 bottom-0 w-full md:w-[500px] bg-background z-50 shadow-2xl transform transition-transform duration-300 overflow-y-auto">
         {/* Header */}
-        <div className="sticky top-0 bg-gradient-to-r from-emerald-600 to-teal-600 text-white p-6 shadow-lg z-10">
+        <div className="sticky top-0 bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white p-6 shadow-lg z-10">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-2xl font-bold text-white">
@@ -196,7 +196,7 @@ console.log(formValues,"formValues")
                 {mode === "edit" && "Edit DNC Entry"}
                 {mode === "view" && "DNC Entry Details"}
               </h2>
-              <p className="text-sm text-emerald-100 mt-1">
+              <p className="text-sm text-white/80 mt-1">
                 {mode === "add" && "Register a new phone number"}
                 {mode === "edit" && "Update DNC entry information"}
                 {mode === "view" && "View DNC entry information"}
@@ -459,7 +459,7 @@ console.log(formValues,"formValues")
             <div className="flex gap-3 pt-4 border-t">
               <button
                 onClick={handleSave}
-                className="flex-1 bg-emerald-600 text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+                className="flex-1 bg-[#1F56A3] text-white px-6 py-3 rounded-lg font-semibold hover:bg-[#1F56A3]/90 transition-colors flex items-center justify-center gap-2"
               >
                 <Save className="w-5 h-5" />
                 {mode === "add" ? "Add Entry" : "Save Changes"}

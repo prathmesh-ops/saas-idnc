@@ -6,6 +6,7 @@ import { Shield, LogOut, Menu, Activity, User, FileText, CheckCircle, Trash2, Ed
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
+import { StatCard } from "@/components/admin/stat-card";
 import { GlobalFilter, GlobalFilterState } from "@/components/admin/global-filter";
 import { formatDistanceToNow } from "date-fns";
 
@@ -169,14 +170,14 @@ export default function ActivityLogsPage() {
 
   const getActivityColor = (type: string) => {
     switch (type) {
-      case "create": return "text-green-600 bg-green-50";
-      case "update": return "text-blue-600 bg-blue-50";
-      case "delete": return "text-red-600 bg-red-50";
-      case "verify": return "text-purple-600 bg-purple-50";
-      case "compliance": return "text-orange-600 bg-orange-50";
+      case "create": return "text-[#1F56A3] bg-[#1F56A3]/10";
+      case "update": return "text-[#FFC20E] bg-[#FFC20E]/10";
+      case "delete": return "text-[#BA2C2C] bg-[#BA2C2C]/10";
+      case "verify": return "text-[#1F56A3] bg-[#1F56A3]/10";
+      case "compliance": return "text-[#FFC20E] bg-[#FFC20E]/10";
       case "login":
-      case "logout": return "text-gray-600 bg-gray-50";
-      default: return "text-gray-600 bg-gray-50";
+      case "logout": return "text-[#7A7B7B] bg-[#7A7B7B]/10";
+      default: return "text-[#7A7B7B] bg-[#7A7B7B]/10";
     }
   };
 
@@ -214,7 +215,7 @@ export default function ActivityLogsPage() {
         }
       >
         <main className="flex-1 overflow-y-auto">
-          <div className="max-w-5xl mx-auto space-y-6">
+          <div className=" space-y-6">
             <GlobalFilter
               filters={globalFilters}
               onFiltersChange={setGlobalFilters}
@@ -224,31 +225,46 @@ export default function ActivityLogsPage() {
 
             {/* Dashboard Summary Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-              <div className="bg-card border rounded-xl p-6 text-center">
-                <Activity className="w-8 h-8 text-blue-600 mx-auto mb-3" />
-                <p className="text-3xl font-bold text-foreground mb-1">{summaryStats.totalActivities}</p>
-                <p className="text-sm text-muted-foreground">Total Activities</p>
-              </div>
-              <div className="bg-card border rounded-xl p-6 text-center">
-                <FileText className="w-8 h-8 text-green-600 mx-auto mb-3" />
-                <p className="text-3xl font-bold text-foreground mb-1">{summaryStats.entriesAdded}</p>
-                <p className="text-sm text-muted-foreground">Entries Added</p>
-              </div>
-              <div className="bg-card border rounded-xl p-6 text-center">
-                <Trash2 className="w-8 h-8 text-red-600 mx-auto mb-3" />
-                <p className="text-3xl font-bold text-foreground mb-1">{summaryStats.entriesRemoved}</p>
-                <p className="text-sm text-muted-foreground">Entries Removed</p>
-              </div>
-              <div className="bg-card border rounded-xl p-6 text-center">
-                <CheckCircle className="w-8 h-8 text-purple-600 mx-auto mb-3" />
-                <p className="text-3xl font-bold text-foreground mb-1">{summaryStats.verificationsDone}</p>
-                <p className="text-sm text-muted-foreground">Verifications Done</p>
-              </div>
-              <div className="bg-card border rounded-xl p-6 text-center">
-                <User className="w-8 h-8 text-orange-600 mx-auto mb-3" />
-                <p className="text-3xl font-bold text-foreground mb-1">{summaryStats.agentsLoggedInToday}</p>
-                <p className="text-sm text-muted-foreground">Agents Logged In Today</p>
-              </div>
+              <StatCard
+                title="Total Activities"
+                value={summaryStats.totalActivities}
+                icon={Activity}
+                gradient="from-[#1F56A3] to-[#192B42]"
+                iconBg="bg-gradient-to-br from-[#1F56A3]/20 to-[#192B42]/20"
+                iconColor="text-[#1F56A3]"
+              />
+              <StatCard
+                title="Entries Added"
+                value={summaryStats.entriesAdded}
+                icon={FileText}
+                gradient="from-[#1F56A3] to-[#192B42]"
+                iconBg="bg-gradient-to-br from-[#1F56A3]/20 to-[#192B42]/20"
+                iconColor="text-[#1F56A3]"
+              />
+              <StatCard
+                title="Entries Removed"
+                value={summaryStats.entriesRemoved}
+                icon={Trash2}
+                gradient="from-[#BA2C2C] to-[#192B42]"
+                iconBg="bg-gradient-to-br from-[#BA2C2C]/20 to-[#192B42]/20"
+                iconColor="text-[#BA2C2C]"
+              />
+              <StatCard
+                title="Verifications Done"
+                value={summaryStats.verificationsDone}
+                icon={CheckCircle}
+                gradient="from-[#FFC20E] to-[#1F56A3]"
+                iconBg="bg-gradient-to-br from-[#FFC20E]/20 to-[#1F56A3]/20"
+                iconColor="text-[#FFC20E]"
+              />
+              <StatCard
+                title="Agents Logged In Today"
+                value={summaryStats.agentsLoggedInToday}
+                icon={User}
+                gradient="from-[#192B42] to-[#1F56A3]"
+                iconBg="bg-gradient-to-br from-[#192B42]/20 to-[#1F56A3]/20"
+                iconColor="text-[#192B42]"
+              />
             </div>
 
             {/* Charts Section */}
@@ -265,7 +281,7 @@ export default function ActivityLogsPage() {
                         <span className="text-sm font-medium w-12">{hour}:00</span>
                         <div className="flex-1 bg-muted rounded-full h-6 relative overflow-hidden">
                           <div 
-                            className="absolute left-0 top-0 h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full"
+                            className="absolute left-0 top-0 h-full bg-gradient-to-r from-[#1F56A3] to-[#FFC20E] rounded-full"
                             style={{ width: `${intensity}%` }}
                           />
                           <div className="absolute inset-0 flex items-center justify-center text-xs font-medium">
@@ -301,17 +317,17 @@ export default function ActivityLogsPage() {
                         </div>
                         <div className="flex gap-1 h-2">
                           <div 
-                            className="bg-green-500 rounded-sm"
+                            className="bg-[#1F56A3] rounded-sm"
                             style={{ width: `${total > 0 ? (entries / total) * barWidth : 0}%` }}
                             title={`Entries: ${entries}`}
                           />
                           <div 
-                            className="bg-purple-500 rounded-sm"
+                            className="bg-[#FFC20E] rounded-sm"
                             style={{ width: `${total > 0 ? (verifications / total) * barWidth : 0}%` }}
                             title={`Verifications: ${verifications}`}
                           />
                           <div 
-                            className="bg-orange-500 rounded-sm"
+                            className="bg-[#192B42] rounded-sm"
                             style={{ width: `${total > 0 ? (logins / total) * barWidth : 0}%` }}
                             title={`Logins: ${logins}`}
                           />
@@ -322,15 +338,15 @@ export default function ActivityLogsPage() {
                 </div>
                 <div className="flex gap-4 mt-4 text-xs text-muted-foreground">
                   <div className="flex items-center gap-1">
-                    <div className="w-3 h-3 bg-green-500 rounded-sm" />
+                    <div className="w-3 h-3 bg-[#1F56A3] rounded-sm" />
                     <span>Entries</span>
                   </div>
                   <div className="flex items-center gap-1">
-                    <div className="w-3 h-3 bg-purple-500 rounded-sm" />
+                    <div className="w-3 h-3 bg-[#FFC20E] rounded-sm" />
                     <span>Verifications</span>
                   </div>
                   <div className="flex items-center gap-1">
-                    <div className="w-3 h-3 bg-orange-500 rounded-sm" />
+                    <div className="w-3 h-3 bg-[#192B42] rounded-sm" />
                     <span>Logins</span>
                   </div>
                 </div>
@@ -352,7 +368,7 @@ export default function ActivityLogsPage() {
                 </div>
                 <button 
                   onClick={handleExport} 
-                  className="bg-gradient-to-r from-orange-600 to-orange-500 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
+                  className="bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
                 >
                   <Download className="w-5 h-5 group-hover:scale-110 transition-transform" />
                   Export CSV

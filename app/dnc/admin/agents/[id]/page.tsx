@@ -24,6 +24,7 @@ import {
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { StatCard } from "@/components/admin/stat-card";
 import {
   AgentSidebar,
   AgentFormValues,
@@ -411,353 +412,265 @@ export default function AgentDetailsPage() {
             <span className="font-medium">Back to Agents</span>
           </button>
 
-          {/* Agent Profile Card */}
-          <div className="bg-card border rounded-2xl overflow-hidden shadow-lg">
-            {/* Header with gradient */}
-            <div className="bg-gradient-to-r from-blue-200 to-indigo-200 p-8 text-white">
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-6">
-                  <div className="w-24 h-24 bg-white/70 backdrop-blur-sm text-primary rounded-2xl flex items-center justify-center text-4xl font-bold">
-                    {agent.first_name?.charAt(0)}
-                    {agent.last_name?.charAt(0)}
-                  </div>
-                  <div>
-                    <h1 className="text-3xl font-bold mb-2">{fullName}</h1>
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-semibold ${
-                          agent.is_active
-                            ? "bg-green-500/80 text-green-100"
-                            : "bg-gray-500/80 text-gray-100"
-                        }`}
-                      >
-                        <div
-                          className={`w-2 h-2 rounded-full ${
-                            agent.is_active ? "bg-green-800" : "bg-gray-800"
-                          }`}
-                        ></div>
-                        {agent.is_active ? "Active" : "Inactive"}
-                      </span>
-                      <span className="px-4 py-1.5 bg-white/80 backdrop-blur-sm rounded-full text-sm font-medium text-primary">
-                        {agent.role_name}
-                      </span>
-                    </div>
-                  </div>
+          {/* Agent Profile Header */}
+          <div className="bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-2xl p-8 text-white shadow-xl">
+            <div className="flex items-start justify-between">
+              <div className="flex items-center gap-6">
+                <div className="w-20 h-20 bg-white/90 backdrop-blur-sm text-[#1F56A3] rounded-xl flex items-center justify-center text-3xl font-bold shadow-lg">
+                  {agent.first_name?.charAt(0)}{agent.last_name?.charAt(0)}
                 </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={handleEditAgent}
-                    className="p-3 bg-white/90 hover:bg-white/90 backdrop-blur-sm text-blue-600 rounded-lg transition-all"
-                    title="Edit Agent"
-                  >
-                    <Edit className="w-5 h-5" />
-                  </button>
-                  <button
-                    onClick={handleStatusToggle}
-                    className={`p-3 backdrop-blur-sm rounded-lg transition-all ${
-                      agent.is_active
-                        ? "bg-red-500/80 hover:bg-red-500/30"
-                        : "bg-green-500/80 hover:bg-green-500/30"
-                    }`}
-                    title={
-                      agent.is_active ? "Deactivate Agent" : "Activate Agent"
-                    }
-                  >
-                    {agent.is_active ? (
-                      <UserX className="w-5 h-5" />
-                    ) : (
-                      <UserCheck className="w-5 h-5" />
-                    )}
-                  </button>
+                <div>
+                  <h1 className="text-2xl font-bold mb-2">{fullName}</h1>
+                  <div className="flex items-center gap-3">
+                    <span className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium ${
+                      agent.is_active ? "bg-white/20 text-white" : "bg-white/20 text-white"
+                    }`}>
+                      <div className={`w-2 h-2 rounded-full ${agent.is_active ? "bg-white" : "bg-white/50"}`}></div>
+                      {agent.is_active ? "Active" : "Inactive"}
+                    </span>
+                    <span className="px-3 py-1 bg-white/20 backdrop-blur-sm rounded-full text-sm font-medium text-white">
+                      {agent.role_name}
+                    </span>
+                  </div>
                 </div>
               </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={handleEditAgent}
+                  className="p-2 bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white rounded-lg transition-all"
+                  title="Edit Agent"
+                >
+                  <Edit className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={handleStatusToggle}
+                  className={`p-2 backdrop-blur-sm rounded-lg transition-all ${
+                    agent.is_active ? "bg-white/20 hover:bg-white/30 text-white" : "bg-white/20 hover:bg-white/30 text-white"
+                  }`}
+                  title={agent.is_active ? "Deactivate Agent" : "Activate Agent"}
+                >
+                  {agent.is_active ? <UserX className="w-4 h-4" /> : <UserCheck className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
+          </div>
 
+          {/* Information Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Contact Information */}
-            <div className="p-8">
-              <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-                <User className="w-5 h-5 text-primary" />
+            <div className="bg-card border rounded-xl p-6 shadow-sm">
+              <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                <User className="w-5 h-5 text-[#1F56A3]" />
                 Contact Information
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              </h3>
+              <div className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-1">
                     <Mail className="w-4 h-4" />
-                    Email Address
+                    Email
                   </label>
-                  <p className="text-lg font-semibold">{agent.email}</p>
+                  <p className="font-medium">{agent.email}</p>
                 </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-1">
                     <Phone className="w-4 h-4" />
-                    Phone Number
+                    Phone
                   </label>
-                  <p className="text-lg font-semibold">
-                    {agent.phone || "Not provided"}
-                  </p>
+                  <p className="font-medium">{agent.phone || "Not provided"}</p>
                 </div>
               </div>
             </div>
 
             {/* Account Information */}
-            <div className="p-8 border-t">
-              <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-primary" />
-                Account Information
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-muted-foreground">
-                    Agent ID
-                  </label>
-                  <p className="text-lg font-semibold font-mono">#{agent.id}</p>
+            <div className="bg-card border rounded-xl p-6 shadow-sm">
+              <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                <Calendar className="w-5 h-5 text-[#1F56A3]" />
+                Account Details
+              </h3>
+              <div className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground mb-1 block">Agent ID</label>
+                  <p className="font-mono font-medium">#{agent.id}</p>
                 </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-1">
                     <Calendar className="w-4 h-4" />
-                    Created At
+                    Created
                   </label>
-                  <p className="text-lg font-noraml font-mono">
-                    {new Date(agent.created_at).toLocaleString("en-US", {
+                  <p className="text-sm font-medium">
+                    {new Date(agent.created_at).toLocaleDateString("en-US", {
                       day: "numeric",
                       month: "short",
                       year: "numeric",
-                      hour: "numeric",
-                      minute: "numeric",
-                      second: "numeric",
-                      hour12: true,
-                    })}
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                    <Clock className="w-4 h-4" />
-                    Last Updated
-                  </label>
-                  <p className="text-lg font-normal font-mono">
-                    {new Date(agent.updated_at).toLocaleString("en-US", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                      hour: "numeric",
-                      minute: "numeric",
-                      second: "numeric",
-                      hour12: true,
                     })}
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Activity Statistics */}
-            <div className="p-8 border-t bg-muted/30">
-              <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-                <Activity className="w-5 h-5 text-primary" />
-                Activity & Performance
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="bg-card border rounded-xl p-6 text-center">
-                  <FileText className="w-8 h-8 text-purple-600 mx-auto mb-3" />
-                  <p className="text-3xl font-bold text-foreground mb-1">
-                    {stats.stats?.totalEntries || 0}
-                  </p>
-                  <p className="text-sm text-muted-foreground">Total Entries</p>
+            {/* Activity Summary */}
+            <div className="bg-card border rounded-xl p-6 shadow-sm">
+              <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                <Activity className="w-5 h-5 text-[#1F56A3]" />
+                Activity Summary
+              </h3>
+              <div className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-1">
+                    <FileText className="w-4 h-4" />
+                    Total Entries
+                  </label>
+                  <p className="text-2xl font-bold text-[#1F56A3]">{stats.stats?.totalEntries || 0}</p>
                 </div>
-                <div className="bg-card border rounded-xl p-6 text-center">
-                  <Clock className="w-8 h-8 text-blue-600 mx-auto mb-3" />
-                  <p className="text-lg font-bold text-foreground mb-1">
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-1">
+                    <Clock className="w-4 h-4" />
+                    Last Activity
+                  </label>
+                  <p className="text-sm font-medium">
                     {stats.stats?.lastActivity
-                      ? formatDistanceToNow(new Date(stats.stats.lastActivity), {
-                          addSuffix: true,
-                        })
+                      ? formatDistanceToNow(new Date(stats.stats.lastActivity), { addSuffix: true })
                       : "No activity"}
                   </p>
-                  <p className="text-sm text-muted-foreground">Last Activity</p>
-                </div>
-                <div className="bg-card border rounded-xl p-6 text-center">
-                  {agent.is_active ? (
-                    <>
-                      <CheckCircle2 className="w-8 h-8 text-green-600 mx-auto mb-3" />
-                      <p className="text-lg font-bold text-green-600 mb-1">
-                        Active
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        Account Status
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <AlertCircle className="w-8 h-8 text-gray-600 mx-auto mb-3" />
-                      <p className="text-lg font-bold text-gray-600 mb-1">
-                        Inactive
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        Account Status
-                      </p>
-                    </>
-                  )}
                 </div>
               </div>
             </div>
+          </div>
 
-            {/* Tabs Section */}
-            <div className="border-t">
-              <div className="flex border-b">
+          {/* Activity Tabs */}
+          <div className="bg-card border rounded-xl shadow-sm overflow-hidden">
+            <div className="border-b bg-muted/30">
+              <div className="flex">
                 <button
                   onClick={() => setActiveTab("activity")}
-                  className={`px-6 py-3 font-medium transition-colors ${
+                  className={`flex-1 px-6 py-3 font-medium transition-colors ${
                     activeTab === "activity"
-                      ? "text-primary border-b-2 border-primary"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "text-[#1F56A3] border-b-2 border-[#1F56A3] bg-white/50"
+                      : "text-muted-foreground hover:text-[#1F56A3] hover:bg-white/30"
                   }`}
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-center gap-2">
                     <Activity className="w-4 h-4" />
                     Recent Activity
                   </div>
                 </button>
                 <button
                   onClick={() => setActiveTab("entries")}
-                  className={`px-6 py-3 font-medium transition-colors ${
+                  className={`flex-1 px-6 py-3 font-medium transition-colors ${
                     activeTab === "entries"
-                      ? "text-primary border-b-2 border-primary"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "text-[#1F56A3] border-b-2 border-[#1F56A3] bg-white/50"
+                      : "text-muted-foreground hover:text-[#1F56A3] hover:bg-white/30"
                   }`}
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-center gap-2">
                     <FileText className="w-4 h-4" />
                     DNC Entries
                   </div>
                 </button>
               </div>
+            </div>
 
-              <div className="p-6">
-                {activeTab === "activity" && (
-                  <div className="space-y-4">
-                    <h3 className="text-lg font-semibold mb-4">Recent Activity Logs</h3>
-                    {stats?.recentActivityLogs?.length > 0 ? (
-                      <div className="space-y-3">
-                        {stats?.recentActivityLogs?.map((log:any) => (
-                          <div
-                            key={log._id}
-                            className="bg-card border rounded-lg p-4 hover:shadow-md transition-shadow"
-                          >
-                            <div className="flex items-start justify-between">
-                              <div className="flex-1">
-                                <div className="flex items-center gap-2 mb-2">
-                                  <span
-                                    className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                      log.status === "success"
-                                        ? "bg-green-100 text-green-800"
-                                        : "bg-red-100 text-red-800"
-                                    }`}
-                                  >
-                                    {log.status}
-                                  </span>
-                                  <span className="text-sm text-muted-foreground">
-                                    {log.module}
-                                  </span>
-                                  <span className="text-sm text-muted-foreground">
-                                    • {log.activityType}
-                                  </span>
+            <div className="p-6">
+              {activeTab === "activity" && (
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold mb-4">Activity Logs</h3>
+                  {stats?.recentActivityLogs?.length > 0 ? (
+                    <div className="space-y-3">
+                      {stats?.recentActivityLogs?.map((log:any) => (
+                        <div key={log._id} className="bg-muted/30 rounded-lg p-4 hover:bg-muted/50 transition-colors">
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-2">
+                                <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                  log.status === "success" ? "bg-[#1F56A3]/10 text-[#1F56A3]" : "bg-[#BA2C2C]/10 text-[#BA2C2C]"
+                                }`}>
+                                  {log.status}
+                                </span>
+                                <span className="text-sm text-muted-foreground">{log.module}</span>
+                                <span className="text-sm text-muted-foreground">• {log.activityType}</span>
+                              </div>
+                              <p className="text-sm font-medium text-foreground mb-1">{log.description}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {new Date(log.createdAt).toLocaleString("en-US", {
+                                  day: "numeric",
+                                  month: "short",
+                                  year: "numeric",
+                                  hour: "numeric",
+                                  minute: "numeric",
+                                  hour12: true,
+                                })}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8">
+                      <Activity className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
+                      <p className="text-muted-foreground">No recent activity found</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {activeTab === "entries" && (
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold mb-4">Recent DNC Entries</h3>
+                  {stats?.recentIdncEntries?.length > 0 ? (
+                    <div className="overflow-x-auto">
+                      <table className="w-full">
+                        <thead>
+                          <tr className="border-b">
+                            <th className="text-left py-3 px-4 font-medium text-sm">Name</th>
+                            <th className="text-left py-3 px-4 font-medium text-sm">Phone</th>
+                            <th className="text-left py-3 px-4 font-medium text-sm">Status</th>
+                            <th className="text-left py-3 px-4 font-medium text-sm">Created</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {stats?.recentIdncEntries?.map((entry:any) => (
+                            <tr key={entry.id} className="border-b hover:bg-muted/30">
+                              <td className="py-3 px-4">
+                                <div className="font-medium">
+                                  {entry.consumer_first_name} {entry.consumer_last_name}
                                 </div>
-                                <p className="text-sm font-medium text-foreground mb-1">
-                                  {log.description}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                  {new Date(log.createdAt).toLocaleString("en-US", {
+                              </td>
+                              <td className="py-3 px-4">
+                                <div className="font-mono text-sm">{entry.phone_1}</div>
+                              </td>
+                              <td className="py-3 px-4">
+                                <span className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${
+                                  entry.status === "active" ? "bg-[#1F56A3]/10 text-[#1F56A3]" :
+                                  entry.status === "inactive" ? "bg-[#FFC20E]/10 text-[#FFC20E]" :
+                                  entry.status === "removed" ? "bg-[#BA2C2C]/10 text-[#BA2C2C]" :
+                                  "bg-[#7A7B7B]/10 text-[#7A7B7B]"
+                                }`}>
+                                  {entry.status}
+                                </span>
+                              </td>
+                              <td className="py-3 px-4">
+                                <div className="text-sm text-muted-foreground">
+                                  {new Date(entry.created_at).toLocaleDateString("en-US", {
                                     day: "numeric",
                                     month: "short",
                                     year: "numeric",
-                                    hour: "numeric",
-                                    minute: "numeric",
-                                    hour12: true,
                                   })}
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-center text-muted-foreground py-8">
-                        No recent activity found
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {activeTab === "entries" && (
-                  <div className="space-y-4">
-                    <h3 className="text-lg font-semibold mb-4">Latest DNC Entries</h3>
-                    {stats?.recentIdncEntries?.length > 0 ? (
-                      <div className="overflow-x-auto">
-                        <table className="w-full border-collapse">
-                          <thead>
-                            <tr className="border-b">
-                              <th className="text-left py-3 px-4 font-medium text-sm">Name</th>
-                              <th className="text-left py-3 px-4 font-medium text-sm">Phone</th>
-                              <th className="text-left py-3 px-4 font-medium text-sm">Address</th>
-                              <th className="text-left py-3 px-4 font-medium text-sm">Status</th>
-                              <th className="text-left py-3 px-4 font-medium text-sm">Created</th>
+                                </div>
+                              </td>
                             </tr>
-                          </thead>
-                          <tbody>
-                            {stats?.recentIdncEntries?.map((entry:any) => (
-                              <tr key={entry.id} className="border-b hover:bg-muted/50">
-                                <td className="py-3 px-4">
-                                  <div className="font-medium">
-                                    {entry.consumer_first_name} {entry.consumer_last_name}
-                                  </div>
-                                </td>
-                                <td className="py-3 px-4">
-                                  <div className="font-mono text-sm">{entry.phone_1}</div>
-                                  {entry.phone_2 && (
-                                    <div className="font-mono text-sm text-muted-foreground">
-                                      {entry.phone_2}
-                                    </div>
-                                  )}
-                                </td>
-                                <td className="py-3 px-4">
-                                  <div className="text-sm">{entry.address || "N/A"}</div>
-                                </td>
-                                <td className="py-3 px-4">
-                                  <span
-                                    className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${
-                                      entry.status === "active"
-                                        ? "bg-green-100 text-green-800"
-                                        : entry.status === "inactive"
-                                        ? "bg-yellow-100 text-yellow-800"
-                                        : entry.status === "removed"
-                                        ? "bg-red-100 text-red-800"
-                                        : "bg-gray-100 text-gray-800"
-                                    }`}
-                                  >
-                                    {entry.status}
-                                  </span>
-                                </td>
-                                <td className="py-3 px-4">
-                                  <div className="text-sm text-muted-foreground">
-                                    {new Date(entry.created_at).toLocaleDateString("en-US", {
-                                      day: "numeric",
-                                      month: "short",
-                                      year: "numeric",
-                                    })}
-                                  </div>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    ) : (
-                      <p className="text-center text-muted-foreground py-8">
-                        No DNC entries found
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <div className="text-center py-8">
+                      <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
+                      <p className="text-muted-foreground">No DNC entries found</p>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -765,29 +678,23 @@ export default function AgentDetailsPage() {
           <div className="flex gap-4">
             <button
               onClick={handleEditAgent}
-              className="flex-1 bg-primary text-primary-foreground px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+              className="flex-1 bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white px-6 py-3 rounded-lg font-semibold hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 transition-all duration-200 flex items-center justify-center gap-2 shadow-md hover:shadow-lg"
             >
               <Edit className="w-5 h-5" />
               Edit Agent
             </button>
             <button
               onClick={handleStatusToggle}
-              className={`flex-1 px-6 py-3 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 ${
+              className={`flex-1 px-6 py-3 rounded-lg font-semibold transition-all duration-200 flex items-center justify-center gap-2 shadow-md hover:shadow-lg ${
                 agent.is_active
-                  ? "bg-red-600 text-white hover:bg-red-700"
-                  : "bg-green-600 text-white hover:bg-green-700"
+                  ? "bg-gradient-to-r from-[#BA2C2C] to-[#192B42] text-white hover:from-[#BA2C2C]/90 hover:to-[#192B42]/90"
+                  : "bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white hover:from-[#1F56A3]/90 hover:to-[#192B42]/90"
               }`}
             >
               {agent.is_active ? (
-                <>
-                  <UserX className="w-5 h-5" />
-                  Deactivate Agent
-                </>
+                <><UserX className="w-5 h-5" /> Deactivate</>
               ) : (
-                <>
-                  <UserCheck className="w-5 h-5" />
-                  Activate Agent
-                </>
+                <><UserCheck className="w-5 h-5" /> Activate</>
               )}
             </button>
           </div>

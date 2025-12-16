@@ -476,13 +476,13 @@ export default function AddEntryPage() {
         subtitle="Register phone numbers to the Internal DNC"
         activeView="add"
       >
-        <div className="max-w-5xl mx-auto space-y-3">
+        <div className="space-y-3">
         
         {/* Header Section */}
-        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-xl p-6 shadow-sm">
+        <div className="bg-gradient-to-r from-[#1F56A3]/10 to-[#192B42]/10 border border-[#1F56A3]/30 rounded-xl p-6 shadow-sm">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="p-3 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-md">
+              <div className="p-3 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl shadow-md">
                 <Plus className="h-6 w-6 text-white" />
               </div>
               <div>
@@ -497,7 +497,7 @@ export default function AddEntryPage() {
             
             <Button
               onClick={() => setShowBulkUpload(true)}
-              className="gap-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-5 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+              className="gap-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white px-5 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
             >
               <Upload className="h-4 w-4" />
               Bulk Upload
@@ -549,7 +549,7 @@ export default function AddEntryPage() {
                 {/* Entry Header */}
                 <div className="flex items-center justify-between mb-8 pb-6 border-b border-gray-100">
                   <div className="flex items-center gap-4">
-                    <div className="p-3 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl shadow-md">
+                    <div className="p-3 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl shadow-md">
                       <User className="h-6 w-6 text-white" />
                     </div>
                     <div>
@@ -740,7 +740,7 @@ export default function AddEntryPage() {
                   <Button
                     type="button"
                     onClick={addEntry}
-                    className="gap-2 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white px-5 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+                    className="gap-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white px-5 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
                   >
                     <Plus className="h-4 w-4" />
                     Add Another Entry

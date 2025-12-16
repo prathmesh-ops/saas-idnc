@@ -19,6 +19,13 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { 
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { AdvancedRichTextEditor } from "@/components/ui/advanced-rich-text-editor";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { AdminSidebar } from "@/components/admin-sidebar";
@@ -239,70 +246,74 @@ export default function ComplianceEditorPage() {
       subtitle="Edit existing compliance documentation"
       sidebar={<AdminSidebar activeView="compliance-terms" />}
     >
-      <div className="max-w-5xl mx-auto">
+      <div className="bg-gradient-to-br from-[#F8FAFC] to-white min-h-screen p-6 space-y-6">
         {/* Header Actions */}
-        <div className="flex items-center justify-between mb-6">
-          <Button
-            variant="outline"
-            onClick={handleCancel}
-            className="flex items-center gap-2"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to List
-          </Button>
-          
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              onClick={() => setIsPreviewMode(!isPreviewMode)}
-              className="flex items-center gap-2"
+        <div className="bg-gradient-to-br from-white to-[#F8FAFC] rounded-2xl p-6 shadow-lg border border-[#1F56A3]/20">
+          <div className="flex items-center justify-between">
+            <button
+              onClick={handleCancel}
+              className="flex items-center gap-2 px-4 py-2 text-[#7A7B7B] hover:text-[#1F56A3] transition-colors font-medium"
             >
-              <Eye className="w-4 h-4" />
-              {isPreviewMode ? "Edit Mode" : "Preview Mode"}
-            </Button>
+              <ArrowLeft className="w-4 h-4" />
+              Back to List
+            </button>
             
-            <Button
-              onClick={handleSave}
-              disabled={isSaving || loading}
-              className="flex items-center gap-2"
-            >
-              <Save className="w-4 h-4" />
-              {isSaving ? "Saving..." : "Update"}
-            </Button>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setIsPreviewMode(!isPreviewMode)}
+                className="flex items-center gap-2 px-4 py-2 bg-white border border-[#1F56A3]/30 rounded-lg hover:bg-[#1F56A3]/10 transition-all duration-200 font-medium text-[#1F56A3]"
+              >
+                <Eye className="w-4 h-4" />
+                {isPreviewMode ? "Edit Mode" : "Preview Mode"}
+              </button>
+              
+              <button
+                onClick={handleSave}
+                disabled={isSaving || loading}
+                className="flex items-center gap-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white px-6 py-2 rounded-lg font-semibold hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50"
+              >
+                <Save className="w-4 h-4" />
+                {isSaving ? "Saving..." : "Update"}
+              </button>
+            </div>
           </div>
         </div>
 
         {/* Form Content */}
         <div className="space-y-6">
           {/* Basic Information */}
-          <div className="bg-white border border-gray-200 rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow duration-300">
+          <div className="bg-gradient-to-br from-white to-[#F8FAFC] border border-[#1F56A3]/20 rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-300 min-h-[600px]">
             <div className="flex items-center gap-4 mb-8">
-              <div className="p-3 bg-gradient-to-br from-slate-600 to-slate-700 rounded-xl shadow-md">
+              <div className="p-3 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl shadow-lg">
                 <FileText className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h3 className="text-xl font-bold text-gray-900">Basic Information</h3>
-                <p className="text-sm text-gray-600 mt-1">Core compliance term details</p>
+                <h3 className="text-xl font-bold text-[#1F56A3]">Basic Information</h3>
+                <p className="text-sm text-[#7A7B7B] mt-1">Core compliance term details</p>
               </div>
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-3">
+                <label className="block text-sm font-semibold text-[#1F56A3] mb-3">
                   Compliance Type <span className="text-red-500">*</span>
                 </label>
-                <select
+                <Select
                   value={formData.type}
-                  onChange={(e) => handleInputChange("type", e.target.value)}
-                  className={`w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white transition-all duration-200 shadow-sm hover:shadow-md ${
-                    errors.type ? "border-red-500 ring-red-200" : ""
-                  }`}
+                  onValueChange={(value) => handleInputChange("type", value)}
                 >
-                  <option value="TCPA">TCPA</option>
-                  <option value="National DNC">National DNC</option>
-                  <option value="Internal DNC">Internal DNC</option>
-                  <option value="Other">Other</option>
-                </select>
+                  <SelectTrigger className={`w-full border-[#1F56A3]/30 h-[40px] focus:border-[#1F56A3] focus:ring-[#1F56A3]/20 ${
+                    errors.type ? "border-red-500 ring-red-200" : ""
+                  }`}>
+                    <SelectValue placeholder="Select compliance type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="TCPA">TCPA</SelectItem>
+                    <SelectItem value="National DNC">National DNC</SelectItem>
+                    <SelectItem value="Internal DNC">Internal DNC</SelectItem>
+                    <SelectItem value="Other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
                 {errors.type && <p className="text-red-500 text-xs mt-2 font-medium">{errors.type}</p>}
               </div>
 
@@ -365,10 +376,10 @@ export default function ComplianceEditorPage() {
           </div>
 
           {/* Key Points */}
-          <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-6 shadow-sm">
+          <div className="bg-gradient-to-br from-[#1F56A3]/10 to-[#192B42]/10 border border-[#1F56A3]/30 rounded-xl p-6 shadow-sm">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-blue-500 rounded-lg">
+                <div className="p-2 bg-[#1F56A3] rounded-lg">
                   <FileText className="w-5 h-5 text-white" />
                 </div>
                 <div>
@@ -384,14 +395,14 @@ export default function ComplianceEditorPage() {
             
             <div className="space-y-3">
               {(formData.key_points?.length || 0) === 0 ? (
-                <div className="text-center py-8 border-2 border-dashed border-blue-300 rounded-lg bg-white/50">
-                  <FileText className="w-12 h-12 text-blue-400 mx-auto mb-3" />
+                <div className="text-center py-8 border-2 border-dashed border-[#1F56A3]/30 rounded-lg bg-white/50">
+                  <FileText className="w-12 h-12 text-[#1F56A3]/40 mx-auto mb-3"/>
                   <p className="text-gray-600 font-medium mb-2">No key points added yet</p>
                   <p className="text-sm text-gray-500 mb-4">Click the button below to add your first key point</p>
                   <Button
                     type="button"
                     onClick={addKeyPoint}
-                    className="bg-blue-500 hover:bg-blue-600 text-white shadow-md"
+                    className="bg-[#1F56A3] hover:bg-[#1F56A3]/90 text-white shadow-md"
                   >
                     <span className="mr-2">+</span> Add First Key Point
                   </Button>
@@ -402,8 +413,8 @@ export default function ComplianceEditorPage() {
                     <div key={index} className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow">
                       <div className="flex items-start gap-3">
                         <div className="flex-shrink-0 mt-1">
-                          <div className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center">
-                            <span className="text-xs font-semibold text-blue-600">{index + 1}</span>
+                          <div className="w-6 h-6 bg-[#1F56A3]/10 rounded-full flex items-center justify-center">
+                            <span className="text-xs font-semibold text-[#1F56A3]">{index + 1}</span>
                           </div>
                         </div>
                         <div className="flex-1 min-w-0">
@@ -436,7 +447,7 @@ export default function ComplianceEditorPage() {
                     type="button"
                     variant="outline"
                     onClick={addKeyPoint}
-                    className="w-full border-dashed border-blue-300 text-blue-600 hover:bg-blue-50 hover:border-blue-400 py-3"
+                    className="w-full border-dashed border-[#1F56A3]/30 text-[#1F56A3] hover:bg-[#1F56A3]/10 hover:border-[#1F56A3]/50 py-3"
                   >
                     <span className="mr-2">+</span> Add Another Key Point
                   </Button>
@@ -448,7 +459,7 @@ export default function ComplianceEditorPage() {
           {/* Description */}
           <div className="bg-white border border-gray-200 rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow duration-300">
             <div className="flex items-center gap-4 mb-8">
-              <div className="p-3 bg-gradient-to-br from-purple-600 to-purple-700 rounded-xl shadow-md">
+              <div className="p-3 bg-gradient-to-br from-[#192B42] to-[#1F56A3] rounded-xl shadow-md">
                 <FileText className="w-6 h-6 text-white" />
               </div>
               <div>
@@ -527,8 +538,8 @@ export default function ComplianceEditorPage() {
                             <span
                               className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-semibold ${
                                 version.status === "Active"
-                                  ? "bg-emerald-100 text-emerald-700"
-                                  : "bg-gray-100 text-gray-700"
+                                  ? "bg-[#1F56A3]/10 text-[#1F56A3]"
+                                  : "bg-[#7A7B7B]/10 text-[#7A7B7B]"
                               }`}
                             >
                               {version.status}

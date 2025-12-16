@@ -187,7 +187,7 @@ export default function ActivityLogsPage() {
       </header>
 
       <div className="flex flex-1 overflow-hidden">
-        <div className="hidden md:block flex-shrink-0">
+        <div className="hidden max-h-screen md:block flex-shrink-0">
           <AdminSidebar activeView="activity"/>
         </div>
 

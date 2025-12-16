@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useState } from "react";
 
 interface LoadingSpinnerProps {
   size?: "sm" | "md" | "lg" | "xl";
@@ -15,23 +16,30 @@ const sizeMap = {
   xl: { width: 96, height: 96 },
 };
 
-export function LoadingSpinner({ 
-  size = "md", 
+export function LoadingSpinner({
+  size = "md",
   message,
-  className = "" 
+  className = "",
 }: LoadingSpinnerProps) {
   const dimensions = sizeMap[size];
+  const [imageError, setImageError] = useState(false);
+
+  // Fallback CSS spinner
+  const FallbackSpinner = () => (
+    <div
+      className="animate-spin rounded-full border-2 border-[#1F56A3] border-t-transparent"
+      style={{
+        width: `${dimensions.width}px`,
+        height: `${dimensions.height}px`,
+      }}
+    />
+  );
 
   return (
     <div className={`flex flex-col items-center justify-center ${className}`}>
-      <Image
-        src="/Loading animation blue.gif"
-        alt="Loading..."
-        width={dimensions.width}
-        height={dimensions.height}
-        unoptimized
-        priority
-      />
+    
+        <FallbackSpinner />
+   
       {message && (
         <p className="mt-4 text-muted-foreground font-medium text-center">
           {message}

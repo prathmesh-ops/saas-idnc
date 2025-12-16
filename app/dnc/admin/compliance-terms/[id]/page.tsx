@@ -6,7 +6,8 @@ import { useDispatch } from "react-redux";
 import { 
   FileCheck, Eye, History, 
   Calendar, ChevronDown, ChevronUp,
-  ExternalLink, ArrowLeft, Loader2
+  ExternalLink, ArrowLeft, Loader2,
+  FileText, Link as LinkIcon
 } from "lucide-react";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
@@ -178,7 +179,7 @@ export default function ComplianceDetailsPage() {
         <div className="bg-card rounded-xl border shadow-sm">
           <div className="p-6 border-b">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
+              <div className="w-12 h-12 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl flex items-center justify-center">
                 <FileCheck className="w-6 h-6 text-white" />
               </div>
               <div>
@@ -191,12 +192,12 @@ export default function ComplianceDetailsPage() {
               <span
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold capitalize ${
                   compliance.status === "active" 
-                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
-                    : "bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400"
+                    ? "bg-[#1F56A3]/10 text-[#1F56A3] dark:bg-[#1F56A3]/30 dark:text-[#1F56A3]"
+                    : "bg-[#7A7B7B]/10 text-[#7A7B7B] dark:bg-[#7A7B7B]/30 dark:text-[#7A7B7B]"
                 }`}
               >
                 <div className={`w-1.5 h-1.5 rounded-full ${
-                  compliance.status === "active" ? "bg-emerald-500" : "bg-gray-500"
+                  compliance.status === "active" ? "bg-[#1F56A3]" : "bg-[#7A7B7B]"
                 }`}></div>
                 {compliance.status}
               </span>
@@ -209,25 +210,31 @@ export default function ComplianceDetailsPage() {
           </div>
 
           <div className="p-6 space-y-6">
-            <div>
-              <h3 className="text-lg font-semibold text-foreground mb-3">Description</h3>
+            <div className="bg-gradient-to-br from-white to-[#F8FAFC] border border-[#1F56A3]/20 rounded-xl p-6">
+              <h3 className="text-lg font-semibold text-[#1F56A3] mb-4 flex items-center gap-2">
+                <FileText className="w-5 h-5" />
+                Description
+              </h3>
               <div 
-                className="prose prose-sm max-w-none dark:prose-invert"
+                className="prose prose-sm max-w-none dark:prose-invert text-[#444444]"
                 dangerouslySetInnerHTML={{ __html: compliance.description }}
               />
             </div>
 
             {compliance.reference_url && (
-              <div>
-                <h3 className="text-lg font-semibold text-foreground mb-3">Reference</h3>
+              <div className="bg-gradient-to-br from-white to-[#F8FAFC] border border-[#1F56A3]/20 rounded-xl p-6">
+                <h3 className="text-lg font-semibold text-[#1F56A3] mb-4 flex items-center gap-2">
+                  <LinkIcon className="w-5 h-5" />
+                  Reference
+                </h3>
                 <a
                   href={compliance.reference_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 text-primary hover:underline text-sm"
+                  className="inline-flex items-center gap-2 text-[#1F56A3] hover:text-[#192B42] hover:underline text-sm font-medium transition-colors"
                 >
                   <ExternalLink className="w-4 h-4" />
-                  View Reference Document
+                  {compliance.reference_url}
                 </a>
               </div>
             )}
@@ -331,12 +338,12 @@ export default function ComplianceDetailsPage() {
                             <span
                               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold capitalize ${
                                 version.status === "active" 
-                                  ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
-                                  : "bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400"
+                                  ? "bg-[#1F56A3]/10 text-[#1F56A3] dark:bg-[#1F56A3]/30 dark:text-[#1F56A3]"
+                                  : "bg-[#7A7B7B]/10 text-[#7A7B7B] dark:bg-[#7A7B7B]/30 dark:text-[#7A7B7B]"
                               }`}
                             >
                               <div className={`w-1.5 h-1.5 rounded-full ${
-                                version.status === "active" ? "bg-emerald-500" : "bg-gray-500"
+                                version.status === "active" ? "bg-[#1F56A3]" : "bg-[#7A7B7B]"
                               }`}></div>
                               {version.status}
                             </span>

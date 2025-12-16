@@ -7,6 +7,7 @@ import Link from "next/link";
 import { PageLoader } from "@/components/ui/page-loader";
 import { useEffect } from "react";
 import { WestUSALogo } from "@/components/ui/WestUSALogo";
+import Image from "next/image";
 
 export default function DNCLandingPage() {
   const router = useRouter();
@@ -35,35 +36,34 @@ export default function DNCLandingPage() {
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-gradient-to-br from-white to-[#F8FAFC]">
       {/* Navbar */}
-      <nav className="border-b border-gray-100 bg-white/80 backdrop-blur-sm sticky top-0 z-50">
+      <nav className="border-b border-[#1F56A3]/20 bg-white/90 backdrop-blur-sm sticky top-0 z-50 shadow-sm">
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             {/* Logo */}
-            <div className="flex items-center gap-2">
-              <WestUSALogo size="xl" variant="color" />
+            <div className="flex items-center gap-3">
+                           <Image src="/logo.png" alt="DNC Logo" width={170} height={50} className=" w-auto" />
+
             </div>
 
             {/* Desktop Navigation */}
             <div className="hidden lg:flex md:hidden items-center gap-8">
-              <Link href="#features" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Features</Link>
-              <button onClick={() => document.getElementById('compliance')?.scrollIntoView({ behavior: 'smooth' })} className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Compliance</button>
-              <button onClick={() => document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' })} className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Solutions</button>
-              {/* <Link href="#pricing" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">Pricing</Link> */}
+              <Link href="#features" className="text-[#7A7B7B] hover:text-[#1F56A3] transition-colors text-sm font-semibold">Features</Link>
+              <button onClick={() => document.getElementById('compliance')?.scrollIntoView({ behavior: 'smooth' })} className="text-[#7A7B7B] hover:text-[#1F56A3] transition-colors text-sm font-semibold">Compliance</button>
+              <button onClick={() => document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' })} className="text-[#7A7B7B] hover:text-[#1F56A3] transition-colors text-sm font-semibold">Solutions</button>
             </div>
 
             {/* CTA Buttons */}
             <div className="hidden md:flex items-center gap-4">
               <Link href="/dnc/login">
-                <Button variant="ghost" className="font-medium text-gray-700 hover:text-gray-900">
+                <Button variant="ghost" className="font-medium text-[#7A7B7B] hover:text-white border border-[#1F56A3]/30 hover:border-[#1F56A3]/50 transition-all duration-200">
                   Sign In
                 </Button>
               </Link>
               <Link href="/dnc/register">
                 <Button 
-                  className="font-medium rounded-lg px-6 text-white"
-                  style={{ backgroundColor: "#1F56A3" }}
+                  className="font-medium rounded-lg px-6 text-white bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 transition-all duration-200 shadow-md hover:shadow-lg"
                 >
                   Get Started
                 </Button>
@@ -72,7 +72,7 @@ export default function DNCLandingPage() {
 
             {/* Mobile Menu Button */}
             <div className="md:hidden">
-              <button className="text-gray-600 hover:text-gray-900">
+              <button className="text-[#7A7B7B] hover:text-[#1F56A3] transition-colors">
                 <Menu className="h-6 w-6" />
               </button>
             </div>
@@ -83,23 +83,27 @@ export default function DNCLandingPage() {
       {/* Hero Section */}
       <section className="relative overflow-hidden pt-20 pb-16 md:pt-32 md:pb-24">
         {/* Background decorative elements */}
-        <div className="absolute top-20 right-0 w-96 h-96 bg-purple-100 rounded-full blur-3xl opacity-30"></div>
-        <div className="absolute bottom-0 left-0 w-96 h-96 bg-blue-100 rounded-full blur-3xl opacity-30"></div>
+        <div className="absolute top-20 right-0 w-96 h-96 bg-gradient-to-br from-[#1F56A3]/30 to-[#192B42]/30 rounded-full blur-3xl opacity-40"></div>
+        <div className="absolute bottom-0 left-0 w-96 h-96 bg-gradient-to-br from-[#FFC20E]/20 to-[#1F56A3]/20 rounded-full blur-3xl opacity-30"></div>
         
         <div className="container mx-auto px-6 relative z-10">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             {/* Left Column - Content */}
             <div>
-              <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold text-gray-900 mb-6 leading-tight">
+              <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#1F56A3]/10 to-[#192B42]/10 rounded-full mb-6">
+                <div className="w-2 h-2 bg-[#1F56A3] rounded-full animate-pulse"></div>
+                <span className="text-sm font-semibold text-[#1F56A3]">TCPA Compliant Solution</span>
+              </div>
+              <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold text-[#192B42] mb-6 leading-tight">
                 DNC Compliance Made Simple,
               </h1>
-              <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6" style={{ color: "#1F56A3" }}>
+              <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 bg-gradient-to-r from-[#1F56A3] to-[#192B42] bg-clip-text text-transparent">
                 Protect Your Business from Non-Compliant Calls
               </h2>
-              <p className="text-gray-600 text-lg mb-8 max-w-xl">
+              <p className="text-[#7A7B7B] text-lg mb-8 max-w-xl leading-relaxed">
                 IDNC is your all-in-one compliance and verification platform ensuring your agents follow Do Not Call regulations while protecting you from TCPA penalties.
               </p>
-              <p className="text-gray-500 mb-8">
+              <p className="text-[#7A7B7B] mb-8 leading-relaxed">
                 Verify numbers instantly, manage internal DNC registries, and stay compliant with U.S. telecommunication laws.
               </p>
               
@@ -139,69 +143,69 @@ export default function DNCLandingPage() {
                 <div className="bg-white rounded-2xl shadow-2xl p-6 border border-gray-100">
                   {/* Stats Cards */}
                   <div className="grid grid-cols-2 gap-4 mb-6">
-                    {/* Card 1 */}
-                    <div className="bg-gradient-to-br from-purple-50 to-white rounded-xl p-4 border border-purple-100">
+                          {/* Card 1 */}
+                    <div className="bg-gradient-to-br from-[#1F56A3]/10 to-white rounded-xl p-4 border border-[#1F56A3]/20">
                       <div className="flex items-start justify-between mb-2">
-                        <div className="text-xs text-gray-500 font-medium">Verified Numbers</div>
-                        <TrendingUp className="h-4 w-4 text-green-500" />
+                        <div className="text-xs font-semibold text-[#1F56A3]">Verified Numbers</div>
+                        <TrendingUp className="h-4 w-4 text-[#1F56A3]" />
                       </div>
-                      <div className="text-2xl font-bold text-gray-900 mb-1">2.5K</div>
-                      <div className="text-xs text-green-500">+12.5%</div>
+                      <div className="text-2xl font-bold text-[#192B42] mb-1">2.5K</div>
+                      <div className="text-xs text-[#1F56A3]">+12.5%</div>
                     </div>
 
                     {/* Card 2 */}
-                    <div className="bg-gradient-to-br from-blue-50 to-white rounded-xl p-4 border border-blue-100">
+                    <div className="bg-gradient-to-br from-[#FFC20E]/10 to-white rounded-xl p-4 border border-[#FFC20E]/20">
                       <div className="flex items-start justify-between mb-2">
-                        <div className="text-xs text-gray-500 font-medium">Organizations</div>
-                        <BarChart3 className="h-4 w-4 text-blue-500" />
+                        <div className="text-xs font-semibold text-[#FFC20E]">Organizations</div>
+                        <BarChart3 className="h-4 w-4 text-[#FFC20E]" />
                       </div>
-                      <div className="text-2xl font-bold text-gray-900 mb-1">189</div>
-                      <div className="text-xs text-blue-500">+8.2%</div>
+                      <div className="text-2xl font-bold text-[#192B42] mb-1">189</div>
+                      <div className="text-xs text-[#FFC20E]">+8.2%</div>
                     </div>
 
                     {/* Card 3 */}
-                    <div className="bg-gradient-to-br from-orange-50 to-white rounded-xl p-4 border border-orange-100">
+                    <div className="bg-gradient-to-br from-[#BA2C2C]/10 to-white rounded-xl p-4 border border-[#BA2C2C]/20">
                       <div className="flex items-start justify-between mb-2">
-                        <div className="text-xs text-gray-500 font-medium">Compliance Rate</div>
-                        <Zap className="h-4 w-4 text-orange-500" />
+                        <div className="text-xs font-semibold text-[#BA2C2C]">Compliance Rate</div>
+                        <Zap className="h-4 w-4 text-[#BA2C2C]" />
                       </div>
-                      <div className="text-2xl font-bold text-gray-900 mb-1">98%</div>
-                      <div className="text-xs text-orange-500">+15.3%</div>
+                      <div className="text-2xl font-bold text-[#192B42] mb-1">98%</div>
+                      <div className="text-xs text-[#BA2C2C]">+15.3%</div>
                     </div>
 
                     {/* Card 4 */}
-                    <div className="bg-gradient-to-br from-green-50 to-white rounded-xl p-4 border border-green-100">
+                    <div className="bg-gradient-to-br from-[#7A7B7B]/10 to-white rounded-xl p-4 border border-[#7A7B7B]/20">
                       <div className="flex items-start justify-between mb-2">
-                        <div className="text-xs text-gray-500 font-medium">Active Agents</div>
-                        <Users className="h-4 w-4 text-green-500" />
+                        <div className="text-xs font-semibold text-[#7A7B7B]">Active Agents</div>
+                        <Users className="h-4 w-4 text-[#7A7B7B]" />
                       </div>
-                      <div className="text-2xl font-bold text-gray-900 mb-1">1.2K</div>
-                      <div className="text-xs text-green-500">+9.1%</div>
+                      <div className="text-2xl font-bold text-[#192B42] mb-1">1.2K</div>
+                      <div className="text-xs text-[#7A7B7B]">+9.1%</div>
                     </div>
                   </div>
 
                   {/* Chart Area */}
-                  <div className="bg-gradient-to-br from-gray-50 to-white rounded-xl p-4 border border-gray-100 h-40 flex items-end justify-between gap-2">
+                  <div className="bg-gradient-to-br from-[#F8FAFC] to-white rounded-xl p-4 border border-[#1F56A3]/20 h-40 flex items-end justify-between gap-2">
                     {[40, 70, 45, 80, 60, 90, 55, 75].map((height, i) => (
-                      <div key={i} className="flex-1 bg-gradient-to-t from-purple-500 to-purple-300 rounded-t" style={{ height: `${height}%` }}></div>
+                      <div key={i} className="flex-1 bg-gradient-to-t from-[#1F56A3] to-[#FFC20E] rounded-t" style={{ height: `${height}%` }}></div>
                     ))}
                   </div>
                 </div>
 
                 {/* Floating Elements */}
-                <div className="absolute -top-6 -right-6 bg-white rounded-xl shadow-lg p-4 border border-gray-100 transform rotate-6">
-                  <div className="text-xs text-gray-500 mb-1">Real-Time Verification</div>
-                  <div className="text-sm font-semibold text-gray-900">Instant DNC check against</div>
-                  <div className="text-xs text-gray-400 mt-2">internal registries and TCPA rules.</div>
-                  <div className="text-xs text-gray-400">Preventing costly compliance violations.</div>
+                <div className="absolute -top-6 -right-6 bg-white rounded-xl shadow-lg p-4 border border-[#1F56A3]/20 transform rotate-6">
+                  <div className="text-xs font-semibold text-[#1F56A3] mb-1">Real-Time Verification</div>
+                  <div className="text-sm font-bold text-[#192B42]">Instant DNC check against</div>
+                  <div className="text-xs text-[#7A7B7B] mt-2">internal registries and TCPA rules.</div>
+                  <div className="text-xs text-[#7A7B7B]">Preventing costly compliance violations.</div>
                 </div>
 
-                <div className="absolute -bottom-6 -left-6 bg-white rounded-xl shadow-lg p-4 border border-gray-100 transform -rotate-3">
+                <div className="absolute -bottom-6 -left-6 bg-white rounded-xl shadow-lg p-4 border border-[#1F56A3]/20 transform -rotate-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-pink-400"></div>
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#1F56A3] to-[#FFC20E]"></div>
                     <div>
-                      <div className="text-sm font-semibold text-gray-900">Sarah Johnson</div>
-                      <div className="text-xs text-gray-500">Verified Agent</div>
+                      <div className="text-sm font-bold text-[#192B42]">Sarah Johnson</div>
+                      <div className="text-xs text-[#7A7B7B]">Verified Agent</div>
                     </div>
                   </div>
                 </div>
@@ -291,49 +295,53 @@ export default function DNCLandingPage() {
           </div>
         </div>
       </section> */}
-<section id="features" className="py-14 md:py-20 px-4">
+<section id="features" className="py-14 md:py-20 px-4 bg-gradient-to-br from-[#F8FAFC] to-white">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold mb-3 md:mb-4 text-foreground">Enterprise Features</h2>
-            <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto">
+            <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#1F56A3]/10 to-[#192B42]/10 rounded-full mb-6">
+              <div className="w-2 h-2 bg-[#1F56A3] rounded-full animate-pulse"></div>
+              <span className="text-sm font-semibold text-[#1F56A3]">ENTERPRISE SOLUTIONS</span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold mb-3 md:mb-4 text-[#192B42]">Enterprise Features</h2>
+            <p className="text-base md:text-lg text-[#7A7B7B] max-w-2xl mx-auto">
               Comprehensive tools designed for compliance professionals
             </p>
           </div>
           <div className="grid gap-4 md:grid-cols-3 md:gap-6">
-            <div className="group bg-card p-8 rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 border border-border hover:border-primary/50 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-500"></div>
+            <div className="group bg-white p-8 rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 border border-[#1F56A3]/20 hover:border-[#1F56A3]/40 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-[#1F56A3]/10 to-[#192B42]/10 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-500"></div>
               <div className="relative z-10">
-                <div className="w-14 h-14 bg-primary rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-md">
-                  <Shield className="w-7 h-7 text-primary-foreground" />
+                <div className="w-14 h-14 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg">
+                  <Shield className="w-7 h-7 text-white" />
                 </div>
-                <h3 className="text-xl font-bold mb-3 text-foreground">TCPA Compliance</h3>
-                <p className="text-muted-foreground leading-relaxed">
+                <h3 className="text-xl font-bold mb-3 text-[#192B42]">TCPA Compliance</h3>
+                <p className="text-[#7A7B7B] leading-relaxed">
                   Stay compliant with TCPA regulations and manage your internal DNC registry with automated validation and audit trails.
                 </p>
               </div>
             </div>
             
-            <div className="group bg-card p-8 rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 border border-border hover:border-primary/50 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-500"></div>
+            <div className="group bg-white p-8 rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 border border-[#FFC20E]/20 hover:border-[#FFC20E]/40 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-[#FFC20E]/10 to-[#1F56A3]/10 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-500"></div>
               <div className="relative z-10">
-                <div className="w-14 h-14 bg-green-200 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-md">
-                  <FileCheck className="w-7 h-7 text-green-700" />
+                <div className="w-14 h-14 bg-gradient-to-br from-[#FFC20E] to-[#1F56A3] rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg">
+                  <FileCheck className="w-7 h-7 text-white" />
                 </div>
-                <h3 className="text-xl font-bold mb-3 text-foreground">Bulk Registration</h3>
-                <p className="text-muted-foreground leading-relaxed">
+                <h3 className="text-xl font-bold mb-3 text-[#192B42]">Bulk Registration</h3>
+                <p className="text-[#7A7B7B] leading-relaxed">
                   Efficiently register multiple phone numbers to the Internal DNC registry with CSV upload and instant validation.
                 </p>
               </div>
             </div>
             
-            <div className="group bg-card p-8 rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 border border-border hover:border-primary/50 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-500"></div>
+            <div className="group bg-white p-8 rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 border border-[#BA2C2C]/20 hover:border-[#BA2C2C]/40 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-[#BA2C2C]/10 to-[#1F56A3]/10 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-500"></div>
               <div className="relative z-10">
-                <div className="w-14 h-14 bg-blue-200 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-md">
-                  <Search className="w-7 h-7 text-blue-700" />
+                <div className="w-14 h-14 bg-gradient-to-br from-[#BA2C2C] to-[#1F56A3] rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg">
+                  <Search className="w-7 h-7 text-white" />
                 </div>
-                <h3 className="text-xl font-bold mb-3 text-foreground">Dual Verification</h3>
-                <p className="text-muted-foreground leading-relaxed">
+                <h3 className="text-xl font-bold mb-3 text-[#192B42]">Dual Verification</h3>
+                <p className="text-[#7A7B7B] leading-relaxed">
                   Search both IDNC and National DNC registries simultaneously with detailed results and compliance history.
                 </p>
               </div>
@@ -343,38 +351,40 @@ export default function DNCLandingPage() {
       </section>
 
       {/* Compliance Section */}
-      <section id="compliance" className="py-14 md:py-20 px-4 bg-gradient-to-br from-gray-50 to-white">
+      <section id="compliance" className="py-14 md:py-20 px-4 bg-gradient-to-br from-white to-[#F8FAFC]">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold mb-3 md:mb-4 text-foreground">TCPA Compliance & Protection</h2>
-            <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto">
+            <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#1F56A3]/10 to-[#192B42]/10 rounded-full mb-6">
+              <div className="w-2 h-2 bg-[#1F56A3] rounded-full animate-pulse"></div>
+              <span className="text-sm font-semibold text-[#1F56A3]">COMPLIANCE PROTECTION</span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold mb-3 md:mb-4 text-[#192B42]">TCPA Compliance & Protection</h2>
+            <p className="text-base md:text-lg text-[#7A7B7B] max-w-2xl mx-auto">
               Stay protected from costly TCPA violations with our comprehensive compliance tools
             </p>
           </div>
           
-          <div className="flex justify-center gap-8">
-          
-
-            <div className="bg-white rounded-2xl p-8 shadow-lg border border-gray-100">
-              <div className="w-16 h-16 bg-green-100 rounded-2xl flex items-center justify-center mb-6">
-                <Lock className="w-8 h-8 text-green-600" />
+          <div className="flex justify-center">
+            <div className="bg-gradient-to-br from-white to-[#F8FAFC] rounded-2xl p-8 shadow-lg border border-[#1F56A3]/20 max-w-2xl">
+              <div className="w-16 h-16 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-2xl flex items-center justify-center mb-6">
+                <Lock className="w-8 h-8 text-white" />
               </div>
-              <h3 className="text-2xl font-bold mb-4 text-foreground">Our Protection</h3>
-              <ul className="space-y-4 text-muted-foreground">
+              <h3 className="text-2xl font-bold mb-4 text-[#192B42]">Our Protection</h3>
+              <ul className="space-y-4 text-[#7A7B7B]">
                 <li className="flex items-start gap-3">
-                  <Check className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
+                  <Check className="w-5 h-5 text-[#1F56A3] mt-0.5 flex-shrink-0" />
                   <span>Real-time DNC verification before calls</span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <Check className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
+                  <Check className="w-5 h-5 text-[#1F56A3] mt-0.5 flex-shrink-0" />
                   <span>Internal + National DNC registry checks</span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <Check className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
+                  <Check className="w-5 h-5 text-[#1F56A3] mt-0.5 flex-shrink-0" />
                   <span>Complete audit trail and compliance reports</span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <Check className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
+                  <Check className="w-5 h-5 text-[#1F56A3] mt-0.5 flex-shrink-0" />
                   <span>Automated agent compliance enforcement</span>
                 </li>
               </ul>
@@ -383,11 +393,15 @@ export default function DNCLandingPage() {
         </div>
       </section>
 
-      <section id="how-it-works" className="py-14 md:py-20 px-4 bg-gray-50">
+      <section id="how-it-works" className="py-14 md:py-20 px-4 bg-gradient-to-br from-[#F8FAFC] to-white">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-10 md:mb-16">
-            <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold mb-3 md:mb-4 text-foreground">Simple Three-Step Process</h2>
-            <p className="text-base md:text-lg text-muted-foreground">Get started in minutes with our streamlined workflow</p>
+            <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#1F56A3]/10 to-[#192B42]/10 rounded-full mb-6">
+              <div className="w-2 h-2 bg-[#1F56A3] rounded-full animate-pulse"></div>
+              <span className="text-sm font-semibold text-[#1F56A3]">GET STARTED</span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold mb-3 md:mb-4 text-[#192B42]">Simple Three-Step Process</h2>
+            <p className="text-base md:text-lg text-[#7A7B7B]">Get started in minutes with our streamlined workflow</p>
           </div>
 
           <div className="relative">
@@ -407,7 +421,7 @@ export default function DNCLandingPage() {
                     refY="4"
                     orient="auto"
                   >
-                    <polygon points="0 0, 8 4, 0 8" fill="#1f2937" />
+                    <polygon points="0 0, 8 4, 0 8" fill="#1F56A3" />
                   </marker>
                   <marker
                     id="arrowHead2"
@@ -417,13 +431,13 @@ export default function DNCLandingPage() {
                     refY="4"
                     orient="auto"
                   >
-                    <polygon points="0 0, 8 4, 0 8" fill="#1f2937" />
+                    <polygon points="0 0, 8 4, 0 8" fill="#1F56A3" />
                   </marker>
                 </defs>
                 {/* First arrow: Step 1 to Step 2 - curves upward then down */}
                 <path
                   d="M 230 140 Q 360 50, 490 120"
-                  stroke="#1f2937"
+                  stroke="#1F56A3"
                   strokeWidth="2.5"
                   strokeDasharray="6 4"
                   fill="none"
@@ -433,7 +447,7 @@ export default function DNCLandingPage() {
                 {/* Second arrow: Step 2 to Step 3 - curves upward then down */}
                 <path
                   d="M 710 120 Q 840 50, 970 140"
-                  stroke="#1f2937"
+                  stroke="#1F56A3"
                   strokeWidth="2.5"
                   strokeDasharray="6 4"
                   fill="none"
@@ -447,16 +461,16 @@ export default function DNCLandingPage() {
               {/* Step 1 */}
               <div className="group flex flex-col items-center text-center transition-all duration-300">
                 <div className="mb-5 flex items-center justify-center">
-                  <div className="relative rounded-3xl bg-white shadow-sm border border-gray-100 px-6 py-6 flex items-center justify-center transition-all duration-300 group-hover:shadow-lg group-hover:border-amber-300 group-hover:-translate-y-1">
-                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-amber-400 flex items-center justify-center transition-all duration-300 group-hover:bg-amber-500 group-hover:scale-110">
+                  <div className="relative rounded-3xl bg-white shadow-sm border border-[#1F56A3]/20 px-6 py-6 flex items-center justify-center transition-all duration-300 group-hover:shadow-lg group-hover:border-[#1F56A3]/40 group-hover:-translate-y-1">
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-[#1F56A3] to-[#192B42] flex items-center justify-center transition-all duration-300 group-hover:scale-110">
                       <FileCheck className="w-6 h-6 sm:w-7 sm:h-7 text-white" strokeWidth={2.5} />
                     </div>
                   </div>
                 </div>
-                <h3 className="text-base sm:text-lg font-semibold mb-2.5 text-amber-500 transition-colors duration-300 group-hover:text-amber-600">
+                <h3 className="text-base sm:text-lg font-semibold mb-2.5 text-[#1F56A3] transition-colors duration-300 group-hover:text-[#192B42]">
                   Register Your Account
                 </h3>
-                <p className="text-[11px] sm:text-xs md:text-sm leading-relaxed text-gray-500 max-w-xs transition-colors duration-300 group-hover:text-gray-700">
+                <p className="text-[11px] sm:text-xs md:text-sm leading-relaxed text-[#7A7B7B] max-w-xs transition-colors duration-300 group-hover:text-[#192B42]">
                   Create your secure account using your organization email address and complete the required TCPA acknowledgment to ensure compliance.
                 </p>
               </div>
@@ -464,16 +478,16 @@ export default function DNCLandingPage() {
               {/* Step 2 */}
               <div className="group flex flex-col items-center text-center transition-all duration-300">
                 <div className="mb-5 flex items-center justify-center">
-                  <div className="relative rounded-3xl bg-white shadow-sm border border-gray-100 px-6 py-6 flex items-center justify-center transition-all duration-300 group-hover:shadow-lg group-hover:border-amber-300 group-hover:-translate-y-1">
-                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-amber-400 flex items-center justify-center transition-all duration-300 group-hover:bg-amber-500 group-hover:scale-110">
+                  <div className="relative rounded-3xl bg-white shadow-sm border border-[#FFC20E]/20 px-6 py-6 flex items-center justify-center transition-all duration-300 group-hover:shadow-lg group-hover:border-[#FFC20E]/40 group-hover:-translate-y-1">
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-[#FFC20E] to-[#1F56A3] flex items-center justify-center transition-all duration-300 group-hover:scale-110">
                       <Globe className="w-6 h-6 sm:w-7 sm:h-7 text-white" strokeWidth={2.5} />
                     </div>
                   </div>
                 </div>
-                <h3 className="text-base sm:text-lg font-semibold mb-2.5 text-amber-500 transition-colors duration-300 group-hover:text-amber-600">
+                <h3 className="text-base sm:text-lg font-semibold mb-2.5 text-[#FFC20E] transition-colors duration-300 group-hover:text-[#1F56A3]">
                   Add Numbers to IDNC
                 </h3>
-                <p className="text-[11px] sm:text-xs md:text-sm leading-relaxed text-gray-500 max-w-xs transition-colors duration-300 group-hover:text-gray-700">
+                <p className="text-[11px] sm:text-xs md:text-sm leading-relaxed text-[#7A7B7B] max-w-xs transition-colors duration-300 group-hover:text-[#192B42]">
                   Register phone numbers individually or in bulk to your Internal DNC list, ensuring compliance and preventing unwanted communications.
                 </p>
               </div>
@@ -481,16 +495,16 @@ export default function DNCLandingPage() {
               {/* Step 3 */}
               <div className="group flex flex-col items-center text-center transition-all duration-300">
                 <div className="mb-5 flex items-center justify-center">
-                  <div className="relative rounded-3xl bg-white shadow-sm border border-gray-100 px-6 py-6 flex items-center justify-center transition-all duration-300 group-hover:shadow-lg group-hover:border-amber-300 group-hover:-translate-y-1">
-                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-amber-400 flex items-center justify-center transition-all duration-300 group-hover:bg-amber-500 group-hover:scale-110">
+                  <div className="relative rounded-3xl bg-white shadow-sm border border-[#BA2C2C]/20 px-6 py-6 flex items-center justify-center transition-all duration-300 group-hover:shadow-lg group-hover:border-[#BA2C2C]/40 group-hover:-translate-y-1">
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-[#BA2C2C] to-[#1F56A3] flex items-center justify-center transition-all duration-300 group-hover:scale-110">
                       <Shield className="w-6 h-6 sm:w-7 sm:h-7 text-white" strokeWidth={2.5} />
                     </div>
                   </div>
                 </div>
-                <h3 className="text-base sm:text-lg font-semibold mb-2.5 text-amber-500 transition-colors duration-300 group-hover:text-amber-600">
+                <h3 className="text-base sm:text-lg font-semibold mb-2.5 text-[#BA2C2C] transition-colors duration-300 group-hover:text-[#1F56A3]">
                   Verify & Monitor
                 </h3>
-                <p className="text-[11px] sm:text-xs md:text-sm leading-relaxed text-gray-500 max-w-xs transition-colors duration-300 group-hover:text-gray-700">
+                <p className="text-[11px] sm:text-xs md:text-sm leading-relaxed text-[#7A7B7B] max-w-xs transition-colors duration-300 group-hover:text-[#192B42]">
                   Search any phone number instantly to verify registration status across both IDNC and National DNC databases with detailed reporting.
                 </p>
               </div>
@@ -507,7 +521,8 @@ export default function DNCLandingPage() {
               <div className="">
 
               <div className="flex items-center gap-2 mb-4">
-                <WestUSALogo size="xl" variant="dark" />
+                                           <Image src="/logo.png" alt="DNC Logo" width={170} height={50} className=" w-auto" />
+
               </div>
               <p className="text-gray-400 mb-6 max-w-sm">
                 {"IDNC - Internal Do Not Call compliance and verification platform. Ensuring legal protection, operational transparency, and improved agent efficiency."}
@@ -574,7 +589,8 @@ export default function DNCLandingPage() {
           <div className="border-t border-gray-800 pt-8 mt-8">
             <div className="flex flex-col md:flex-row justify-between items-center gap-6">
               <div className="flex items-center gap-3">
-                <WestUSALogo size="lg" variant="dark" />
+                                           <Image src="/logo.png" alt="DNC Logo" width={170} height={50} className=" w-auto" />
+
               </div>
               
               <p className="text-gray-400 text-sm text-center md:text-left">

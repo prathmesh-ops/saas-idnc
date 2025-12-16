@@ -809,7 +809,7 @@ export default function MyEntriesPage() {
         subtitle="Manage your personal DNC entries"
         activeView="my-entries"
       >
-      <div className="max-w-7xl mx-auto space-y-6">
+      <div className="space-y-6">
         {/* Header with Add Entry Button */}
         <div className="flex justify-between items-center">
           <div>
@@ -841,42 +841,42 @@ export default function MyEntriesPage() {
             title="Total Entries"
             value={statistics.total}
             icon={FileSpreadsheet}
-            gradient="from-cyan-500 to-blue-600"
+            gradient="from-[#1F56A3] to-[#192B42]"
             subtitle="All DNC entries"
           />
           <StatCard
             title="Active"
             value={statistics.active}
             icon={CheckCircle}
-            gradient="from-emerald-500 to-green-600"
+            gradient="from-[#1F56A3] to-[#192B42]"
             subtitle="Currently active"
           />
           <StatCard
             title="Removed"
             value={statistics.removed}
             icon={X}
-            gradient="from-red-500 to-rose-600"
+            gradient="from-[#BA2C2C] to-[#192B42]"
             subtitle="Deactivated"
           />
           <StatCard
             title="Recent"
             value={statistics.recentAdditions}
             icon={TrendingUp}
-            gradient="from-purple-500 to-pink-600"
+            gradient="from-[#FFC20E] to-[#1F56A3]"
             subtitle="Last 24 hours"
           />
           <StatCard
             title="This Week"
             value={statistics.thisWeek}
             icon={Calendar}
-            gradient="from-amber-500 to-orange-600"
+            gradient="from-[#1F56A3] to-[#FFC20E]"
             subtitle="Added this week"
           />
           <StatCard
             title="This Month"
             value={statistics.thisMonth}
             icon={TrendingUp}
-            gradient="from-indigo-500 to-purple-600"
+            gradient="from-[#192B42] to-[#1F56A3]"
             subtitle="Monthly additions"
           />
         </div>

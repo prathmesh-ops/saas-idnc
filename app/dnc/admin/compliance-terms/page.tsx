@@ -454,11 +454,11 @@ return (
         }
       >
         <main className="flex-1 overflow-y-auto">
-          <div className="max-w-6xl mx-auto space-y-6">
+          <div className=" space-y-6">
             {/* Header with Actions */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-2xl font-bold text-foreground">Compliance Terms</h2>
+                <div className="text-2xl font-bold text-foreground">Compliance Terms</div>
                 <p className="text-muted-foreground mt-1">
                   Manage and track compliance documentation
                 </p>
@@ -486,7 +486,7 @@ return (
 
             {/* Loading Indicator */}
             {reduxLoading && (
-              <div className="bg-blue-100 border border-blue-400 text-blue-700 px-4 py-3 rounded-xl flex items-center gap-2">
+              <div className="bg-[#1F56A3]/10 border border-[#1F56A3]/30 text-[#1F56A3] px-4 py-3 rounded-xl flex items-center gap-2">
                 <Loader2 className="w-5 h-5 animate-spin" />
                 <span>Processing...</span>
               </div>
@@ -512,25 +512,25 @@ return (
                 title="Total Documents"
                 value={stats.totalDocs}
                 icon={FileCheck}
-                gradient="from-cyan-500 to-blue-600"
+                gradient="from-[#1F56A3] to-[#192B42]"
               />
               <StatCard
                 title="Active"
                 value={stats.active}
                 icon={CheckCircle2}
-                gradient="from-green-500 to-emerald-600"
+                gradient="from-[#1F56A3] to-[#192B42]"
               />
               <StatCard
                 title="Archived"
                 value={stats.archived}
                 icon={Archive}
-                gradient="from-orange-500 to-amber-600"
+                gradient="from-[#7A7B7B] to-[#444444]"
               />
               <StatCard
                 title="Acceptance Rate"
                 value={`${stats.acceptanceRate}%`}
                 icon={Shield}
-                gradient="from-blue-500 to-indigo-600"
+                gradient="from-[#FFC20E] to-[#1F56A3]"
               />
             </div>
 
@@ -663,7 +663,7 @@ return (
                                 </div>
                               </td>
                               <td className="p-4">
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#1F56A3]/10 text-[#1F56A3] dark:bg-[#1F56A3]/30 dark:text-[#1F56A3]">
                                   v{term.version}
                                 </span>
                               </td>
@@ -683,12 +683,12 @@ return (
                                 <span
                                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 capitalize rounded-full text-xs font-semibold shadow-sm ${
                                     term.status === "Active"
-                                      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
-                                      : "bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400"
+                                      ? "bg-[#1F56A3]/10 text-[#1F56A3] dark:bg-[#1F56A3]/30 dark:text-[#1F56A3]"
+                                      : "bg-[#7A7B7B]/10 text-[#7A7B7B] dark:bg-[#7A7B7B]/30 dark:text-[#7A7B7B]"
                                   }`}
                                 >
                                   <div className={`w-1.5 h-1.5 rounded-full ${
-                                    term.status === "Active" ? "bg-emerald-500" : "bg-gray-500"
+                                    term.status === "Active" ? "bg-[#1F56A3]" : "bg-[#7A7B7B]"
                                   }`}></div>
                                   {term.status}
                                 </span>
@@ -697,22 +697,22 @@ return (
                                 <div className="flex items-center justify-center gap-1">
                                   <button
                                     onClick={() => handleView(term)}
-                                    className="p-2 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg transition-all duration-200 group/btn"
+                                    className="p-2 hover:bg-[#1F56A3]/10 dark:hover:bg-[#1F56A3]/30 rounded-lg transition-all duration-200 group/btn"
                                     title="View Details"
                                   >
-                                    <Eye className="w-4 h-4 text-blue-600 group-hover/btn:scale-110 transition-transform" />
+                                    <Eye className="w-4 h-4 text-[#1F56A3] group-hover/btn:scale-110 transition-transform" />
                                   </button>
                                   <button
                                     onClick={() => handleEdit(term)}
-                                    className="p-2 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 rounded-lg transition-all duration-200 group/btn"
+                                    className="p-2 hover:bg-[#1F56A3]/10 dark:hover:bg-[#1F56A3]/30 rounded-lg transition-all duration-200 group/btn"
                                     title="Edit"
                                   >
-                                    <Edit className="w-4 h-4 text-emerald-600 group-hover/btn:scale-110 transition-transform" />
+                                    <Edit className="w-4 h-4 text-[#1F56A3] group-hover/btn:scale-110 transition-transform" />
                                   </button>
                                   {term.status === "Active" && (
                                     <button
                                       onClick={() => handleArchive(term.id)}
-                                      className="p-2 hover:bg-orange-100 dark:hover:bg-orange-900/30 rounded-lg transition-all duration-200 group/btn"
+                                      className="p-2 hover:bg-[#FFC20E]/10 dark:hover:bg-[#FFC20E]/30 rounded-lg transition-all duration-200 group/btn"
                                       title="Archive"
                                     >
                                       <Archive className="w-4 h-4 text-orange-600 group-hover/btn:scale-110 transition-transform" />

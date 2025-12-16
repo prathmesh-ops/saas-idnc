@@ -660,55 +660,55 @@ export default function InternalDNCPage() {
           />
         }
       >
-        <div className="max-w-7xl mx-auto space-y-6">
+        <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
             <StatCard
               title="Total Entries"
               value={stats.total}
               icon={FileText}
-              gradient="from-emerald-500 to-teal-600"
-              iconBg="bg-gradient-to-br from-emerald-200 to-teal-200"
-              iconColor="text-emerald-600"
+              gradient="from-[#1F56A3] to-[#192B42]"
+              iconBg="bg-gradient-to-br from-[#1F56A3]/20 to-[#192B42]/20"
+              iconColor="text-[#1F56A3]"
             />
             <StatCard
               title="Active"
               value={stats.active}
               icon={CheckCircle}
-              gradient="from-green-500 to-emerald-600"
-              iconBg="bg-gradient-to-br from-green-200 to-emerald-200"
-              iconColor="text-green-600"
+              gradient="from-[#1F56A3] to-[#192B42]"
+              iconBg="bg-gradient-to-br from-[#1F56A3]/20 to-[#192B42]/20"
+              iconColor="text-[#1F56A3]"
             />
             <StatCard
               title="Removed"
               value={stats.removed}
               icon={XCircle}
-              gradient="from-gray-500 to-slate-600"
-              iconBg="bg-gradient-to-br from-gray-200 to-slate-200"
-              iconColor="text-gray-600"
+              gradient="from-[#BA2C2C] to-[#192B42]"
+              iconBg="bg-gradient-to-br from-[#BA2C2C]/20 to-[#192B42]/20"
+              iconColor="text-[#BA2C2C]"
             />
             <StatCard
               title="Added Today"
               value={stats.recentAdditions}
               icon={TrendingUp}
-              gradient="from-blue-500 to-indigo-600"
-              iconBg="bg-gradient-to-br from-blue-200 to-indigo-200"
-              iconColor="text-blue-600"
+              gradient="from-[#FFC20E] to-[#1F56A3]"
+              iconBg="bg-gradient-to-br from-[#FFC20E]/20 to-[#1F56A3]/20"
+              iconColor="text-[#FFC20E]"
             />
             <StatCard
               title="This Week"
               value={stats.thisWeekCount}
               icon={Calendar}
-              gradient="from-purple-500 to-pink-600"
-              iconBg="bg-gradient-to-br from-purple-200 to-pink-200"
-              iconColor="text-purple-600"
+              gradient="from-[#1F56A3] to-[#FFC20E]"
+              iconBg="bg-gradient-to-br from-[#1F56A3]/20 to-[#FFC20E]/20"
+              iconColor="text-[#1F56A3]"
             />
             <StatCard
               title="This Month"
               value={stats.thisMonthCount}
               icon={Calendar}
-              gradient="from-orange-500 to-red-600"
-              iconBg="bg-gradient-to-br from-orange-200 to-red-200"
-              iconColor="text-orange-600"
+              gradient="from-[#192B42] to-[#1F56A3]"
+              iconBg="bg-gradient-to-br from-[#192B42]/20 to-[#1F56A3]/20"
+              iconColor="text-[#192B42]"
             />
           </div>
 
@@ -739,7 +739,7 @@ export default function InternalDNCPage() {
               <div className="flex gap-3">
                 <button
                   onClick={handleExport}
-                  className="bg-gradient-to-r from-emerald-600 to-emerald-500 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
+                  className="bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
                 >
                   <Download className="w-5 h-5 group-hover:scale-110 transition-transform" />
                   Export CSV

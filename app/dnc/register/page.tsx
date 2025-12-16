@@ -41,8 +41,11 @@ export default function DNCRegisterPage() {
     );
   }
 
-  const primaryColor = branding?.primaryColor || '#065f46';
-  const secondaryColor = branding?.secondaryColor || '#047857';
+  // WestUSA Brand Colors
+  const primaryColor = branding?.primaryColor || '#1F56A3'; // Light Blue
+  const secondaryColor = branding?.secondaryColor || '#192B42'; // Dark Blue
+  const brandRed = '#BA2C2C';
+  const brandGold = '#FFC20E';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

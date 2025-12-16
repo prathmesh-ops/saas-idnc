@@ -293,7 +293,7 @@ export default function DNCLoginPage() {
       </div>
 
       {/* Right Side - Simplified with Image and Caption */}
-      <div className="relative hidden w-1/2 overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 lg:block">
+      <div className="relative hidden w-1/2 overflow-hidden bg-[#192B42] lg:block">
         {/* Subtle Background Pattern */}
         <div className="absolute inset-0 opacity-10">
           <div
@@ -310,11 +310,11 @@ export default function DNCLoginPage() {
         <div className="relative z-10 flex h-full flex-col justify-between p-12 text-white">
           {/* Logo */}
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 backdrop-blur-sm">
-              <Shield className="h-6 w-6" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#1F56A3]/30 backdrop-blur-sm">
+              <Shield className="h-6 w-6 text-[#FFC20E]" />
             </div>
             <span className="text-2xl font-semibold tracking-tight">
-              DNC Shield
+              WestUSA DNC
             </span>
           </div>
 
@@ -324,7 +324,7 @@ export default function DNCLoginPage() {
               <h1 className="text-4xl font-semibold leading-tight tracking-tight transition-all duration-500 text-white">
                 Secure Access Portal
               </h1>
-              <div className="h-0.5 w-16 bg-white/30" />
+              <div className="h-0.5 w-16 bg-[#1F56A3]" />
             </div>
 
             {/* Features */}
@@ -338,8 +338,8 @@ export default function DNCLoginPage() {
                     animationFillMode: "forwards",
                   }}
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-md bg-white/10 backdrop-blur-sm">
-                    <feature.icon className="h-5 w-5" />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[#1F56A3]/20 backdrop-blur-sm">
+                    <feature.icon className="h-5 w-5 text-[#FFC20E]" />
                   </div>
                   <span className="text-sm font-medium text-white/90">
                     {feature.text}
@@ -355,10 +355,10 @@ export default function DNCLoginPage() {
               Trusted by organizations worldwide
             </p>
             <div className="flex gap-3">
-              <div className="rounded-md bg-white/10 px-3 py-1.5 backdrop-blur-sm">
+              <div className="rounded-md bg-[#1F56A3]/30 px-3 py-1.5 backdrop-blur-sm">
                 <p className="text-xs font-medium">99.9% Uptime</p>
               </div>
-              <div className="rounded-md bg-white/10 px-3 py-1.5 backdrop-blur-sm">
+              <div className="rounded-md bg-[#1F56A3]/30 px-3 py-1.5 backdrop-blur-sm">
                 <p className="text-xs font-medium">ISO 27001 Certified</p>
               </div>
             </div>

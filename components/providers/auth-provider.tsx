@@ -66,7 +66,7 @@ const clearAuthData = () => {
   localStorage.removeItem("remember_me");
   localStorage.removeItem("user_accepted_all_terms");
   localStorage.removeItem("pending_terms_count");
-  sessionStorage.clear();
+  sessionStorage.removeItem("was_authenticated");
 };
 
 /* -------------------- PROVIDER -------------------- */
@@ -83,30 +83,40 @@ export function AuthProvider({ children }: AuthProviderProps) {
   /* ---------- AUTH CHECK ---------- */
 
   useEffect(() => {
-    try {
-      const token = localStorage.getItem("access_token");
-      const user = localStorage.getItem("user");
+    const checkAuth = () => {
+      try {
+        const token = localStorage.getItem("access_token");
+        const user = localStorage.getItem("user");
 
-      if (!token || !user) {
+        if (!token || !user) {
+          setIsAuthenticated(false);
+          clearAuthData();
+          return;
+        }
+
+        if (!isTokenValid(token)) {
+          setIsAuthenticated(false);
+          clearAuthData();
+          // Only show toast if it's not a page refresh (check if we have a previous auth state)
+          const wasAuthenticated = sessionStorage.getItem("was_authenticated");
+          if (wasAuthenticated === "true") {
+            toast.error("Your session has expired. Please login again.");
+          }
+          return;
+        }
+
+        setIsAuthenticated(true);
+        sessionStorage.setItem("was_authenticated", "true");
+      } catch {
         setIsAuthenticated(false);
         clearAuthData();
-        return;
+      } finally {
+        setIsChecking(false);
       }
+    };
 
-      if (!isTokenValid(token)) {
-        setIsAuthenticated(false);
-        clearAuthData();
-        toast.error("Your session has expired. Please login again.");
-        return;
-      }
-
-      setIsAuthenticated(true);
-    } catch {
-      setIsAuthenticated(false);
-      clearAuthData();
-    } finally {
-      setIsChecking(false);
-    }
+    // Fast path - check immediately
+    checkAuth();
   }, []);
 
   /* ---------- REDIRECTION LOGIC ---------- */
@@ -138,6 +148,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       console.log(role,"role");
       if(role!=="agent" || role!=="Agent"){
         router.replace("/dnc/admin/dashboard");
+      return;
       }
       router.replace("/dnc/agent/terms-acceptance");
       return;
@@ -230,9 +241,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   /* ---------- RENDER GUARDS ---------- */
 
-  if (isChecking) {
-    return <PageLoader message="Verifying authentication..." />;
-  }
+  // if (isChecking) {
+  //   return <PageLoader message="Verifying authentication..." />;
+  // }
 
   if (!isAuthenticated && !isPublicRoute(pathname)) {
     return <PageLoader message="Redirecting to login..." />;

@@ -198,7 +198,7 @@ export function GlobalFilter({
                 value={filters.statusFilter}
                 onValueChange={(value: string) => handleStatusFilterChange(value)}
               >
-                <SelectTrigger className="pl-10 hover:border-primary/50 transition-all">
+                <SelectTrigger className="pl-10 h-[40px] hover:border-primary/50 bg-background transition-all">
                   <SelectValue placeholder={`Select ${statusFilterLabel}`} />
                 </SelectTrigger>
                 <SelectContent>

@@ -71,7 +71,7 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
   return (
     <div className="h-screen flex bg-slate-100">
       {/* Desktop Sidebar */}
-      <div className="hidden md:flex flex-shrink-0">
+      <div className="hidden max-h-screen md:flex flex-shrink-0">
         {sidebar}
       </div>
 
@@ -125,7 +125,7 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
                   onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                   className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-lg transition-colors"
                 >
-                  <div className="w-8 h-8 bg-gradient-to-br from-green-500 to-green-600 rounded-full flex items-center justify-center">
+                  <div className="w-8 h-8 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-full flex items-center justify-center">
                     <span className="text-xs font-medium text-white">
                       {userInfo.initial}
                     </span>
@@ -146,7 +146,7 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
                     onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                     className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-lg transition-colors"
                   >
-                    <div className="w-9 h-9 bg-gradient-to-br from-green-500 to-green-600 rounded-full flex items-center justify-center">
+                    <div className="w-9 h-9 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-full flex items-center justify-center">
                       <span className="text-sm font-medium text-white">
                         {userInfo.initial}
                       </span>
@@ -179,9 +179,9 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
                         <button
                           onClick={handleLogout}
                           disabled={loggingOut}
-                          className="w-full flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
+                          className="w-full flex items-center gap-3 px-4 py-2 text-sm text-[#BA2C2C] hover:bg-red-50 transition-colors disabled:opacity-50"
                         >
-                          <LogOut className="w-4 h-4 text-red-500" />
+                          <LogOut className="w-4 h-4 text-[#BA2C2C]" />
                           Sign Out
                         </button>
                       </div>
@@ -217,9 +217,9 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
                 <button
                   onClick={handleLogout}
                   disabled={loggingOut}
-                  className="w-full flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
+                  className="w-full flex items-center gap-3 px-4 py-2 text-sm text-[#BA2C2C] hover:bg-red-50 transition-colors disabled:opacity-50"
                 >
-                  <LogOut className="w-4 h-4 text-red-500" />
+                  <LogOut className="w-4 h-4 text-[#BA2C2C]" />
                   Sign Out
                 </button>
               </div>
@@ -228,7 +228,7 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 overflow-y-auto p-6 md:p-8 bg-slate-100">
+        <main className="flex-1 overflow-y-auto max-h-screen p-6 md:p-8 bg-slate-100">
           {children}
         </main>
       </div>

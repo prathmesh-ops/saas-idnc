@@ -411,7 +411,7 @@ export default function VerifyPage() {
         subtitle="Check phone numbers against DNC registries"
         activeView="verify"
       >
-      <div className="max-w-5xl mx-auto space-y-8">
+      <div className="space-y-8">
         
         {/* Header Section */}
         <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-100 rounded-xl p-6 shadow-sm">
@@ -492,18 +492,18 @@ export default function VerifyPage() {
             ))}
 
             {/* Form Actions */}
-            <div className="bg-gradient-to-r from-gray-50 to-emerald-50/30 border border-gray-200 rounded-xl p-6 shadow-md">
+            <div className="bg-gradient-to-br from-white to-[#F8FAFC] border border-[#1F56A3]/20 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <Button
                     type="button"
                     onClick={addPhoneNumber}
-                    className="gap-2 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white px-5 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+                    className="gap-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white px-5 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
                   >
                     <Plus className="h-4 w-4" />
                     Add Another Number
                   </Button>
-                  <span className="text-sm font-medium text-gray-700">
+                  <span className="text-sm font-medium text-[#7A7B7B] bg-[#F8FAFC] px-3 py-1.5 rounded-full border border-[#1F56A3]/20">
                     {phoneNumbers.length} {phoneNumbers.length === 1 ? 'number' : 'numbers'} ready
                   </span>
                 </div>
@@ -513,14 +513,14 @@ export default function VerifyPage() {
                     type="button"
                     onClick={() => window.history.back()}
                     variant="ghost"
-                    className="px-5 py-2.5 text-gray-600 hover:text-gray-900 hover:bg-white rounded-lg transition-all duration-200 border border-gray-200"
+                    className="px-5 py-2.5 text-[#7A7B7B] hover:text-[#1F56A3] hover:bg-[#F8FAFC] rounded-xl transition-all duration-300 border border-[#1F56A3]/20 hover:border-[#1F56A3]/30"
                   >
                     Cancel
                   </Button>
                   <Button
                     type="submit"
                     disabled={loading}
-                    className="gap-2 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white px-6 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50"
+                    className="gap-2 bg-gradient-to-r from-[#FFC20E] to-[#1F56A3] hover:from-[#FFC20E]/90 hover:to-[#1F56A3]/90 text-white px-6 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 disabled:opacity-50"
                   >
                     {loading ? (
                       <>
@@ -544,17 +544,18 @@ export default function VerifyPage() {
         {results.length > 0 && (
           <div className="space-y-6">
             {/* Results Header */}
-            <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-100 rounded-xl p-6 shadow-sm">
+            <div className="bg-gradient-to-br from-white to-[#F8FAFC] border border-[#1F56A3]/20 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <div className="p-3 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl shadow-md">
-                    <CheckCircle className="h-6 w-6 text-white" />
+                  <div className="p-3 bg-gradient-to-br from-[#FFC20E]/10 to-[#1F56A3]/10 rounded-xl shadow-md relative">
+                    <div className="absolute inset-0 bg-gradient-to-br from-[#FFC20E]/5 to-[#1F56A3]/5 rounded-xl animate-pulse"></div>
+                    <CheckCircle className="h-6 w-6 text-[#FFC20E] relative z-10" />
                   </div>
                   <div>
-                    <h2 className="text-2xl font-bold text-gray-900">
+                    <h2 className="text-2xl font-bold text-[#192B42]">
                       Verification Results
                     </h2>
-                    <p className="text-sm text-gray-600 mt-1">
+                    <p className="text-sm text-[#7A7B7B] mt-1">
                       {results.length} number(s) verified successfully
                     </p>
                   </div>
@@ -565,7 +566,7 @@ export default function VerifyPage() {
                     setPhoneNumbers([""]);
                     setAcknowledged(false);
                   }}
-                  className="gap-2 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white px-5 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+                  className="gap-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white px-5 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
                 >
                   <Plus className="h-4 w-4" />
                   New Search

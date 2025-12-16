@@ -7,12 +7,12 @@ export function DNCLayout({ children }: { children: ReactNode }) {
   const { branding } = useBranding();
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-900 to-slate-950">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#192B42] to-[#0f1a28]">
       <style jsx global>{`
         :root {
-          --primary-color: ${branding?.primaryColor || '#8b5cf6'};
-          --primary-hover: ${branding?.primaryColor ? `${branding.primaryColor}CC` : '#8b5cf6CC'};
-          --secondary-color: ${branding?.secondaryColor || '#06b6d4'};
+          --primary-color: ${branding?.primaryColor || '#1F56A3'};
+          --primary-hover: ${branding?.primaryColor ? `${branding.primaryColor}CC` : '#1F56A3CC'};
+          --secondary-color: ${branding?.secondaryColor || '#192B42'};
         }
         
         .bg-primary {

@@ -201,7 +201,7 @@ export default function TermsAcceptancePage() {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-gray-50 to-slate-100 flex items-center justify-center">
         <div className="text-center">
-          <CheckCircle2 className="w-16 h-16 text-emerald-500 mx-auto mb-4" />
+          <CheckCircle2 className="w-16 h-16 text-[#1F56A3] mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-gray-900 mb-2">All Set!</h2>
           <p className="text-gray-600">You have accepted all required terms.</p>
           <p className="text-gray-500 mt-2">Redirecting...</p>

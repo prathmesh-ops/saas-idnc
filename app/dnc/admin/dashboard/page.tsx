@@ -208,7 +208,7 @@ export default function AdminDashboardPage() {
               title="Total Agents"
               value={statistics?.totalAgents.count}
               icon={Users}
-              gradient="from-blue-500 to-indigo-600"
+              gradient="from-[#1F56A3] to-[#192B42]"
               change={statistics?.totalAgents.percentChange > 0 ? `+${statistics?.totalAgents.percentChange}%` : `${statistics?.totalAgents.percentChange}%`}
               changePositive={statistics?.totalAgents.trend === 'up'}
               subtitle="Active users in system"
@@ -229,7 +229,7 @@ export default function AdminDashboardPage() {
               title="DNC Entries"
               value={statistics?.dncEntries.count}
               icon={FileText}
-              gradient="from-emerald-500 to-teal-600"
+              gradient="from-[#1F56A3] to-[#192B42]"
               change={statistics?.dncEntries.percentChange > 0 ? `+${statistics?.dncEntries.percentChange}%` : `${statistics?.dncEntries.percentChange}%`}
               changePositive={statistics?.dncEntries.trend === 'up'}
               subtitle={`${statistics?.dncEntries.activeCount} active • ${statistics?.dncEntries.removedCount} removed`}
@@ -250,7 +250,7 @@ export default function AdminDashboardPage() {
               title="Active Today"
               value={statistics?.activeToday.count}
               icon={Activity}
-              gradient="from-purple-500 to-pink-600"
+              gradient="from-[#FFC20E] to-[#1F56A3]"
               change={statistics?.activeToday.percentChange > 0 ? `+${statistics?.activeToday.percentChange}%` : `${statistics?.activeToday.percentChange}%`}
               changePositive={statistics?.activeToday.trend === 'up'}
               subtitle="Currently online"
@@ -270,7 +270,7 @@ export default function AdminDashboardPage() {
               title="Compliance Rate"
               value={statistics?.complianceRate}
               icon={Shield}
-              gradient="from-orange-500 to-red-600"
+              gradient="from-[#BA2C2C] to-[#192B42]"
               subtitle="System compliance"
             />
           </div>
@@ -281,8 +281,8 @@ export default function AdminDashboardPage() {
           {/* DNC Registrations Trend */}
           <div className="bg-card border rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-lg hover:shadow-xl transition-shadow">
             <div className="flex items-center gap-3 mb-4 sm:mb-6">
-              <div className="p-2 bg-gradient-to-br from-blue-200 to-indigo-200 rounded-lg sm:rounded-xl">
-                <LineChartIcon className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
+              <div className="p-2 bg-gradient-to-br from-[#1F56A3]/20 to-[#192B42]/20 rounded-lg sm:rounded-xl">
+                <LineChartIcon className="w-4 h-4 sm:w-5 sm:h-5 text-[#1F56A3]" />
               </div>
               <div>
                 <h3 className="text-base sm:text-lg font-semibold text-foreground">DNC Registrations</h3>
@@ -293,12 +293,12 @@ export default function AdminDashboardPage() {
               <AreaChart data={dncTrendData}>
                 <defs>
                   <linearGradient id="colorEntries" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="#1F56A3" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#1F56A3" stopOpacity={0}/>
                   </linearGradient>
                   <linearGradient id="colorVerifications" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="#FFC20E" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#FFC20E" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
@@ -308,17 +308,17 @@ export default function AdminDashboardPage() {
                   contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
                   labelStyle={{ color: 'hsl(var(--foreground))' }}
                 />
-                <Area type="monotone" dataKey="entries" stroke="#3b82f6" strokeWidth={2} fillOpacity={1} fill="url(#colorEntries)" name="Total Registrations" />
-                <Area type="monotone" dataKey="active" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#colorVerifications)" name="Active Numbers" />
+                <Area type="monotone" dataKey="entries" stroke="#1F56A3" strokeWidth={2} fillOpacity={1} fill="url(#colorEntries)" name="Total Registrations" />
+                <Area type="monotone" dataKey="active" stroke="#FFC20E" strokeWidth={2} fillOpacity={1} fill="url(#colorVerifications)" name="Active Numbers" />
               </AreaChart>
             </ResponsiveContainer>
             <div className="flex items-center justify-center gap-6 mt-4">
               <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-blue-500"></div>
+                <div className="w-3 h-3 rounded-full bg-[#1F56A3]"></div>
                 <span className="text-xs text-muted-foreground">Total Registrations</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
+                <div className="w-3 h-3 rounded-full bg-[#FFC20E]"></div>
                 <span className="text-xs text-muted-foreground">Active Numbers</span>
               </div>
             </div>
@@ -327,8 +327,8 @@ export default function AdminDashboardPage() {
           {/* Agent Activity Trend */}
           <div className="bg-card border rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-lg hover:shadow-xl transition-shadow">
             <div className="flex items-center gap-3 mb-4 sm:mb-6">
-              <div className="p-2 bg-gradient-to-br from-purple-200 to-pink-200 rounded-lg sm:rounded-xl">
-                <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600" />
+              <div className="p-2 bg-gradient-to-br from-[#FFC20E]/20 to-[#1F56A3]/20 rounded-lg sm:rounded-xl">
+                <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5 text-[#FFC20E]" />
               </div>
               <div>
                 <h3 className="text-base sm:text-lg font-semibold text-foreground">Agent Activity</h3>
@@ -348,7 +348,7 @@ export default function AdminDashboardPage() {
                 {agentActivityData?.length > 0 && Object.keys(agentActivityData[0])
                   .filter(key => key !== 'week')
                   .map((agentKey, index) => {
-                    const colors = ['#a855f7', '#ec4899', '#3b82f6', '#10b981', '#f59e0b'];
+                    const colors = ['#1F56A3', '#FFC20E', '#192B42', '#BA2C2C', '#7A7B7B'];
                     return (
                       <Bar 
                         key={agentKey} 
@@ -369,8 +369,8 @@ export default function AdminDashboardPage() {
           <div className="mt-6 bg-card border rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-gradient-to-br from-blue-200 to-indigo-200 rounded-xl">
-                  <Users className="w-5 h-5 text-blue-600" />
+                <div className="p-2 bg-gradient-to-br from-[#1F56A3]/20 to-[#192B42]/20 rounded-xl">
+                  <Users className="w-5 h-5 text-[#1F56A3]" />
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-foreground">Top Agent Performance</h3>
@@ -406,17 +406,19 @@ export default function AdminDashboardPage() {
                         </div>
                       </td>
                       <td className="p-3 text-center">
-                        <span className="inline-flex items-center justify-center w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg font-bold text-blue-700 dark:text-blue-400">
+                        <span className="inline-flex items-center justify-center w-10 h-10 bg-[#1F56A3]/10 dark:bg-[#1F56A3]/30 rounded-lg font-bold text-[#1F56A3] dark:text-[#1F56A3]">
                           {agent.totalEntries}
-                        </span>
-                      </td>
+                          </span>
+                          </td>
+                
+               
                       <td className="p-3 text-center">
-                        <span className="text-sm font-medium text-green-600 dark:text-green-400">
+                        <span className="text-sm font-medium text-[#FFC20E] dark:text-[#FFC20E]">
                           {agent.activeEntries}
                         </span>
                       </td>
                       <td className="p-3 text-center">
-                        <span className="text-sm font-medium text-red-600 dark:text-red-400">
+                        <span className="text-sm font-medium text-[#BA2C2C] dark:text-[#BA2C2C]">
                           {agent.removedEntries}
                         </span>
                       </td>
@@ -437,8 +439,8 @@ export default function AdminDashboardPage() {
         <div className="mt-8 bg-card border rounded-2xl p-6 shadow-lg">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-gradient-to-br from-orange-200 to-red-200 rounded-xl">
-                <Clock className="w-5 h-5 text-orange-600" />
+              <div className="p-2 bg-gradient-to-br from-[#FFC20E]/20 to-[#BA2C2C]/20 rounded-xl">
+                <Clock className="w-5 h-5 text-[#FFC20E]" />
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-foreground">Recent Activity</h3>
@@ -568,48 +570,48 @@ function ActivityListItem({
       case "login":
         return { 
           icon: CheckCircle2, 
-          bgColor: "bg-blue-500",
+          bgColor: "bg-[#1F56A3]",
           iconColor: "text-white"
         };
       case "create":
       case "bulk_create":
         return { 
           icon: CheckCircle2, 
-          bgColor: "bg-emerald-500",
+          bgColor: "bg-[#1F56A3]",
           iconColor: "text-white"
         };
       case "update":
       case "edit":
         return { 
           icon: Activity, 
-          bgColor: "bg-amber-500",
+          bgColor: "bg-[#FFC20E]",
           iconColor: "text-white"
         };
       case "delete":
       case "remove":
         return { 
           icon: XCircle, 
-          bgColor: "bg-red-500",
+          bgColor: "bg-[#BA2C2C]",
           iconColor: "text-white"
         };
       case "activate":
       case "enable":
         return { 
           icon: CheckCircle2, 
-          bgColor: "bg-green-500",
+          bgColor: "bg-[#1F56A3]",
           iconColor: "text-white"
         };
       case "deactivate":
       case "disable":
         return { 
           icon: AlertCircle, 
-          bgColor: "bg-orange-500",
+          bgColor: "bg-[#FFC20E]",
           iconColor: "text-white"
         };
       default:
         return { 
           icon: Activity, 
-          bgColor: "bg-blue-500",
+          bgColor: "bg-[#1F56A3]",
           iconColor: "text-white"
         };
     }

@@ -40,8 +40,8 @@ export function StatCard({
           {trend && (
             <div className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${
               trend.isPositive 
-                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' 
-                : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+                ? 'bg-[#1F56A3]/10 text-[#1F56A3] dark:bg-[#1F56A3]/30 dark:text-[#1F56A3]' 
+                : 'bg-[#BA2C2C]/10 text-[#BA2C2C] dark:bg-[#BA2C2C]/30 dark:text-[#BA2C2C]'
             }`}>
               {trend.isPositive ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}
               {Math.abs(trend.value)}%

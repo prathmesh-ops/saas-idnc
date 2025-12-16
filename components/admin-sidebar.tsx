@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { LayoutDashboard, Users, Shield, Activity, FileCheck, Settings } from "lucide-react";
-import Image from "next/image";
+import { WestUSALogo } from "@/components/ui/WestUSALogo";
 
 interface AdminSidebarProps {
   activeView: string;
@@ -14,70 +14,73 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
   const menuItems = [
     {
       id: "overview",
-      label: "Overview",
+      label: "Dashboard",
       icon: LayoutDashboard,
-      gradient: "from-blue-500 to-indigo-600",
+      gradient: "from-[#1F56A3] to-[#192B42]",
+      iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#192B42]/20",
       href: "/dnc/admin/dashboard"
     },
     {
       id: "agents",
       label: "Agent Management",
       icon: Users,
-      gradient: "from-purple-500 to-pink-600",
+      gradient: "from-[#FFC20E] to-[#1F56A3]",
+      iconBg: "bg-gradient-to-br from-[#FFC20E]/20 to-[#1F56A3]/20",
       href: "/dnc/admin/agents"
     },
     {
       id: "internal-dnc",
       label: "Internal DNC",
       icon: Shield,
-      gradient: "from-emerald-500 to-teal-600",
+      gradient: "from-[#1F56A3] to-[#BA2C2C]",
+      iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#BA2C2C]/20",
       href: "/dnc/admin/internal-dnc"
     },
     {
       id: "activity",
       label: "Activity Logs",
       icon: Activity,
-      gradient: "from-orange-500 to-red-600",
+      gradient: "from-[#192B42] to-[#1F56A3]",
+      iconBg: "bg-gradient-to-br from-[#192B42]/20 to-[#1F56A3]/20",
       href: "/dnc/admin/activity"
     },
     {
       id: "compliance-terms",
       label: "Compliance",
       icon: FileCheck,
-      gradient: "from-cyan-500 to-blue-600",
+      gradient: "from-[#1F56A3] to-[#FFC20E]",
+      iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#FFC20E]/20",
       href: "/dnc/admin/compliance-terms"
     },
     {
       id: "settings",
       label: "Settings",
       icon: Settings,
-      gradient: "from-slate-500 to-slate-600",
+      gradient: "from-[#7A7B7B] to-[#444444]",
+      iconBg: "bg-gradient-to-br from-[#7A7B7B]/20 to-[#444444]/20",
       href: "/dnc/admin/settings"
     },
   ];
 
   return (
-    <div className="w-72 bg-slate-900 h-full overflow-y-auto flex flex-col">
+    <div className="w-72 bg-gradient-to-b from-[#192B42] to-[#0F1929] h-full overflow-y-auto flex flex-col shadow-2xl">
       {/* Logo Header */}
-      <div className="p-2 border-b bg-slate-100 border-slate-800">
-        <div className="flex flex-col items-center gap-2">
-          <div className="justify-center flex rounded-xl">
-            <Image src={"/dnc-logo.png"} width={160} height={54} alt="DNC Logo"/>
+      <div className="p-6 border-b border-white/10">
+        <div className="flex flex-col items-center gap-3">
+          <div className="p-3 bg-gradient-to-br from-white/10 to-white/5 rounded-2xl backdrop-blur-sm">
+            <WestUSALogo size="lg" variant="dark" />
           </div>
-          {/* <div className="flex gap-2 items-center">
-            <div className="text-sm font-semibold text-gray-800">Admin Portal:</div>
-            <div className="text-xs text-gray-800">DNC Management</div>
-          </div> */}
+          <div className="text-xs text-white/80 font-semibold tracking-wider">ADMIN PORTAL</div>
         </div>
       </div>
 
       {/* Main Menu Label */}
-      <div className="px-5 pt-5 pb-2">
-        <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">Main Menu</span>
+      <div className="px-6 pt-6 pb-3">
+        <span className="text-xs font-semibold text-white/60 uppercase tracking-wider">Navigation</span>
       </div>
 
       {/* Navigation */}
-      <nav className="px-3 space-y-1 flex-1">
+      <nav className="px-3 space-y-2 flex-1">
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeView === item.id;
@@ -86,23 +89,63 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
             <button
               key={item.id}
               onClick={() => router.push(item.href)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 ${
+              className={`group relative w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 overflow-hidden ${
                 isActive
-                  ? "bg-cyan-500 text-white"
-                  : "text-slate-400 hover:bg-slate-800 hover:text-white"
+                  ? "bg-gradient-to-r " + item.gradient + " text-white shadow-lg scale-[1.02]"
+                  : "text-white/70 hover:text-white hover:bg-white/10"
               }`}
             >
-              <Icon className={`w-5 h-5 ${isActive ? "text-white" : "text-slate-400"}`} />
-              <span className="text-sm font-medium">{item.label}</span>
+              {/* Active state indicator */}
+              {isActive && (
+                <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-white rounded-r-full" />
+              )}
+              
+              {/* Icon container with flip animation */}
+              <div className={`relative flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-500 ${
+                isActive
+                  ? "bg-white/20 shadow-inner"
+                  : item.iconBg
+              } group-hover:scale-105`}>
+                <div className="absolute inset-0 flex items-center justify-center transition-all duration-500 group-hover:opacity-0 group-hover:rotate-y-180">
+                  <Icon className={`w-5 h-5 transition-all duration-300 ${
+                    isActive ? "text-white" : "text-white/80"
+                  }`} />
+                </div>
+                <div className="absolute inset-0 flex items-center justify-center opacity-0 rotate-y-180 transition-all duration-500 group-hover:opacity-100 group-hover:rotate-y-0">
+                  <Icon className={`w-5 h-5 text-white`} />
+                </div>
+              </div>
+              
+              <span className={`text-sm font-medium transition-all duration-300 ${
+                isActive ? "text-white font-semibold" : "text-white/70 group-hover:text-white"
+              }`}>
+                {item.label}
+              </span>
+              
+              {/* Hover effect */}
+              {!isActive && (
+                <div className="absolute inset-0 bg-gradient-to-r from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+              )}
             </button>
           );
         })}
       </nav>
 
-      {/* Settings Section */}
-      <div className="px-5 py-4 border-t border-slate-800">
-        <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">Settings</span>
+      {/* Bottom Section */}
+      <div className="p-4 border-t border-white/10">
+        <div className="bg-gradient-to-r from-[#1F56A3]/20 to-[#FFC20E]/20 rounded-xl p-4 backdrop-blur-sm">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-gradient-to-br from-[#1F56A3] to-[#FFC20E] rounded-lg flex items-center justify-center">
+              <Settings className="w-4 h-4 text-white" />
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-medium text-white">Quick Settings</p>
+              <p className="text-xs text-white/60">Configure your admin panel</p>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
 }
+
