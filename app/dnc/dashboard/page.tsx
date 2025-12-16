@@ -318,7 +318,11 @@ export default function DNCDashboard() {
         sidebar={
           <UserSidebar 
             activeView={activeView} 
-            onViewChange={handleViewChange} 
+            onViewChange={handleViewChange}
+            stats={{
+              totalEntries: stats?.total_entries || 0,
+              thisMonth: stats?.active_entries || 0
+            }}
           />
         }
       >
