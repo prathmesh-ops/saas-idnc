@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AgentHeader } from "./AgentHeader";
 import { AgentSidebar } from "./AgentSidebar";
 
@@ -13,16 +13,16 @@ interface AgentLayoutProps {
   showSidebar?: boolean;
 }
 
-export function AgentLayout({ 
-  children, 
-  title, 
-  subtitle, 
+export function AgentLayout({
+  children,
+  title,
+  subtitle,
   activeView,
   userName = "Agent",
-  showSidebar = true
+  showSidebar = true,
 }: AgentLayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
+  const [userInfo, setUserInfo] = useState<any>({});
   const handleViewChange = (view: string) => {
     if (view !== activeView) {
       // Navigation is handled by the sidebar component
@@ -37,14 +37,22 @@ export function AgentLayout({
   const handleMobileMenuClose = () => {
     setMobileMenuOpen(false);
   };
-
+  useEffect(() => {
+    const user = localStorage.getItem("user");
+    const role: any = user ? JSON.parse(user)?.role_code : null;
+    console.log(role, "role");
+    if (role != "agent" || role != "Agent") {
+      //@ts-ignore
+      setUserInfo(JSON.parse(user));
+    }
+  }, []);
   return (
     <div className="h-screen flex bg-slate-100">
       {/* Desktop Sidebar */}
       {showSidebar && (
         <div className="hidden md:flex flex-shrink-0">
-          <AgentSidebar 
-            activeView={activeView} 
+          <AgentSidebar
+            activeView={activeView}
             onViewChange={handleViewChange}
           />
         </div>
@@ -52,16 +60,13 @@ export function AgentLayout({
 
       {/* Mobile Menu Overlay */}
       {showSidebar && mobileMenuOpen && (
-        <div 
+        <div
           className="fixed inset-0 bg-black/50 z-40 md:hidden"
           onClick={handleMobileMenuClose}
         >
-          <div 
-            className="w-72 h-full" 
-            onClick={(e) => e.stopPropagation()}
-          >
-            <AgentSidebar 
-              activeView={activeView} 
+          <div className="w-72 h-full" onClick={(e) => e.stopPropagation()}>
+            <AgentSidebar
+              activeView={activeView}
               onViewChange={handleViewChange}
               isMobile={true}
               onCloseMobile={handleMobileMenuClose}
@@ -76,7 +81,7 @@ export function AgentLayout({
         <AgentHeader
           title={title}
           subtitle={subtitle}
-          userName={userName}
+          userName={ userInfo?.first_name}
           onMobileMenuToggle={showSidebar ? handleMobileMenuToggle : undefined}
           mobileMenuOpen={mobileMenuOpen}
         />
