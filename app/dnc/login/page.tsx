@@ -112,18 +112,19 @@ export default function DNCLoginPage() {
 
       toast.success("Login successful!");
 
-      // Redirect based on role using replace to avoid back button issues
+      // Let AuthProvider handle the redirect logic (terms acceptance check)
+      // Just navigate to a base route and let AuthProvider decide where to go
       const userRole = response.user.role_code || response.user.role_name;
       if (
         userRole === "organization_admin" ||
         userRole === "admin" ||
         userRole === "Admin"
       ) {
-        router.replace("/dnc/admin/dashboard");
+        router.replace("/dnc/admin");
       } else if (userRole === "agent" || userRole === "Agent") {
-        router.push("/dnc/agent/dashboard");
+        router.replace("/dnc/agent");
       } else {
-        router.replace("/dnc/admin/dashboard");
+        router.replace("/dnc/admin");
       }
     } catch (err: any) {
       let errorMessage = "Login failed. Please check your credentials.";

@@ -56,7 +56,10 @@ const needsTermsAcceptance = (): boolean => {
   );
 
   if (accepted === "true") return false;
-  return accepted === "false" && pending > 0;
+  // If explicitly set to false, always redirect to terms acceptance
+  if (accepted === "false") return true;
+  // If not set or null, check if there are pending terms
+  return pending > 0;
 };
 
 const clearAuthData = () => {
