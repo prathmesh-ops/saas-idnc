@@ -315,7 +315,7 @@ export default function ComplianceManagementPage() {
           compliance_type: term.type,
           title: term.title,
           description: term.description,
-          key_points: "",
+          key_points: [""],
           reference_url: term.referenceUrl,
           effective_date: term.effectiveDate,
           status: "archived"
@@ -398,7 +398,7 @@ export default function ComplianceManagementPage() {
       // version: editingCompliance.version!,
       title: editingCompliance.title!,
       description: editingCompliance.description!,
-      key_points: "", // Empty array since key points are commented out
+      key_points: [""], // Empty array since key points are commented out
       reference_url: editingCompliance.referenceUrl,
       effective_date: editingCompliance.effectiveDate!,
       // status: editingCompliance.status?.toLowerCase() || "active"

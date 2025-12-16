@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { PageLoader } from "@/components/ui/page-loader";
 import { toast } from "react-toastify";
@@ -9,193 +9,232 @@ interface AuthProviderProps {
   children: React.ReactNode;
 }
 
-// Public routes that don't require authentication
+/* -------------------- ROUTES -------------------- */
+
 const PUBLIC_ROUTES = [
+  "/dnc",
   "/dnc/login",
   "/dnc/signup",
   "/dnc/forgot-password",
   "/dnc/reset-password",
-  "/dnc",
 ];
 
-// Check if route is public
-const isPublicRoute = (pathname: string): boolean => {
-  return PUBLIC_ROUTES.some(route => pathname === route || pathname.startsWith(`${route}?`));
-};
+const TERMS_ACCEPTANCE_ROUTES = ["/dnc/agent/terms-acceptance"];
 
-// Validate token expiration
+const isPublicRoute = (pathname: string) =>
+  PUBLIC_ROUTES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}?`)
+  );
+
+const isTermsAcceptanceRoute = (pathname: string) =>
+  TERMS_ACCEPTANCE_ROUTES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}?`)
+  );
+
+/* -------------------- UTILS -------------------- */
+
 const isTokenValid = (token: string): boolean => {
   try {
-    if (!token || typeof token !== 'string') return false;
-    
-    const parts = token.split('.');
+    const parts = token.split(".");
     if (parts.length !== 3) return false;
-    
-    // Decode JWT token (basic check)
+
     const payload = JSON.parse(atob(parts[1]));
-    const expirationTime = payload.exp * 1000; // Convert to milliseconds
-    const currentTime = Date.now();
-    
-    // Add 30-second buffer to handle clock skew
-    const bufferTime = 30 * 1000;
-    
-    return expirationTime > (currentTime + bufferTime);
-  } catch (error) {
-    console.error("Token validation error:", error);
+    const expiry = payload.exp * 1000;
+    const buffer = 30 * 1000;
+
+    return Date.now() + buffer < expiry;
+  } catch {
     return false;
   }
 };
 
-// Handle session timeout and redirect
-const handleSessionTimeout = (router: any, pathname: string) => {
-  clearAuthData();
-  
-  // Only show toast and redirect if not already on login page
-  if (pathname !== "/dnc/login") {
-    toast.error("Your session has expired. Please login again.");
-    router.push("/dnc/login");
-  }
+const needsTermsAcceptance = (): boolean => {
+  const accepted = localStorage.getItem("user_accepted_all_terms");
+  const pending = parseInt(
+    localStorage.getItem("pending_terms_count") || "0",
+    10
+  );
+
+  if (accepted === "true") return false;
+  return accepted === "false" && pending > 0;
 };
 
-// Clear all auth data
 const clearAuthData = () => {
   localStorage.removeItem("access_token");
   localStorage.removeItem("refresh_token");
   localStorage.removeItem("user");
   localStorage.removeItem("remember_me");
+  localStorage.removeItem("user_accepted_all_terms");
+  localStorage.removeItem("pending_terms_count");
   sessionStorage.clear();
 };
+
+/* -------------------- PROVIDER -------------------- */
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const router = useRouter();
   const pathname = usePathname();
+
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [isChecking, setIsChecking] = useState(true);
 
-  useEffect(() => {
-    const checkAuth = () => {
-      try {
-        // Check if user is authenticated
-        const token = localStorage.getItem("access_token");
-        const user = localStorage.getItem("user");
-        
-        // If no token or user, not authenticated
-        if (!token || !user) {
-          setIsAuthenticated(false);
-          
-          // Clear any stale data
-          if (!token && user) {
-            clearAuthData();
-          }
-        } else {
-          // Validate token expiration
-          const tokenValid = isTokenValid(token);
-          
-          if (!tokenValid) {
-            // Token expired - handle session timeout
-            setIsAuthenticated(false);
-            handleSessionTimeout(router, pathname);
-            setIsChecking(false);
-            return;
-          } else {
-            setIsAuthenticated(true);
-          }
-        }
+  const redirectingRef = useRef(false);
 
-      } catch (error) {
-        console.error("Auth check error:", error);
+  /* ---------- AUTH CHECK ---------- */
+
+  useEffect(() => {
+    try {
+      const token = localStorage.getItem("access_token");
+      const user = localStorage.getItem("user");
+
+      if (!token || !user) {
         setIsAuthenticated(false);
-      } finally {
-        setIsChecking(false);
+        clearAuthData();
+        return;
       }
-    };
 
-    checkAuth();
-  }, [pathname, router]);
+      if (!isTokenValid(token)) {
+        setIsAuthenticated(false);
+        clearAuthData();
+        toast.error("Your session has expired. Please login again.");
+        return;
+      }
 
-  // Separate effect for handling redirects based on auth state
-  useEffect(() => {
-    if (isChecking || isAuthenticated === null) {
-      return;
+      setIsAuthenticated(true);
+    } catch {
+      setIsAuthenticated(false);
+      clearAuthData();
+    } finally {
+      setIsChecking(false);
     }
+  }, []);
 
-    // If not authenticated and trying to access protected route
+  /* ---------- REDIRECTION LOGIC ---------- */
+
+  useEffect(() => {
+    if (isChecking || isAuthenticated === null || redirectingRef.current) return;
+
+    /* Not logged in */
     if (!isAuthenticated && !isPublicRoute(pathname)) {
+      redirectingRef.current = true;
       router.replace("/dnc/login");
       return;
     }
 
-    // If authenticated and trying to access login page, redirect to dashboard
-    if (isAuthenticated && pathname === "/dnc/login") {
+    /* Logged in → needs terms */
+    if (
+      isAuthenticated &&
+      !isPublicRoute(pathname) &&
+      !isTermsAcceptanceRoute(pathname) &&
+      needsTermsAcceptance()
+    ) {
+      console.log(isAuthenticated&&
+        !isPublicRoute(pathname) &&
+        !isTermsAcceptanceRoute(pathname)&&
+        needsTermsAcceptance(),"newww");
+      redirectingRef.current = true;
+       const user = localStorage.getItem("user");
+      const role:any = user ? JSON.parse(user)?.role_code : null;
+      console.log(role,"role");
+      if(role!=="agent" || role!=="Agent"){
+        router.replace("/dnc/admin/dashboard");
+      }
+      router.replace("/dnc/agent/terms-acceptance");
+      return;
+    }
+
+    /* On terms page but already accepted → redirect to dashboard */
+    else if (isAuthenticated && isTermsAcceptanceRoute(pathname)) {
+      const accepted = localStorage.getItem("user_accepted_all_terms");
       const user = localStorage.getItem("user");
-      if (user) {
+      
+      // If user has already accepted all terms, they should not be on this page
+      if (accepted === "true") {
+        redirectingRef.current = true;
         try {
-          const userData = JSON.parse(user);
-          const userRole = userData.role_code;
+          const role = user ? JSON.parse(user)?.role_code : null;
+          console.log(accepted,accepted === "true",role,"accepted")
           
-          if (userRole === "agent") {
-            router.push("/dnc/agent/dashboard");
+          // This is /dnc/agent/terms-acceptance - only agents should be here
+          // If admin somehow gets here, redirect them to admin dashboard
+          if (role === "agent" || role === "Agent") {
+            router.replace("/dnc/agent/dashboard");
           } else {
+            // Admin should not be on agent terms page - redirect to admin dashboard
             router.replace("/dnc/admin/dashboard");
           }
         } catch {
           router.replace("/dnc/admin/dashboard");
         }
-      } else {
+        return;
+      }
+      
+      // If user is not agent but trying to access agent terms page, redirect them
+      try {
+        const role = user ? JSON.parse(user)?.role_code : null;
+        if (role !== "agent" && role !== "Agent") {
+          redirectingRef.current = true;
+          router.replace("/dnc/admin/dashboard");
+          return;
+        }
+      } catch {
+        redirectingRef.current = true;
+        router.replace("/dnc/login");
+        return;
+      }
+    }
+
+    /* On login while authenticated */
+    if (isAuthenticated && pathname === "/dnc/login") {
+      const user = localStorage.getItem("user");
+
+      try {
+        const role = user ? JSON.parse(user)?.role_code : null;
+
+        redirectingRef.current = true;
+
+        if (needsTermsAcceptance()) {
+          console.log("needsTermsAcceptance")
+          router.replace("/dnc/agent/terms-acceptance");
+        } else if (role === "agent" || role === "Agent") {
+          router.replace("/dnc/agent/dashboard");
+        } else {
+          router.replace("/dnc/admin/dashboard");
+        }
+      } catch {
         router.replace("/dnc/admin/dashboard");
       }
-      return;
     }
-  }, [isAuthenticated, pathname, router, isChecking]);
+  }, [isAuthenticated, isChecking, pathname, router]);
 
-  // Periodic token validation
+  /* ---------- VISIBILITY TOKEN CHECK ---------- */
+
   useEffect(() => {
-    if (isPublicRoute(pathname)) {
-      return;
-    }
-    
-    // Set up periodic token validation (every 30 seconds for better responsiveness)
-  
+    if (isPublicRoute(pathname)) return;
+
+    const onVisibilityChange = () => {
+      if (document.hidden) return;
+
       const token = localStorage.getItem("access_token");
-      
-      if (token && !isPublicRoute(pathname)) {
-        const tokenValid = isTokenValid(token);
-        
-        if (!tokenValid) {
-          setIsAuthenticated(false);
-          handleSessionTimeout(router, pathname);
-        }
-      }
-    
-    // Handle page visibility change (user returns to tab)
-    const handleVisibilityChange = () => {
-      if (!document.hidden && !isPublicRoute(pathname)) {
-        const token = localStorage.getItem("access_token");
-        
-        if (token) {
-          const tokenValid = isTokenValid(token);
-          
-          if (!tokenValid) {
-            setIsAuthenticated(false);
-          }
-        }
+      if (!token || !isTokenValid(token)) {
+        setIsAuthenticated(false);
+        clearAuthData();
+        router.replace("/dnc/login");
       }
     };
-    
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    
-    return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () =>
+      document.removeEventListener("visibilitychange", onVisibilityChange);
   }, [pathname, router]);
 
-  // Show loader while checking authentication
-  // if (isChecking) {
-  //   return <PageLoader message="Verifying authentication..." />;
-  // }
+  /* ---------- RENDER GUARDS ---------- */
 
-  // Show loader while redirecting to login
-  if (isAuthenticated === false && !isPublicRoute(pathname)) {
+  if (isChecking) {
+    return <PageLoader message="Verifying authentication..." />;
+  }
+
+  if (!isAuthenticated && !isPublicRoute(pathname)) {
     return <PageLoader message="Redirecting to login..." />;
   }
 

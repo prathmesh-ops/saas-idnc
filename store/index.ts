@@ -7,6 +7,8 @@ import organizationReducer from "./reducers/organizationReducer";
 import dashboardReducer from "./reducers/dashboardReducer";
 import agentReducer, { AgentState } from "./reducers/agentReducer";
 import { complianceReducer, ComplianceState } from "./reducers/complianceReducer";
+import userComplianceReducer from "./reducers/userComplianceReducer";
+import { UserComplianceState } from "./actions/userComplianceActions";
 
 export interface RootState {
   tenant: TenantState;
@@ -17,6 +19,7 @@ export interface RootState {
   dashboard: ReturnType<typeof dashboardReducer>;
   agents: AgentState;
   compliance: ComplianceState;
+  userCompliance: UserComplianceState;
 }
 
 const rootReducer = combineReducers<RootState>({
@@ -28,6 +31,7 @@ const rootReducer = combineReducers<RootState>({
   dashboard: dashboardReducer,
   agents: agentReducer,
   compliance: complianceReducer,
+  userCompliance: userComplianceReducer,
 });
 
 // Thunk middleware to handle async actions

@@ -80,9 +80,9 @@ export interface CompliancePayload {
   compliance_type: string;
   title: string;
   description: string;
-  key_points: string;
+  key_points: string[];
   reference_url?: string;
-  effective_date: string;
+  effective_date?: string;
   status?: string;
 }
 

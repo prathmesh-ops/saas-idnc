@@ -9,7 +9,7 @@ import {
   Settings,
   Shield,
 } from "lucide-react";
-import Image from "next/image";
+import { WestUSALogo } from "@/components/ui/WestUSALogo";
 
 interface AgentSidebarProps {
   activeView: string;
@@ -76,23 +76,18 @@ export function AgentSidebar({
   };
 
   return (
-    <div className={`bg-slate-900 ${isMobile ? 'w-72 h-full' : 'w-64 min-h-screen'} flex-shrink-0 flex flex-col`}>
+    <div className={`bg-[#192B42] ${isMobile ? 'w-72 h-full' : 'w-64 min-h-screen'} flex-shrink-0 flex flex-col`}>
       {/* Sidebar Header */}
-       <div className="p-2 border-b bg-slate-100 border-slate-800">
-              <div className="flex flex-col items-center gap-2">
-                <div className="justify-center flex rounded-xl">
-                  <Image src={"/dnc-logo.png"} width={160} height={54} alt="DNC Logo"/>
-                </div>
-                {/* <div className="flex gap-2 items-center">
-                  <div className="text-sm font-semibold text-gray-800">Agent Portal:</div>
-                  <div className="text-xs text-gray-800">DNC Management</div>
-                </div> */}
-              </div>
-            </div>
+      <div className="p-4 border-b border-[#1F56A3]/30">
+        <div className="flex flex-col items-center gap-2">
+          <WestUSALogo size="lg" variant="dark" />
+          <div className="text-xs text-gray-400 font-medium">Agent Portal</div>
+        </div>
+      </div>
 
       {/* Main Menu Label */}
       <div className="px-5 pt-5 pb-2">
-        <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">Main Menu</span>
+        <span className="text-xs font-medium text-[#7A7B7B] uppercase tracking-wider">Main Menu</span>
       </div>
 
       {/* Navigation Menu */}
@@ -107,11 +102,11 @@ export function AgentSidebar({
               onClick={() => handleNavigation(item.href, item.id)}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 ${
                 isActive
-                  ? "bg-cyan-500 text-white"
-                  : "text-slate-400 hover:bg-slate-800 hover:text-white"
+                  ? "bg-[#1F56A3] text-white"
+                  : "text-[#7A7B7B] hover:bg-[#1F56A3]/20 hover:text-white"
               }`}
             >
-              <Icon className={`w-5 h-5 ${isActive ? "text-white" : "text-slate-400"}`} />
+              <Icon className={`w-5 h-5 ${isActive ? "text-white" : "text-[#7A7B7B]"}`} />
               <span className="text-sm font-medium">
                 {item.label}
               </span>
@@ -121,8 +116,8 @@ export function AgentSidebar({
       </nav>
 
       {/* Settings Section */}
-      <div className="px-5 py-4 border-t border-slate-800">
-        <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">Settings</span>
+      <div className="px-5 py-4 border-t border-[#1F56A3]/30">
+        <span className="text-xs font-medium text-[#7A7B7B] uppercase tracking-wider">Settings</span>
       </div>
     </div>
   );

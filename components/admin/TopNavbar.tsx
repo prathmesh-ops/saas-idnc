@@ -1,171 +1,170 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Bell, User, LogOut, Settings, ChevronDown, Sun, Moon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { useSelector, useDispatch } from "react-redux";
-import { RootState } from "@/store";
-import { logout } from "@/store/actions/authActions";
-import { cn } from "@/lib/utils";
+import { Menu, LogOut, User, ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-export function TopNavbar() {
-  const [showProfileMenu, setShowProfileMenu] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
-  const [theme, setTheme] = useState<"light" | "dark">("light");
-  const { user } = useSelector((state: RootState) => state.auth);
-  const dispatch = useDispatch();
-  const router=useRouter();
-console.log(user,"user");
-const userInfo=typeof window !== "undefined" ? JSON.parse(localStorage.getItem("user") || "{}") : null;
-console.log(userInfo,"userInfo");
-  useEffect(() => {
-    const savedTheme = localStorage.getItem("theme") as "light" | "dark" || "light";
-    setTheme(savedTheme);
-    document.documentElement.classList.toggle("dark", savedTheme === "dark");
-  }, []);
+interface TopNavbarProps {
+  title?: string;
+  subtitle?: string;
+  onMobileMenuToggle?: () => void;
+  mobileMenuOpen?: boolean;
+}
 
-  const toggleTheme = () => {
-    const newTheme = theme === "light" ? "dark" : "light";
-    setTheme(newTheme);
-    localStorage.setItem("theme", newTheme);
-    document.documentElement.classList.toggle("dark", newTheme === "dark");
-  };
+export function TopNavbar({ 
+  title = "Super Admin Panel", 
+  subtitle,
+  onMobileMenuToggle,
+  mobileMenuOpen = false 
+}: TopNavbarProps) {
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const router = useRouter();
+  
+  const userInfo = typeof window !== "undefined" ? JSON.parse(localStorage.getItem("user") || "{}") : null;
 
   const handleLogout = () => {
-    // dispatch(logout());
+    setIsDropdownOpen(false);
     router.push("/");
     localStorage.clear();
     sessionStorage.clear();
   };
 
-  const notifications = [
-    { id: 1, text: "New organization created", time: "5m ago", unread: true },
-    { id: 2, text: "Role permissions updated", time: "1h ago", unread: true },
-    { id: 3, text: "User activity detected", time: "2h ago", unread: false },
-  ];
+  const handleProfile = () => {
+    setIsDropdownOpen(false);
+    router.push("/admin/profile");
+  };
+
+  const userName = userInfo ? `${userInfo.first_name} ${userInfo.last_name}` : "Admin User";
 
   return (
-    <header className="fixed left-0 md:left-64 right-0 top-0 z-30 h-16 border-b border-border bg-background">
-      <div className="flex h-full items-center justify-between px-3 md:px-6">
-        {/* Search or breadcrumb can go here */}
-        <div className="flex-1">
-          <h1 className="text-base md:text-lg font-semibold text-foreground">Super Admin Panel</h1>
-        </div>
-
-        {/* Right side actions */}
-        <div className="flex items-center gap-2 md:gap-4">
-          {/* Theme Toggle */}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleTheme}
-            className="hover:bg-accent/20"
-            title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-          >
-            {theme === "light" ? (
-              <Moon className="h-5 w-5" />
-            ) : (
-              <Sun className="h-5 w-5" />
-            )}
-          </Button>
-
-          {/* Notifications */}
-          <div className="relative">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setShowNotifications(!showNotifications)}
-              className="relative hover:bg-accent/20"
+    <header className="bg-white border-b border-gray-200 shadow-sm z-20 flex-shrink-0">
+      <div className="px-4 sm:px-6 py-3 sm:py-2 flex items-center justify-between">
+        {/* Left Section - Title */}
+        <div className="flex items-center gap-3 sm:gap-4">
+          {/* Mobile menu trigger */}
+          {onMobileMenuToggle && (
+            <button
+              onClick={onMobileMenuToggle}
+              className="md:hidden flex-shrink-0 p-2 hover:bg-gray-100 rounded-lg transition-colors"
             >
-              <Bell className="h-5 w-5" />
-              {notifications.some((n) => n.unread) && (
-                <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive" />
-              )}
-            </Button>
-
-            {showNotifications && (
-              <>
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setShowNotifications(false)}
-                />
-                <div className="absolute right-0 top-12 z-50 w-72 md:w-80 rounded-lg border border-border bg-card shadow-lg">
-                  <div className="border-b border-border p-4">
-                    <h3 className="font-semibold text-foreground">Notifications</h3>
-                  </div>
-                  <div className="max-h-96 overflow-y-auto">
-                    {notifications.map((notification) => (
-                      <div
-                        key={notification.id}
-                        className={cn(
-                          "border-b border-border p-4 hover:bg-accent/20",
-                          notification.unread && "bg-muted/50"
-                        )}
-                      >
-                        <p className="text-sm text-foreground">{notification.text}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">{notification.time}</p>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="border-t border-border p-2">
-                    <Button variant="ghost" className="w-full text-sm">
-                      View All Notifications
-                    </Button>
-                  </div>
-                </div>
-              </>
+              <Menu className="w-5 h-5 text-gray-600" />
+            </button>
+          )}
+          
+          <div className="flex items-center gap-2 sm:gap-3">
+            <h1 className="text-base sm:text-lg font-semibold text-gray-900">{title}</h1>
+            {subtitle && (
+              <span className="hidden sm:inline text-sm text-gray-500">| {subtitle}</span>
             )}
           </div>
-
-          {/* Profile Dropdown */}
-          <div className="relative">
-            <Button
-              variant="ghost"
-              onClick={() => setShowProfileMenu(!showProfileMenu)}
-              className="flex items-center gap-2"
+        </div>
+        
+        {/* Right Section - User Info */}
+        <div className="flex items-center gap-2 sm:gap-4">
+          {/* Mobile: Show only user avatar */}
+          <div className="md:hidden">
+            <button
+              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+              className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-lg transition-colors"
             >
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                <User className="h-4 w-4" />
+              <div className="w-8 h-8 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-full flex items-center justify-center">
+                <span className="text-xs font-medium text-white">
+                  {userName.charAt(0).toUpperCase()}
+                </span>
               </div>
-              <div className="hidden text-left md:block">
-                <p className="text-sm font-medium text-foreground">
-                  {userInfo ? `${userInfo.first_name} ${userInfo.last_name}` : "Admin User"}
-                </p>
-                <p className="text-xs text-muted-foreground">{userInfo?.role_name || "Super Admin"}</p>
-              </div>
-              <ChevronDown className="h-4 w-4 text-muted-foreground" />
-            </Button>
+            </button>
+          </div>
 
-            {showProfileMenu && (
-              <>
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setShowProfileMenu(false)}
-                />
-                <div className="absolute right-0 top-12 z-50 w-56 rounded-lg border border-border bg-card shadow-lg">
-                  <div className="border-b border-border p-4">
-                    <p className="font-medium text-foreground">
-                      {userInfo ? `${userInfo?.first_name} ${userInfo?.last_name}` : "Admin User"}
-                    </p>
-                    <p className="text-sm text-muted-foreground">{userInfo?.email || "admin@example.com"}</p>
-                  </div>
-                  <div className="p-2">
-                   
+          {/* Desktop: Show full user info */}
+          <div className="hidden md:flex items-center gap-3">
+            <div className="text-right">
+              <p className="text-sm font-medium text-gray-900">{userName}</p>
+              <p className="text-xs text-gray-500">{userInfo?.role_name || "Super Admin"}</p>
+            </div>
+            
+            {/* User Dropdown */}
+            <div className="relative">
+              <button
+                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <div className="w-9 h-9 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-full flex items-center justify-center">
+                  <span className="text-sm font-medium text-white">
+                    {userName.charAt(0).toUpperCase()}
+                  </span>
+                </div>
+                <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {/* Dropdown Menu */}
+              {isDropdownOpen && (
+                <>
+                  {/* Backdrop */}
+                  <div 
+                    className="fixed inset-0 z-10" 
+                    onClick={() => setIsDropdownOpen(false)}
+                  />
+                  
+                  {/* Dropdown */}
+                  <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                    <div className="border-b border-gray-200 px-4 py-2">
+                      <p className="text-sm font-medium text-gray-900">{userName}</p>
+                      <p className="text-xs text-gray-500">{userInfo?.email || "admin@example.com"}</p>
+                    </div>
+                    <button
+                      onClick={handleProfile}
+                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                    >
+                      <User className="w-4 h-4 text-gray-400" />
+                      Profile
+                    </button>
                     <button
                       onClick={handleLogout}
-                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-destructive hover:bg-accent/20 dark:text-white"
+                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-[#BA2C2C] hover:bg-red-50 transition-colors"
                     >
-                      <LogOut className="h-4 w-4" />
+                      <LogOut className="w-4 h-4 text-[#BA2C2C]" />
                       Sign Out
                     </button>
                   </div>
-                </div>
-              </>
-            )}
+                </>
+              )}
+            </div>
           </div>
         </div>
       </div>
+
+      {/* Mobile Dropdown Menu */}
+      {isDropdownOpen && (
+        <>
+          {/* Backdrop */}
+          <div 
+            className="fixed inset-0 z-40 md:hidden" 
+            onClick={() => setIsDropdownOpen(false)}
+          />
+          
+          {/* Mobile Dropdown */}
+          <div className="absolute right-4 top-16 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50 md:hidden">
+            <div className="border-b border-gray-200 px-4 py-2">
+              <p className="text-sm font-medium text-gray-900">{userName}</p>
+              <p className="text-xs text-gray-500">{userInfo?.email || "admin@example.com"}</p>
+            </div>
+            <button
+              onClick={handleProfile}
+              className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+            >
+              <User className="w-4 h-4 text-gray-400" />
+              Profile
+            </button>
+            <button
+              onClick={handleLogout}
+              className="w-full flex items-center gap-3 px-4 py-2 text-sm text-[#BA2C2C] hover:bg-red-50 transition-colors"
+            >
+              <LogOut className="w-4 h-4 text-[#BA2C2C]" />
+              Sign Out
+            </button>
+          </div>
+        </>
+      )}
     </header>
   );
 }

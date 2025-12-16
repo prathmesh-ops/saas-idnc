@@ -40,8 +40,8 @@ interface ComplianceFormData {
   version: string;
   title: string;
   description: string;
+  key_points: string[];
   referenceUrl?: string;
-  effectiveDate: string;
 }
 
 interface ComplianceVersion {
@@ -76,8 +76,8 @@ export default function ComplianceEditorPage() {
     version: "",
     title: "",
     description: "",
+    key_points: [],
     referenceUrl: "",
-    effectiveDate: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -108,8 +108,8 @@ export default function ComplianceEditorPage() {
           version: existingTerm.version,
           title: existingTerm.title,
           description: existingTerm.description,
+          key_points: existingTerm.key_points || [],
           referenceUrl: existingTerm.reference_url || "",
-          effectiveDate: existingTerm.effective_date ? new Date(existingTerm.effective_date).toISOString().split('T')[0] : "",
         });
         // Fetch version history for this compliance term
         fetchVersionHistory(existingTerm.id);
@@ -147,6 +147,8 @@ export default function ComplianceEditorPage() {
     }
     if (!formData.title.trim()) {
       newErrors.title = "Title is required";
+    } else if (!/^[a-zA-Z\s]+$/.test(formData.title.trim())) {
+      newErrors.title = "Title should only contain letters and spaces";
     }
     
     // Check description content (strip HTML)
@@ -163,12 +165,7 @@ export default function ComplianceEditorPage() {
       }
     }
 
-    if (!formData.effectiveDate) {
-      newErrors.effectiveDate = "Effective date is required";
-    } else if (new Date(formData.effectiveDate) < new Date(new Date().toDateString())) {
-      newErrors.effectiveDate = "Effective date cannot be in the past";
-    }
-
+    
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   }, [formData]);
@@ -183,9 +180,8 @@ export default function ComplianceEditorPage() {
         version: formData.version,
         title: formData.title,
         description: formData.description,
-        key_points: "", // Empty array since key points are commented out
+        key_points: formData.key_points || [],
         reference_url: formData.referenceUrl || undefined,
-        effective_date: formData.effectiveDate,
       };
 
       if (formData.id) {
@@ -214,6 +210,27 @@ export default function ComplianceEditorPage() {
     if (errors[field]) {
       setErrors(prev => ({ ...prev, [field]: "" }));
     }
+  };
+
+  const handleKeyPointChange = (index: number, value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      key_points: prev.key_points.map((point, i) => i === index ? value : point)
+    }));
+  };
+
+  const addKeyPoint = () => {
+    setFormData(prev => ({
+      ...prev,
+      key_points: [...prev.key_points, ""]
+    }));
+  };
+
+  const removeKeyPoint = (index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      key_points: prev.key_points.filter((_, i) => i !== index)
+    }));
   };
 
   return (
@@ -258,22 +275,27 @@ export default function ComplianceEditorPage() {
         {/* Form Content */}
         <div className="space-y-6">
           {/* Basic Information */}
-          <div className="bg-card border rounded-xl p-6">
-            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-              <FileText className="w-5 h-5" />
-              Basic Information
-            </h3>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="bg-white border border-gray-200 rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow duration-300">
+            <div className="flex items-center gap-4 mb-8">
+              <div className="p-3 bg-gradient-to-br from-slate-600 to-slate-700 rounded-xl shadow-md">
+                <FileText className="w-6 h-6 text-white" />
+              </div>
               <div>
-                <label className="block text-sm font-semibold text-foreground mb-2">
+                <h3 className="text-xl font-bold text-gray-900">Basic Information</h3>
+                <p className="text-sm text-gray-600 mt-1">Core compliance term details</p>
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-semibold text-gray-900 mb-3">
                   Compliance Type <span className="text-red-500">*</span>
                 </label>
                 <select
                   value={formData.type}
                   onChange={(e) => handleInputChange("type", e.target.value)}
-                  className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent bg-background ${
-                    errors.type ? "border-red-500" : ""
+                  className={`w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white transition-all duration-200 shadow-sm hover:shadow-md ${
+                    errors.type ? "border-red-500 ring-red-200" : ""
                   }`}
                 >
                   <option value="TCPA">TCPA</option>
@@ -281,11 +303,11 @@ export default function ComplianceEditorPage() {
                   <option value="Internal DNC">Internal DNC</option>
                   <option value="Other">Other</option>
                 </select>
-                {errors.type && <p className="text-red-500 text-xs mt-1">{errors.type}</p>}
+                {errors.type && <p className="text-red-500 text-xs mt-2 font-medium">{errors.type}</p>}
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-foreground mb-2">
+                <label className="block text-sm font-semibold text-gray-900 mb-3">
                   Version <span className="text-red-500">*</span>
                 </label>
                 <Input
@@ -293,82 +315,164 @@ export default function ComplianceEditorPage() {
                   value={formData.version}
                   onChange={(e) => handleInputChange("version", e.target.value)}
                   placeholder="e.g., 1.0, 2.1"
-                  className={errors.version ? "border-red-500" : ""}
+                  className={`border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-md transition-all duration-200 ${errors.version ? "border-red-500 ring-red-200" : ""}`}
                 />
-                {errors.version && <p className="text-red-500 text-xs mt-1">{errors.version}</p>}
+                {errors.version && <p className="text-red-500 text-xs mt-2 font-medium">{errors.version}</p>}
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-sm font-semibold text-foreground mb-2">
+                <label className="block text-sm font-semibold text-gray-900 mb-3">
                   Title <span className="text-red-500">*</span>
                 </label>
-                <Input
-                  type="text"
-                  value={formData.title}
-                  onChange={(e) => handleInputChange("title", e.target.value)}
-                  placeholder="Enter compliance term title"
-                  className={errors.title ? "border-red-500" : ""}
-                />
-                {errors.title && <p className="text-red-500 text-xs mt-1">{errors.title}</p>}
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-foreground mb-2">
-                  Effective Date <span className="text-red-500">*</span>
-                </label>
                 <div className="relative">
-                  <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <input
-                    type="date"
-                    value={formData.effectiveDate}
-                    onChange={(e) => handleInputChange("effectiveDate", e.target.value)}
-                    min={new Date().toISOString().split('T')[0]}
-                    className={`w-full pl-10 pr-4 py-3 border rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent bg-background ${
-                      errors.effectiveDate ? "border-red-500" : ""
-                    }`}
+                  <Input
+                    type="text"
+                    value={formData.title}
+                    onChange={(e) => {
+                      // Only allow letters and spaces
+                      const value = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                      handleInputChange("title", value);
+                    }}
+                    placeholder="Enter compliance term title"
+                    className={`border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-md transition-all duration-200 ${errors.title ? "border-red-500 ring-red-200" : ""}`}
                   />
                 </div>
-                {errors.effectiveDate && <p className="text-red-500 text-xs mt-1">{errors.effectiveDate}</p>}
+                {errors.title && <p className="text-red-500 text-xs mt-2 font-medium">{errors.title}</p>}
               </div>
 
+              
               <div>
-                <label className="block text-sm font-semibold text-foreground mb-2">
+                <label className="block text-sm font-semibold text-gray-900 mb-3">
                   Reference URL
                 </label>
                 <div className="relative">
-                  <LinkIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <div className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                    </svg>
+                  </div>
                   <Input
                     type="url"
                     value={formData.referenceUrl}
                     onChange={(e) => handleInputChange("referenceUrl", e.target.value)}
                     placeholder="https://example.com"
-                    className={`pl-10 ${errors.referenceUrl ? "border-red-500" : ""}`}
+                    className={`pl-10 border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-md transition-all duration-200 ${errors.referenceUrl ? "border-red-500 ring-red-200" : ""}`}
                   />
                 </div>
-                {errors.referenceUrl && <p className="text-red-500 text-xs mt-1">{errors.referenceUrl}</p>}
+                {errors.referenceUrl && <p className="text-red-500 text-xs mt-2 font-medium">{errors.referenceUrl}</p>}
               </div>
             </div>
           </div>
 
-          {/* Description */}
-          <div className="bg-card border rounded-xl p-6">
-            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-              <FileText className="w-5 h-5" />
-              Description <span className="text-red-500">*</span>
-            </h3>
+          {/* Key Points */}
+          <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-6 shadow-sm">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-blue-500 rounded-lg">
+                  <FileText className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900">Key Points</h3>
+                  <p className="text-sm text-gray-600">Add important compliance highlights</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-sm text-gray-500">
+                <span>{formData.key_points?.length || 0}</span>
+                <span>items</span>
+              </div>
+            </div>
             
-            <AdvancedRichTextEditor
-              value={formData.description}
-              onChange={(value) => handleInputChange("description", value)}
-              placeholder="Enter detailed compliance description..."
-              height="500px"
-              className={errors.description ? "border-red-500" : ""}
-            />
+            <div className="space-y-3">
+              {(formData.key_points?.length || 0) === 0 ? (
+                <div className="text-center py-8 border-2 border-dashed border-blue-300 rounded-lg bg-white/50">
+                  <FileText className="w-12 h-12 text-blue-400 mx-auto mb-3" />
+                  <p className="text-gray-600 font-medium mb-2">No key points added yet</p>
+                  <p className="text-sm text-gray-500 mb-4">Click the button below to add your first key point</p>
+                  <Button
+                    type="button"
+                    onClick={addKeyPoint}
+                    className="bg-blue-500 hover:bg-blue-600 text-white shadow-md"
+                  >
+                    <span className="mr-2">+</span> Add First Key Point
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  {(formData.key_points || []).map((point, index) => (
+                    <div key={index} className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow">
+                      <div className="flex items-start gap-3">
+                        <div className="flex-shrink-0 mt-1">
+                          <div className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center">
+                            <span className="text-xs font-semibold text-blue-600">{index + 1}</span>
+                          </div>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <Input
+                            type="text"
+                            value={point}
+                            onChange={(e) => handleKeyPointChange(index, e.target.value)}
+                            placeholder={`Enter key point ${index + 1}...`}
+                            className="border-0 bg-transparent px-0 py-0 text-gray-900 placeholder-gray-400 focus:ring-0 focus:border-0 shadow-none"
+                          />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeKeyPoint(index)}
+                            className="text-red-500 hover:text-red-700 hover:bg-red-50 p-2"
+                          >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={addKeyPoint}
+                    className="w-full border-dashed border-blue-300 text-blue-600 hover:bg-blue-50 hover:border-blue-400 py-3"
+                  >
+                    <span className="mr-2">+</span> Add Another Key Point
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Description */}
+          <div className="bg-white border border-gray-200 rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow duration-300">
+            <div className="flex items-center gap-4 mb-8">
+              <div className="p-3 bg-gradient-to-br from-purple-600 to-purple-700 rounded-xl shadow-md">
+                <FileText className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-gray-900">Description <span className="text-red-500">*</span></h3>
+                <p className="text-sm text-gray-600 mt-1">Detailed compliance documentation</p>
+              </div>
+            </div>
+            
+            <div className="bg-gradient-to-br from-gray-50 to-white rounded-xl border border-gray-200 p-2 shadow-inner">
+              <AdvancedRichTextEditor
+                value={formData.description}
+                onChange={(value) => handleInputChange("description", value)}
+                placeholder="Enter detailed compliance description..."
+                height="400px"
+                className={`border-0 bg-transparent ${errors.description ? "ring-2 ring-red-200" : ""}`}
+              />
+            </div>
             
             {errors.description && (
-              <div className="flex items-center gap-2 mt-2 text-red-500 text-sm">
-                <AlertCircle className="w-4 h-4" />
-                {errors.description}
+              <div className="flex items-center gap-3 mt-4 p-4 bg-red-50 border border-red-200 rounded-xl">
+                <div className="p-1 bg-red-100 rounded-full">
+                  <AlertCircle className="w-5 h-5 text-red-600" />
+                </div>
+                <span className="text-red-700 font-medium">{errors.description}</span>
               </div>
             )}
           </div>

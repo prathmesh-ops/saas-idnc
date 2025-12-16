@@ -1,143 +1,119 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { 
-  CheckCircle2, 
-  ChevronRight, 
-  ChevronLeft, 
-  FileText, 
-  Shield, 
-  Phone,
-  Lock,
-  UserCheck,
+import { useSelector, useDispatch } from "react-redux";
+import {
+  CheckCircle2,
   Loader2,
-  Sparkles,
-  Check
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Calendar,
+  LogOut,
+  Check,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { toast } from "react-toastify";
-import Image from "next/image";
-
-interface TermsStep {
-  id: string;
-  title: string;
-  shortTitle: string;
-  description: string;
-  icon: React.ReactNode;
-  content: string[];
-  requiresAcceptance: boolean;
-}
-
-// Dynamic terms and conditions data with icons
-const termsSteps: TermsStep[] = [
-  {
-    id: "tcpa",
-    title: "TCPA Compliance",
-    shortTitle: "TCPA",
-    description: "Telephone Consumer Protection Act Guidelines",
-    icon: <Phone className="w-6 h-6" />,
-    content: [
-      "I understand that I must obtain prior express written consent before making any marketing calls or sending text messages to consumers.",
-      "I will not call numbers on the National Do Not Call Registry unless I have an established business relationship or written consent.",
-      "I will honor all consumer requests to be added to our internal Do Not Call list immediately.",
-      "I understand that violations of TCPA can result in penalties up to $1,500 per violation.",
-      "I will maintain accurate records of all consent and opt-out requests.",
-    ],
-    requiresAcceptance: true,
-  },
-  {
-    id: "national-dnc",
-    title: "National DNC Registry",
-    shortTitle: "National",
-    description: "National Do Not Call Registry Compliance",
-    icon: <Shield className="w-6 h-6" />,
-    content: [
-      "I will not contact any phone numbers listed on the National Do Not Call Registry unless exempted.",
-      "I understand that the National DNC Registry is maintained by the Federal Trade Commission (FTC).",
-      "I will verify phone numbers against the National DNC Registry before making outbound calls.",
-      "I acknowledge that calling numbers on the National DNC list can result in fines up to $43,792 per violation.",
-      "I will respect consumer privacy and their right to opt-out of telemarketing calls.",
-    ],
-    requiresAcceptance: true,
-  },
-  {
-    id: "internal-dnc",
-    title: "Internal DNC Policy",
-    shortTitle: "Internal",
-    description: "Company-Specific Do Not Call Requirements",
-    icon: <FileText className="w-6 h-6" />,
-    content: [
-      "I will maintain and respect our company's internal Do Not Call list.",
-      "I will immediately add any consumer who requests not to be contacted to our internal DNC list.",
-      "I understand that our internal DNC list is separate from and in addition to the National DNC Registry.",
-      "I will not attempt to contact consumers on our internal DNC list under any circumstances.",
-      "I will report any violations of our internal DNC policy to my supervisor immediately.",
-    ],
-    requiresAcceptance: true,
-  },
-  {
-    id: "data-privacy",
-    title: "Data Privacy & Security",
-    shortTitle: "Privacy",
-    description: "Consumer Information Protection",
-    icon: <Lock className="w-6 h-6" />,
-    content: [
-      "I will protect all consumer personal information and maintain strict confidentiality.",
-      "I will not share, sell, or disclose consumer information to unauthorized parties.",
-      "I will use consumer data only for legitimate business purposes as authorized.",
-      "I will follow all company security protocols when handling consumer information.",
-      "I understand that data breaches can result in legal liability and termination of employment.",
-    ],
-    requiresAcceptance: true,
-  },
-  {
-    id: "code-of-conduct",
-    title: "Agent Code of Conduct",
-    shortTitle: "Conduct",
-    description: "Professional Standards and Ethics",
-    icon: <UserCheck className="w-6 h-6" />,
-    content: [
-      "I will conduct all interactions with consumers in a professional and respectful manner.",
-      "I will provide accurate information and will not engage in deceptive practices.",
-      "I will identify myself and the company I represent at the beginning of each call.",
-      "I will respect consumer time and will not engage in harassing behavior.",
-      "I understand that violations of this code of conduct may result in disciplinary action or termination.",
-    ],
-    requiresAcceptance: true,
-  },
-];
+import { WestUSALogo } from "@/components/ui/WestUSALogo";
+import { RootState, AppDispatch } from "@/store";
+import {
+  fetchUserComplianceStatus,
+  acceptComplianceTerms,
+} from "@/store/thunks/userComplianceThunks";
 
 export default function TermsAcceptancePage() {
   const router = useRouter();
+  const dispatch = useDispatch<AppDispatch>();
+
+  // Redux state
+  const {
+    terms,
+    pendingTermsCount,
+    userAcceptedAllTerms,
+    loading,
+    accepting,
+    error,
+    successMessage,
+  } = useSelector((state: RootState) => state.userCompliance);
+
+  // Wizard state
   const [currentStep, setCurrentStep] = useState(0);
-  const [acceptedSteps, setAcceptedSteps] = useState<Set<string>>(new Set());
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [acceptedTermIds, setAcceptedTermIds] = useState<Set<string>>(new Set());
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [userInfo, setUserInfo] = useState({ name: "User", email: "", role: "User" });
 
-  const currentTerm = termsSteps[currentStep];
-  const isLastStep = currentStep === termsSteps.length - 1;
-  const isStepAccepted = acceptedSteps.has(currentTerm.id);
-  const canProceed = !currentTerm.requiresAcceptance || isStepAccepted;
-  const progressPercent = ((acceptedSteps.size) / termsSteps.length) * 100;
+  // Get pending terms
+  const pendingTerms = terms.filter((term) => term.needs_reacceptance);
+  const totalSteps = pendingTerms.length;
+  const currentTerm = pendingTerms[currentStep];
+  const isCurrentStepAccepted = currentTerm ? acceptedTermIds.has(currentTerm.id) : false;
+  const isLastStep = currentStep === totalSteps - 1;
 
-  const handleAcceptStep = () => {
-    if (currentTerm.requiresAcceptance) {
-      const newAccepted = new Set(acceptedSteps);
-      if (isStepAccepted) {
-        newAccepted.delete(currentTerm.id);
-      } else {
-        newAccepted.add(currentTerm.id);
+  // Get user info on mount (client-side only)
+  useEffect(() => {
+    const userStr = localStorage.getItem("user");
+    if (userStr) {
+      try {
+        const user = JSON.parse(userStr);
+        setUserInfo({
+          name: user.first_name ? `${user.first_name} ${user.last_name || ""}`.trim() : user.email?.split("@")[0] || "User",
+          email: user.email || "",
+          role: user.role_name || user.role_code || "User",
+        });
+      } catch {
+        // Keep default values
       }
-      setAcceptedSteps(newAccepted);
     }
+  }, []);
+
+  // Handle logout
+  const handleLogout = () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    router.push("/dnc/login");
   };
 
+  // Fetch compliance status on mount
+  useEffect(() => {
+    dispatch(fetchUserComplianceStatus() as any);
+  }, [dispatch]);
+
+  // Note: Redirect when user_accepted_all_terms is true is handled by AuthProvider
+  // This page only handles the case when user needs to accept terms
+
+  // Handle success message
+  useEffect(() => {
+    if (successMessage) {
+      toast.success(successMessage);
+    }
+  }, [successMessage]);
+
+  // Handle error message
+  useEffect(() => {
+    if (error) {
+      toast.error(error);
+    }
+  }, [error]);
+
+  // Toggle current step acceptance
+  const toggleCurrentStepAcceptance = () => {
+    if (!currentTerm) return;
+    const newAccepted = new Set(acceptedTermIds);
+    if (newAccepted.has(currentTerm.id)) {
+      newAccepted.delete(currentTerm.id);
+    } else {
+      newAccepted.add(currentTerm.id);
+    }
+    setAcceptedTermIds(newAccepted);
+  };
+
+  // Navigate to next step or submit
   const handleNext = () => {
-    if (!canProceed) {
-      toast.error("Please accept the terms to continue");
+    if (!isCurrentStepAccepted) {
+      toast.error("Please accept this term to continue.");
       return;
     }
-
     if (isLastStep) {
       handleSubmit();
     } else {
@@ -145,302 +121,428 @@ export default function TermsAcceptancePage() {
     }
   };
 
+  // Navigate to previous step
   const handleBack = () => {
     if (currentStep > 0) {
       setCurrentStep(currentStep - 1);
     }
   };
 
-  const handleStepClick = (index: number) => {
-    // Allow clicking on completed or current steps only
-    if (index <= currentStep || acceptedSteps.has(termsSteps[index - 1]?.id)) {
-      setCurrentStep(index);
-    }
-  };
-
+  // Handle final submit
   const handleSubmit = async () => {
-    const allAccepted = termsSteps
-      .filter((step) => step.requiresAcceptance)
-      .every((step) => acceptedSteps.has(step.id));
-
-    if (!allAccepted) {
-      toast.error("Please accept all required terms and conditions");
+    if (acceptedTermIds.size !== totalSteps) {
+      toast.error("Please accept all terms and conditions to continue.");
       return;
     }
 
-    setIsSubmitting(true);
     try {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const termIds = Array.from(acceptedTermIds).map((id) => parseInt(id, 10));
+      await dispatch(acceptComplianceTerms(termIds) as any);
 
-      sessionStorage.setItem("terms_accepted", "true");
-      sessionStorage.setItem("terms_accepted_timestamp", new Date().toISOString());
-
-      toast.success("Terms and conditions accepted successfully!");
+      // Update localStorage to reflect terms acceptance
+      localStorage.setItem("user_accepted_all_terms", "true");
+      localStorage.setItem("pending_terms_count", "0");
       
-      setTimeout(() => {
-        router.push("/dnc/agent/dashboard");
-      }, 500);
-    } catch (error) {
-      console.error("Error submitting terms acceptance:", error);
-      toast.error("Failed to submit acceptance. Please try again.");
-    } finally {
-      setIsSubmitting(false);
+      // Clear session redirect flag since terms are now accepted
+      sessionStorage.removeItem('terms_redirected');
+
+      toast.success("Terms accepted successfully!");
+
+      // Redirect based on user role
+      const userStr = localStorage.getItem("user");
+      if (userStr) {
+        const user = JSON.parse(userStr);
+        const userRole = user.role_code || user.role_name;
+        if (userRole === "organization_admin" || userRole === "admin" || userRole === "Admin") {
+          router.replace("/dnc/admin/dashboard");
+        } else if (userRole === "agent" || userRole === "Agent") {
+          router.replace("/dnc/agent/dashboard");
+        } else {
+          router.replace("/dnc/admin/dashboard");
+        }
+      }
+    } catch (err) {
+      console.error("Failed to accept terms:", err);
     }
   };
 
-  const getStepStatus = (stepIndex: number) => {
-    const step = termsSteps[stepIndex];
-    if (acceptedSteps.has(step.id)) return "completed";
-    if (stepIndex === currentStep) return "current";
-    return "pending";
+  // Format date
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
   };
 
+  // Parse key points from string
+  const parseKeyPoints = (keyPoints: string): string[] => {
+    if (!keyPoints) return [];
+    return keyPoints
+      .split("\n")
+      .map((point) => point.replace(/^[-•*]\s*/, "").trim())
+      .filter((point) => point.length > 0);
+  };
+
+  // Loading state
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-gray-50 to-slate-100 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-12 h-12 animate-spin text-emerald-600 mx-auto mb-4" />
+          <p className="text-gray-600">Loading compliance terms...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // No pending terms (should redirect, but show message just in case)
+  if (pendingTerms.length === 0) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-gray-50 to-slate-100 flex items-center justify-center">
+        <div className="text-center">
+          <CheckCircle2 className="w-16 h-16 text-emerald-500 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">All Set!</h2>
+          <p className="text-gray-600">You have accepted all required terms.</p>
+          <p className="text-gray-500 mt-2">Redirecting...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
-      {/* Background Pattern */}
-      <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiM5MTkxOTEiIGZpbGwtb3BhY2l0eT0iMC4wMyI+PHBhdGggZD0iTTM2IDM0djItSDI0di0yaDEyek0zNiAyNHYySDI0di0yaDEyeiIvPjwvZz48L2c+PC9zdmc+')] opacity-50"></div>
-      
-      <div className="relative min-h-screen flex flex-col items-center justify-center p-4 md:p-8">
-        <div className="w-full max-w-5xl">
-          
-          {/* Header Section */}
-          <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center p-3 bg-white dark:bg-slate-800 rounded-2xl shadow-lg mb-6">
-              <Image src="/dnc-logo.png" width={160} height={54} alt="DNC Logo" />
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-gray-50 to-slate-100">
+      {/* Header */}
+      <header className="bg-white border-b border-gray-200 shadow-sm z-20 flex-shrink-0">
+        <div className="px-4 sm:px-6 py-3 sm:py-2 flex items-center justify-between">
+          {/* Left Section - Logo & Title */}
+          <div className="flex items-center gap-3 sm:gap-4">
+            <WestUSALogo size="lg" variant="color" />
+            <div className="hidden sm:block border-l border-gray-300 pl-4">
+              <h1 className="text-base sm:text-lg font-semibold text-gray-900">Terms & Conditions</h1>
+              <p className="text-xs text-gray-500">Review & Accept Compliance Terms</p>
             </div>
-            <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-3">
-              Terms & Conditions Acceptance
-            </h1>
-            <p className="text-muted-foreground max-w-lg mx-auto">
-              Please review and accept all compliance terms before accessing the agent portal
-            </p>
           </div>
 
-          {/* Progress Bar */}
-          <div className="bg-card rounded-2xl border shadow-sm p-4 md:p-6 mb-6">
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-sm font-medium text-foreground">Progress</span>
-              <span className="text-sm text-muted-foreground">
-                {acceptedSteps.size} of {termsSteps.length} completed
-              </span>
+          {/* Right Section - User Info */}
+          <div className="flex items-center gap-2 sm:gap-4">
+            {/* Mobile: Show only user avatar */}
+            <div className="md:hidden">
+              <button
+                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <div className="w-8 h-8 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-full flex items-center justify-center">
+                  <span className="text-xs font-medium text-white">
+                    {userInfo.name.charAt(0).toUpperCase()}
+                  </span>
+                </div>
+              </button>
             </div>
-            <div className="relative h-2 bg-muted rounded-full overflow-hidden mb-6">
-              <div 
-                className="absolute inset-y-0 left-0 bg-gradient-to-r from-primary to-emerald-500 rounded-full transition-all duration-500 ease-out"
-                style={{ width: `${progressPercent}%` }}
+
+            {/* Desktop: Show full user info */}
+            <div className="hidden md:flex items-center gap-3">
+              <div className="text-right">
+                <p className="text-sm font-medium text-gray-900">{userInfo.name}</p>
+                <p className="text-xs text-gray-500">{userInfo.role}</p>
+              </div>
+
+              {/* User Dropdown */}
+              <div className="relative">
+                <button
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                  className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                >
+                  <div className="w-9 h-9 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-full flex items-center justify-center">
+                    <span className="text-sm font-medium text-white">
+                      {userInfo.name.charAt(0).toUpperCase()}
+                    </span>
+                  </div>
+                  <ChevronDown
+                    className={`w-4 h-4 text-gray-500 transition-transform ${
+                      isDropdownOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {/* Dropdown Menu */}
+                {isDropdownOpen && (
+                  <>
+                    {/* Backdrop */}
+                    <div
+                      className="fixed inset-0 z-10"
+                      onClick={() => setIsDropdownOpen(false)}
+                    />
+
+                    {/* Dropdown */}
+                    <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                      <div className="px-4 py-2 border-b border-gray-100">
+                        <p className="text-sm font-medium text-gray-900">{userInfo.name}</p>
+                        <p className="text-xs text-gray-500 truncate">{userInfo.email}</p>
+                      </div>
+                      <button
+                        onClick={handleLogout}
+                        className="w-full flex items-center gap-3 px-4 py-2 text-sm text-[#BA2C2C] hover:bg-red-50 transition-colors"
+                      >
+                        <LogOut className="w-4 h-4 text-[#BA2C2C]" />
+                        Sign Out
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Dropdown Menu */}
+        {isDropdownOpen && (
+          <>
+            {/* Backdrop */}
+            <div
+              className="fixed inset-0 z-40 md:hidden"
+              onClick={() => setIsDropdownOpen(false)}
+            />
+
+            {/* Mobile Dropdown */}
+            <div className="absolute right-4 top-16 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50 md:hidden">
+              <div className="px-4 py-2 border-b border-gray-100">
+                <p className="text-sm font-medium text-gray-900">{userInfo.name}</p>
+                <p className="text-xs text-gray-500 truncate">{userInfo.email}</p>
+              </div>
+              <button
+                onClick={handleLogout}
+                className="w-full flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+              >
+                <LogOut className="w-4 h-4 text-red-500" />
+                Sign Out
+              </button>
+            </div>
+          </>
+        )}
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col max-w-3xl mx-auto w-full px-4 sm:px-6 py-8">
+        {/* Progress Section */}
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-lg p-8 mb-8">
+          {/* Header Row */}
+          <div className="flex items-start justify-between mb-8">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900">Terms Acceptance</h2>
+              <p className="text-base text-gray-600 mt-2">Please review and accept each term to continue</p>
+            </div>
+            <div className="text-right">
+              <div className="text-4xl font-bold text-blue-600">{currentStep + 1}/{totalSteps}</div>
+              <div className="text-sm text-blue-600 font-medium">Current step</div>
+            </div>
+          </div>
+          
+          {/* Progress Bar */}
+          <div className="mb-8">
+            <div className="flex justify-between text-sm text-gray-600 mb-3">
+              <span className="font-medium">Progress</span>
+              <span className="font-semibold text-blue-600">{Math.round((acceptedTermIds.size / totalSteps) * 100)}%</span>
+            </div>
+            <div className="w-full bg-gray-100 rounded-full h-2">
+              <div
+                className="bg-gradient-to-r from-blue-500 to-blue-600 h-2 rounded-full transition-all duration-500 shadow-sm"
+                style={{ width: `${(acceptedTermIds.size / totalSteps) * 100}%` }}
               />
             </div>
-            
-            {/* Step Indicators */}
-            <div className="flex items-center justify-between">
-              {termsSteps.map((step, index) => {
-                const status = getStepStatus(index);
-                const isClickable = index <= currentStep || acceptedSteps.has(termsSteps[index - 1]?.id);
-                
-                return (
-                  <div key={step.id} className="flex items-center flex-1">
-                    <button
-                      onClick={() => isClickable && handleStepClick(index)}
-                      disabled={!isClickable}
-                      className={`flex flex-col items-center group ${isClickable ? 'cursor-pointer' : 'cursor-not-allowed'}`}
-                    >
-                      <div
-                        className={`w-12 h-12 md:w-14 md:h-14 rounded-2xl flex items-center justify-center border-2 transition-all duration-300 ${
-                          status === "completed"
-                            ? "bg-emerald-500 border-emerald-500 text-white shadow-lg shadow-emerald-500/25"
-                            : status === "current"
-                            ? "bg-primary border-primary text-primary-foreground shadow-lg shadow-primary/25 scale-110"
-                            : "bg-background border-border text-muted-foreground hover:border-primary/50"
-                        }`}
-                      >
-                        {status === "completed" ? (
-                          <Check className="w-6 h-6" />
-                        ) : (
-                          <span className="text-lg font-bold">{index + 1}</span>
-                        )}
-                      </div>
-                      <span
-                        className={`text-xs mt-2 font-medium transition-colors ${
-                          status === "current" 
-                            ? "text-primary" 
-                            : status === "completed"
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-muted-foreground"
-                        }`}
-                      >
-                        {step.shortTitle}
-                      </span>
-                    </button>
-                    {index < termsSteps.length - 1 && (
-                      <div className="flex-1 mx-2 md:mx-4">
-                        <div
-                          className={`h-1 rounded-full transition-all duration-500 ${
-                            status === "completed" ? "bg-emerald-500" : "bg-border"
-                          }`}
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
           </div>
 
-          {/* Main Content Card */}
-          <div className="bg-card rounded-2xl border shadow-xl overflow-hidden">
-            {/* Card Header */}
-            <div className="relative overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/90 to-blue-600"></div>
-              <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmZmZmYiIGZpbGwtb3BhY2l0eT0iMC4xIj48cGF0aCBkPSJNMCAwaDIwdjIwSDB6TTIwIDIwaDIwdjIwSDIweiIvPjwvZz48L2c+PC9zdmc+')] opacity-30"></div>
+          {/* Step Indicators */}
+          <div className="flex items-center justify-center gap-1">
+            {pendingTerms.map((term, index) => {
+              const isAccepted = acceptedTermIds.has(term.id);
+              const isCurrent = index === currentStep;
+              const canNavigate = index <= currentStep || (index === currentStep + 1 && isCurrentStepAccepted);
               
-              <div className="relative p-6 md:p-8">
-                <div className="flex items-start gap-4">
-                  <div className="w-14 text-white h-14 md:w-16 md:h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center">
-                    {currentTerm.icon}
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="px-2.5 py-1 bg-white/20 backdrop-blur-sm rounded-full text-xs font-semibold text-white">
-                        Step {currentStep + 1} of {termsSteps.length}
-                      </span>
-                    </div>
-                    <h2 className="text-2xl md:text-3xl font-bold text-white mb-1">
-                      {currentTerm.title}
-                    </h2>
-                    <p className="text-white/80 text-sm md:text-base">
-                      {currentTerm.description}
-                    </p>
-                  </div>
+              return (
+                <div key={term.id} className="flex items-center">
+                  {/* Step Circle */}
+                  <button
+                    onClick={() => {
+                      if (canNavigate) {
+                        setCurrentStep(index);
+                      }
+                    }}
+                    disabled={!canNavigate}
+                    className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300 relative ${
+                      isAccepted
+                        ? "bg-gradient-to-br from-green-500 to-green-600 text-white shadow-lg ring-2 ring-green-100"
+                        : isCurrent
+                        ? "bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-lg ring-2 ring-blue-200 scale-110"
+                        : "bg-gray-100 text-gray-400 border border-gray-200"
+                    } ${canNavigate ? "cursor-pointer hover:scale-105" : "cursor-not-allowed"}`}
+                  >
+                    {isAccepted ? <Check className="w-5 h-5" /> : index + 1}
+                    
+                    {/* Pulse animation for current step */}
+                    {isCurrent && (
+                      <div className="absolute inset-0 rounded-full bg-blue-400 opacity-30 animate-ping" />
+                    )}
+                  </button>
+                  
+                  {/* Connector Line */}
+                  {index < pendingTerms.length - 1 && (
+                    <div 
+                      className={`w-8 h-0.5 transition-all duration-500 ${
+                        isAccepted ? "bg-gradient-to-r from-green-500 to-green-600" : "bg-gray-200"
+                      }`}
+                    />
+                  )}
                 </div>
+              );
+            })}
+          </div>
+          
+                  </div>
+
+        {/* Current Term Card */}
+        {currentTerm && (
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-lg overflow-hidden flex-1 flex flex-col">
+            {/* Term Header */}
+            <div className="border-b border-gray-100 p-8 bg-gradient-to-r from-gray-50 to-white">
+              <div className="flex items-center gap-3 mb-4">
+                <span className="px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-full text-sm font-semibold shadow-md">
+                  {currentTerm.compliance_type}
+                </span>
+                <span className="px-3 py-2 bg-gray-100 text-gray-700 rounded-full text-sm font-medium border border-gray-200">
+                  Version {currentTerm.version}
+                </span>
+              </div>
+              <h3 className="text-2xl font-bold text-gray-900 mb-3">{currentTerm.title}</h3>
+              <div className="flex items-center gap-2 text-gray-600">
+                <Calendar className="w-5 h-5 text-gray-400" />
+                <span className="text-sm font-medium">Effective Date: {formatDate(currentTerm.effective_date)}</span>
               </div>
             </div>
 
-            {/* Card Content */}
-            <div className="p-6 md:p-8">
-              {/* Terms List */}
-              <div className="space-y-3 mb-8">
-                {currentTerm.content.map((item, index) => (
-                  <div 
-                    key={index} 
-                    className="flex gap-4 p-4 bg-gradient-to-r from-muted/50 to-muted/30 rounded-xl border border-border/50 hover:border-primary/30 transition-all duration-200 group"
-                  >
-                    <div className="flex-shrink-0 w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                      <span className="text-sm font-bold text-primary">{index + 1}</span>
-                    </div>
-                    <p className="text-sm md:text-base text-foreground leading-relaxed pt-1">
-                      {item}
-                    </p>
-                  </div>
-                ))}
+            {/* Term Content */}
+            <div className="p-8 flex-1 overflow-y-auto bg-white">
+              {/* Description */}
+              <div className="mb-8">
+                <h4 className="text-lg font-semibold text-gray-900 mb-4">Overview</h4>
+                <div
+                  className="prose prose-lg max-w-none text-gray-700 leading-relaxed"
+                  dangerouslySetInnerHTML={{ __html: currentTerm.description }}
+                />
               </div>
 
-              {/* Acceptance Section */}
-              {currentTerm.requiresAcceptance && (
-                <div 
-                  className={`relative rounded-xl p-5 mb-8 border-2 transition-all duration-300 cursor-pointer ${
-                    isStepAccepted 
-                      ? "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-300 dark:border-emerald-700" 
-                      : "bg-amber-50 dark:bg-amber-900/20 border-amber-300 dark:border-amber-700"
-                  }`}
-                  onClick={handleAcceptStep}
-                >
-                  <div className="flex items-start gap-4">
-                    <div 
-                      className={`w-7 h-7 rounded-lg border-2 flex items-center justify-center transition-all duration-300 ${
-                        isStepAccepted 
-                          ? "bg-emerald-500 border-emerald-500" 
-                          : "bg-white dark:bg-slate-800 border-amber-400 dark:border-amber-600"
-                      }`}
-                    >
-                      {isStepAccepted && <Check className="w-4 h-4 text-white" />}
-                    </div>
-                    <div className="flex-1">
-                      <p className={`font-medium text-sm md:text-base ${
-                        isStepAccepted ? "text-emerald-700 dark:text-emerald-300" : "text-foreground"
-                      }`}>
-                        I have read, understood, and agree to comply with the <strong>{currentTerm.title}</strong> terms and conditions outlined above.
-                      </p>
-                      {isStepAccepted && (
-                        <p className="text-emerald-600 dark:text-emerald-400 text-sm mt-2 flex items-center gap-1">
-                          <Sparkles className="w-4 h-4" />
-                          Terms accepted
-                        </p>
-                      )}
-                    </div>
+              {/* Key Points */}
+              {parseKeyPoints(currentTerm.key_points).length > 0 && (
+                <div className="mb-8">
+                  <h4 className="text-lg font-semibold text-gray-900 mb-4">Key Points</h4>
+                  <div className="bg-blue-50 rounded-xl p-6 border border-blue-100">
+                    <ul className="space-y-3">
+                      {parseKeyPoints(currentTerm.key_points).map((point: string, index: number) => (
+                        <li key={index} className="flex items-start gap-3">
+                          <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <span className="text-xs font-bold text-white">{index + 1}</span>
+                          </div>
+                          <span className="text-gray-700 font-medium">{point}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 </div>
               )}
 
-              {/* Navigation */}
-              <div className="flex items-center justify-between gap-4 pt-4 border-t">
-                <Button
-                  variant="outline"
-                  size="lg"
-                  onClick={handleBack}
-                  disabled={currentStep === 0 || isSubmitting}
-                  className="flex items-center gap-2 px-6"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                  <span className="hidden sm:inline">Previous</span>
-                </Button>
-
-                <div className="flex items-center gap-2">
-                  {termsSteps.map((_, index) => (
-                    <div
-                      key={index}
-                      className={`w-2 h-2 rounded-full transition-all ${
-                        index === currentStep 
-                          ? "w-6 bg-primary" 
-                          : acceptedSteps.has(termsSteps[index].id)
-                          ? "bg-emerald-500"
-                          : "bg-border"
-                      }`}
-                    />
-                  ))}
+              {/* Reference URL */}
+              {currentTerm.reference_url && (
+                <div className="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                  <a
+                    href={currentTerm.reference_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-3 text-blue-600 hover:text-blue-700 font-semibold text-lg hover:underline"
+                  >
+                    <ExternalLink className="w-5 h-5" />
+                    View Full Documentation
+                  </a>
                 </div>
+              )}
+            </div>
 
-                <Button
-                  size="lg"
-                  onClick={handleNext}
-                  disabled={!canProceed || isSubmitting}
-                  className={`flex items-center gap-2 px-6 min-w-[140px] ${
-                    isLastStep 
-                      ? "bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700" 
-                      : ""
-                  }`}
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                      <span>Submitting...</span>
-                    </>
-                  ) : isLastStep ? (
-                    <>
-                      <span>Complete</span>
-                      <CheckCircle2 className="w-5 h-5" />
-                    </>
-                  ) : (
-                    <>
-                      <span className="hidden sm:inline">Continue</span>
-                      <ChevronRight className="w-5 h-5" />
-                    </>
-                  )}
-                </Button>
+            {/* Acceptance Section */}
+            <div className="border-t border-gray-100 p-8 bg-gradient-to-r from-gray-50 to-white">
+              <div className="bg-blue-50 rounded-xl p-6 mb-6 border border-blue-200">
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 className="w-6 h-6 text-blue-600 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <h4 className="text-lg font-semibold text-blue-900">Action Required</h4>
+                    <p className="text-blue-700 mt-1">Please review and accept this term to continue</p>
+                  </div>
+                </div>
               </div>
+              
+              <label className="flex items-start gap-4 cursor-pointer hover:bg-gray-50 p-4 rounded-xl transition-colors">
+                <input
+                  type="checkbox"
+                  checked={isCurrentStepAccepted}
+                  onChange={toggleCurrentStepAcceptance}
+                  className="w-6 h-6 text-blue-600 border-gray-300 rounded focus:ring-blue-500 focus:ring-2 mt-0.5"
+                />
+                <div className="flex-1">
+                  <span className="text-lg font-semibold text-gray-900">
+                    I have read, understood, and agree to the {currentTerm.title}
+                  </span>
+                  <p className="text-gray-600 mt-2">
+                    By checking this box, you acknowledge that you have read, understood, and agree to be bound by the terms outlined above.
+                  </p>
+                </div>
+              </label>
+            </div>
+
+            {/* Navigation Buttons */}
+            <div className="border-t border-gray-100 p-8 bg-white flex items-center justify-between">
+              <button
+                onClick={handleBack}
+                disabled={currentStep === 0}
+                className={`flex items-center gap-3 px-6 py-3 rounded-xl font-semibold text-lg transition-all ${
+                  currentStep === 0
+                    ? "text-gray-400 cursor-not-allowed bg-gray-100"
+                    : "text-gray-700 hover:bg-gray-100 hover:shadow-md"
+                }`}
+              >
+                <ChevronLeft className="w-5 h-5" />
+                Previous
+              </button>
+
+              <button
+                onClick={handleNext}
+                disabled={!isCurrentStepAccepted || accepting}
+                className={`flex items-center gap-3 px-8 py-3 rounded-xl font-semibold text-lg transition-all ${
+                  isCurrentStepAccepted && !accepting
+                    ? isLastStep
+                      ? "bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700 shadow-lg hover:shadow-xl"
+                      : "bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700 shadow-lg hover:shadow-xl"
+                    : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                }`}
+              >
+                {accepting ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    Processing...
+                  </>
+                ) : isLastStep ? (
+                  <>
+                    Complete
+                    <CheckCircle2 className="w-5 h-5" />
+                  </>
+                ) : (
+                  <>
+                    Next
+                    <ChevronRight className="w-5 h-5" />
+                  </>
+                )}
+              </button>
             </div>
           </div>
-
-          {/* Footer */}
-          <div className="text-center mt-8 space-y-2">
-            <p className="text-sm text-muted-foreground">
-              By accepting these terms, you acknowledge that you have read and understood all compliance policies.
-            </p>
-            <p className="text-xs text-muted-foreground/70">
-              For questions, please contact your supervisor or the compliance team.
-            </p>
-          </div>
-        </div>
-      </div>
+        )}
+      </main>
     </div>
   );
 }

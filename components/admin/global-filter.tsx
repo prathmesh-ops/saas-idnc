@@ -82,8 +82,8 @@ export function GlobalFilter({
       {/* Header */}
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-3">
-          <div className="p-2 bg-primary/10 rounded-xl">
-            <Filter className="w-5 h-5 text-primary" />
+          <div className="p-2 bg-blue-400/10 rounded-xl">
+            <Filter className="w-5 h-5 text-blue-400" />
           </div>
           <div>
             <h3 className="font-semibold text-lg text-foreground">Filters & Search</h3>
@@ -91,10 +91,9 @@ export function GlobalFilter({
           </div>
         </div>
         <Button
-          variant="ghost"
           size="sm"
           onClick={handleReset}
-          className="text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all"
+          className="text-muted-foreground border border-blue-400 bg-blue-400/10 hover:text-blue-400 hover:bg-blue-400/10 transition-all"
         >
           Reset All
         </Button>

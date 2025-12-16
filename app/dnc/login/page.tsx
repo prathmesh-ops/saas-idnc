@@ -39,14 +39,14 @@ export default function DNCLoginPage() {
 
   // Shuffle animation for cards
   useEffect(() => {
-      setActiveCard((prev) => (prev + 1) % 2);
-   
+    setActiveCard((prev) => (prev + 1) % 2);
   }, []);
 
- 
-
-  const primaryColor = "#065f46";
-  const secondaryColor = "#047857";
+  // WestUSA Brand Colors
+  const primaryColor = "#1F56A3"; // Light Blue
+  const secondaryColor = "#192B42"; // Dark Blue
+  const brandRed = "#BA2C2C";
+  const brandGold = "#FFC20E";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -112,38 +112,44 @@ export default function DNCLoginPage() {
 
       toast.success("Login successful!");
 
-      // Small delay to ensure token is stored
-
       // Redirect based on role using replace to avoid back button issues
-      const userRole = response.user.role_code;
-      if (userRole === "organization_admin" || userRole === "admin") {
+      const userRole = response.user.role_code || response.user.role_name;
+      if (
+        userRole === "organization_admin" ||
+        userRole === "admin" ||
+        userRole === "Admin"
+      ) {
         router.replace("/dnc/admin/dashboard");
-      } else if (userRole === "agent") {
+      } else if (userRole === "agent" || userRole === "Agent") {
         router.push("/dnc/agent/dashboard");
       } else {
         router.replace("/dnc/admin/dashboard");
       }
     } catch (err: any) {
       let errorMessage = "Login failed. Please check your credentials.";
-      
+
       // Handle specific error messages
       if (err.message) {
         // Check for email validation errors from backend
-        if (err.message.toLowerCase().includes("email must be an email") || 
-            err.message.toLowerCase().includes("email") || 
-            err.message.toLowerCase().includes("user")) {
+        if (
+          err.message.toLowerCase().includes("email must be an email") ||
+          err.message.toLowerCase().includes("email") ||
+          err.message.toLowerCase().includes("user")
+        ) {
           errorMessage = "Please enter a valid email address.";
           emailInputRef.current?.focus();
-        } else if (err.message.toLowerCase().includes("password") || 
-                   err.message.toLowerCase().includes("incorrect") || 
-                   err.message.toLowerCase().includes("invalid credentials")) {
+        } else if (
+          err.message.toLowerCase().includes("password") ||
+          err.message.toLowerCase().includes("incorrect") ||
+          err.message.toLowerCase().includes("invalid credentials")
+        ) {
           errorMessage = "Invalid email or password.";
           passwordInputRef.current?.focus();
         } else {
           errorMessage = err.message;
         }
       }
-      
+
       setError(errorMessage);
       toast.error(errorMessage);
     } finally {
@@ -156,17 +162,20 @@ export default function DNCLoginPage() {
       {/* Left Side - Login Form */}
       <div className="w-full lg:w-1/2 flex flex-col justify-center items-center py-8 px-4 sm:px-6 lg:px-8 min-h-screen lg:min-h-0">
         <div className="mb-8 sm:mb-12 text-center">
-          <div onClick={()=>router.push("/dnc")} className="flex items-center gap-3 mb-2 justify-center ">
-              <Image
-                src={"https://idnc-media.s3.us-east-1.amazonaws.com/organizations/logos/West%20USA-logos1.png"}
-                alt={"Logo"}
-                width={40}
-                height={40}
-                className="rounded-lg w-fit h-auto cursor-pointer"
-                unoptimized
-              />
-              
-            
+          <div
+            onClick={() => router.push("/dnc")}
+            className="flex items-center gap-3 mb-2 justify-center "
+          >
+            <Image
+              src={
+                "https://idnc-media.s3.us-east-1.amazonaws.com/organizations/logos/West%20USA-logos1.png"
+              }
+              alt={"Logo"}
+              width={40}
+              height={40}
+              className="rounded-lg w-fit h-auto cursor-pointer"
+              unoptimized
+            />
           </div>
         </div>
 
@@ -193,7 +202,9 @@ export default function DNCLoginPage() {
         </div>
 
         <div className="w-full max-w-lg md:max-w-md mx-auto px-4 sm:px-0">
-          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-6 sm:mb-10">Sign in</h1>
+          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-6 sm:mb-10">
+            Sign in
+          </h1>
           <p className="text-gray-600 mb-8">
             Don't have an account?{" "}
             <Link
@@ -282,65 +293,78 @@ export default function DNCLoginPage() {
       </div>
 
       {/* Right Side - Simplified with Image and Caption */}
-       <div className="relative hidden w-1/2 overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 lg:block">
-              {/* Subtle Background Pattern */}
-              <div className="absolute inset-0 opacity-10">
-                <div className="absolute inset-0" style={{
-                  backgroundImage: 'linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px)',
-                  backgroundSize: '50px 50px'
-                }} />
+      <div className="relative hidden w-1/2 overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 lg:block">
+        {/* Subtle Background Pattern */}
+        <div className="absolute inset-0 opacity-10">
+          <div
+            className="absolute inset-0"
+            style={{
+              backgroundImage:
+                "linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px)",
+              backgroundSize: "50px 50px",
+            }}
+          />
+        </div>
+
+        {/* Content */}
+        <div className="relative z-10 flex h-full flex-col justify-between p-12 text-white">
+          {/* Logo */}
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 backdrop-blur-sm">
+              <Shield className="h-6 w-6" />
+            </div>
+            <span className="text-2xl font-semibold tracking-tight">
+              DNC Shield
+            </span>
+          </div>
+
+          {/* Welcome Message */}
+          <div className="space-y-8">
+            <div className="space-y-4">
+              <h1 className="text-4xl font-semibold leading-tight tracking-tight transition-all duration-500 text-white">
+                Secure Access Portal
+              </h1>
+              <div className="h-0.5 w-16 bg-white/30" />
+            </div>
+
+            {/* Features */}
+            <div className="space-y-3">
+              {features.map((feature, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-center gap-3 opacity-0 animate-fade-in"
+                  style={{
+                    animationDelay: `${idx * 150}ms`,
+                    animationFillMode: "forwards",
+                  }}
+                >
+                  <div className="flex h-10 w-10 items-center justify-center rounded-md bg-white/10 backdrop-blur-sm">
+                    <feature.icon className="h-5 w-5" />
+                  </div>
+                  <span className="text-sm font-medium text-white/90">
+                    {feature.text}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Footer Info */}
+          <div className="space-y-3">
+            <p className="text-sm font-medium text-white/70">
+              Trusted by organizations worldwide
+            </p>
+            <div className="flex gap-3">
+              <div className="rounded-md bg-white/10 px-3 py-1.5 backdrop-blur-sm">
+                <p className="text-xs font-medium">99.9% Uptime</p>
               </div>
-      
-              {/* Content */}
-              <div className="relative z-10 flex h-full flex-col justify-between p-12 text-white">
-                {/* Logo */}
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 backdrop-blur-sm">
-                    <Shield className="h-6 w-6" />
-                  </div>
-                  <span className="text-2xl font-semibold tracking-tight">DNC Shield</span>
-                </div>
-      
-                {/* Welcome Message */}
-                <div className="space-y-8">
-                  <div className="space-y-4">
-                    <h1 className="text-4xl font-semibold leading-tight tracking-tight transition-all duration-500 text-white">
-                      Secure Access Portal
-                    </h1>
-                    <div className="h-0.5 w-16 bg-white/30" />
-                  </div>
-      
-                  {/* Features */}
-                  <div className="space-y-3">
-                    {features.map((feature, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center gap-3 opacity-0 animate-fade-in"
-                        style={{ animationDelay: `${idx * 150}ms`, animationFillMode: "forwards" }}
-                      >
-                        <div className="flex h-10 w-10 items-center justify-center rounded-md bg-white/10 backdrop-blur-sm">
-                          <feature.icon className="h-5 w-5" />
-                        </div>
-                        <span className="text-sm font-medium text-white/90">{feature.text}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-      
-                {/* Footer Info */}
-                <div className="space-y-3">
-                  <p className="text-sm font-medium text-white/70">Trusted by organizations worldwide</p>
-                  <div className="flex gap-3">
-                    <div className="rounded-md bg-white/10 px-3 py-1.5 backdrop-blur-sm">
-                      <p className="text-xs font-medium">99.9% Uptime</p>
-                    </div>
-                    <div className="rounded-md bg-white/10 px-3 py-1.5 backdrop-blur-sm">
-                      <p className="text-xs font-medium">ISO 27001 Certified</p>
-                    </div>
-                  </div>
-                </div>
+              <div className="rounded-md bg-white/10 px-3 py-1.5 backdrop-blur-sm">
+                <p className="text-xs font-medium">ISO 27001 Certified</p>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

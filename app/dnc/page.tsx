@@ -4,9 +4,9 @@ import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { TrendingUp, BarChart3, Users, Shield, Check, ArrowRight, Menu, Star, Zap, Lock, Globe, Search, FileCheck } from "lucide-react";
 import Link from "next/link";
-import Image from "next/image";
 import { PageLoader } from "@/components/ui/page-loader";
 import { useEffect } from "react";
+import { WestUSALogo } from "@/components/ui/WestUSALogo";
 
 export default function DNCLandingPage() {
   const router = useRouter();
@@ -42,14 +42,7 @@ export default function DNCLandingPage() {
           <div className="flex items-center justify-between">
             {/* Logo */}
             <div className="flex items-center gap-2">
-              <Image 
-                  src={"https://idnc-media.s3.us-east-1.amazonaws.com/organizations/logos/West%20USA-logos1.png"} 
-                  alt={"Logo"} 
-                  width={40} 
-                  height={40} 
-                  unoptimized
-                  className="rounded-lg w-[170px] h-auto"
-                />
+              <WestUSALogo size="xl" variant="color" />
             </div>
 
             {/* Desktop Navigation */}
@@ -70,7 +63,7 @@ export default function DNCLandingPage() {
               <Link href="/dnc/register">
                 <Button 
                   className="font-medium rounded-lg px-6 text-white"
-                  style={{ backgroundColor: "#6366f1" }}
+                  style={{ backgroundColor: "#1F56A3" }}
                 >
                   Get Started
                 </Button>
@@ -100,7 +93,7 @@ export default function DNCLandingPage() {
               <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold text-gray-900 mb-6 leading-tight">
                 DNC Compliance Made Simple,
               </h1>
-              <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6" style={{ color: "#6366f1" }}>
+              <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6" style={{ color: "#1F56A3" }}>
                 Protect Your Business from Non-Compliant Calls
               </h2>
               <p className="text-gray-600 text-lg mb-8 max-w-xl">
@@ -119,7 +112,7 @@ export default function DNCLandingPage() {
                 />
                 <Button 
                   className="px-8 py-4 rounded-lg text-white font-semibold text-base"
-                  style={{ backgroundColor: "#6366f1" }}
+                  style={{ backgroundColor: "#1F56A3" }}
                 >
                   Get Demo
                 </Button>
@@ -514,16 +507,7 @@ export default function DNCLandingPage() {
               <div className="">
 
               <div className="flex items-center gap-2 mb-4">
-                  <Image 
-                    src={"https://idnc-media.s3.us-east-1.amazonaws.com/organizations/logos/West%20USA-logos1.png"} 
-                    alt={"Logo"} 
-                    width={32} 
-                    height={32} 
-                    className="rounded-lg w-[170px] h-auto"
-                    unoptimized
-                  />
-               
-                <span className="text-white text-xl font-bold">{"West USA"}</span>
+                <WestUSALogo size="xl" variant="dark" />
               </div>
               <p className="text-gray-400 mb-6 max-w-sm">
                 {"IDNC - Internal Do Not Call compliance and verification platform. Ensuring legal protection, operational transparency, and improved agent efficiency."}
@@ -590,14 +574,7 @@ export default function DNCLandingPage() {
           <div className="border-t border-gray-800 pt-8 mt-8">
             <div className="flex flex-col md:flex-row justify-between items-center gap-6">
               <div className="flex items-center gap-3">
-                <Image 
-                  src={"https://idnc-media.s3.us-east-1.amazonaws.com/organizations/logos/West%20USA-logos1.png"} 
-                  alt={"Logo"} 
-                  width={32} 
-                  height={32} 
-                  unoptimized
-                  className="rounded-lg w-[170px] h-auto"
-                  />
+                <WestUSALogo size="lg" variant="dark" />
               </div>
               
               <p className="text-gray-400 text-sm text-center md:text-left">

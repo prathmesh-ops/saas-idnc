@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Building2, Shield, Activity, Sparkles } from "lucide-react";
+import { LayoutDashboard, Building2, Shield, Activity } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/app/tenant/TenantContext";
-import Image from "next/image";
+import { WestUSALogo } from "@/components/ui/WestUSALogo";
 
 const navigation = [
   { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
@@ -14,26 +14,32 @@ const navigation = [
   { name: "Activity Logs", href: "/admin/activity", icon: Activity },
 ];
 
-export function Sidebar() {
+export interface SidebarProps {
+  mobileMenuOpen?: boolean;
+  onMobileMenuToggle?: () => void;
+}
+
+export function Sidebar({ mobileMenuOpen = false, onMobileMenuToggle }: SidebarProps) {
   const pathname = usePathname();
   const { tenant } = useTenant();
 
   return (
-    <aside className="fixed left-0 top-0 z-40 h-screen w-64 border-r border-border bg-card transition-transform">
+    <>
+      {/* Mobile backdrop */}
+      {mobileMenuOpen && (
+        <div 
+          className="fixed inset-0 z-40 bg-black/50 md:hidden"
+          onClick={onMobileMenuToggle}
+        />
+      )}
+      
+      <aside className={`fixed left-0 top-0 z-40 h-full w-64 border-r border-[#1F56A3]/30 bg-[#192B42] transition-transform duration-300 ${
+        mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+      }`}>
       <div className="flex h-full flex-col">
         {/* Logo */}
-        <div className="flex h-16 items-center gap-2 border-b border-border px-6">
-          <Image
-            src="/logo.png"
-            alt="Logo"
-            width={46}
-            height={46}
-            className="rounded-full"
-            unoptimized
-          />
-          <span className="text-lg font-bold text-foreground">
-            {"DNC Shield"}
-          </span>
+        <div className="flex h-16 items-center justify-center gap-2 border-b border-[#1F56A3]/30 px-6">
+          <WestUSALogo size="lg" variant="dark" />
         </div>
 
         {/* Navigation */}
@@ -47,8 +53,8 @@ export function Sidebar() {
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                   isActive
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-accent/20/20 hover:text-accent-foreground"
+                    ? "bg-[#1F56A3] text-white"
+                    : "text-[#7A7B7B] hover:bg-[#1F56A3]/20 hover:text-white"
                 )}
               >
                 <item.icon className="h-5 w-5" />
@@ -59,13 +65,14 @@ export function Sidebar() {
         </nav>
 
         {/* Footer */}
-        <div className="border-t border-border p-4">
-          <div className="rounded-lg bg-muted p-3">
-            <p className="text-xs font-medium text-foreground">Super Admin</p>
-            <p className="text-xs text-muted-foreground">Full Access</p>
+        <div className="border-t border-[#1F56A3]/30 p-4">
+          <div className="rounded-lg bg-[#1F56A3]/20 p-3">
+            <p className="text-xs font-medium text-white">Super Admin</p>
+            <p className="text-xs text-[#7A7B7B]">Full Access</p>
           </div>
         </div>
       </div>
     </aside>
+    </>
   );
 }

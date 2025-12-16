@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "react-toastify";
 import api from "@/services/api";
 import { StatCard } from "@/components/admin/stat-card";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 interface DashboardStats {
   totalEntriesAdded: number;
@@ -73,6 +74,9 @@ export default function AgentDashboard() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [termsAccepted, setTermsAccepted] = useState<boolean | null>(null);
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [activitiesLoading, setActivitiesLoading] = useState(false);
+  const [complianceLoading, setComplianceLoading] = useState(false);
   const [stats, setStats] = useState<DashboardStats>({
     totalEntriesAdded: 0,
     numbersVerified: 0,
@@ -94,7 +98,7 @@ export default function AgentDashboard() {
   const [userName, setUserName] = useState<string>("Agent");
 
   useEffect(() => {
-    checkTermsAcceptance();
+    // checkTermsAcceptance();
     fetchDashboardData();
 
     // Get user name from local storage
@@ -113,7 +117,7 @@ export default function AgentDashboard() {
   const checkTermsAcceptance = async () => {
     try {
       // Check if terms were accepted in this session
-      const sessionAccepted = sessionStorage.getItem("terms_accepted");
+      const sessionAccepted = sessionStorage.getItem("user_accepted_all_terms");
       
       if (sessionAccepted === "true") {
         setTermsAccepted(true);
@@ -129,7 +133,7 @@ export default function AgentDashboard() {
       // }
 
       // For now, always redirect to terms acceptance on first load
-      const hasAcceptedTerms = sessionStorage.getItem("terms_accepted") === "true";
+      const hasAcceptedTerms = sessionStorage.getItem("user_accepted_all_terms") === "true";
       if (!hasAcceptedTerms) {
         router.push("/dnc/agent/terms-acceptance");
       } else {
@@ -144,42 +148,38 @@ export default function AgentDashboard() {
 
   const fetchDashboardData = async () => {
     setLoading(true);
+    setStatsLoading(true);
+    setActivitiesLoading(true);
+    setComplianceLoading(true);
+    
     try {
-      // Fetch dashboard summary - Issue #6: Fixed endpoint
-      const summaryResponse = await api.get(`/dnc/agent/dashboard/summary?dateRange=${dateFilter}`);
-      if (summaryResponse.success) {
+      // Fetch dashboard summary
+      const summaryResponse = await api.get(`/agent/dashboard/summary?dateRange=${dateFilter}`);
+      if (summaryResponse.data) {
         setStats(summaryResponse.data);
       }
+      setStatsLoading(false);
 
       // Fetch recent activities
-      const activitiesResponse = await api.get(
-        `/dnc/agent/recent-activity?page=${currentPage}&search=${searchQuery}`
-      );
-      if (activitiesResponse.success) {
-        setRecentActivities(activitiesResponse.data.activities);
-        setTotalPages(activitiesResponse.data.totalPages);
+      const activitiesResponse = await api.get(`/agent/recent-activities?page=${currentPage}&limit=10${searchQuery ? `&search=${searchQuery}` : ''}`);
+      if (activitiesResponse.data) {
+        setRecentActivities(activitiesResponse.data.activities || []);
       }
+      setActivitiesLoading(false);
 
       // Fetch compliance banner
-      const complianceResponse = await api.get("/compliance/latest");
-      if (complianceResponse.success) {
+      const complianceResponse = await api.get(`/agent/compliance-banner`);
+      if (complianceResponse.data) {
         setComplianceBanner(complianceResponse.data);
-      } else {
-        // Fallback compliance banner
-        setComplianceBanner({
-          header: "Stay Compliant. Protect Yourself and Your Organization.",
-          highlights: [
-            "Always verify numbers with both Internal and National DNC registries before calling.",
-            "TCPA violations can lead to penalties of $500–$1,500 per call.",
-            "Keep IDNC entries accurate and up to date."
-          ],
-          learnMoreUrl: "/compliance",
-          pendingCompliance: false
-        });
       }
+      setComplianceLoading(false);
+
     } catch (error) {
       console.error("Failed to fetch dashboard data:", error);
       toast.error("Failed to load dashboard data");
+      setStatsLoading(false);
+      setActivitiesLoading(false);
+      setComplianceLoading(false);
     } finally {
       setLoading(false);
     }
@@ -249,18 +249,52 @@ export default function AgentDashboard() {
   };
 
   const getStatusIcon = (status: string) => {
-    return status === "success" ? (
-      <CheckCircle className="h-4 w-4 text-green-600" />
-    ) : (
-      <XCircle className="h-4 w-4 text-red-600" />
-    );
+    switch (status) {
+      case "success":
+        return <CheckCircle className="h-4 w-4 text-green-600" />;
+      case "failed":
+        return <XCircle className="h-4 w-4 text-red-600" />;
+      default:
+        return <Clock className="h-4 w-4 text-yellow-600" />;
+    }
   };
+
+  const StatsSkeleton = () => (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 lg:gap-6">
+      {[...Array(5)].map((_, index) => (
+        <div key={index} className="bg-gray-100 dark:bg-gray-800 rounded-2xl p-6 animate-pulse">
+          <div className="flex items-start justify-between mb-4">
+            <div className="p-3 bg-gray-200 dark:bg-gray-700 rounded-xl w-12 h-12"></div>
+            <div className="bg-gray-200 dark:bg-gray-700 rounded-full w-8 h-6"></div>
+          </div>
+          <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded-lg mb-2"></div>
+          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded-lg w-3/4"></div>
+        </div>
+      ))}
+    </div>
+  );
+
+  const ActivitiesSkeleton = () => (
+    <div className="space-y-3">
+      {[...Array(5)].map((_, index) => (
+        <div key={index} className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 animate-pulse">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 bg-gray-200 dark:bg-gray-700 rounded-lg"></div>
+            <div className="flex-1">
+              <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded-lg mb-2 w-3/4"></div>
+              <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded-lg w-1/2"></div>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 
   if (loading) {
     return (
       <AgentLayout title="Dashboard" subtitle="Loading your dashboard..." activeView="dashboard">
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <div className="flex items-center justify-center min-h-[400px]">
+          <LoadingSpinner size="lg" message="Loading your dashboard..." />
         </div>
       </AgentLayout>
     );
@@ -275,7 +309,7 @@ export default function AgentDashboard() {
       <div className="max-w-7xl mx-auto space-y-6">
         
         {/* Compliance Reminder Banner */}
-        {complianceBanner && (
+        {!complianceLoading && complianceBanner && (
           <div className={`rounded-xl p-6 border ${
             complianceBanner.pendingCompliance 
               ? "bg-red-50 border-red-200" 
@@ -404,6 +438,9 @@ export default function AgentDashboard() {
         </div>
 
   {/* Dashboard Summary Cards */}
+        {statsLoading ? (
+          <StatsSkeleton />
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 lg:gap-6">
           <div
             onClick={() => handleCardClick("entries")}
@@ -585,6 +622,7 @@ export default function AgentDashboard() {
             </div>
           </div>
         </div>
+        )}
 
         {/* Recent Activities Section and Quick Actions */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -612,7 +650,10 @@ export default function AgentDashboard() {
                 </Button>
               </div>
 
-              {recentActivities.length === 0 ? (
+              {activitiesLoading ? (
+                <ActivitiesSkeleton />
+              ) : (
+              recentActivities.length === 0 ? (
                 <div className="text-center py-16">
                   <div className="p-4 bg-gradient-to-br from-muted/50 to-muted/30 rounded-full w-20 h-20 mx-auto mb-6 flex items-center justify-center shadow-inner">
                     <Activity className="h-10 w-10 text-muted-foreground/50" />
@@ -751,9 +792,9 @@ export default function AgentDashboard() {
                     </div>
                   )}
                 </div>
-              )}
+              ))}
             </div>
-          </div>
+           </div>
 
           {/* Quick Actions Panel */}
           <div className="lg:col-span-1">
