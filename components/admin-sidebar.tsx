@@ -24,7 +24,7 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
       id: "agents",
       label: "Agent Management",
       icon: Users,
-      gradient: "from-[#FFC20E] to-[#1F56A3]",
+      gradient: "from-[#1F56A3] to-[#192B42]",
       iconBg: "bg-gradient-to-br from-[#FFC20E]/20 to-[#1F56A3]/20",
       href: "/dnc/admin/agents"
     },
@@ -32,7 +32,7 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
       id: "internal-dnc",
       label: "Internal DNC",
       icon: Shield,
-      gradient: "from-[#1F56A3] to-[#BA2C2C]",
+      gradient: "from-[#1F56A3] to-[#192B42]",
       iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#BA2C2C]/20",
       href: "/dnc/admin/internal-dnc"
     },
@@ -40,7 +40,7 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
       id: "activity",
       label: "Activity Logs",
       icon: Activity,
-      gradient: "from-[#192B42] to-[#1F56A3]",
+      gradient: "from-[#1F56A3] to-[#192B42]",
       iconBg: "bg-gradient-to-br from-[#192B42]/20 to-[#1F56A3]/20",
       href: "/dnc/admin/activity"
     },
@@ -48,7 +48,7 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
       id: "compliance-terms",
       label: "Compliance",
       icon: FileCheck,
-      gradient: "from-[#1F56A3] to-[#FFC20E]",
+      gradient: "from-[#1F56A3] to-[#192B42]",
       iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#FFC20E]/20",
       href: "/dnc/admin/compliance-terms"
     },
@@ -56,7 +56,7 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
       id: "settings",
       label: "Settings",
       icon: Settings,
-      gradient: "from-[#7A7B7B] to-[#444444]",
+      gradient: "from-[#1F56A3] to-[#192B42]",
       iconBg: "bg-gradient-to-br from-[#7A7B7B]/20 to-[#444444]/20",
       href: "/dnc/admin/settings"
     },

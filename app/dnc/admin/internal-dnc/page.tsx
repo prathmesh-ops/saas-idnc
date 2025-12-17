@@ -1163,69 +1163,69 @@ export default function InternalDNCPage() {
       {/* View Entry Modal - Enhanced UI */}
       {viewEntry && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-          <div className="bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-900 h-[90vh] overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-3xl max-w-2xl w-full p-8 shadow-2xl animate-in zoom-in-95 duration-200">
+          <div className="bg-gradient-to-br from-white to-[#F8F9FA] h-[90vh] overflow-y-auto border border-[#1F56A3]/20 rounded-3xl max-w-2xl w-full p-8 shadow-2xl animate-in zoom-in-95 duration-200">
             {/* Enhanced Header */}
-            <div className="flex items-center justify-between mb-8 pb-6 border-b border-slate-200 dark:border-slate-700">
+            <div className="flex items-center justify-between mb-8 pb-6 border-b border-[#1F56A3]/20">
               <div className="flex items-center gap-4">
-                <div className="p-3 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl shadow-lg">
+                <div className="p-3 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-2xl shadow-lg">
                   <Eye className="h-6 w-6 text-white" />
                 </div>
                 <div>
-                  <h2 className="text-2xl font-bold bg-gradient-to-r from-slate-900 to-slate-600 dark:from-white dark:to-slate-300 bg-clip-text text-transparent">Entry Details</h2>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Complete DNC entry information</p>
+                  <h2 className="text-2xl font-bold bg-gradient-to-r from-[#192B42] to-[#1F56A3] bg-clip-text text-transparent">Entry Details</h2>
+                  <p className="text-sm text-[#7A7B7B] mt-1">Complete DNC entry information</p>
                 </div>
               </div>
               <button
                 onClick={() => setViewEntry(null)}
-                className="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all duration-200 group"
+                className="p-3 hover:bg-[#1F56A3]/10 rounded-xl transition-all duration-200 group"
               >
-                <X className="h-6 w-6 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-colors" />
+                <X className="h-6 w-6 text-[#7A7B7B] group-hover:text-[#BA2C2C] transition-colors" />
               </button>
             </div>
 
             <div className="space-y-6">
               {/* Consumer Information Card */}
-              <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg border border-slate-200 dark:border-slate-700">
+              <div className="bg-white rounded-2xl p-6 shadow-lg border border-[#1F56A3]/20">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl">
+                  <div className="p-2 bg-gradient-to-br from-[#FFC20E] to-[#1F56A3] rounded-xl">
                     <User className="h-5 w-5 text-white" />
                   </div>
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Consumer Information</h3>
+                  <h3 className="text-lg font-semibold text-[#192B42]">Consumer Information</h3>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Full Name</p>
-                    <p className="text-lg font-semibold text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-700 px-4 py-2 rounded-lg">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#7A7B7B]">Full Name</p>
+                    <p className="text-lg font-semibold text-[#192B42] bg-[#F8F9FA] px-4 py-2 rounded-lg">
                       {viewEntry.consumer_first_name} {viewEntry.consumer_last_name}
                     </p>
                   </div>
                   {viewEntry.address && (
                     <div className="space-y-2">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Address</p>
-                      <p className="text-sm text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-700 px-4 py-2 rounded-lg">{viewEntry.address}</p>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[#7A7B7B]">Address</p>
+                      <p className="text-sm text-[#7A7B7B] bg-[#F8F9FA] px-4 py-2 rounded-lg">{viewEntry.address}</p>
                     </div>
                   )}
                 </div>
               </div>
 
               {/* Contact Information Card */}
-              <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg border border-slate-200 dark:border-slate-700">
+              <div className="bg-white rounded-2xl p-6 shadow-lg border border-[#1F56A3]/20">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl">
+                  <div className="p-2 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl">
                     <Phone className="h-5 w-5 text-white" />
                   </div>
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Contact Information</h3>
+                  <h3 className="text-lg font-semibold text-[#192B42]">Contact Information</h3>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Primary Phone</p>
-                    <p className="text-lg font-mono font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-4 py-2 rounded-lg border border-blue-200 dark:border-blue-800">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#7A7B7B]">Primary Phone</p>
+                    <p className="text-lg font-mono font-semibold text-[#1F56A3] bg-[#1F56A3]/10 px-4 py-2 rounded-lg border border-[#1F56A3]/30">
                       {viewEntry.phone_1}
                     </p>
                   </div>
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Secondary Phone</p>
-                    <p className="text-lg font-mono font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-4 py-2 rounded-lg border border-blue-200 dark:border-blue-800">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#7A7B7B]">Secondary Phone</p>
+                    <p className="text-lg font-mono font-semibold text-[#1F56A3] bg-[#1F56A3]/10 px-4 py-2 rounded-lg border border-[#1F56A3]/30">
                       {viewEntry.phone_2 || 'N/A'}
                     </p>
                   </div>
@@ -1233,16 +1233,16 @@ export default function InternalDNCPage() {
               </div>
 
               {/* Status Information Card */}
-              <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg border border-slate-200 dark:border-slate-700">
+              <div className="bg-white rounded-2xl p-6 shadow-lg border border-[#1F56A3]/20">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl">
+                  <div className="p-2 bg-gradient-to-br from-[#BA2C2C] to-[#1F56A3] rounded-xl">
                     <Activity className="h-5 w-5 text-white" />
                   </div>
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Status Information</h3>
+                  <h3 className="text-lg font-semibold text-[#192B42]">Status Information</h3>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Current Status</p>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#7A7B7B]">Current Status</p>
                     <div className="flex items-center gap-3">
                       <span className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold shadow-md ${
                         viewEntry.status === "active"
@@ -1257,8 +1257,8 @@ export default function InternalDNCPage() {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Added By</p>
-                    <p className="text-lg font-semibold text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-700 px-4 py-2 rounded-lg">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#7A7B7B]">Added By</p>
+                    <p className="text-lg font-semibold text-[#192B42] bg-[#F8F9FA] px-4 py-2 rounded-lg">
                       {viewEntry.created_by_name}
                     </p>
                   </div>
@@ -1266,36 +1266,36 @@ export default function InternalDNCPage() {
               </div>
 
               {/* Remarks Card */}
-              <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg border border-slate-200 dark:border-slate-700">
+              <div className="bg-white rounded-2xl p-6 shadow-lg border border-[#1F56A3]/20">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2 bg-gradient-to-br from-orange-500 to-red-600 rounded-xl">
+                  <div className="p-2 bg-gradient-to-br from-[#FFC20E] to-[#BA2C2C] rounded-xl">
                     <FileText className="h-5 w-5 text-white" />
                   </div>
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Remarks</h3>
+                  <h3 className="text-lg font-semibold text-[#192B42]">Remarks</h3>
                 </div>
-                <div className="bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-700 dark:to-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-600">
-                  <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{viewEntry.remarks ? viewEntry.remarks : 'N/A'}</p>
+                <div className="bg-gradient-to-br from-[#F8F9FA] to-white rounded-xl p-4 border border-[#1F56A3]/20">
+                  <p className="text-[#7A7B7B] leading-relaxed">{viewEntry.remarks ? viewEntry.remarks : 'N/A'}</p>
                 </div>
               </div>
 
               {/* Timestamp Information Card */}
-              <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg border border-slate-200 dark:border-slate-700">
+              <div className="bg-white rounded-2xl p-6 shadow-lg border border-[#1F56A3]/20">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl">
+                  <div className="p-2 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl">
                     <Clock className="h-5 w-5 text-white" />
                   </div>
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Timestamp Information</h3>
+                  <h3 className="text-lg font-semibold text-[#192B42]">Timestamp Information</h3>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 justify-between gap-4">
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Created At</p>
-                    <p className="text-sm font-medium text-slate-700 dark:text-slate-300 bg-emerald-50 dark:bg-emerald-900/20 px-3 py-2 rounded-lg border border-emerald-200 dark:border-emerald-800">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#7A7B7B]">Created At</p>
+                    <p className="text-sm font-medium text-[#7A7B7B] bg-emerald-50 px-3 py-2 rounded-lg border border-emerald-200">
                       {new Date(viewEntry.created_at).toLocaleString()}
                     </p>
                   </div>
                  {viewEntry.updated_at && <div className="space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Updated At</p>
-                    <p className="text-sm font-medium text-slate-700 dark:text-slate-300 bg-blue-50 dark:bg-blue-900/20 px-3 py-2 rounded-lg border border-blue-200 dark:border-blue-800">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#7A7B7B]">Updated At</p>
+                    <p className="text-sm font-medium text-[#7A7B7B] bg-blue-50 px-3 py-2 rounded-lg border border-blue-200">
                       {viewEntry.updated_at 
                         ? new Date(viewEntry.updated_at).toLocaleString() 
                         : 'Never Updated'
@@ -1304,8 +1304,8 @@ export default function InternalDNCPage() {
                   </div>}
                   {viewEntry.removed_at && (
                     <div className="space-y-2">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Removed At</p>
-                      <p className="text-sm font-medium text-slate-700 dark:text-slate-300 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg border border-red-200 dark:border-red-800">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[#7A7B7B]">Removed At</p>
+                      <p className="text-sm font-medium text-[#7A7B7B] bg-red-50 px-3 py-2 rounded-lg border border-red-200">
                         {new Date(viewEntry.removed_at).toLocaleString()}
                       </p>
                     </div>
@@ -1318,7 +1318,7 @@ export default function InternalDNCPage() {
             <div className="mt-8 flex gap-3">
               <button
                 onClick={() => setViewEntry(null)}
-                className="flex-1 px-6 py-4 bg-gradient-to-r from-slate-600 to-slate-700 hover:from-slate-700 hover:to-slate-800 text-white rounded-2xl font-semibold transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+                className="flex-1 px-6 py-4 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/80 hover:to-[#192B42]/80 text-white rounded-2xl font-semibold transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
               >
                 Close Details
               </button>

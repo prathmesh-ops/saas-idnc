@@ -24,6 +24,7 @@ import {
   Download,
   Eye,
   Zap,
+  X,
 } from "lucide-react";
 import { AgentLayout } from "@/components/agent/AgentLayout";
 import { Button } from "@/components/ui/button";
@@ -122,7 +123,7 @@ export default function AgentDashboard() {
         console.error("Error parsing user data:", error);
       }
     }
-  }, [dateFilter, searchQuery, currentPage]);
+  }, [dateFilter, currentPage]);
 
   // Reset current page when search query changes
   useEffect(() => {
@@ -130,6 +131,23 @@ export default function AgentDashboard() {
       setCurrentPage(1);
     }
   }, [searchQuery]);
+
+  const handleSearch = () => {
+    setCurrentPage(1);
+    fetchDashboardData();
+  };
+
+  const handleClearSearch = () => {
+    setSearchQuery("");
+    setCurrentPage(1);
+    fetchDashboardData();
+  };
+
+  const handleSearchKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      handleSearch();
+    }
+  };
 
   const checkTermsAcceptance = async () => {
     try {
@@ -466,8 +484,29 @@ export default function AgentDashboard() {
                   placeholder="Search by name or phone..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 h-[36px] pr-4 py-2 border border-[#1F56A3]/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1F56A3] bg-white hover:border-[#1F56A3]/50 transition-all"
+                  onKeyPress={handleSearchKeyPress}
+                  className="w-full pl-10 pr-20 h-[36px] py-2 border border-[#1F56A3]/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1F56A3] bg-white hover:border-[#1F56A3]/50 transition-all"
                 />
+                <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                  {searchQuery && (
+                    <button
+                      onClick={handleClearSearch}
+                      className="p-1.5 text-[#7A7B7B] hover:text-[#BA2C2C] hover:bg-[#BA2C2C]/10 rounded transition-all"
+                      title="Clear search"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  {searchQuery && (
+                    <button
+                      onClick={handleSearch}
+                      className="px-3 py-1.5 bg-[#1F56A3] text-white rounded-full hover:bg-[#1F56A3]/80 text-xs font-medium transition-all"
+                      title="Search"
+                    >
+                      Search
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -480,7 +519,7 @@ export default function AgentDashboard() {
               <Button
                 onClick={() => router.push("/dnc/agent/my-entries")}
                 variant="outline"
-                className="w-full gap-2 border-[#1F56A3]/30 text-[#1F56A3] hover:bg-[#1F56A3]/10 hover:border-[#1F56A3]/50"
+                className="w-full gap-2 border-[#1F56A3]/30 text-[#1F56A3] hover:bg-[#1F56A3]/10 hover:text-blue-800 hover:border-[#1F56A3]/50"
               >
                 <Download className="h-4 w-4" />
                 Export Data

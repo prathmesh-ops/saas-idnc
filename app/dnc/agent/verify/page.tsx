@@ -373,13 +373,14 @@ export default function VerifyPage() {
       return;
     }
 
-    if (!acknowledged) {
+    if (!acknowledged && parsedNumbers.length > 0) {
       // Close drawer first, then show reminder
       setShowBulkUpload(false);
-      setTimeout(() => {
-        setShowReminder(true);
-      }, 100);
+      setShowReminder(true);
       return;
+    } else if (!acknowledged) {
+      // If no numbers parsed, just set acknowledged to true
+      setAcknowledged(true);
     }
 
     setIsVerifying(true);
@@ -986,20 +987,20 @@ export default function VerifyPage() {
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-lg max-w-2xl w-full p-4">
               <div className="flex items-center gap-3 mb-4">
-                <div className="flex items-center justify-center w-10 h-10 rounded-full bg-red-100">
-                  <AlertCircle className="h-6 w-6 text-red-600" />
+                <div className="flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-br from-[#BA2C2C]/20 to-[#1F56A3]/20">
+                  <AlertCircle className="h-6 w-6 text-[#BA2C2C]" />
                 </div>
-                <h2 className="text-xl font-semibold text-red-600">Important Reminder</h2>
+                <h2 className="text-xl font-semibold text-[#BA2C2C]">Important Reminder</h2>
               </div>
 
-              <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
-                <p className="font-semibold mb-2 text-gray-900">Before viewing results, please remember:</p>
-                <ul className="space-y-2 text-sm text-gray-700">
+              <div className="bg-gradient-to-r from-[#BA2C2C]/10 to-transparent border border-[#BA2C2C]/30 rounded-lg p-4 mb-4">
+                <p className="font-semibold mb-2 text-[#192B42]">Before viewing results, please remember:</p>
+                <ul className="space-y-2 text-sm text-[#7A7B7B]">
                   <li className="flex items-start gap-2">
-                    <span className="text-red-500 font-semibold mt-0.5">•</span>
+                    <span className="text-[#BA2C2C] font-semibold mt-0.5">•</span>
                     <span>
                       You MUST also check the <strong>National Do Not Call Registry</strong> at{" "}
-                      <a href="https://www.donotcall.gov" target="_blank" rel="noopener noreferrer" className="text-blue-600 underline hover:text-blue-700">
+                      <a href="https://www.donotcall.gov" target="_blank" rel="noopener noreferrer" className="text-[#1F56A3] underline hover:text-[#1F56A3]/80">
                         donotcall.gov
                       </a>
                     </span>
@@ -1017,7 +1018,13 @@ export default function VerifyPage() {
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-red-500 font-semibold mt-0.5">•</span>
+                    <span className="text-[#BA2C2C] font-semibold mt-0.5">•</span>
+                    <span>
+                      This tool only searches the Internal DNC (IDNC) database
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-[#BA2C2C] font-semibold mt-0.5">•</span>
                     <span>
                       Always verify you have proper consent before making marketing calls
                     </span>
@@ -1029,7 +1036,7 @@ export default function VerifyPage() {
                 <Button
                   onClick={() => setShowReminder(false)}
                   variant="outline"
-                  className="flex-1 border-gray-300 hover:bg-gray-50"
+                  className="flex-1 border-[#7A7B7B]/30 hover:bg-[#7A7B7B]/10"
                 >
                   Cancel
                 </Button>
@@ -1039,12 +1046,10 @@ export default function VerifyPage() {
                     setAcknowledged(true);
                     // If there are parsed numbers, proceed with bulk verification
                     if (parsedNumbers.length > 0) {
-                      setTimeout(() => {
-                        handleBulkVerify();
-                      }, 100);
+                      handleBulkVerify();
                     }
                   }}
-                  className="flex-1 bg-teal-600 hover:bg-teal-700 text-white"
+                  className="flex-1 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/80 hover:to-[#192B42]/80 text-white"
                 >
                   I Understand, Continue
                 </Button>
