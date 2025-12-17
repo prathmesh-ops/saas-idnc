@@ -146,7 +146,6 @@ export default function TermsAcceptancePage() {
       // Clear session redirect flag since terms are now accepted
       sessionStorage.removeItem('terms_redirected');
 
-      toast.success("Terms accepted successfully!");
 
       // Redirect based on user role
       const userStr = localStorage.getItem("user");
@@ -432,14 +431,14 @@ export default function TermsAcceptancePage() {
               </div>
 
               {/* Key Points */}
-              {parseKeyPoints(currentTerm.key_points).length > 0 && (
+              {currentTerm.key_points?.length > 0 && (
                 <div className="mb-8">
                   <h4 className="text-lg font-semibold text-gray-900 mb-4">Key Points</h4>
                   <div className="bg-blue-50 rounded-xl p-6 border border-blue-100">
                     <ul className="space-y-3">
-                      {parseKeyPoints(currentTerm.key_points).map((point: string, index: number) => (
+                      {currentTerm.key_points?.map((point: string, index: number) => (
                         <li key={index} className="flex items-start gap-3">
-                          <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                          <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
                             <span className="text-xs font-bold text-white">{index + 1}</span>
                           </div>
                           <span className="text-gray-700 font-medium">{point}</span>

@@ -7,7 +7,7 @@ export interface UserComplianceTerm {
   title: string;
   version: string;
   description: string;
-  key_points: string;
+  key_points: string[]|any;
   reference_url: string | null;
   effective_date: string;
   is_accepted: boolean;
