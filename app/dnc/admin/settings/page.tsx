@@ -21,6 +21,7 @@ export default function SettingsPage() {
   const { tenant } = useTenant();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"general" | "domain">("general");
+  const [showComingSoon, setShowComingSoon] = useState(true); // Default to coming soon
   const [settings, setSettings] = useState({
     enableNationalDNC: true,
     autoComplianceCheck: true,
@@ -171,39 +172,84 @@ export default function SettingsPage() {
         <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-background/70 backdrop-blur">
           <div className="max-w-6xl mx-auto space-y-6">
             <div className="flex justify-between items-center">
-              <h2 className="text-2xl font-bold text-foreground">System Settings</h2>
-              <button onClick={handleSave} className="bg-slate-600 text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center gap-2">
-                <Save className="w-5 h-5" />
-                Save Changes
-              </button>
+              <div className="flex items-center gap-3">
+                <h2 className="text-2xl font-bold text-foreground">
+                  {showComingSoon ? "System Configuration" : "System Settings"}
+                </h2>
+                {showComingSoon && (
+                  <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-semibold bg-[#FFC20E]/10 text-[#FFC20E]">
+                    Coming Soon
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setShowComingSoon(!showComingSoon)}
+                  className="px-4 py-2 text-sm font-medium rounded-lg border border-[#1F56A3]/30 bg-white hover:bg-[#1F56A3]/5 transition-colors flex items-center gap-2"
+                >
+                  {showComingSoon ? (
+                    <>
+                      <Settings className="w-4 h-4" />
+                      Show Current View
+                    </>
+                  ) : (
+                    <>
+                      <Globe className="w-4 h-4" />
+                      Show Coming Soon
+                    </>
+                  )}
+                </button>
+                {!showComingSoon && (
+                  <button onClick={handleSave} className="bg-slate-600 text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center gap-2">
+                    <Save className="w-5 h-5" />
+                    Save Changes
+                  </button>
+                )}
+              </div>
             </div>
 
-            {/* Tabs */}
-            <div className="flex bg-muted rounded-lg p-1">
-              <button
-                onClick={() => setActiveTab("general")}
-                className={`flex-1 px-4 py-2 rounded-md font-medium transition-colors ${
-                  activeTab === "general"
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                General Settings
-              </button>
-              <button
-                onClick={() => setActiveTab("domain")}
-                className={`flex-1 px-4 py-2 rounded-md font-medium transition-colors flex items-center justify-center gap-2 ${
-                  activeTab === "domain"
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Globe className="w-4 h-4" />
-                Domain Access
-              </button>
-            </div>
+            {showComingSoon ? (
+              /* Coming Soon View */
+              <div className="text-center py-12 border-2 border-dashed border-[#1F56A3]/20 rounded-xl bg-gradient-to-br from-[#F8F9FA] to-white">
+                <Settings className="w-16 h-16 text-[#1F56A3]/30 mx-auto mb-4" />
+                <h4 className="text-lg font-semibold text-[#192B42] mb-2">System Configuration Feature</h4>
+                <p className="text-[#7A7B7B] mb-6 max-w-md mx-auto">
+                  Configure system-wide settings including DNC registry preferences, notification preferences, domain access controls, and compliance parameters.
+                </p>
+                <div className="flex items-center justify-center gap-2 text-sm text-[#1F56A3] font-medium">
+                  <div className="w-2 h-2 bg-[#1F56A3] rounded-full animate-pulse"></div>
+                  This feature will be available soon
+                </div>
+              </div>
+            ) : (
+              /* Existing View */
+              <>
+                {/* Tabs */}
+                <div className="flex bg-muted rounded-lg p-1">
+                  <button
+                    onClick={() => setActiveTab("general")}
+                    className={`flex-1 px-4 py-2 rounded-md font-medium transition-colors ${
+                      activeTab === "general"
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    General Settings
+                  </button>
+                  <button
+                    onClick={() => setActiveTab("domain")}
+                    className={`flex-1 px-4 py-2 rounded-md font-medium transition-colors flex items-center justify-center gap-2 ${
+                      activeTab === "domain"
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Globe className="w-4 h-4" />
+                    Domain Access
+                  </button>
+                </div>
 
-            {activeTab === "general" && (
+                {activeTab === "general" && (
               <>
                 {/* DNC Settings */}
                 <div className="bg-card border rounded-2xl p-6 shadow-lg space-y-6">
@@ -386,6 +432,8 @@ export default function SettingsPage() {
                   </div>
                 </div>
               </div>
+            )}
+            </>
             )}
           </div>
         </main>

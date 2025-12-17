@@ -829,9 +829,15 @@ return (
                         <History className="w-5 h-5 text-primary" />
                         Version History
                       </h3>
-                      <p className="text-sm text-muted-foreground">{versionHistory.length} versions</p>
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-semibold bg-[#FFC20E]/10 text-[#FFC20E]">
+                          Coming Soon
+                        </span>
+                        <p className="text-sm text-muted-foreground">{versionHistory.length} versions</p>
+                      </div>
                     </div>
                     
+                    {/* Original Version History Content */}
                     <div className="space-y-3">
                       {versionHistory.map((version) => {
                         const compliance = complianceTerms.find(t => t.id === version.complianceId);
@@ -891,6 +897,19 @@ return (
                         );
                       })}
                     </div>
+                    
+                    {/* Coming Soon Overlay */}
+                    <div className="text-center py-12 border-2 border-dashed border-[#1F56A3]/20 rounded-xl bg-gradient-to-br from-[#F8F9FA] to-white mt-4">
+                      <History className="w-16 h-16 text-[#1F56A3]/30 mx-auto mb-4" />
+                      <h4 className="text-lg font-semibold text-[#192B42] mb-2">Version History Feature</h4>
+                      <p className="text-[#7A7B7B] mb-6 max-w-md mx-auto">
+                        Track and manage different versions of compliance terms, including changes, effective dates, and modification history.
+                      </p>
+                      <div className="flex items-center justify-center gap-2 text-sm text-[#1F56A3] font-medium">
+                        <div className="w-2 h-2 bg-[#1F56A3] rounded-full animate-pulse"></div>
+                        This feature will be available soon
+                      </div>
+                    </div>
                   </div>
                 )}
 
@@ -898,13 +917,16 @@ return (
                 {activeTab === "logs" && (
                   <div className="space-y-4">
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                      <div>
+                      <div className="flex items-center gap-2">
                         <h3 className="text-lg font-semibold flex items-center gap-2">
                           <Users className="w-5 h-5 text-primary" />
                           Agent Acceptance Logs
                         </h3>
-                        <p className="text-sm text-muted-foreground mt-1">{filteredAcceptanceLogs.length} acceptance records</p>
+                        <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-semibold bg-[#FFC20E]/10 text-[#FFC20E]">
+                          Coming Soon
+                        </span>
                       </div>
+                      <p className="text-sm text-muted-foreground mt-1">{filteredAcceptanceLogs.length} acceptance records</p>
                       <button
                         onClick={handleExport}
                         className="bg-gradient-to-r from-emerald-600 to-green-600 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
@@ -1086,6 +1108,19 @@ return (
                           ))}
                         </tbody>
                       </table>
+                    </div>
+                    
+                    {/* Coming Soon Overlay */}
+                    <div className="text-center py-12 border-2 border-dashed border-[#1F56A3]/20 rounded-xl bg-gradient-to-br from-[#F8F9FA] to-white mt-4">
+                      <Users className="w-16 h-16 text-[#1F56A3]/30 mx-auto mb-4" />
+                      <h4 className="text-lg font-semibold text-[#192B42] mb-2">Agent Activity Logs</h4>
+                      <p className="text-[#7A7B7B] mb-6 max-w-md mx-auto">
+                        Monitor and track agent compliance activities, including term acceptance, modifications, and audit trails.
+                      </p>
+                      <div className="flex items-center justify-center gap-2 text-sm text-[#1F56A3] font-medium">
+                        <div className="w-2 h-2 bg-[#1F56A3] rounded-full animate-pulse"></div>
+                        This feature will be available soon
+                      </div>
                     </div>
                   </div>
                 )}

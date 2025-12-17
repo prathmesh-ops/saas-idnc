@@ -4,22 +4,22 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { useSelector } from "react-redux";
-import { 
-  ArrowLeft, 
-  Save, 
-  Eye, 
-  FileText, 
+import {
+  ArrowLeft,
+  Save,
+  Eye,
+  FileText,
   Calendar,
   Link as LinkIcon,
   AlertCircle,
   CheckCircle2,
   History,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { 
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -33,18 +33,19 @@ import { useTenant } from "@/app/tenant/TenantContext";
 import { RootState, AppDispatch } from "@/store";
 import {
   clearComplianceMessages,
-  ComplianceTerm as ReduxComplianceTerm
+  ComplianceTerm as ReduxComplianceTerm,
 } from "@/store/actions/complianceActions";
 import {
   fetchComplianceTerms,
   createComplianceTerm,
-  updateComplianceTerm
+  updateComplianceTerm,
 } from "@/store/thunks/complianceThunks";
+import { toast } from "react-toastify";
 
 interface ComplianceFormData {
   id?: string;
   type: "TCPA" | "National DNC" | "Internal DNC" | "Other";
-  version: string;
+  version?: string;
   title: string;
   description: string;
   key_points: string[];
@@ -54,7 +55,7 @@ interface ComplianceFormData {
 interface ComplianceVersion {
   id: string;
   complianceId: string;
-  version: string;
+  version?: string;
   effectiveDate: string;
   status: "Active" | "Archived";
   lastUpdated: string;
@@ -68,10 +69,13 @@ export default function ComplianceEditorPage() {
   const { tenant } = useTenant();
   const dispatch = useDispatch<AppDispatch>();
   const isEdit = true; // This is always an edit page since we have an ID
-  
-  const { items: complianceTerms, loading, error, successMessage } = useSelector(
-    (state: RootState) => state.compliance || {}
-  );
+
+  const {
+    items: complianceTerms,
+    loading,
+    error,
+    successMessage,
+  } = useSelector((state: RootState) => state.compliance || {});
 
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -80,7 +84,6 @@ export default function ComplianceEditorPage() {
   const [loadingVersions, setLoadingVersions] = useState(false);
   const [formData, setFormData] = useState<ComplianceFormData>({
     type: "TCPA",
-    version: "",
     title: "",
     description: "",
     key_points: [],
@@ -92,7 +95,9 @@ export default function ComplianceEditorPage() {
   const fetchVersionHistory = useCallback(async (complianceId: string) => {
     setLoadingVersions(true);
     try {
-      const response = await fetch(`https://api-idnc.onpointsoft.com/api/v1/compliance/${complianceId}/versions?page=1&limit=10`);
+      const response = await fetch(
+        `https://api-idnc.onpointsoft.com/api/v1/compliance/${complianceId}/versions?page=1&limit=10`
+      );
       const data = await response.json();
       if (data.success && data.data) {
         setVersionHistory(data.data);
@@ -107,12 +112,13 @@ export default function ComplianceEditorPage() {
   // Load existing compliance term if editing
   useEffect(() => {
     if (isEdit && params.id) {
-      const existingTerm = complianceTerms.find((term: any) => term.id === params.id);
+      const existingTerm = complianceTerms.find(
+        (term: any) => term.id === params.id
+      );
       if (existingTerm) {
         setFormData({
           id: existingTerm.id,
           type: existingTerm.compliance_type as any,
-          version: existingTerm.version,
           title: existingTerm.title,
           description: existingTerm.description,
           key_points: existingTerm.key_points || [],
@@ -149,17 +155,14 @@ export default function ComplianceEditorPage() {
     if (!formData.type) {
       newErrors.type = "Compliance type is required";
     }
-    if (!formData.version.trim()) {
-      newErrors.version = "Version is required";
-    }
     if (!formData.title.trim()) {
       newErrors.title = "Title is required";
     } else if (!/^[a-zA-Z\s]+$/.test(formData.title.trim())) {
       newErrors.title = "Title should only contain letters and spaces";
     }
-    
+
     // Check description content (strip HTML)
-    const descText = formData.description.replace(/<[^>]*>/g, '').trim();
+    const descText = formData.description.replace(/<[^>]*>/g, "").trim();
     if (!descText) {
       newErrors.description = "Description is required";
     }
@@ -172,7 +175,6 @@ export default function ComplianceEditorPage() {
       }
     }
 
-    
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   }, [formData]);
@@ -184,7 +186,6 @@ export default function ComplianceEditorPage() {
     try {
       const complianceData = {
         compliance_type: formData.type,
-        version: formData.version,
         title: formData.title,
         description: formData.description,
         key_points: formData.key_points || [],
@@ -192,14 +193,15 @@ export default function ComplianceEditorPage() {
       };
 
       if (formData.id) {
-        await dispatch(updateComplianceTerm(formData.id, complianceData) as any);
+        await dispatch(
+          updateComplianceTerm(formData.id, complianceData) as any
+        );
         console.log("Compliance term updated successfully!");
       }
 
-      // Redirect back to list after successful save
-      setTimeout(() => {
-        router.push("/dnc/admin/compliance-terms");
-      }, 1500);
+    toast.success("Compliance term updated successfully!") 
+     // Redirect back to list after successful save
+      router.push("/dnc/admin/compliance-terms");
     } catch (error) {
       console.error("Failed to save compliance term:", error);
     } finally {
@@ -211,32 +213,37 @@ export default function ComplianceEditorPage() {
     router.push("/dnc/admin/compliance-terms");
   };
 
-  const handleInputChange = (field: keyof ComplianceFormData, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+  const handleInputChange = (
+    field: keyof ComplianceFormData,
+    value: string
+  ) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
     // Clear error for this field
     if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: "" }));
+      setErrors((prev) => ({ ...prev, [field]: "" }));
     }
   };
 
   const handleKeyPointChange = (index: number, value: string) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      key_points: prev.key_points.map((point, i) => i === index ? value : point)
+      key_points: prev.key_points.map((point, i) =>
+        i === index ? value : point
+      ),
     }));
   };
 
   const addKeyPoint = () => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      key_points: [...prev.key_points, ""]
+      key_points: [...prev.key_points, ""],
     }));
   };
 
   const removeKeyPoint = (index: number) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      key_points: prev.key_points.filter((_, i) => i !== index)
+      key_points: prev.key_points.filter((_, i) => i !== index),
     }));
   };
 
@@ -257,7 +264,7 @@ export default function ComplianceEditorPage() {
               <ArrowLeft className="w-4 h-4" />
               Back to List
             </button>
-            
+
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setIsPreviewMode(!isPreviewMode)}
@@ -266,7 +273,7 @@ export default function ComplianceEditorPage() {
                 <Eye className="w-4 h-4" />
                 {isPreviewMode ? "Edit Mode" : "Preview Mode"}
               </button>
-              
+
               <button
                 onClick={handleSave}
                 disabled={isSaving || loading}
@@ -282,17 +289,21 @@ export default function ComplianceEditorPage() {
         {/* Form Content */}
         <div className="space-y-6">
           {/* Basic Information */}
-          <div className="bg-gradient-to-br from-white to-[#F8FAFC] border border-[#1F56A3]/20 rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-300 min-h-[600px]">
+          <div className="bg-gradient-to-br from-white to-[#F8FAFC] border border-[#1F56A3]/20 rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-300">
             <div className="flex items-center gap-4 mb-8">
               <div className="p-3 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl shadow-lg">
                 <FileText className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h3 className="text-xl font-bold text-[#1F56A3]">Basic Information</h3>
-                <p className="text-sm text-[#7A7B7B] mt-1">Core compliance term details</p>
+                <h3 className="text-xl font-bold text-[#1F56A3]">
+                  Basic Information
+                </h3>
+                <p className="text-sm text-[#7A7B7B] mt-1">
+                  Core compliance term details
+                </p>
               </div>
             </div>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-semibold text-[#1F56A3] mb-3">
@@ -302,9 +313,11 @@ export default function ComplianceEditorPage() {
                   value={formData.type}
                   onValueChange={(value) => handleInputChange("type", value)}
                 >
-                  <SelectTrigger className={`w-full border-[#1F56A3]/30 h-[40px] focus:border-[#1F56A3] focus:ring-[#1F56A3]/20 ${
-                    errors.type ? "border-red-500 ring-red-200" : ""
-                  }`}>
+                  <SelectTrigger
+                    className={`w-full border-[#1F56A3]/30 h-[40px] focus:border-[#1F56A3] focus:ring-[#1F56A3]/20 ${
+                      errors.type ? "border-red-500 ring-red-200" : ""
+                    }`}
+                  >
                     <SelectValue placeholder="Select compliance type" />
                   </SelectTrigger>
                   <SelectContent>
@@ -314,24 +327,14 @@ export default function ComplianceEditorPage() {
                     <SelectItem value="Other">Other</SelectItem>
                   </SelectContent>
                 </Select>
-                {errors.type && <p className="text-red-500 text-xs mt-2 font-medium">{errors.type}</p>}
+                {errors.type && (
+                  <p className="text-red-500 text-xs mt-2 font-medium">
+                    {errors.type}
+                  </p>
+                )}
               </div>
 
-              <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-3">
-                  Version <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  type="text"
-                  value={formData.version}
-                  onChange={(e) => handleInputChange("version", e.target.value)}
-                  placeholder="e.g., 1.0, 2.1"
-                  className={`border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-md transition-all duration-200 ${errors.version ? "border-red-500 ring-red-200" : ""}`}
-                />
-                {errors.version && <p className="text-red-500 text-xs mt-2 font-medium">{errors.version}</p>}
-              </div>
-
-              <div className="md:col-span-2">
+              <div className="">
                 <label className="block text-sm font-semibold text-gray-900 mb-3">
                   Title <span className="text-red-500">*</span>
                 </label>
@@ -341,36 +344,59 @@ export default function ComplianceEditorPage() {
                     value={formData.title}
                     onChange={(e) => {
                       // Only allow letters and spaces
-                      const value = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                      const value = e.target.value.replace(/[^a-zA-Z\s]/g, "");
                       handleInputChange("title", value);
                     }}
                     placeholder="Enter compliance term title"
-                    className={`border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-md transition-all duration-200 ${errors.title ? "border-red-500 ring-red-200" : ""}`}
+                    className={`border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-md transition-all duration-200 ${
+                      errors.title ? "border-red-500 ring-red-200" : ""
+                    }`}
                   />
                 </div>
-                {errors.title && <p className="text-red-500 text-xs mt-2 font-medium">{errors.title}</p>}
+                {errors.title && (
+                  <p className="text-red-500 text-xs mt-2 font-medium">
+                    {errors.title}
+                  </p>
+                )}
               </div>
 
-              
               <div>
                 <label className="block text-sm font-semibold text-gray-900 mb-3">
                   Reference URL
                 </label>
                 <div className="relative">
                   <div className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                    <svg
+                      className="w-4 h-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"
+                      />
                     </svg>
                   </div>
                   <Input
                     type="url"
                     value={formData.referenceUrl}
-                    onChange={(e) => handleInputChange("referenceUrl", e.target.value)}
+                    onChange={(e) =>
+                      handleInputChange("referenceUrl", e.target.value)
+                    }
                     placeholder="https://example.com"
-                    className={`pl-10 border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-md transition-all duration-200 ${errors.referenceUrl ? "border-red-500 ring-red-200" : ""}`}
+                    className={`pl-10 border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-md transition-all duration-200 ${
+                      errors.referenceUrl ? "border-red-500 ring-red-200" : ""
+                    }`}
                   />
                 </div>
-                {errors.referenceUrl && <p className="text-red-500 text-xs mt-2 font-medium">{errors.referenceUrl}</p>}
+                {errors.referenceUrl && (
+                  <p className="text-red-500 text-xs mt-2 font-medium">
+                    {errors.referenceUrl}
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -383,8 +409,12 @@ export default function ComplianceEditorPage() {
                   <FileText className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-900">Key Points</h3>
-                  <p className="text-sm text-gray-600">Add important compliance highlights</p>
+                  <h3 className="text-lg font-semibold text-gray-900">
+                    Key Points
+                  </h3>
+                  <p className="text-sm text-gray-600">
+                    Add important compliance highlights
+                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-2 text-sm text-gray-500">
@@ -392,13 +422,17 @@ export default function ComplianceEditorPage() {
                 <span>items</span>
               </div>
             </div>
-            
+
             <div className="space-y-3">
               {(formData.key_points?.length || 0) === 0 ? (
                 <div className="text-center py-8 border-2 border-dashed border-[#1F56A3]/30 rounded-lg bg-white/50">
-                  <FileText className="w-12 h-12 text-[#1F56A3]/40 mx-auto mb-3"/>
-                  <p className="text-gray-600 font-medium mb-2">No key points added yet</p>
-                  <p className="text-sm text-gray-500 mb-4">Click the button below to add your first key point</p>
+                  <FileText className="w-12 h-12 text-[#1F56A3]/40 mx-auto mb-3" />
+                  <p className="text-gray-600 font-medium mb-2">
+                    No key points added yet
+                  </p>
+                  <p className="text-sm text-gray-500 mb-4">
+                    Click the button below to add your first key point
+                  </p>
                   <Button
                     type="button"
                     onClick={addKeyPoint}
@@ -410,18 +444,25 @@ export default function ComplianceEditorPage() {
               ) : (
                 <>
                   {(formData.key_points || []).map((point, index) => (
-                    <div key={index} className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow">
+                    <div
+                      key={index}
+                      className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow"
+                    >
                       <div className="flex items-start gap-3">
                         <div className="flex-shrink-0 mt-1">
                           <div className="w-6 h-6 bg-[#1F56A3]/10 rounded-full flex items-center justify-center">
-                            <span className="text-xs font-semibold text-[#1F56A3]">{index + 1}</span>
+                            <span className="text-xs font-semibold text-[#1F56A3]">
+                              {index + 1}
+                            </span>
                           </div>
                         </div>
                         <div className="flex-1 min-w-0">
                           <Input
                             type="text"
                             value={point}
-                            onChange={(e) => handleKeyPointChange(index, e.target.value)}
+                            onChange={(e) =>
+                              handleKeyPointChange(index, e.target.value)
+                            }
                             placeholder={`Enter key point ${index + 1}...`}
                             className="border-0 bg-transparent px-0 py-0 text-gray-900 placeholder-gray-400 focus:ring-0 focus:border-0 shadow-none"
                           />
@@ -434,15 +475,25 @@ export default function ComplianceEditorPage() {
                             onClick={() => removeKeyPoint(index)}
                             className="text-red-500 hover:text-red-700 hover:bg-red-50 p-2"
                           >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            <svg
+                              className="w-4 h-4"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M6 18L18 6M6 6l12 12"
+                              />
                             </svg>
                           </Button>
                         </div>
                       </div>
                     </div>
                   ))}
-                  
+
                   <Button
                     type="button"
                     variant="outline"
@@ -463,27 +514,35 @@ export default function ComplianceEditorPage() {
                 <FileText className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h3 className="text-xl font-bold text-gray-900">Description <span className="text-red-500">*</span></h3>
-                <p className="text-sm text-gray-600 mt-1">Detailed compliance documentation</p>
+                <h3 className="text-xl font-bold text-gray-900">
+                  Description <span className="text-red-500">*</span>
+                </h3>
+                <p className="text-sm text-gray-600 mt-1">
+                  Detailed compliance documentation
+                </p>
               </div>
             </div>
-            
+
             <div className="bg-gradient-to-br from-gray-50 to-white rounded-xl border border-gray-200 p-2 shadow-inner">
               <AdvancedRichTextEditor
                 value={formData.description}
                 onChange={(value) => handleInputChange("description", value)}
                 placeholder="Enter detailed compliance description..."
                 height="400px"
-                className={`border-0 bg-transparent ${errors.description ? "ring-2 ring-red-200" : ""}`}
+                className={`border-0 bg-transparent ${
+                  errors.description ? "ring-2 ring-red-200" : ""
+                }`}
               />
             </div>
-            
+
             {errors.description && (
               <div className="flex items-center gap-3 mt-4 p-4 bg-red-50 border border-red-200 rounded-xl">
                 <div className="p-1 bg-red-100 rounded-full">
                   <AlertCircle className="w-5 h-5 text-red-600" />
                 </div>
-                <span className="text-red-700 font-medium">{errors.description}</span>
+                <span className="text-red-700 font-medium">
+                  {errors.description}
+                </span>
               </div>
             )}
           </div>
@@ -495,22 +554,27 @@ export default function ComplianceEditorPage() {
                 <History className="w-5 h-5" />
                 Version History
               </h3>
-              <button
-                onClick={() => setShowVersionHistory(!showVersionHistory)}
-                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-              >
-                {showVersionHistory ? (
-                  <>
-                    <ChevronUp className="w-4 h-4" />
-                    Hide History
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown className="w-4 h-4" />
-                    Show History
-                  </>
-                )}
-              </button>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-semibold bg-[#FFC20E]/10 text-[#FFC20E]">
+                  Coming Soon
+                </span>
+                <button
+                  onClick={() => setShowVersionHistory(!showVersionHistory)}
+                  className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  {showVersionHistory ? (
+                    <>
+                      <ChevronUp className="w-4 h-4" />
+                      Hide History
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-4 h-4" />
+                      Show History
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
             {showVersionHistory && (
@@ -518,7 +582,9 @@ export default function ComplianceEditorPage() {
                 {loadingVersions ? (
                   <div className="flex items-center justify-center py-8">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                    <span className="ml-2 text-sm text-muted-foreground">Loading version history...</span>
+                    <span className="ml-2 text-sm text-muted-foreground">
+                      Loading version history...
+                    </span>
                   </div>
                 ) : versionHistory.length === 0 ? (
                   <div className="text-center py-8 text-muted-foreground">
@@ -534,7 +600,9 @@ export default function ComplianceEditorPage() {
                       >
                         <div className="flex-1">
                           <div className="flex items-center gap-3 mb-2">
-                            <span className="text-sm font-semibold">v{version.version}</span>
+                            <span className="text-sm font-semibold">
+                              v{version.version}
+                            </span>
                             <span
                               className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-semibold ${
                                 version.status === "Active"
@@ -547,12 +615,24 @@ export default function ComplianceEditorPage() {
                           </div>
                           <div className="text-sm text-muted-foreground">
                             <div className="flex items-center gap-4">
-                              <span>Effective: {new Date(version.effectiveDate).toLocaleDateString()}</span>
-                              <span>Updated: {new Date(version.lastUpdated).toLocaleDateString()}</span>
+                              <span>
+                                Effective:{" "}
+                                {new Date(
+                                  version.effectiveDate
+                                ).toLocaleDateString()}
+                              </span>
+                              <span>
+                                Updated:{" "}
+                                {new Date(
+                                  version.lastUpdated
+                                ).toLocaleDateString()}
+                              </span>
                               <span>By: {version.modifiedBy}</span>
                             </div>
                             {version.description && (
-                              <p className="mt-1 text-xs">{version.description}</p>
+                              <p className="mt-1 text-xs">
+                                {version.description}
+                              </p>
                             )}
                           </div>
                         </div>
@@ -562,6 +642,34 @@ export default function ComplianceEditorPage() {
                 )}
               </div>
             )}
+
+            {/* Coming Soon Overlay */}
+           
+          </div>
+
+          {/* Agent Logs */}
+          <div className="bg-card border rounded-xl p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold flex items-center gap-2">
+                <FileText className="w-5 h-5" />
+                Agent Logs
+              </h3>
+              <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-semibold bg-[#FFC20E]/10 text-[#FFC20E]">
+                Coming Soon
+              </span>
+            </div>
+
+            <div className="text-center py-12 border-2 border-dashed border-[#1F56A3]/20 rounded-xl bg-gradient-to-br from-[#F8F9FA] to-white">
+              <FileText className="w-16 h-16 text-[#1F56A3]/30 mx-auto mb-4" />
+              <h4 className="text-lg font-semibold text-[#192B42] mb-2">Agent Activity Logs</h4>
+              <p className="text-[#7A7B7B] mb-6 max-w-md mx-auto">
+                Monitor and track agent compliance activities, including term acceptance, modifications, and audit trails.
+              </p>
+              <div className="flex items-center justify-center gap-2 text-sm text-[#1F56A3] font-medium">
+                <div className="w-2 h-2 bg-[#1F56A3] rounded-full animate-pulse"></div>
+                This feature will be available soon
+              </div>
+            </div>
           </div>
 
           {/* Status Messages */}
