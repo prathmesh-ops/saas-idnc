@@ -167,9 +167,38 @@ export default function MyEntriesPage() {
         params.endDate = endDate;
       }
 
+      // Add advanced filters
+      if (advancedFilters.phoneNumber) {
+        params.phoneNumber = advancedFilters.phoneNumber;
+      }
+
+      if (advancedFilters.nameContains) {
+        params.nameContains = advancedFilters.nameContains;
+      }
+
+      if (advancedFilters.remarksContains) {
+        params.remarksContains = advancedFilters.remarksContains;
+      }
+
+      if (advancedFilters.createdBy) {
+        params.createdBy = advancedFilters.createdBy;
+      }
+
+      // Add sorting
+      if (advancedFilters.sortBy) {
+        params.sortBy = advancedFilters.sortBy;
+        params.sortOrder = advancedFilters.sortOrder;
+      }
+
+      // Add entries per page
+      if (advancedFilters.entriesPerPage) {
+        params.limit = advancedFilters.entriesPerPage;
+      }
+
       const response = await api.get("/dnc/entries", { params });
       const entriesData = response.data?.data || response.data || [];
       const pagination = response.pagination || response.data?.pagination;
+      const summary = response.summary || response.data?.summary;
       
       setEntries(entriesData);
       setFilteredEntries(entriesData);
@@ -183,7 +212,19 @@ export default function MyEntriesPage() {
         setTotalEntries(entriesData.length);
       }
       
-      calculateStatistics(entriesData);
+      // Update statistics from API summary
+      if (summary) {
+        setStatistics({
+          total: summary.totalEntries || entriesData.length,
+          active: summary.active || 0,
+          removed: summary.removed || 0,
+          recentAdditions: summary.recent || 0,
+          thisWeek: summary.thisWeek || 0,
+          thisMonth: summary.thisMonth || 0,
+        });
+      } else {
+        calculateStatistics(entriesData);
+      }
     } catch (error) {
       console.error("Failed to fetch entries:", error);
       toast.error("Failed to load entries");
@@ -543,7 +584,7 @@ export default function MyEntriesPage() {
     delete errors[field];
     setAddEntryErrors(errors);
 
-    if (field === 'consumer_first_name' || field === 'consumer_last_name') {
+    if (field === 'consumer_first_name') {
       const cleanedValue = value.replace(/[^a-zA-Z\s]/g, '');
       setNewEntry({ ...newEntry, [field]: cleanedValue });
     } else if (field === 'phone_1' || field === 'phone_2') {
@@ -563,11 +604,11 @@ export default function MyEntriesPage() {
       errors.consumer_first_name = "First name should only contain letters, spaces, hyphens, and apostrophes";
     }
 
-    if (!newEntry.consumer_last_name.trim()) {
-      errors.consumer_last_name = "Last name is required";
-    } else if (!validateName(newEntry.consumer_last_name)) {
-      errors.consumer_last_name = "Last name should only contain letters, spaces, hyphens, and apostrophes";
-    }
+    // if (!newEntry.consumer_last_name.trim()) {
+    //   errors.consumer_last_name = "Last name is required";
+    // } else if (!validateName(newEntry.consumer_last_name)) {
+    //   errors.consumer_last_name = "Last name should only contain letters, spaces, hyphens, and apostrophes";
+    // }
 
     if (!newEntry.phone_1.trim()) {
       errors.phone_1 = "Phone number is required";
@@ -983,7 +1024,7 @@ export default function MyEntriesPage() {
 
           {/* Action Buttons */}
           <div className="flex gap-3 pt-2">
-            <Button onClick={handleExport} variant="outline" size="sm" className="gap-2 bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200 text-emerald-700 hover:shadow-md transition-all">
+            <Button onClick={handleExport} variant="outline" size="sm" className="gap-2 bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200 hover:text-emerald-600 text-emerald-700 hover:shadow-md transition-all">
               <Download className="h-4 w-4" />
               Export CSV
             </Button>
@@ -991,7 +1032,7 @@ export default function MyEntriesPage() {
               onClick={() => setIsDrawerOpen(true)} 
               variant="outline" 
               size="sm" 
-              className="gap-2 bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200 text-blue-700 hover:shadow-md transition-all"
+              className="gap-2 bg-gradient-to-r from-blue-50 to-indigo-50 hover:bg-gray-50 hover:text-blue-600 border-blue-200 text-blue-700 hover:shadow-md transition-all"
             >
               <SlidersHorizontal className="h-4 w-4" />
               Advanced Filters
@@ -1118,13 +1159,13 @@ export default function MyEntriesPage() {
                               entry.status === "active" ? "text-yellow-600" : "text-green-600"
                             }`} />
                           </button>
-                          <button
+                          {/* <button
                             onClick={() => setDeleteId(entry.id)}
                             className="p-2 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg transition-all duration-200 group/btn"
                             title="Delete Entry"
                           >
                             <Trash2 className="w-4 h-4 text-red-600 group-hover/btn:scale-110 transition-transform" />
-                          </button>
+                          </button> */}
                         </div>
                       </td>
                     </tr>
@@ -1771,7 +1812,10 @@ export default function MyEntriesPage() {
                       Reset All
                     </Button>
                     <Button
-                      onClick={() => setIsDrawerOpen(false)}
+                      onClick={() => {
+                        setIsDrawerOpen(false);
+                        fetchEntries();
+                      }}
                       className="flex-1 bg-gradient-to-r from-primary to-primary/80"
                     >
                       <Save className="h-4 w-4 mr-2" />
@@ -1841,7 +1885,7 @@ export default function MyEntriesPage() {
                       <div>
                         <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
                           <User className="h-4 w-4 text-primary" />
-                          Last Name <span className="text-red-500">*</span>
+                          Last Name 
                         </label>
                         <input
                           type="text"
@@ -1850,9 +1894,9 @@ export default function MyEntriesPage() {
                           placeholder="Doe"
                           className={`w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 ${addEntryErrors.consumer_last_name ? 'border-red-500' : ''}`}
                         />
-                        {addEntryErrors.consumer_last_name && (
+                        {/* {addEntryErrors.consumer_last_name && (
                           <p className="text-xs text-red-500 mt-1">{addEntryErrors.consumer_last_name}</p>
-                        )}
+                        )} */}
                       </div>
                     </div>
 

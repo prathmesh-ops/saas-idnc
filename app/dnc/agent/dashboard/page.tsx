@@ -724,7 +724,7 @@ export default function AgentDashboard() {
                   <div className="text-xs text-[#7A7B7B] bg-[#F8FAFC] px-3 py-1.5 rounded-full border border-[#1F56A3]/20">
                     {recentActivities.length} activities
                   </div>
-                  <Button
+                  {/* <Button
                     onClick={() => router.push("/dnc/agent/my-entries")}
                     variant="outline"
                     size="sm"
@@ -732,7 +732,7 @@ export default function AgentDashboard() {
                   >
                     <Eye className="h-4 w-4" />
                     View All
-                  </Button>
+                  </Button> */}
                 </div>
               </div>
 
@@ -927,17 +927,17 @@ export default function AgentDashboard() {
               <div className="space-y-4">
                 <Button
                   onClick={() => handleQuickAction("verify")}
-                  className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#FFC20E]/10 to-white hover:from-[#FFC20E]/10 hover:to-white border border-[#FFC20E]/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
+                  className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#FFC20E]/10 to-white hover:from-[#FFC20E]/20 hover:to-white border border-[#FFC20E]/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
                   variant="outline"
                 >
                   <div className="p-3 bg-gradient-to-br from-[#FFC20E] to-[#1F56A3] rounded-xl shadow-sm group-hover:shadow-md group-hover:scale-110 transition-all duration-300">
                     <Search className="h-5 w-5 text-white" />
                   </div>
                   <div className="text-left flex-1">
-                    <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#1F56A3] transition-colors">
+                    <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#FFC20E] transition-colors">
                       Verify Number
                     </p>
-                    <p className="text-xs text-[#7A7B7B] mt-1">
+                    <p className="text-xs text-[#7A7B7B] group-hover:text-[#FFC20E] mt-1">
                       Check against DNC registries
                     </p>
                   </div>
@@ -956,7 +956,7 @@ export default function AgentDashboard() {
                     <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#1F56A3] transition-colors">
                       Add to IDNC
                     </p>
-                    <p className="text-xs text-[#7A7B7B] mt-1">
+                    <p className="text-xs text-[#7A7B7B] group-hover:text-[#1F56A3] mt-1">
                       Add new DNC entry
                     </p>
                   </div>
@@ -975,7 +975,7 @@ export default function AgentDashboard() {
                     <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#BA2C2C] transition-colors">
                       Bulk Upload
                     </p>
-                    <p className="text-xs text-[#7A7B7B] mt-1">
+                    <p className="text-xs text-[#7A7B7B] group-hover:text-[#BA2C2C] mt-1">
                       Upload CSV file
                     </p>
                   </div>
@@ -994,7 +994,7 @@ export default function AgentDashboard() {
                     <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#7A7B7B] transition-colors">
                       My Entries
                     </p>
-                    <p className="text-xs text-[#7A7B7B] mt-1">
+                    <p className="text-xs text-[#7A7B7B] group-hover:text-[#7A7B7B] mt-1">
                       View all entries
                     </p>
                   </div>

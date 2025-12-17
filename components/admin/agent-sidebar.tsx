@@ -267,7 +267,7 @@ export function AgentSidebar({
           </div>
 
           {/* Status */}
-          <div>
+         {mode !== "add" && <div>
             <label className="block text-sm font-medium mb-2">Status</label>
             <select
               value={formValues.status}
@@ -283,7 +283,7 @@ export function AgentSidebar({
               <option value="active">Activate</option>
               <option value="inactive">Deactivate</option>
             </select>
-          </div>
+          </div>}
 
           {/* Actions */}
           {(!isReadOnly&& loadingModal !== true) && (

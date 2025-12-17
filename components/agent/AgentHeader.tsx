@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Menu, LogOut, User, ChevronDown, Settings, LogIn } from "lucide-react";
+import authService from "@/services/authService";
 
 interface AgentHeaderProps {
   title: string;
@@ -22,10 +23,14 @@ export function AgentHeader({
   const router = useRouter();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
-  const handleLogout = () => {
-    localStorage.clear();
-    sessionStorage.clear();
+  const handleLogout = async () => {
     setIsDropdownOpen(false);
+    try {
+      await authService.logout();
+    } catch (error) {
+      // Continue with redirect even if API call fails
+      authService.clearAuthData();
+    }
     
     // Trigger AuthProvider to re-check authentication state
     if (typeof window !== 'undefined' && (window as any).triggerAuthCheck) {

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
+import authService from "@/services/authService";
 
 // Handle session timeout from API responses
 export function SessionTimeoutHandler() {
@@ -18,13 +19,14 @@ export function SessionTimeoutHandler() {
     };
 
     // Listen for custom events from API interceptors
-    const handleSessionExpired = () => {
-      // Clear auth data
-      localStorage.removeItem("access_token");
-      localStorage.removeItem("refresh_token");
-      localStorage.removeItem("user");
-      localStorage.removeItem("remember_me");
-      sessionStorage.clear();
+    const handleSessionExpired = async () => {
+      try {
+        // Call logout API to properly terminate session
+        await authService.logout();
+      } catch (error) {
+        // Continue with local cleanup even if API call fails
+        authService.clearAuthData();
+      }
       
       // Notify other tabs
       localStorage.setItem("session_expired", Date.now().toString());

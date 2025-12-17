@@ -35,6 +35,13 @@ import {
   GlobalFilterState,
 } from "@/components/admin/global-filter";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   InternalDNCSidebar,
   InternalDNCFormValues,
   emptyInternalDNCValues,
@@ -82,7 +89,7 @@ export default function InternalDNCPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalEntries, setTotalEntries] = useState(0);
-  const [pageLimit] = useState(50);
+  const [pageLimit, setPageLimit] = useState(10);
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarMode, setSidebarMode] = useState<"add" | "edit" | "view">(
@@ -98,10 +105,12 @@ export default function InternalDNCPage() {
   const [viewEntry, setViewEntry] = useState<DNCEntry | null>(null);
   const [showAddDrawer, setShowAddDrawer] = useState(false);
   const [addEntries, setAddEntries] = useState<EntryForm[]>([{ consumer_first_name: "", consumer_last_name: "", phone_1: "", phone_2: "", address: "", remarks: "" }]);
+  const [addEntryErrors, setAddEntryErrors] = useState<Record<number, Record<string, string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [uploadMode, setUploadMode] = useState<"manual" | "bulk">("manual");
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [parsedEntries, setParsedEntries] = useState<EntryForm[]>([]);
+  const [invalidEntries, setInvalidEntries] = useState<Array<{ row: number; data: any; errors: string[] }>>([]);
   const [dragActive, setDragActive] = useState(false);
   const [uploadResults, setUploadResults] = useState<{
     totalProcessed: number;
@@ -131,7 +140,12 @@ export default function InternalDNCPage() {
   useEffect(() => {
     fetchEntries();
     
-  }, [ currentPage,globalFilters]);
+  }, [ currentPage, pageLimit, globalFilters]);
+
+  const handlePageLimitChange = (newLimit: number) => {
+    setPageLimit(newLimit);
+    setCurrentPage(1); // Reset to first page when changing page limit
+  };
 
   const fetchEntries = async () => {
     try {
@@ -260,6 +274,58 @@ export default function InternalDNCPage() {
     }
   };
 
+  const validateAndFormatPhone = (phone: string): { valid: boolean; formatted: string; error?: string } => {
+    if (!phone.trim()) {
+      return { valid: false, formatted: "", error: "Phone number is required" };
+    }
+    
+    // Remove all non-digit characters
+    const cleanPhone = phone.replace(/\D/g, '');
+    
+    // Handle country codes (+1, +44, etc.)
+    if (phone.startsWith('+')) {
+      // For international numbers, accept 11-15 digits (country code + number)
+      if (cleanPhone.length >= 10 && cleanPhone.length <= 15) {
+        return { valid: true, formatted: phone };
+      } else {
+        return { valid: false, formatted: "", error: "Invalid international phone number format" };
+      }
+    } else {
+      // For US numbers without country code, expect exactly 10 digits
+      if (cleanPhone.length === 10) {
+        // Format as XXX-XXX-XXXX
+        const formatted = `${cleanPhone.slice(0, 3)}-${cleanPhone.slice(3, 6)}-${cleanPhone.slice(6)}`;
+        return { valid: true, formatted };
+      } else {
+        return { valid: false, formatted: "", error: "US phone numbers must be exactly 10 digits" };
+      }
+    }
+  };
+
+  const validateName = (name: string, fieldName: string): { valid: boolean; error?: string } => {
+    if (!name.trim()) {
+      return { valid: false, error: `${fieldName} is required` };
+    }
+    
+    const cleanName = name.trim();
+    
+    // Check length
+    if (cleanName.length < 2) {
+      return { valid: false, error: `${fieldName} must be at least 2 characters` };
+    }
+    
+    if (cleanName.length > 50) {
+      return { valid: false, error: `${fieldName} must not exceed 50 characters` };
+    }
+    
+    // Check for valid characters (letters, spaces, hyphens, apostrophes)
+    if (!/^[a-zA-Z\s'-]+$/.test(cleanName)) {
+      return { valid: false, error: `${fieldName} can only contain letters, spaces, hyphens, and apostrophes` };
+    }
+    
+    return { valid: true };
+  };
+
   const updateEntry = (index: number, field: keyof EntryForm, value: string) => {
     const updated = [...addEntries];
     
@@ -282,56 +348,75 @@ export default function InternalDNCPage() {
     }
     
     setAddEntries(updated);
+    
+    // Clear validation error for this field when user starts typing
+    if (addEntryErrors[index]?.[field]) {
+      setAddEntryErrors(prev => ({
+        ...prev,
+        [index]: {
+          ...prev[index],
+          [field]: ''
+        }
+      }));
+    }
+  };
+
+  const validateEntry = (entry: EntryForm, index: number): Record<string, string> => {
+    const errors: Record<string, string> = {};
+    
+    // Validate first name
+    if (!entry.consumer_first_name.trim()) {
+      errors.consumer_first_name = 'First name is required';
+    } else if (!/^[a-zA-Z\s]+$/.test(entry.consumer_first_name)) {
+      errors.consumer_first_name = 'Invalid first name';
+    }
+    
+    // Validate last name
+    if (!entry.consumer_last_name.trim()) {
+      errors.consumer_last_name = 'Last name is required';
+    } else if (!/^[a-zA-Z\s]+$/.test(entry.consumer_last_name)) {
+      errors.consumer_last_name = 'Invalid last name';
+    }
+    
+    // Validate phone 1
+    if (!entry.phone_1.trim()) {
+      errors.phone_1 = 'Phone number is required';
+    } else if (!/^\d{3}-\d{3}-\d{4}$/.test(entry.phone_1)) {
+      errors.phone_1 = 'Invalid phone format';
+    }
+    
+    // Validate phone 2 (optional)
+    if (entry.phone_2 && !/^\d{3}-\d{3}-\d{4}$/.test(entry.phone_2)) {
+      errors.phone_2 = 'Invalid phone format';
+    }
+    
+    return errors;
   };
 
   const handleSubmitEntries = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
 
-    // Validate entries before submission
-    const validationErrors: string[] = [];
+    // Validate all entries
+    const newErrors: Record<number, Record<string, string>> = {};
+    let hasErrors = false;
     
     addEntries.forEach((entry, index) => {
-      // Validate first name (allow only letters and spaces)
-      if (!entry.consumer_first_name.trim()) {
-        validationErrors.push(`Entry ${index + 1}: First name is required`);
-      } else if (entry.consumer_first_name.length < 2) {
-        validationErrors.push(`Entry ${index + 1}: First name must be at least 2 characters`);
-      } else if (!/^[a-zA-Z\s]+$/.test(entry.consumer_first_name.trim())) {
-        validationErrors.push(`Entry ${index + 1}: Enter valid consumer name.`);
-      }
-      
-      // Validate last name (allow only letters and spaces)
-      if (!entry.consumer_last_name.trim()) {
-        validationErrors.push(`Entry ${index + 1}: Last name is required`);
-      } else if (entry.consumer_last_name.length < 2) {
-        validationErrors.push(`Entry ${index + 1}: Last name must be at least 2 characters`);
-      } else if (!/^[a-zA-Z\s]+$/.test(entry.consumer_last_name.trim())) {
-        validationErrors.push(`Entry ${index + 1}: Enter valid consumer Last name.`);
-      }
-      
-      // Validate phone number 1
-      const phone1Digits = entry.phone_1.replace(/\D/g, '');
-      if (!phone1Digits) {
-        validationErrors.push(`Entry ${index + 1}: Phone number 1 is required`);
-      } else if (phone1Digits.length !== 10) {
-        validationErrors.push(`Entry ${index + 1}: Phone number 1 must be exactly 10 digits`);
-      }
-      
-      // Validate phone number 2 (optional but if provided, must be 10 digits)
-      if (entry.phone_2) {
-        const phone2Digits = entry.phone_2.replace(/\D/g, '');
-        if (phone2Digits.length !== 10) {
-          validationErrors.push(`Entry ${index + 1}: Phone number 2 must be exactly 10 digits`);
-        }
+      const errors = validateEntry(entry, index);
+      if (Object.keys(errors).length > 0) {
+        newErrors[index] = errors;
+        hasErrors = true;
       }
     });
-
-    if (validationErrors.length > 0) {
-      validationErrors.forEach(error => toast.error(error));
+    
+    if (hasErrors) {
+      setAddEntryErrors(newErrors);
       setSubmitting(false);
       return;
     }
+    
+    // Clear any existing errors
+    setAddEntryErrors({});
 
     try {
       const { default: dncInternalService } = await import("@/services/dncInternalService");
@@ -350,6 +435,7 @@ export default function InternalDNCPage() {
       toast.success(`${addEntries.length} ${addEntries.length === 1 ? 'entry' : 'entries'} added successfully`);
       setShowAddDrawer(false);
       setAddEntries([{ consumer_first_name: "", consumer_last_name: "", phone_1: "", phone_2: "", address: "", remarks: "" }]);
+      setAddEntryErrors({});
       await fetchEntries();
       await fetchStats();
     } catch (error: any) {
@@ -363,9 +449,11 @@ export default function InternalDNCPage() {
   const handleCancelAdd = () => {
     setShowAddDrawer(false);
     setAddEntries([{ consumer_first_name: "", consumer_last_name: "", phone_1: "", phone_2: "", address: "", remarks: "" }]);
+    setAddEntryErrors({});
     setUploadMode("manual");
     setCsvFile(null);
     setParsedEntries([]);
+    setInvalidEntries([]);
     setShowResults(false);
   };
 
@@ -414,20 +502,21 @@ export default function InternalDNCPage() {
       
       const parsed: EntryForm[] = [];
       const errors: string[] = [];
+      const invalidEntries: Array<{ row: number; data: any; errors: string[] }> = [];
       
       for (let i = 1; i < lines.length; i++) {
         const values = lines[i].split(",");
-        const entry: EntryForm = {
+        const entry = {
           consumer_first_name: "",
           consumer_last_name: "",
           phone_1: "",
           phone_2: "",
           address: "",
-          remarks: "",
+          remarks: "Customer requested to be added to DNC list",
         };
         
         headers.forEach((header, index) => {
-          const value = values[index]?.trim().replace(/^"|"$/g, "");
+          const value = values[index]?.trim().replace(/^"|"$/g, "") || "";
           if (header.includes("first") || header.includes("firstname")) {
             entry.consumer_first_name = value;
           } else if (header.includes("last") || header.includes("lastname")) {
@@ -443,36 +532,68 @@ export default function InternalDNCPage() {
           }
         });
         
-        // Validate phone number - only digits, max 10 digits
-        const cleanPhone1 = entry.phone_1.replace(/\D/g, '');
-        const cleanPhone2 = entry.phone_2.replace(/\D/g, '');
+        const rowErrors: string[] = [];
         
-        if (entry.phone_1 && (!/^\d{10}$/.test(cleanPhone1) || cleanPhone1.length > 10)) {
-          errors.push(`Row ${i + 1}: Invalid phone number format: ${entry.phone_1} (must be exactly 10 digits)`);
-          continue;
+        // Validate first name
+        const firstNameValidation = validateName(entry.consumer_first_name, "First name");
+        if (!firstNameValidation.valid) {
+          rowErrors.push(firstNameValidation.error!);
         }
         
-        if (entry.phone_2 && (!/^\d{10}$/.test(cleanPhone2) || cleanPhone2.length > 10)) {
-          errors.push(`Row ${i + 1}: Invalid phone2 format: ${entry.phone_2} (must be exactly 10 digits)`);
-          continue;
+        // Validate last name
+        const lastNameValidation = validateName(entry.consumer_last_name, "Last name");
+        if (!lastNameValidation.valid) {
+          rowErrors.push(lastNameValidation.error!);
         }
         
-        // Check for missing required fields
-        if (!entry.consumer_first_name || !entry.consumer_last_name || !entry.phone_1) {
-          errors.push(`Row ${i + 1}: Missing required fields (first name, last name, or phone number)`);
-          continue;
+        // Validate phone 1
+        const phone1Validation = validateAndFormatPhone(entry.phone_1);
+        if (!phone1Validation.valid) {
+          rowErrors.push(phone1Validation.error!);
+        } else {
+          entry.phone_1 = phone1Validation.formatted;
         }
         
-        parsed.push(entry);
+        // Validate phone 2 (optional)
+        if (entry.phone_2) {
+          const phone2Validation = validateAndFormatPhone(entry.phone_2);
+          if (!phone2Validation.valid) {
+            rowErrors.push(`Phone 2: ${phone2Validation.error}`);
+          } else {
+            entry.phone_2 = phone2Validation.formatted;
+          }
+        }
+        
+        // If there are errors, add to invalid entries
+        if (rowErrors.length > 0) {
+          invalidEntries.push({
+            row: i + 1,
+            data: { ...entry },
+            errors: rowErrors
+          });
+        } else {
+          parsed.push(entry);
+        }
       }
       
-      if (errors.length > 0) {
-        toast.error(`Validation errors found: ${errors.slice(0, 3).join('; ')}${errors.length > 3 ? ` and ${errors.length - 3} more` : ''}`);
-        setCsvFile(null);
+      // Show validation results
+      if (invalidEntries.length > 0) {
+        const errorSummary = invalidEntries.slice(0, 5).map(
+          entry => `Row ${entry.row}: ${entry.errors.join(', ')}`
+        ).join('; ');
+        
+        toast.error(
+          `Found ${invalidEntries.length} invalid entries. ${invalidEntries.length > 5 ? 'First 5 errors: ' : ''}${errorSummary}`
+        );
+        
+        // Store entries for display
+        setParsedEntries(parsed);
+        setInvalidEntries(invalidEntries);
         return;
       }
       
       setParsedEntries(parsed);
+      setInvalidEntries([]);
       toast.success(`Parsed ${parsed.length} entries from CSV`);
     } catch (err) {
       toast.error("Failed to parse CSV file");
@@ -717,7 +838,7 @@ export default function InternalDNCPage() {
               iconColor="text-[#1F56A3]"
             />
             <StatCard
-              title="Removed"
+              title="In-Active"
               value={stats.removed}
               icon={XCircle}
               gradient="from-[#BA2C2C] to-[#192B42]"
@@ -757,7 +878,7 @@ export default function InternalDNCPage() {
             statusOptions={[
               { value: "all", label: "All Status" },
               { value: "active", label: "Active" },
-              { value: "removed", label: "Removed" },
+              { value: "deactive", label: "Deactivate" },
             ]}
           />
 
@@ -926,13 +1047,13 @@ export default function InternalDNCPage() {
                                 entry?.status === "active" ? "text-yellow-600" : "text-green-600"
                               }`} />
                             </button>
-                            <button
+                            {/* <button
                               onClick={() => handleStatusChange(entry, "remove")}
                               className="p-2 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg transition-all duration-200 group/btn"
                               title="Delete Entry"
                             >
                               <Trash2 className="w-4 h-4 text-red-600 group-hover/btn:scale-110 transition-transform" />
-                            </button>
+                            </button> */}
                           </div>
                         </td>
                       </tr>
@@ -946,8 +1067,28 @@ export default function InternalDNCPage() {
             {!loading && filteredEntries.length > 0 && (
               <div className="p-5 border-t bg-gradient-to-r from-muted/30 to-muted/50">
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <div className="text-sm text-muted-foreground font-medium">
-                    Page <span className="text-foreground font-semibold">{currentPage}</span> of <span className="text-foreground font-semibold">{totalPages}</span>
+                  <div className="flex items-center gap-4">
+                    <div className="text-sm text-muted-foreground font-medium">
+                      Page <span className="text-foreground font-semibold">{currentPage}</span> of <span className="text-foreground font-semibold">{totalPages}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-muted-foreground">Show</span>
+                      <Select
+                        value={pageLimit.toString()}
+                        onValueChange={(value) => handlePageLimitChange(Number(value))}
+                      >
+                        <SelectTrigger className="w-16 px-3 py-1 h-8 text-sm font-medium">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="10">10</SelectItem>
+                          <SelectItem value="20">20</SelectItem>
+                          <SelectItem value="50">50</SelectItem>
+                          <SelectItem value="100">100</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <span className="text-sm text-muted-foreground">per page</span>
+                    </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
@@ -1360,9 +1501,18 @@ export default function InternalDNCPage() {
                           value={entry.consumer_first_name}
                           onChange={(e) => updateEntry(index, "consumer_first_name", e.target.value)}
                           placeholder="John"
-                          className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md"
-                          required
+                          className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md ${
+                            addEntryErrors[index]?.consumer_first_name
+                              ? 'border-red-400 bg-red-50/50 focus:ring-red-500 focus:border-red-500'
+                              : 'border-border focus:ring-primary focus:border-primary'
+                          }`}
                         />
+                        {addEntryErrors[index]?.consumer_first_name && (
+                          <p className="text-red-500 text-sm mt-1.5 flex items-center gap-1.5">
+                            <AlertCircle className="h-4 w-4" />
+                            {addEntryErrors[index].consumer_first_name}
+                          </p>
+                        )}
                       </div>
                       <div className="group/input">
                         <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
@@ -1374,9 +1524,18 @@ export default function InternalDNCPage() {
                           value={entry.consumer_last_name}
                           onChange={(e) => updateEntry(index, "consumer_last_name", e.target.value)}
                           placeholder="Doe"
-                          className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md"
-                          required
+                          className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md ${
+                            addEntryErrors[index]?.consumer_last_name
+                              ? 'border-red-400 bg-red-50/50 focus:ring-red-500 focus:border-red-500'
+                              : 'border-border focus:ring-primary focus:border-primary'
+                          }`}
                         />
+                        {addEntryErrors[index]?.consumer_last_name && (
+                          <p className="text-red-500 text-sm mt-1.5 flex items-center gap-1.5">
+                            <AlertCircle className="h-4 w-4" />
+                            {addEntryErrors[index].consumer_last_name}
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -1392,9 +1551,18 @@ export default function InternalDNCPage() {
                           value={entry.phone_1}
                           onChange={(e) => updateEntry(index, "phone_1", e.target.value)}
                           placeholder="555-123-4567"
-                          className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md font-mono"
-                          required
+                          className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md font-mono ${
+                            addEntryErrors[index]?.phone_1
+                              ? 'border-red-400 bg-red-50/50 focus:ring-red-500 focus:border-red-500'
+                              : 'border-border focus:ring-primary focus:border-primary'
+                          }`}
                         />
+                        {addEntryErrors[index]?.phone_1 && (
+                          <p className="text-red-500 text-sm mt-1.5 flex items-center gap-1.5">
+                            <AlertCircle className="h-4 w-4" />
+                            {addEntryErrors[index].phone_1}
+                          </p>
+                        )}
                       </div>
                       <div className="group/input">
                         <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
@@ -1406,8 +1574,18 @@ export default function InternalDNCPage() {
                           value={entry.phone_2}
                           onChange={(e) => updateEntry(index, "phone_2", e.target.value)}
                           placeholder="555-987-6543"
-                          className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md font-mono"
+                          className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md font-mono ${
+                            addEntryErrors[index]?.phone_2
+                              ? 'border-red-400 bg-red-50/50 focus:ring-red-500 focus:border-red-500'
+                              : 'border-border focus:ring-primary focus:border-primary'
+                          }`}
                         />
+                        {addEntryErrors[index]?.phone_2 && (
+                          <p className="text-red-500 text-sm mt-1.5 flex items-center gap-1.5">
+                            <AlertCircle className="h-4 w-4" />
+                            {addEntryErrors[index].phone_2}
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -1565,6 +1743,7 @@ export default function InternalDNCPage() {
                             onClick={() => {
                               setCsvFile(null);
                               setParsedEntries([]);
+                              setInvalidEntries([]);
                             }}
                             className="p-2 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg transition-colors"
                           >
@@ -1608,6 +1787,57 @@ export default function InternalDNCPage() {
                               </p>
                             )}
                           </div>
+
+                          {/* Invalid Entries Display */}
+                          {invalidEntries.length > 0 && (
+                            <div className="space-y-3">
+                              <h3 className="font-semibold text-red-600 dark:text-red-400">
+                                Invalid Entries ({invalidEntries.length})
+                              </h3>
+                              <div className="max-h-[400px] overflow-y-auto space-y-2 pr-2">
+                                {invalidEntries.slice(0, 10).map((entry, index) => (
+                                  <div key={index} className="p-4 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 rounded-xl">
+                                    <div className="flex items-start justify-between">
+                                      <div className="flex-1">
+                                        <div className="flex items-center gap-2 mb-2">
+                                          <span className="text-sm font-semibold text-red-600 dark:text-red-400">
+                                            Row {entry.row}
+                                          </span>
+                                          <XCircle className="h-4 w-4 text-red-500" />
+                                        </div>
+                                        <div className="space-y-1">
+                                          <p className="text-sm text-red-700 dark:text-red-300">
+                                            <span className="font-medium">Name:</span> {entry.data.consumer_first_name} {entry.data.consumer_last_name}
+                                          </p>
+                                          <p className="text-sm text-red-700 dark:text-red-300">
+                                            <span className="font-medium">Phone:</span> {entry.data.phone_1}
+                                          </p>
+                                          {entry.data.phone_2 && (
+                                            <p className="text-sm text-red-700 dark:text-red-300">
+                                              <span className="font-medium">Phone 2:</span> {entry.data.phone_2}
+                                            </p>
+                                          )}
+                                        </div>
+                                        <div className="mt-2 space-y-1">
+                                          {entry.errors.map((error, errorIndex) => (
+                                            <p key={errorIndex} className="text-xs text-red-600 dark:text-red-400 flex items-center gap-1">
+                                              <AlertCircle className="h-3 w-3" />
+                                              {error}
+                                            </p>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+                                {invalidEntries.length > 10 && (
+                                  <p className="text-sm text-red-600 dark:text-red-400 text-center">
+                                    ... and {invalidEntries.length - 10} more invalid entries
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          )}
 
                           {/* Upload Button */}
                           <button

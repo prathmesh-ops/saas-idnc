@@ -13,11 +13,21 @@ export default function AgentIndexPage() {
     const userAcceptedAllTerms = localStorage.getItem("user_accepted_all_terms");
     const pendingTermsCount = parseInt(localStorage.getItem("pending_terms_count") || "0", 10);
     
+    console.log("Agent page check:", { 
+      userAcceptedAllTerms, 
+      pendingTermsCount, 
+      condition1: userAcceptedAllTerms === "false",
+      condition2: userAcceptedAllTerms !== "true" && pendingTermsCount > 0,
+      shouldRedirect: userAcceptedAllTerms === "false" || (userAcceptedAllTerms !== "true" && pendingTermsCount > 0)
+    });
+    
     // If terms not accepted, redirect to terms acceptance
     if (userAcceptedAllTerms === "false" || (userAcceptedAllTerms !== "true" && pendingTermsCount > 0)) {
+      console.log("Redirecting to terms acceptance");
       router.replace("/dnc/agent/terms-acceptance");
     } else {
       // Otherwise go to dashboard
+      console.log("Redirecting to dashboard");
       router.replace("/dnc/agent/dashboard");
     }
   }, [router]);

@@ -119,6 +119,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const redirectingRef = useRef(false);
 
+// Reset redirectingRef after a delay to prevent getting stuck
+const resetRedirectingRef = () => {
+  setTimeout(() => {
+    redirectingRef.current = false;
+  }, 1000);
+};
+
   // Expose auth trigger function globally for login success
   useEffect(() => {
     (window as any).triggerAuthCheck = () => {
@@ -186,6 +193,34 @@ export function AuthProvider({ children }: AuthProviderProps) {
   /* ---------- REDIRECTION LOGIC ---------- */
 
   useEffect(() => {
+    console.log("Auth provider redirect check:", { 
+      isChecking, 
+      isAuthenticated, 
+      pathname, 
+      isPublicRoute: isPublicRoute(pathname),
+      isTermsAcceptanceRoute: isTermsAcceptanceRoute(pathname),
+      needsTerms: needsTermsAcceptance(),
+      redirectingRef: redirectingRef.current
+    });
+
+    // Immediate check for agent dashboard terms acceptance - bypass redirectingRef
+    if (
+      isAuthenticated &&
+      !isChecking &&
+      pathname === "/dnc/agent/dashboard" &&
+      needsTermsAcceptance()
+    ) {
+      const user = localStorage.getItem("user");
+      const role:any = user ? JSON.parse(user)?.role_code : null;
+      console.log("IMMEDIATE AGENT TERMS CHECK:", { role, userAcceptedAllTerms: localStorage.getItem("user_accepted_all_terms") });
+      
+      if(role==="agent" || role==="Agent"){
+        console.log("IMMEDIATE REDIRECT TO TERMS ACCEPTANCE");
+        window.location.href = "/dnc/agent/terms-acceptance";
+        return;
+      }
+    }
+
     if (isChecking || isAuthenticated === null || redirectingRef.current) return;
 
     /* Not logged in */
@@ -205,13 +240,46 @@ export function AuthProvider({ children }: AuthProviderProps) {
       redirectingRef.current = true;
        const user = localStorage.getItem("user");
       const role:any = user ? JSON.parse(user)?.role_code : null;
-      console.log(role,"role");
-      if(role!=="agent" || role!=="Agent"){
-        router.replace("/dnc/admin/dashboard");
+      const accepted = localStorage.getItem("user_accepted_all_terms");
+      const pending = localStorage.getItem("pending_terms_count");
+      console.log("Redirecting to terms acceptance:", { role, accepted, pending, needsTerms: needsTermsAcceptance() });
+      if(role==="agent" || role==="Agent"){
+        router.replace("/dnc/agent/terms-acceptance");
       return;
       }
-      router.replace("/dnc/agent/terms-acceptance");
+      router.replace("/dnc/admin/dashboard");
       return;
+    }
+
+    /* Agent on dashboard but needs terms acceptance */
+    if (
+      isAuthenticated &&
+      pathname === "/dnc/agent/dashboard" &&
+      needsTermsAcceptance()
+    ) {
+      console.log("AGENT DASHBOARD TERMS CHECK:", {
+        isAuthenticated,
+        pathname,
+        needsTerms: needsTermsAcceptance(),
+        redirectingRef: redirectingRef.current,
+        userAcceptedAllTerms: localStorage.getItem("user_accepted_all_terms"),
+        pendingTerms: localStorage.getItem("pending_terms_count")
+      });
+      
+      if (!redirectingRef.current) {
+        redirectingRef.current = true;
+        const user = localStorage.getItem("user");
+        const role:any = user ? JSON.parse(user)?.role_code : null;
+        console.log("Agent on dashboard but needs terms - redirecting:", { role });
+        if(role==="agent" || role==="Agent"){
+          console.log("EXECUTING redirect to terms acceptance");
+          router.replace("/dnc/agent/terms-acceptance");
+          resetRedirectingRef();
+        }
+        return;
+      } else {
+        console.log("REDIRECT BLOCKED - redirectingRef is true");
+      }
     }
 
     /* On terms page but already accepted → redirect to dashboard */
@@ -266,7 +334,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
         if (needsTermsAcceptance()) {
           console.log("needsTermsAcceptance")
-          router.replace("/dnc/agent/terms-acceptance");
+          if(role === "agent" || role === "Agent") {
+            router.replace("/dnc/agent/terms-acceptance");
+          } else {
+            router.replace("/dnc/admin/dashboard");
+          }
         } else if (role === "agent" || role === "Agent") {
           router.replace("/dnc/agent/dashboard");
         } else {

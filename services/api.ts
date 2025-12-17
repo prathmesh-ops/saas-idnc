@@ -35,7 +35,6 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const originalRequest = error.config as any;
-
     // Handle 401 Unauthorized - Token expired
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
@@ -59,13 +58,17 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         // Refresh failed, logout user
         localStorage.removeItem("access_token");
-        localStorage.removeItem("refresh_token");
         localStorage.removeItem("user");
         localStorage.removeItem("remember_me");
+        localStorage.removeItem("user_accepted_all_terms");
+        localStorage.removeItem("pending_terms_count");
         sessionStorage.clear();
         
         // Dispatch custom event for session timeout
         window.dispatchEvent(new CustomEvent("sessionExpired"));
+        
+        // Redirect to login page
+        window.location.href = "/dnc/login";
         
         return Promise.reject(refreshError);
       }
@@ -77,10 +80,30 @@ apiClient.interceptors.response.use(
       localStorage.removeItem("refresh_token");
       localStorage.removeItem("user");
       localStorage.removeItem("remember_me");
+      localStorage.removeItem("user_accepted_all_terms");
+      localStorage.removeItem("pending_terms_count");
       sessionStorage.clear();
       
       // Dispatch custom event for session timeout
       window.dispatchEvent(new CustomEvent("sessionExpired"));
+      
+      // Redirect to login page
+      window.location.href = "/dnc/login";
+    }
+     if (error.response?.status === 401) {
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("refresh_token");
+      localStorage.removeItem("user");
+      localStorage.removeItem("remember_me");
+      localStorage.removeItem("user_accepted_all_terms");
+      localStorage.removeItem("pending_terms_count");
+      sessionStorage.clear();
+      
+      // Dispatch custom event for session timeout
+      window.dispatchEvent(new CustomEvent("sessionExpired"));
+      
+      // Redirect to login page
+      window.location.href = "/dnc/login";
     }
 
     return Promise.reject(error);
@@ -107,6 +130,10 @@ const api = {
   },
   delete: async <T = any>(url: string, config?: any) => {
     const response = await apiClient.delete<T>(`/api/v1${url}`, config);
+    return response.data;
+  },
+  logout: async () => {
+    const response = await apiClient.post('/auth/logout', {});
     return response.data;
   },
 };
