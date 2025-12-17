@@ -18,7 +18,7 @@ export function UserSidebar({ activeView, onViewChange, stats }: UserSidebarProp
 
   const menuItems = [
     {
-      id: "home",
+      id: "dashboard",
       label: "Home",
       icon: Home,
       gradient: "from-slate-500 to-slate-600",
@@ -57,7 +57,7 @@ export function UserSidebar({ activeView, onViewChange, stats }: UserSidebarProp
           {menuItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.route || activeView === item.id;
-            
+            console.log("pathname", pathname, "item.route", item.route, "activeView", activeView);
             return (
               <button
                 key={item.id}

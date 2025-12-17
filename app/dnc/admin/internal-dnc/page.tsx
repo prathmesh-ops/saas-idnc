@@ -298,7 +298,7 @@ export default function InternalDNCPage() {
       } else if (entry.consumer_first_name.length < 2) {
         validationErrors.push(`Entry ${index + 1}: First name must be at least 2 characters`);
       } else if (!/^[a-zA-Z\s]+$/.test(entry.consumer_first_name.trim())) {
-        validationErrors.push(`Entry ${index + 1}: First name can only contain letters and spaces`);
+        validationErrors.push(`Entry ${index + 1}: Enter valid consumer name.`);
       }
       
       // Validate last name (allow only letters and spaces)
@@ -307,7 +307,7 @@ export default function InternalDNCPage() {
       } else if (entry.consumer_last_name.length < 2) {
         validationErrors.push(`Entry ${index + 1}: Last name must be at least 2 characters`);
       } else if (!/^[a-zA-Z\s]+$/.test(entry.consumer_last_name.trim())) {
-        validationErrors.push(`Entry ${index + 1}: Last name can only contain letters and spaces`);
+        validationErrors.push(`Entry ${index + 1}: Enter valid consumer Last name.`);
       }
       
       // Validate phone number 1
@@ -400,7 +400,21 @@ export default function InternalDNCPage() {
       const lines = text.split("\n").filter(line => line.trim());
       const headers = lines[0].toLowerCase().split(",");
       
+      // Check for required headers
+      const requiredHeaders = ['consumer_first_name', 'consumer_last_name', 'phone_1'];
+      const hasRequiredHeaders = requiredHeaders.some(header => 
+        headers.some(h => h.includes(header))
+      );
+      
+      if (!hasRequiredHeaders) {
+        toast.error("Invalid file format or missing required headers");
+        setCsvFile(null);
+        return;
+      }
+      
       const parsed: EntryForm[] = [];
+      const errors: string[] = [];
+      
       for (let i = 1; i < lines.length; i++) {
         const values = lines[i].split(",");
         const entry: EntryForm = {
@@ -429,9 +443,33 @@ export default function InternalDNCPage() {
           }
         });
         
-        if (entry.phone_1) {
-          parsed.push(entry);
+        // Validate phone number - only digits, max 10 digits
+        const cleanPhone1 = entry.phone_1.replace(/\D/g, '');
+        const cleanPhone2 = entry.phone_2.replace(/\D/g, '');
+        
+        if (entry.phone_1 && (!/^\d{10}$/.test(cleanPhone1) || cleanPhone1.length > 10)) {
+          errors.push(`Row ${i + 1}: Invalid phone number format: ${entry.phone_1} (must be exactly 10 digits)`);
+          continue;
         }
+        
+        if (entry.phone_2 && (!/^\d{10}$/.test(cleanPhone2) || cleanPhone2.length > 10)) {
+          errors.push(`Row ${i + 1}: Invalid phone2 format: ${entry.phone_2} (must be exactly 10 digits)`);
+          continue;
+        }
+        
+        // Check for missing required fields
+        if (!entry.consumer_first_name || !entry.consumer_last_name || !entry.phone_1) {
+          errors.push(`Row ${i + 1}: Missing required fields (first name, last name, or phone number)`);
+          continue;
+        }
+        
+        parsed.push(entry);
+      }
+      
+      if (errors.length > 0) {
+        toast.error(`Validation errors found: ${errors.slice(0, 3).join('; ')}${errors.length > 3 ? ` and ${errors.length - 3} more` : ''}`);
+        setCsvFile(null);
+        return;
       }
       
       setParsedEntries(parsed);
@@ -1291,8 +1329,13 @@ export default function InternalDNCPage() {
                     {addEntries.length > 1 && (
                       <button
                         type="button"
-                        onClick={() => removeEntry(index)}
-                        className="absolute top-4 right-4 p-2 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-all duration-200 z-10"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          removeEntry(index);
+                        }}
+                        className="absolute top-4 right-4 p-2 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-all duration-200 z-20 cursor-pointer"
+                        title="Remove this entry"
                       >
                         <X className="h-5 w-5" />
                       </button>

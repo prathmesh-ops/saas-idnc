@@ -82,7 +82,7 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
           onClick={() => setMobileMenuOpen(false)}
         >
           <div 
-            className="w-72 h-full"
+            className="w-64 sm:w-72 h-full transform transition-transform duration-300 ease-in-out"
             onClick={(e) => e.stopPropagation()}
           >
             {sidebar}
@@ -94,7 +94,7 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}
         <header className="bg-white border-b border-gray-200 shadow-sm z-20 flex-shrink-0">
-          <div className="px-4 sm:px-6 py-3 sm:py-2 flex items-center justify-between">
+          <div className="px-3 sm:px-4 md:px-6 py-2 sm:py-3 flex items-center justify-between">
             {/* Left Section - Title */}
             <div className="flex items-center gap-4">
               {/* Mobile menu trigger */}
@@ -228,7 +228,7 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 overflow-y-auto max-h-screen p-6 md:p-8 bg-slate-100">
+        <main className="flex-1 overflow-y-auto max-h-screen p-3 sm:p-4 md:p-6 lg:p-8 bg-slate-100">
           {children}
         </main>
       </div>

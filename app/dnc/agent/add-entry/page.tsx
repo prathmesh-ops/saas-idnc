@@ -211,16 +211,16 @@ export default function AddEntryPage() {
 
       // First Name validation
       if (!entry.consumer_first_name.trim()) {
-        errors.consumer_first_name = "Please enter a valid first name (letters only).";
+        errors.consumer_first_name = "Enter Valid Name";
         hasErrors = true;
       } else if (!validateName(entry.consumer_first_name)) {
-        errors.consumer_first_name = "Please enter a valid first name (letters only).";
+        errors.consumer_first_name = "Enter Valid Name";
         hasErrors = true;
       }
 
       // Last Name validation (optional but must be valid if provided)
       if (entry.consumer_last_name.trim() && !validateName(entry.consumer_last_name)) {
-        errors.consumer_last_name = "Please enter a valid last name (letters only).";
+        errors.consumer_last_name = "Enter Valid Name";
         hasErrors = true;
       }
 
@@ -334,6 +334,18 @@ export default function AddEntryPage() {
       // Clear previous validation errors
       setValidationErrors([]);
 
+      // Issue #38: Validate row limit (5000 rows maximum)
+      if (lines.length - 1 > 5000) {
+        throw new Error("Upload limit exceeded. Maximum 5000 records allowed per file");
+      }
+
+      // Issue #39: Validate required columns
+      const requiredHeaders = ['phone_1', 'phone1', 'phone'];
+      const hasValidHeader = requiredHeaders.some(header => headers.includes(header));
+      if (!hasValidHeader) {
+        throw new Error("Invalid file format or missing required headers");
+      }
+
       for (let i = 1; i < lines.length; i++) {
         const values = lines[i].split(",");
         const entry: EntryForm = {
@@ -377,9 +389,9 @@ export default function AddEntryPage() {
 
         const formattedPhone = formatPhoneNumber(entry.phone_1);
 
-        // Check for duplicate phone numbers within the CSV (skip duplicates after first)
+        // Issue #40: Check for duplicate phone numbers within the CSV
         if (phoneNumbers.has(formattedPhone)) {
-          errors.push(`Row ${i + 1}: Duplicate phone number found: ${formattedPhone} (first occurrence kept)`);
+          errors.push(`Row ${i + 1}: Duplicate number found in uploaded file: ${formattedPhone}`);
           continue;
         }
 
@@ -486,7 +498,7 @@ export default function AddEntryPage() {
                 <Plus className="h-6 w-6 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">
+                <h1 className="text-2xl font-semibold text-gray-900">
                   Add DNC Entry
                 </h1>
                 <p className="text-sm text-gray-600 mt-1">
@@ -553,7 +565,7 @@ export default function AddEntryPage() {
                       <User className="h-6 w-6 text-white" />
                     </div>
                     <div>
-                      <h3 className="text-xl font-bold text-gray-900">
+                      <h3 className="text-xl font-semibold text-gray-900">
                         Entry {index + 1}
                       </h3>
                       <p className="text-sm text-gray-500 mt-0.5">Complete all required consumer details</p>
@@ -798,7 +810,7 @@ export default function AddEntryPage() {
               {/* Header */}
               <div className="flex items-center justify-between mb-6">
                 <div>
-                  <h2 className="text-xl font-bold">Bulk Upload Contacts</h2>
+                  <h2 className="text-xl font-semibold">Bulk Upload Contacts</h2>
                   <p className="text-sm text-gray-600 mt-1">
                     Upload a CSV file with contact information
                   </p>
@@ -988,7 +1000,7 @@ export default function AddEntryPage() {
             {/* Header */}
             <div className="p-6 border-b">
               <div className="flex items-center justify-between">
-                <h2 className="text-xl font-bold">Bulk Upload Results</h2>
+                <h2 className="text-xl font-semibold">Bulk Upload Results</h2>
                 <button
                   onClick={() => {
                     setShowResults(false);
@@ -1005,25 +1017,25 @@ export default function AddEntryPage() {
             <div className="p-6 border-b bg-gray-50">
               <div className="grid grid-cols-4 gap-4">
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-gray-900">
+                  <div className="text-2xl font-semibold text-gray-900">
                     {uploadResults.totalProcessed}
                   </div>
                   <div className="text-xs text-gray-600">Total Processed</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-green-600">
+                  <div className="text-2xl font-semibold text-green-600">
                     {uploadResults.successCount}
                   </div>
                   <div className="text-xs text-gray-600">Success</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-yellow-600">
+                  <div className="text-2xl font-semibold text-yellow-600">
                     {uploadResults.duplicateCount}
                   </div>
                   <div className="text-xs text-gray-600">Duplicates</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-red-600">
+                  <div className="text-2xl font-semibold text-red-600">
                     {uploadResults.failedCount}
                   </div>
                   <div className="text-xs text-gray-600">Failed</div>

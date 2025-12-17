@@ -300,6 +300,8 @@ export default function MyEntriesPage() {
       address: entry.address || "",
       remarks: entry.remarks
     });
+    // Clear validation errors when opening edit modal
+    setEditFieldErrors({});
   };
 
   const handleEditSubmit = async (e: React.FormEvent) => {
@@ -363,19 +365,19 @@ export default function MyEntriesPage() {
     switch (name) {
       case 'consumer_first_name':
         if (!value.trim()) {
-          return 'First name is required';
+          return 'Enter Valid Name';
         }
         if (!/^[a-zA-Z\s]+$/.test(value)) {
-          return 'First name should contain only letters and spaces';
+          return 'Enter Valid Name';
         }
         if (value.trim().length < 2) {
-          return 'First name must be at least 2 characters long';
+          return 'Enter Valid Name';
         }
         return '';
       
       case 'consumer_last_name':
         if (value && !/^[a-zA-Z\s]+$/.test(value)) {
-          return 'Last name should contain only letters and spaces';
+          return 'Enter Valid Name';
         }
         return '';
       

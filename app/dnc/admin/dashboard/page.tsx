@@ -126,16 +126,16 @@ export default function AdminDashboardPage() {
             </div>
             
             {/* Issue #23: Dashboard Header Filters */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               {/* Search */}
-              <div className="relative">
+              <div className="relative flex-shrink-0">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <input
                   type="text"
                   placeholder="Search..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 pr-4 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary w-48"
+                  className="pl-10 pr-4 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary w-32 sm:w-40 md:w-48"
                 />
               </div>
 
@@ -143,7 +143,7 @@ export default function AdminDashboardPage() {
               <select
                 value={dateRange}
                 onChange={(e) => setDateRange(e.target.value)}
-                className="px-4 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                className="px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary flex-shrink-0"
               >
                 <option value="7days">Last 7 Days</option>
                 <option value="30days">Last 30 Days</option>
@@ -164,26 +164,28 @@ export default function AdminDashboardPage() {
 
           {/* Custom Date Range (shown when custom is selected) */}
           {dateRange === "custom" && (
-            <div className="flex flex-wrap items-center gap-2 mb-4">
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-muted-foreground" />
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                />
-                <span className="text-muted-foreground">to</span>
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-2 sm:gap-3 mb-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <Calendar className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                  <input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary flex-1 sm:flex-none"
+                  />
+                </div>
+                <span className="text-muted-foreground text-sm flex-shrink-0">to</span>
                 <input
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary flex-1 sm:flex-none"
                 />
               </div>
               <button
                 onClick={handleResetFilters}
-                className="px-3 py-2 text-sm border rounded-lg hover:bg-muted transition-colors"
+                className="px-3 py-2 text-sm border rounded-lg hover:bg-muted transition-colors w-full sm:w-auto"
               >
                 Reset Filters
               </button>

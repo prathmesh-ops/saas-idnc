@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { 
   FileCheck, Eye, History, 
   Calendar, ChevronDown, ChevronUp,
   ExternalLink, ArrowLeft, Loader2,
-  FileText, Link as LinkIcon
+  FileText, Link as LinkIcon, RefreshCw
 } from "lucide-react";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
@@ -32,88 +32,103 @@ export default function ComplianceDetailsPage() {
   const [versionsLoading, setVersionsLoading] = useState(false);
   const [expandedVersions, setExpandedVersions] = useState<Set<string>>(new Set());
   const [isVersionHistoryCollapsed, setIsVersionHistoryCollapsed] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   
   // Debug: Log initial state
   console.log('Version History collapsed state:', isVersionHistoryCollapsed);
 
   // Fetch compliance details and version history
-  useEffect(() => {
-    const fetchComplianceDetails = async () => {
-      try {
-        setLoading(true);
+  const fetchComplianceDetails = useCallback(async () => {
+    try {
+      setLoading(true);
+      
+      console.log('Fetching compliance details for ID:', id);
+      
+      // Fetch version history which includes current compliance info
+      const result = await dispatch(fetchVersionHistory(id, { page: 1, limit: 10 }) as any);
+      
+      console.log('API result:', result);
+      
+      // Check if result has the data directly or in payload
+      const data = result.payload || result;
+      console.log('Data:', data);
+      
+      if (data) {
+        setVersions(data.versions || []);
+        console.log('Versions set:', data.versions);
         
-        console.log('Fetching compliance details for ID:', id);
-        
-        // Fetch version history which includes current compliance info
-        const result = await dispatch(fetchVersionHistory(id, { page: 1, limit: 10 }) as any);
-        
-        console.log('API result:', result);
-        
-        // Check if result has the data directly or in payload
-        const data = result.payload || result;
-        console.log('Data:', data);
-        
-        if (data) {
-          setVersions(data.versions || []);
-          console.log('Versions set:', data.versions);
+        // Set current compliance from data or latest version
+        if (data.versions && data.versions.length > 0) {
+          const latestVersion = data.versions[0];
+          console.log('Latest version:', latestVersion);
           
-          // Set current compliance from data or latest version
-          if (data.versions && data.versions.length > 0) {
-            const latestVersion = data.versions[0];
-            console.log('Latest version:', latestVersion);
-            
-            setCompliance({
-              id: id,
-              compliance_type: data.compliance_type,
-              title: latestVersion.title,
-              description: latestVersion.description,
-              effective_date: latestVersion.effective_date,
-              status: latestVersion.status,
-              created_at: latestVersion.created_at,
-              updated_at: latestVersion.updated_at,
-              reference_url: latestVersion.reference_url,
-              version: latestVersion.version,
-              key_points: latestVersion.key_points || [],
-              modified_by: latestVersion.modified_by || ""
-            });
-            console.log('Compliance set successfully from version');
-          } else if (data.compliance_type) {
-            // Handle case where versions array is empty but basic compliance info is available
-            console.log('No versions found, using basic compliance data');
-            
-            setCompliance({
-              id: id,
-              compliance_type: data.compliance_type,
-              title: `Compliance Term ${id}`,
-              description: "No description available",
-              effective_date: new Date().toISOString().split('T')[0],
-              status: "pending",
-              created_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-              reference_url: undefined,
-              version: data.current_version || "1.0",
-              key_points: [],
-              modified_by: ""
-            });
-            console.log('Compliance set from basic data');
-          } else {
-            console.log('No compliance data found');
-          }
+          setCompliance({
+            id: id,
+            compliance_type: data.compliance_type,
+            title: latestVersion.title,
+            description: latestVersion.description,
+            effective_date: latestVersion.effective_date,
+            status: latestVersion.status,
+            created_at: latestVersion.created_at,
+            updated_at: latestVersion.updated_at,
+            reference_url: latestVersion.reference_url,
+            version: latestVersion.version,
+            key_points: latestVersion.key_points || [],
+            modified_by: latestVersion.modified_by || ""
+          });
+          console.log('Compliance set successfully from version');
+        } else if (data.compliance_type) {
+          // Handle case where versions array is empty but basic compliance info is available
+          console.log('No versions found, using basic compliance data');
+          
+          setCompliance({
+            id: id,
+            compliance_type: data.compliance_type,
+            title: `Compliance Term ${id}`,
+            description: "No description available",
+            effective_date: new Date().toISOString().split('T')[0],
+            status: "pending",
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            reference_url: undefined,
+            version: data.current_version || "1.0",
+            key_points: [],
+            modified_by: ""
+          });
+          console.log('Compliance set from basic data');
         } else {
-          console.log('No data found');
+          console.log('No compliance data found');
+          setCompliance(null);
         }
-      } catch (error: any) {
-        console.error('Error fetching compliance details:', error);
-        toast.error(error.response?.data?.message || "Failed to load compliance details");
-      } finally {
-        setLoading(false);
+      } else {
+        console.log('No data received from API');
+        setCompliance(null);
       }
-    };
+    } catch (error) {
+      console.error('Error fetching compliance details:', error);
+      setCompliance(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [id, dispatch]);
 
+  useEffect(() => {
     if (id) {
       fetchComplianceDetails();
     }
-  }, [id, dispatch]);
+  }, [id, fetchComplianceDetails]);
+
+  // Refresh data when window gains focus (user returns from editing)
+  useEffect(() => {
+    const handleFocus = () => {
+      if (id && !loading) {
+        fetchComplianceDetails();
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
+  }, [id, fetchComplianceDetails, loading]);
 
   const toggleVersionExpansion = (versionId: string) => {
     const newExpanded = new Set(expandedVersions);
@@ -271,11 +286,23 @@ export default function ComplianceDetailsPage() {
                   </span>
                 )}
               </div>
-              {isVersionHistoryCollapsed ? (
-                <ChevronDown className="w-5 h-5 text-muted-foreground" />
-              ) : (
-                <ChevronUp className="w-5 h-5 text-muted-foreground" />
-              )}
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    setIsRefreshing(true);
+                    fetchComplianceDetails().finally(() => setIsRefreshing(false));
+                  }}
+                  className="p-2 hover:bg-muted rounded-lg transition-colors"
+                  title="Refresh version history"
+                >
+                  <RefreshCw className={`w-5 h-5 text-muted-foreground ${isRefreshing ? 'animate-spin' : ''}`} />
+                </button>
+                {isVersionHistoryCollapsed ? (
+                  <ChevronDown className="w-5 h-5 text-muted-foreground" />
+                ) : (
+                  <ChevronUp className="w-5 h-5 text-muted-foreground" />
+                )}
+              </div>
             </div>
           </div>
 
@@ -292,7 +319,7 @@ export default function ComplianceDetailsPage() {
                   Versions will appear here when updates are made.
                 </p>
                 <div className="text-sm text-muted-foreground">
-                  <p>Current Version: {compliance.version}</p>
+                  <p>Current Version: {compliance.version.replace(/^v/i, '')}</p>
                   <p>Status: <span className="capitalize">{compliance.status}</span></p>
                 </div>
               </div>
@@ -325,31 +352,46 @@ export default function ComplianceDetailsPage() {
 
                       {/* Version content */}
                       <div className="flex-1 min-w-0">
-                        <div className="bg-muted/30 rounded-lg p-6 border">
-                          <div className="flex items-start justify-between mb-4">
-                            <div>
-                              <h3 className="text-lg font-semibold text-foreground mb-1">
-                                Version {version.version}
-                              </h3>
-                              <p className="text-sm text-muted-foreground">
-                                {formatDistanceToNow(new Date(version.created_at), { addSuffix: true })}
-                              </p>
+                        <div 
+                          className="bg-muted/30 rounded-lg border overflow-hidden cursor-pointer hover:bg-muted/40 transition-colors"
+                          onClick={() => toggleVersionExpansion(version.id)}
+                        >
+                          <div className="p-6">
+                            <div className="flex items-start justify-between mb-4">
+                              <div>
+                                <h3 className="text-lg font-semibold text-foreground mb-1">
+                                  Version {version.version.replace(/^v/i, '')}
+                                </h3>
+                                <p className="text-sm text-muted-foreground">
+                                  {formatDistanceToNow(new Date(version.created_at), { addSuffix: true })}
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold capitalize ${
+                                    version.status === "active" 
+                                      ? "bg-[#1F56A3]/10 text-[#1F56A3] dark:bg-[#1F56A3]/30 dark:text-[#1F56A3]"
+                                      : "bg-[#7A7B7B]/10 text-[#7A7B7B] dark:bg-[#7A7B7B]/30 dark:text-[#7A7B7B]"
+                                  }`}
+                                >
+                                  <div className={`w-1.5 h-1.5 rounded-full ${
+                                    version.status === "active" ? "bg-[#1F56A3]" : "bg-[#7A7B7B]"
+                                  }`}></div>
+                                  {version.status}
+                                </span>
+                                <ChevronDown 
+                                  className={`w-5 h-5 text-muted-foreground transition-transform ${
+                                    expandedVersions.has(version.id) ? 'rotate-180' : ''
+                                  }`} 
+                                />
+                              </div>
                             </div>
-                            <span
-                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold capitalize ${
-                                version.status === "active" 
-                                  ? "bg-[#1F56A3]/10 text-[#1F56A3] dark:bg-[#1F56A3]/30 dark:text-[#1F56A3]"
-                                  : "bg-[#7A7B7B]/10 text-[#7A7B7B] dark:bg-[#7A7B7B]/30 dark:text-[#7A7B7B]"
-                              }`}
-                            >
-                              <div className={`w-1.5 h-1.5 rounded-full ${
-                                version.status === "active" ? "bg-[#1F56A3]" : "bg-[#7A7B7B]"
-                              }`}></div>
-                              {version.status}
-                            </span>
                           </div>
-
-                          <div className="space-y-4">
+                          
+                          {/* Expandable content */}
+                          {expandedVersions.has(version.id) && (
+                            <div className="border-t bg-background/50 p-6">
+                              <div className="space-y-4">
                             <div>
                               <h4 className="font-medium text-foreground mb-2">Description</h4>
                               <div 
@@ -387,7 +429,9 @@ export default function ComplianceDetailsPage() {
                                 </a>
                               </div>
                             )}
-                          </div>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>

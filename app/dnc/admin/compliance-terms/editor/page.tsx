@@ -101,9 +101,9 @@ export default function ComplianceCreatePage() {
     }
    
     if (!formData.title.trim()) {
-      newErrors.title = "Title is required";
+      newErrors.title = "Enter Valid Compliance Title";
     } else if (!/^[a-zA-Z\s]+$/.test(formData.title.trim())) {
-      newErrors.title = "Title should only contain letters and spaces";
+      newErrors.title = "Enter Valid Compliance Title";
     }
     
     // Check description content (strip HTML)
@@ -122,6 +122,17 @@ export default function ComplianceCreatePage() {
 
     
     setErrors(newErrors);
+    
+    // Auto-focus on first invalid field
+    if (Object.keys(newErrors).length > 0) {
+      const firstErrorField = Object.keys(newErrors)[0];
+      const fieldElement = document.querySelector(`[name="${firstErrorField}"]`) as HTMLElement;
+      if (fieldElement) {
+        fieldElement.focus();
+        fieldElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+    
     return Object.keys(newErrors).length === 0;
   }, [formData]);
 
@@ -251,6 +262,7 @@ export default function ComplianceCreatePage() {
                 <Select
                   value={formData.type}
                   onValueChange={(value) => handleInputChange("type", value)}
+                  name="type"
                 >
                   <SelectTrigger className={`w-full border-[#1F56A3]/30 h-[40px] focus:border-[#1F56A3] focus:ring-[#1F56A3]/20 ${
                     errors.type ? "border-red-500 ring-red-200" : ""
@@ -274,6 +286,7 @@ export default function ComplianceCreatePage() {
                 <div className="relative">
                   <Input
                     type="text"
+                    name="title"
                     value={formData.title}
                     onChange={(e) => {
                       // Only allow letters and spaces
@@ -300,6 +313,7 @@ export default function ComplianceCreatePage() {
                   </div>
                   <Input
                     type="url"
+                    name="referenceUrl"
                     value={formData.referenceUrl}
                     onChange={(e) => handleInputChange("referenceUrl", e.target.value)}
                     placeholder="https://example.com"
@@ -410,6 +424,7 @@ export default function ComplianceCreatePage() {
                 onChange={(value) => handleInputChange("description", value)}
                 placeholder="Enter detailed compliance description..."
                 height="400px"
+                // name="description"
                 className={`border-0 bg-transparent ${errors.description ? "ring-2 ring-red-200" : ""}`}
               />
             </div>

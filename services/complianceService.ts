@@ -1,6 +1,19 @@
 import api from "./api";
 import { CompliancePayload, ComplianceTerm, ComplianceVersion, PaginationParams } from "@/store/actions/complianceActions";
 
+// Agent Acceptance Log Interface
+export interface ComplianceAcceptanceLog {
+  id: string;
+  agentName: string;
+  email: string;
+  complianceId: string;
+  complianceType: string;
+  version: string;
+  acceptedOn: string;
+  ipAddress: string;
+  status: "Accepted" | "Pending";
+}
+
 
 
 // Get auth token from localStorage
@@ -92,6 +105,46 @@ export const complianceService = {
       }
     );
     return response.data;
+  },
+
+  // Get agent acceptance logs
+  async getAcceptanceLogs(
+    page: number = 1,
+    limit: number = 50,
+    filters?: {
+      status?: string;
+      complianceType?: string;
+      startDate?: string;
+      endDate?: string;
+      search?: string;
+    }
+  ): Promise<{
+    items: ComplianceAcceptanceLog[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }> {
+    try {
+      const params: any = { page, limit };
+
+      if (filters) {
+        if (filters.status && filters.status !== 'all') params.status = filters.status;
+        if (filters.complianceType && filters.complianceType !== 'all') params.complianceType = filters.complianceType;
+        if (filters.startDate) params.startDate = filters.startDate;
+        if (filters.endDate) params.endDate = filters.endDate;
+        if (filters.search) params.search = filters.search;
+      }
+
+      const response = await api.get('/compliance/acceptance-logs', {
+        headers: getAuthHeaders(),
+        params,
+      });
+
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to fetch acceptance logs');
+    }
   },
 };
 

@@ -245,6 +245,7 @@ class DNCAgentsService {
 
           const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
           const agents = [];
+          const errors: string[] = [];
 
           for (let i = 1; i < lines.length; i++) {
             const values = lines[i].split(',').map(v => v.trim());
@@ -264,9 +265,27 @@ class DNCAgentsService {
               }
             });
 
+            // Validate agent name - only alphabetic characters and spaces allowed
+            if (agent.agentName) {
+              const cleanName = agent.agentName.trim();
+              if (!/^[a-zA-Z\s]+$/.test(cleanName)) {
+                errors.push(`Row ${i + 1}: Agent name "${agent.agentName}" contains invalid characters. Only letters and spaces are allowed.`);
+                continue;
+              }
+              if (cleanName.length < 2) {
+                errors.push(`Row ${i + 1}: Agent name "${agent.agentName}" must be at least 2 characters long.`);
+                continue;
+              }
+            }
+
             if (agent.email) {
               agents.push(agent);
             }
+          }
+
+          if (errors.length > 0) {
+            reject(new Error(`Validation errors found: ${errors.slice(0, 3).join('; ')}${errors.length > 3 ? ` and ${errors.length - 3} more` : ''}`));
+            return;
           }
 
           resolve(agents);

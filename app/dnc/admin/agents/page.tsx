@@ -246,10 +246,10 @@ console.log(statistics,"statistics")
   // Use overall statistics from API instead of calculating from current page
   const stats = useMemo(() => {
     return {
-      totalAgents: statistics?.totalAgents?.count || totalAgents,
-      activeAgents: statistics?.totalAgents?.activeCount || 0,
-      inactiveAgents: statistics?.totalAgents?.inactiveCount || 0,
-      recentActivityCount: statistics?.activeToday?.count || 0,
+      totalAgents: statistics?.totalAgents || totalAgents,
+      activeAgents: statistics?.activeAgents || 0,
+      inactiveAgents: statistics?.inactiveAgents || 0,
+      recentActivityCount: statistics?.activeToday || 0,
     };
   }, [statistics, totalAgents]);
 

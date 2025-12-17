@@ -64,7 +64,7 @@ export function AgentLayout({
           className="fixed inset-0 bg-black/50 z-40 md:hidden"
           onClick={handleMobileMenuClose}
         >
-          <div className="w-72 h-full" onClick={(e) => e.stopPropagation()}>
+          <div className="w-64 sm:w-72 h-full" onClick={(e) => e.stopPropagation()}>
             <AgentSidebar
               activeView={activeView}
               onViewChange={handleViewChange}
@@ -87,7 +87,7 @@ export function AgentLayout({
         />
 
         {/* Main Content */}
-        <main className="flex-1 overflow-y-auto p-6 md:p-8 bg-slate-100">
+        <main className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 lg:p-8 bg-slate-100">
           {children}
         </main>
       </div>

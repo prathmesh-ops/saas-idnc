@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useSelector, useDispatch } from "react-redux";
 import { 
-  Shield, FileCheck, Plus, Search, Eye, History, Users, 
+  Shield, FileCheck, Plus, Eye, History, Users, 
   Clock, AlertCircle, CheckCircle2, Edit, Archive, Trash2, 
   ExternalLink, Calendar, User, ChevronDown, ChevronUp,
-  X, Save, FileText, Link as LinkIcon, ArrowUpDown, Download, Loader2
+  X, Save, FileText, Link as LinkIcon, ArrowUpDown, Download, Loader2, Filter,
+  Search
 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
@@ -175,6 +176,15 @@ export default function ComplianceManagementPage() {
   const [sortColumn, setSortColumn] = useState<keyof ComplianceTerm | "">("");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   
+  // Acceptance logs filters
+  const [logFilters, setLogFilters] = useState({
+    dateRange: "",
+    startDate: "",
+    endDate: "",
+    statusFilter: "all",
+    complianceTypeFilter: "all",
+  });
+  
   // Modal states
   const [addEditModalOpen, setAddEditModalOpen] = useState(false);
   const [viewModalOpen, setViewModalOpen] = useState(false);
@@ -187,11 +197,49 @@ export default function ComplianceManagementPage() {
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  
+  // Ref for auto-focus
+  const titleInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch compliance terms on mount
   useEffect(() => {
     dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
+    // dispatch(fetchVersionHistory() as any);
   }, [dispatch]);
+
+  // Fetch acceptance logs on component mount and when logs tab is active
+  useEffect(() => {
+    fetchAcceptanceLogs();
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === "logs") {
+      fetchAcceptanceLogs();
+    } else if (activeTab === "history") {
+      // dispatch(fetchVersionHistory() as any);
+    }
+  }, [activeTab, dispatch]);
+
+  // Auto-focus title input when add modal opens
+  useEffect(() => {
+    if (addEditModalOpen && editingCompliance && !editingCompliance.id && titleInputRef.current) {
+      setTimeout(() => {
+        titleInputRef.current?.focus();
+      }, 100);
+    }
+  }, [addEditModalOpen, editingCompliance]);
+
+  // Fetch acceptance logs function
+  const fetchAcceptanceLogs = async () => {
+    try {
+      const { default: complianceService } = await import("@/services/complianceService");
+      const response = await complianceService.getAcceptanceLogs(1, 50);
+      setAcceptanceLogs(response.items || []);
+    } catch (error: any) {
+      console.error("Failed to fetch acceptance logs:", error);
+      toast.error(error.message || "Failed to fetch acceptance logs");
+    }
+  };
 
   // Update local state when Redux state changes
   useEffect(() => {
@@ -212,8 +260,29 @@ export default function ComplianceManagementPage() {
         createdAt: term.created_at,
       }));
       setComplianceTerms(mappedTerms);
+      
+      // Fetch version history when compliance terms are updated
+      // dispatch(fetchVersionHistory() as any);
     }
-  }, [reduxComplianceTerms]);
+  }, [reduxComplianceTerms, dispatch]);
+
+  // Update version history when Redux state changes
+  useEffect(() => {
+    if (reduxVersionHistory && reduxVersionHistory.length > 0) {
+      // Map Redux version history to local format
+      const mappedHistory: ComplianceVersion[] = reduxVersionHistory.map((version: any) => ({
+        id: version.id,
+        complianceId: version.compliance_id,
+        version: version.version,
+        effectiveDate: version.effective_date ? new Date(version.effective_date).toISOString().split('T')[0] : "",
+        status: version.status === "active" ? "Active" : "Archived",
+        lastUpdated: version.updated_at,
+        modifiedBy: version.created_by || "Admin",
+        description: version.description || "",
+      }));
+      setVersionHistory(mappedHistory);
+    }
+  }, [reduxVersionHistory]);
 
 
   // Filtered and sorted compliance terms
@@ -243,12 +312,36 @@ export default function ComplianceManagementPage() {
 
   // Filtered agent acceptance logs
   const filteredAcceptanceLogs = useMemo(() => {
-    return acceptanceLogs.filter((log) =>
-      log.agentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      log.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      log.complianceType.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  }, [acceptanceLogs, searchTerm]);
+    return acceptanceLogs.filter((log) => {
+      // Search filter
+      const matchesSearch = searchTerm === "" || 
+        log.agentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        log.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        log.complianceType.toLowerCase().includes(searchTerm.toLowerCase());
+      
+      // Status filter
+      const matchesStatus = logFilters.statusFilter === "all" || log.status === logFilters.statusFilter;
+      
+      // Compliance type filter
+      const matchesType = logFilters.complianceTypeFilter === "all" || log.complianceType === logFilters.complianceTypeFilter;
+      
+      // Date filters
+      let matchesDate = true;
+      if (logFilters.startDate) {
+        const logDate = new Date(log.acceptedOn);
+        const startDate = new Date(logFilters.startDate);
+        matchesDate = logDate >= startDate;
+      }
+      if (logFilters.endDate) {
+        const logDate = new Date(log.acceptedOn);
+        const endDate = new Date(logFilters.endDate);
+        endDate.setHours(23, 59, 59, 999); // Include end date
+        matchesDate = matchesDate && logDate <= endDate;
+      }
+      
+      return matchesSearch && matchesStatus && matchesType && matchesDate;
+    });
+  }, [acceptanceLogs, searchTerm, logFilters]);
 
   // Stats calculations
   const stats = useMemo(() => {
@@ -821,6 +914,102 @@ return (
                       </button>
                     </div>
 
+                    {/* Filters for Acceptance Logs */}
+                    <div className="bg-gradient-to-r from-muted/30 via-muted/20 to-transparent border rounded-2xl p-6 shadow-lg space-y-4">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 bg-blue-400/10 rounded-xl">
+                          <Filter className="w-5 h-5 text-blue-400" />
+                        </div>
+                        <div>
+                          <h3 className="font-semibold text-lg text-foreground">Filter Logs</h3>
+                          <p className="text-xs text-muted-foreground">Refine acceptance records</p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        {/* Status Filter */}
+                        <div className="space-y-2">
+                          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                            <Users className="w-3.5 h-3.5" />
+                            Status
+                          </label>
+                          <select
+                            value={logFilters.statusFilter}
+                            onChange={(e) => setLogFilters(prev => ({ ...prev, statusFilter: e.target.value }))}
+                            className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 transition-all"
+                          >
+                            <option value="all">All Status</option>
+                            <option value="Accepted">Accepted</option>
+                            <option value="Pending">Pending</option>
+                          </select>
+                        </div>
+
+                        {/* Compliance Type Filter */}
+                        <div className="space-y-2">
+                          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                            <FileText className="w-3.5 h-3.5" />
+                            Compliance Type
+                          </label>
+                          <select
+                            value={logFilters.complianceTypeFilter}
+                            onChange={(e) => setLogFilters(prev => ({ ...prev, complianceTypeFilter: e.target.value }))}
+                            className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 transition-all"
+                          >
+                            <option value="all">All Types</option>
+                            <option value="TCPA">TCPA</option>
+                            <option value="National DNC">National DNC</option>
+                            <option value="Internal DNC">Internal DNC</option>
+                            <option value="Other">Other</option>
+                          </select>
+                        </div>
+
+                        {/* Start Date */}
+                        <div className="space-y-2">
+                          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                            <Calendar className="w-3.5 h-3.5" />
+                            Start Date
+                          </label>
+                          <input
+                            type="date"
+                            value={logFilters.startDate || ""}
+                            onChange={(e) => setLogFilters(prev => ({ ...prev, startDate: e.target.value }))}
+                            max={new Date().toISOString().split("T")[0]}
+                            className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 transition-all"
+                          />
+                        </div>
+
+                        {/* End Date */}
+                        <div className="space-y-2">
+                          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                            <Calendar className="w-3.5 h-3.5" />
+                            End Date
+                          </label>
+                          <input
+                            type="date"
+                            value={logFilters.endDate || ""}
+                            onChange={(e) => setLogFilters(prev => ({ ...prev, endDate: e.target.value }))}
+                            max={new Date().toISOString().split("T")[0]}
+                            className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 transition-all"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex justify-end">
+                        <button
+                          onClick={() => setLogFilters({
+                            dateRange: "",
+                            startDate: "",
+                            endDate: "",
+                            statusFilter: "all",
+                            complianceTypeFilter: "all",
+                          })}
+                          className="text-muted-foreground border border-blue-400 bg-blue-400/10 hover:text-blue-400 hover:bg-blue-400/10 transition-all px-4 py-2 rounded-lg text-sm"
+                        >
+                          Reset Filters
+                        </button>
+                      </div>
+                    </div>
+
                     <div className="relative flex-1 max-w-md">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                       <Input
@@ -1057,7 +1246,7 @@ return (
                   <option value="Internal DNC">Internal DNC Policy</option>
                   <option value="Other">Other</option>
                 </select>
-                {formErrors.title && <p className="text-red-500 text-xs mt-1">{formErrors.title}</p>}
+                {formErrors.type && <p className="text-red-500 text-xs mt-1">{formErrors.type}</p>}
               </div>
 
               {/* Title */}
@@ -1066,9 +1255,14 @@ return (
                   Compliance Title <span className="text-red-500">*</span>
                 </label>
                 <Input
+                  ref={titleInputRef}
                   name="title"
                   value={editingCompliance.title || ""}
-                  onChange={(e) => setEditingCompliance({ ...editingCompliance, title: e.target.value })}
+                  onChange={(e) => {
+                    // Remove special characters, allow only letters and spaces
+                    const filteredValue = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                    setEditingCompliance({ ...editingCompliance, title: filteredValue });
+                  }}
                   placeholder="e.g., TCPA Compliance"
                   className="w-full"
                 />

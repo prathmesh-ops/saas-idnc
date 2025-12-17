@@ -286,7 +286,11 @@ export default function ActivityLogsPage() {
                           />
                           <div className="absolute inset-0 flex items-center justify-center text-xs font-medium">
                             {total > 0 && (
-                              <span className="text-white mix-blend-difference">
+                              <span className={`${
+                                intensity > 50 
+                                  ? 'text-white drop-shadow-[0_0_2px_rgba(0,0,0,0.8)]' 
+                                  : 'text-gray-900 drop-shadow-[0_0_2px_rgba(255,255,255,0.8)]'
+                              }`}>
                                 {additions}+{verifications}V
                               </span>
                             )}

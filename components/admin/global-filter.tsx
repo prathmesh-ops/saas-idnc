@@ -64,7 +64,8 @@ export function GlobalFilter({
   };
 
   const handleDateRangeChange = (value: string) => {
-    onFiltersChange({ ...filters, startDate: "", endDate: "" });
+    //@ts-ignore
+    onFiltersChange({ ...filters, dateRange: value, startDate: "", endDate: "" });
   };
 
   const handleReset = () => {
@@ -111,7 +112,7 @@ export function GlobalFilter({
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
             <Input
               type="text"
-              placeholder="Search agents..."
+              placeholder="Search Consumer..."
               value={filters.search}
               onChange={(e) => handleSearchChange(e.target.value)}
               className="pl-10 bg-background hover:border-primary/50 focus:border-primary transition-all"

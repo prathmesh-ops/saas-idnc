@@ -15,7 +15,7 @@ export interface InternalDNCFormValues {
   created_by_email: string;
   remarks: string;
   created_at: string;
-  status?: "active" | "removed";
+  status?: "active" | "inactive" | "removed";
   date_added?: string;
   removed_at?: string;
 }
@@ -422,19 +422,19 @@ console.log(formValues,"formValues")
           <div>
             <label className="block text-sm font-medium mb-2">Status</label>
             <select
-              value={formValues.status === "removed" ? "Deactive" : formValues.status}
+              value={formValues.status}
               onChange={(e) =>
                 setFormValues({
                   ...formValues,
-                  //@ts-ignore
-                  status: e.target.value === "Deactive" ? "removed" : e.target.value,
+                  status: e.target.value as "active" | "inactive" | "removed",
                 })
               }
               disabled={isReadOnly}
               className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
             >
               <option value="active">Active</option>
-              <option value="Deactive">Deactive</option>
+              <option value="inactive">Inactive</option>
+              <option value="removed">Removed</option>
             </select>
           </div>
 

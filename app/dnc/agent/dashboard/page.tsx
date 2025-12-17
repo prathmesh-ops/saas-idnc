@@ -342,17 +342,17 @@ export default function AgentDashboard() {
       subtitle="Track your performance and compliance"
       activeView="dashboard"
     >
-      <div className="bg-gradient-to-br from-[#F8FAFC] to-white min-h-screen p-6 space-y-6">
+      <div className="bg-gradient-to-br from-[#F8FAFC] to-white min-h-screen p-3 sm:p-4 md:p-6 space-y-4 sm:space-y-6">
         {/* Compliance Reminder Banner */}
         {!complianceLoading && complianceBanner && (
           <div
-            className={`rounded-xl p-6 border shadow-md ${
+            className={`rounded-xl p-4 sm:p-6 border shadow-md ${
               complianceBanner.pendingCompliance
                 ? "bg-[#BA2C2C]/10 border-[#BA2C2C]/30"
                 : "bg-gradient-to-r from-[#1F56A3]/10 to-[#192B42]/10 border-[#1F56A3]/30"
             }`}
           >
-            <div className="flex items-start gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-start gap-4">
               <div
                 className={`p-2 rounded-xl ${
                   complianceBanner.pendingCompliance

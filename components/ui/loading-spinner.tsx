@@ -24,15 +24,26 @@ export function LoadingSpinner({
   const dimensions = sizeMap[size];
   const [imageError, setImageError] = useState(false);
 
-  // Fallback CSS spinner
+  // Enhanced CSS spinner with dark blue color
   const FallbackSpinner = () => (
-    <div
-      className="animate-spin rounded-full border-2 border-[#1F56A3] border-t-transparent"
-      style={{
-        width: `${dimensions.width}px`,
-        height: `${dimensions.height}px`,
-      }}
-    />
+    <div className="relative">
+      <div
+        className="animate-spin rounded-full border-4 border-gray-200 border-t-[#1F56A3]"
+        style={{
+          width: `${dimensions.width}px`,
+          height: `${dimensions.height}px`,
+        }}
+      />
+      <div
+        className="animate-spin rounded-full border-4 border-transparent border-b-[#192B42] absolute top-0 left-0"
+        style={{
+          width: `${dimensions.width}px`,
+          height: `${dimensions.height}px`,
+          animationDirection: 'reverse',
+          animationDuration: '1.5s',
+        }}
+      />
+    </div>
   );
 
   return (

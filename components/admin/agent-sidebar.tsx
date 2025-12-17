@@ -1,7 +1,7 @@
 "use client";
 
 import { X, Save, User, Mail, Phone } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 
 export interface AgentFormValues {
@@ -40,6 +40,11 @@ export function AgentSidebar({
 }: AgentSidebarProps) {
   const [formValues, setFormValues] = useState<AgentFormValues>(values);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  
+  // Refs for auto-focus
+  const nameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     // Use preserved values if available (for error scenarios), otherwise use initial values
@@ -102,6 +107,16 @@ export function AgentSidebar({
     }
 
     setErrors(newErrors);
+    
+    // Auto-focus on first error field
+    if (newErrors.agent_name && nameRef.current) {
+      nameRef.current.focus();
+    } else if (newErrors.email && emailRef.current) {
+      emailRef.current.focus();
+    } else if (newErrors.phone && phoneRef.current) {
+      phoneRef.current.focus();
+    }
+    
     return Object.keys(newErrors).length === 0;
   };
 
@@ -173,6 +188,7 @@ export function AgentSidebar({
               </div>
             </label>
             <Input
+              ref={nameRef}
               type="text"
               value={formValues.agent_name}
               onChange={(e) => {
@@ -200,6 +216,7 @@ export function AgentSidebar({
               </div>
             </label>
             <Input
+              ref={emailRef}
               type="email"
               value={formValues.email}
               onChange={(e) => {
@@ -227,6 +244,7 @@ export function AgentSidebar({
               </div>
             </label>
             <Input
+              ref={phoneRef}
               type="tel"
               value={formValues.phone || ""}
               onChange={(e) => {

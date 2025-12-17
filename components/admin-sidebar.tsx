@@ -63,11 +63,11 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
   ];
 
   return (
-    <div className="w-72 bg-gradient-to-b from-[#192B42] to-[#0F1929] h-full overflow-y-auto flex flex-col shadow-2xl">
+    <div className="w-64 sm:w-72 md:w-72 lg:w-72 xl:w-80 bg-gradient-to-b from-[#192B42] to-[#0F1929] h-full overflow-y-auto flex flex-col shadow-2xl">
       {/* Logo Header */}
-      <div className="p-6 border-b border-white/10">
+      <div className="p-4 sm:p-6 border-b border-white/10">
         <div className="flex flex-col items-center gap-3">
-          <div className="p-3 bg-gradient-to-br from-white/10 to-white/5 rounded-2xl backdrop-blur-sm">
+          <div className="p-2 sm:p-3 bg-gradient-to-br from-white/10 to-white/5 rounded-2xl backdrop-blur-sm">
             <WestUSALogo size="lg" variant="dark" />
           </div>
           <div className="text-xs text-white/80 font-semibold tracking-wider">ADMIN PORTAL</div>
@@ -89,7 +89,7 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
             <button
               key={item.id}
               onClick={() => router.push(item.href)}
-              className={`group relative w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 overflow-hidden ${
+              className={`group relative w-full flex items-center gap-3 px-3 sm:px-4 py-3 sm:py-4 rounded-xl transition-all duration-300 overflow-hidden ${
                 isActive
                   ? "bg-gradient-to-r " + item.gradient + " text-white shadow-lg scale-[1.02]"
                   : "text-white/70 hover:text-white hover:bg-white/10"

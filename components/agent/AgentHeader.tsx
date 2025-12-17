@@ -67,7 +67,7 @@ export function AgentHeader({
             >
               <div className="w-8 h-8 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-full flex items-center justify-center">
                 <span className="text-xs font-medium text-white">
-                  {userName.charAt(0).toUpperCase()}
+                  {userName?.charAt(0)?.toUpperCase()}
                 </span>
               </div>
             </button>
@@ -88,7 +88,7 @@ export function AgentHeader({
               >
                 <div className="w-9 h-9 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-full flex items-center justify-center">
                   <span className="text-sm font-medium text-white">
-                    {userName.charAt(0).toUpperCase()}
+                    {userName?.charAt(0)?.toUpperCase()}
                   </span>
                 </div>
                 <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />

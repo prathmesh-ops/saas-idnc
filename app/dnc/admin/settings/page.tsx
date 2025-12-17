@@ -31,6 +31,20 @@ export default function SettingsPage() {
   });
   const [activeView, setActiveView] = useState("settings");
 
+  // Load settings on mount
+  useEffect(() => {
+    const loadSettings = async () => {
+      try {
+        const { default: settingsService } = await import("@/services/settingsService");
+        const loadedSettings = await settingsService.get();
+        setSettings(loadedSettings);
+      } catch (error) {
+        console.error("Failed to load settings:", error);
+      }
+    };
+    loadSettings();
+  }, []);
+
   // Domain Access State
   const [domainAccesses, setDomainAccesses] = useState<DomainAccess[]>([
     {
@@ -57,9 +71,24 @@ export default function SettingsPage() {
     isActive: true,
   });
 
-  const handleSave = () => {
-    // Save settings logic here
-    toast.success("Settings saved successfully!");
+  const handleSave = async () => {
+    try {
+      const { default: settingsService } = await import("@/services/settingsService");
+      await settingsService.update(settings);
+      toast.success("Settings saved successfully!");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to save settings");
+    }
+  };
+
+  const handleTestNotification = async (type: 'email' | 'sms') => {
+    try {
+      const { default: settingsService } = await import("@/services/settingsService");
+      await settingsService.sendTestNotification(type);
+      toast.success(`${type === 'email' ? 'Email' : 'SMS'} test notification sent!`);
+    } catch (error: any) {
+      toast.error(error.message || `Failed to send ${type} test notification`);
+    }
   };
 
   // Domain Management Functions
@@ -238,31 +267,47 @@ export default function SettingsPage() {
                   <div>
                     <h3 className="text-lg font-bold text-foreground mb-4">Notification Settings</h3>
                     <div className="space-y-4">
-                      <label className="flex items-center justify-between p-4 bg-muted rounded-lg cursor-pointer hover:bg-muted/80">
-                        <div>
+                      <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
+                        <div className="flex-1">
                           <p className="font-medium">Email Notifications</p>
                           <p className="text-sm text-muted-foreground">Receive email alerts</p>
                         </div>
-                        <input
-                          type="checkbox"
-                          checked={settings.emailNotifications}
-                          onChange={(e) => setSettings({ ...settings, emailNotifications: e.target.checked })}
-                          className="w-5 h-5 rounded border-border text-primary focus:ring-2 focus:ring-primary"
-                        />
-                      </label>
+                        <div className="flex items-center gap-3">
+                          <button
+                            onClick={() => handleTestNotification('email')}
+                            className="px-3 py-1 text-sm bg-primary/10 text-primary rounded hover:bg-primary/20 transition-colors"
+                          >
+                            Test
+                          </button>
+                          <input
+                            type="checkbox"
+                            checked={settings.emailNotifications}
+                            onChange={(e) => setSettings({ ...settings, emailNotifications: e.target.checked })}
+                            className="w-5 h-5 rounded border-border text-primary focus:ring-2 focus:ring-primary"
+                          />
+                        </div>
+                      </div>
 
-                      <label className="flex items-center justify-between p-4 bg-muted rounded-lg cursor-pointer hover:bg-muted/80">
-                        <div>
+                      <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
+                        <div className="flex-1">
                           <p className="font-medium">SMS Notifications</p>
                           <p className="text-sm text-muted-foreground">Receive SMS alerts</p>
                         </div>
-                        <input
-                          type="checkbox"
-                          checked={settings.smsNotifications}
-                          onChange={(e) => setSettings({ ...settings, smsNotifications: e.target.checked })}
-                          className="w-5 h-5 rounded border-border text-primary focus:ring-2 focus:ring-primary"
-                        />
-                      </label>
+                        <div className="flex items-center gap-3">
+                          <button
+                            onClick={() => handleTestNotification('sms')}
+                            className="px-3 py-1 text-sm bg-primary/10 text-primary rounded hover:bg-primary/20 transition-colors"
+                          >
+                            Test
+                          </button>
+                          <input
+                            type="checkbox"
+                            checked={settings.smsNotifications}
+                            onChange={(e) => setSettings({ ...settings, smsNotifications: e.target.checked })}
+                            className="w-5 h-5 rounded border-border text-primary focus:ring-2 focus:ring-primary"
+                          />
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
