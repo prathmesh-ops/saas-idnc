@@ -30,10 +30,10 @@ export interface LoginResponse {
 }
 
 export interface RegisterRequest {
-  fullName: string;
+  agentName: string;
   email: string;
-  password: string;
-  organizationName: string;
+  phone: string;
+  organizationId: string | number;
 }
 
 class DNCAuthService {
@@ -65,24 +65,64 @@ class DNCAuthService {
    */
   async register(data: RegisterRequest): Promise<LoginResponse> {
     try {
-      const response = await api.post<LoginResponse>('/auth/register', {
-        email: data.email,
-        password: data.password,
-        first_name: data.fullName.split(' ')[0],
-        last_name: data.fullName.split(' ').slice(1).join(' ') || '',
-        organization_name: data.organizationName,
+      // Use external API endpoint for agent signup
+      const response = await fetch('https://api-idnc.onpointsoft.com/api/v1/public/agents/signup', {
+        method: 'POST',
+        headers: {
+          'accept': '*/*',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          agentName: data.agentName,
+          email: data.email,
+          organizationId: data.organizationId,
+          phone: data.phone,
+        }),
       });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Registration failed');
+      }
+
+      // Map API response to expected format
+      const registerResponse: LoginResponse = {
+        access_token: result.data?.access_token || result.access_token || '',
+        refresh_token: result.data?.refresh_token || result.refresh_token || '',
+        expires_in: result.data?.expires_in,
+        user: result.data?.user || {
+          id: result.data?.id || 0,
+          email: data.email,
+          role_id: result.data?.role_id,
+          role_code: result.data?.role_code,
+          role_name: result.data?.role_name,
+          organization_id: result.data?.organization_id || data.organizationId,
+          organization_name: result.data?.organization_name,
+          first_name: data.agentName.split(' ')[0],
+          last_name: data.agentName.split(' ').slice(1).join(' ') || '',
+          phone: data.phone,
+          status: result.data?.status || 'pending',
+          created_at: result.data?.created_at,
+          updated_at: result.data?.updated_at,
+        },
+        user_accepted_all_terms: false, // Default to false for new users
+        pending_terms_count: result.data?.pending_terms_count ?? 0,
+      };
       
-      // Store tokens in localStorage
-      if (response.access_token) {
-        localStorage.setItem('access_token', response.access_token);
-        localStorage.setItem('refresh_token', response.refresh_token);
-        localStorage.setItem('user', JSON.stringify(response.user));
+      // Store tokens in localStorage (optional - depends on business logic)
+      if (registerResponse.access_token) {
+        localStorage.setItem('access_token', registerResponse.access_token);
+        localStorage.setItem('refresh_token', registerResponse.refresh_token);
+        localStorage.setItem('user', JSON.stringify(registerResponse.user));
+        // Store terms acceptance status
+        localStorage.setItem('user_accepted_all_terms', String(registerResponse.user_accepted_all_terms));
+        localStorage.setItem('pending_terms_count', String(registerResponse.pending_terms_count));
       }
       
-      return response;
+      return registerResponse;
     } catch (error: any) {
-      throw new Error(error.response?.data?.message || 'Registration failed');
+      throw new Error(error.message || 'Registration failed');
     }
   }
 
