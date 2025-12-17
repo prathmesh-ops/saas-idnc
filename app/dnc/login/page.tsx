@@ -236,14 +236,14 @@ export default function DNCLoginPage() {
               </label>
               <input
                 ref={emailInputRef}
-                type="email"
+                // type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="example@gmail.com"
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent text-gray-900 bg-gray-50"
                 onFocus={(e) => (e.target.style.borderColor = primaryColor)}
                 onBlur={(e) => (e.target.style.borderColor = "#d1d5db")}
-                autoComplete="email"
+                // autoComplete="email"
               />
             </div>
 

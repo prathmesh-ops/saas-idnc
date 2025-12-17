@@ -247,8 +247,8 @@ console.log(statistics,"statistics")
   const stats = useMemo(() => {
     return {
       totalAgents: statistics?.totalAgents?.count || totalAgents,
-      activeAgents: statistics?.activeAgents?.count || 0,
-      inactiveAgents: statistics?.inactiveAgents?.count || 0,
+      activeAgents: statistics?.totalAgents?.activeCount || 0,
+      inactiveAgents: statistics?.totalAgents?.inactiveCount || 0,
       recentActivityCount: statistics?.activeToday?.count || 0,
     };
   }, [statistics, totalAgents]);
