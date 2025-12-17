@@ -226,7 +226,7 @@ const resetRedirectingRef = () => {
     /* Not logged in */
     if (!isAuthenticated && !isPublicRoute(pathname)) {
       redirectingRef.current = true;
-      router.replace("/dnc/login");
+      router.replace("/dnc");
       return;
     }
 
