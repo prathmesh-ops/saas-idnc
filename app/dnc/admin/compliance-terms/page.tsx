@@ -209,12 +209,12 @@ export default function ComplianceManagementPage() {
 
   // Fetch acceptance logs on component mount and when logs tab is active
   useEffect(() => {
-    fetchAcceptanceLogs();
+    // fetchAcceptanceLogs();
   }, []);
 
   useEffect(() => {
     if (activeTab === "logs") {
-      fetchAcceptanceLogs();
+      // fetchAcceptanceLogs();
     } else if (activeTab === "history") {
       // dispatch(fetchVersionHistory() as any);
     }

@@ -72,6 +72,41 @@ const clearAuthData = () => {
   sessionStorage.removeItem("was_authenticated");
 };
 
+const refreshAccessToken = async (): Promise<boolean> => {
+  try {
+    const refreshToken = localStorage.getItem("refresh_token");
+    if (!refreshToken) {
+      return false;
+    }
+
+    const response = await fetch("https://api-idnc.onpointsoft.com/api/v1/auth/refresh", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      "Authorization": `Bearer ${refreshToken}`
+      },
+      body: JSON.stringify({ refresh_token: refreshToken })
+    });
+
+    if (!response.ok) {
+      throw new Error("Session expired");
+    }
+
+    const data = await response.json();
+    
+    // Update tokens in localStorage
+    localStorage.setItem("access_token", data.access_token);
+    if (data.refresh_token) {
+      localStorage.setItem("refresh_token", data.refresh_token);
+    }
+
+    return true;
+  } catch (error) {
+    console.error("Token refresh failed:", error);
+    return false;
+  }
+};
+
 /* -------------------- PROVIDER -------------------- */
 
 export function AuthProvider({ children }: AuthProviderProps) {
@@ -80,13 +115,25 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [isChecking, setIsChecking] = useState(true);
+  const [authTrigger, setAuthTrigger] = useState(0);
 
   const redirectingRef = useRef(false);
+
+  // Expose auth trigger function globally for login success
+  useEffect(() => {
+    (window as any).triggerAuthCheck = () => {
+      setIsChecking(true); // Set checking state while re-authenticating
+      setAuthTrigger(prev => prev + 1);
+    };
+    return () => {
+      delete (window as any).triggerAuthCheck;
+    };
+  }, []);
 
   /* ---------- AUTH CHECK ---------- */
 
   useEffect(() => {
-    const checkAuth = () => {
+    const checkAuth = async () => {
       try {
         const token = localStorage.getItem("access_token");
         const user = localStorage.getItem("user");
@@ -98,18 +145,32 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
 
         if (!isTokenValid(token)) {
-          setIsAuthenticated(false);
-          clearAuthData();
-          // Only show toast if it's not a page refresh (check if we have a previous auth state)
-          const wasAuthenticated = sessionStorage.getItem("was_authenticated");
-          if (wasAuthenticated === "true") {
-            toast.error("Your session has expired. Please login again.");
+          // Try to refresh the token
+          const refreshSuccess = await refreshAccessToken();
+          if (refreshSuccess) {
+            // Token refreshed successfully, re-check
+            const newToken = localStorage.getItem("access_token");
+            if (newToken && isTokenValid(newToken)) {
+              setIsAuthenticated(true);
+              sessionStorage.setItem("was_authenticated", "true");
+            } else {
+              setIsAuthenticated(false);
+              clearAuthData();
+            }
+          } else {
+            // Refresh failed, session expired
+            setIsAuthenticated(false);
+            clearAuthData();
+            const wasAuthenticated = sessionStorage.getItem("was_authenticated");
+            if (wasAuthenticated === "true") {
+              toast.error("Your session has expired. Please login again.");
+            }
+            return;
           }
-          return;
+        } else {
+          setIsAuthenticated(true);
+          sessionStorage.setItem("was_authenticated", "true");
         }
-
-        setIsAuthenticated(true);
-        sessionStorage.setItem("was_authenticated", "true");
       } catch {
         setIsAuthenticated(false);
         clearAuthData();
@@ -120,7 +181,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     // Fast path - check immediately
     checkAuth();
-  }, []);
+  }, [authTrigger]);
 
   /* ---------- REDIRECTION LOGIC ---------- */
 
@@ -141,10 +202,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       !isTermsAcceptanceRoute(pathname) &&
       needsTermsAcceptance()
     ) {
-      console.log(isAuthenticated&&
-        !isPublicRoute(pathname) &&
-        !isTermsAcceptanceRoute(pathname)&&
-        needsTermsAcceptance(),"newww");
       redirectingRef.current = true;
        const user = localStorage.getItem("user");
       const role:any = user ? JSON.parse(user)?.role_code : null;
@@ -226,14 +283,26 @@ export function AuthProvider({ children }: AuthProviderProps) {
   useEffect(() => {
     if (isPublicRoute(pathname)) return;
 
-    const onVisibilityChange = () => {
+    const onVisibilityChange = async () => {
       if (document.hidden) return;
 
       const token = localStorage.getItem("access_token");
       if (!token || !isTokenValid(token)) {
-        setIsAuthenticated(false);
-        clearAuthData();
-        router.replace("/dnc/login");
+        // Try to refresh token first
+        const refreshSuccess = await refreshAccessToken();
+        if (refreshSuccess) {
+          const newToken = localStorage.getItem("access_token");
+          if (!newToken || !isTokenValid(newToken)) {
+            setIsAuthenticated(false);
+            clearAuthData();
+            router.replace("/dnc/login");
+          }
+        } else {
+          // Refresh failed, clear auth and redirect to login
+          setIsAuthenticated(false);
+          clearAuthData();
+          router.replace("/dnc/login");
+        }
       }
     };
 
@@ -244,9 +313,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   /* ---------- RENDER GUARDS ---------- */
 
-  // if (isChecking) {
-  //   return <PageLoader message="Verifying authentication..." />;
-  // }
+  if (isChecking) {
+    return <PageLoader message="Verifying authentication..." />;
+  }
 
   if (!isAuthenticated && !isPublicRoute(pathname)) {
     return <PageLoader message="Redirecting to login..." />;

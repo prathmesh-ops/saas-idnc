@@ -544,7 +544,7 @@ export default function MyEntriesPage() {
     setAddEntryErrors(errors);
 
     if (field === 'consumer_first_name' || field === 'consumer_last_name') {
-      const cleanedValue = value.replace(/[^a-zA-Z\s'-]/g, '');
+      const cleanedValue = value.replace(/[^a-zA-Z\s]/g, '');
       setNewEntry({ ...newEntry, [field]: cleanedValue });
     } else if (field === 'phone_1' || field === 'phone_2') {
       const formattedValue = formatPhoneNumber(value);

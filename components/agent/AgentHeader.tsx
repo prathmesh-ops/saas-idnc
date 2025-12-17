@@ -23,10 +23,16 @@ export function AgentHeader({
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   const handleLogout = () => {
-    router.push("/dnc/login");
     localStorage.clear();
     sessionStorage.clear();
     setIsDropdownOpen(false);
+    
+    // Trigger AuthProvider to re-check authentication state
+    if (typeof window !== 'undefined' && (window as any).triggerAuthCheck) {
+      (window as any).triggerAuthCheck();
+    }
+    
+    router.replace("/dnc/login");
   };
 
   const handleProfile = () => {

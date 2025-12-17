@@ -32,11 +32,16 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
       // Clear session storage as well
       sessionStorage.clear();
       
+      // Trigger AuthProvider to re-check authentication state
+      if (typeof window !== 'undefined' && (window as any).triggerAuthCheck) {
+        (window as any).triggerAuthCheck();
+      }
+      
       // Show success message
       toast.success("Logged out successfully");
       
       // Redirect to login
-      router.push("/dnc/login");
+      router.replace("/dnc/login");
     } catch (error) {
       console.error("Logout error:", error);
       toast.error("Error during logout");

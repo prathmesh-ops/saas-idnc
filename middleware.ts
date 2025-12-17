@@ -8,8 +8,8 @@ const validDNCRoutes = [
   "/dnc/signup",
   "/dnc/my-entries",
   "/dnc/add-entry",
-  "/dnc/admin",
-  "/dnc/agent",
+  "/dnc/admin/dashboard",
+  "/dnc/agent/dashboard",
   // "/dnc/verify",
 ];
 
