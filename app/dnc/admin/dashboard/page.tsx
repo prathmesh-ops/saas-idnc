@@ -8,6 +8,7 @@ import { useBranding } from "../../BrandingContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDashboardStats, useAppDispatch } from "@/redux/hooks/useRedux";
 import { fetchAdminStats } from "@/redux/actions/adminActions";
 import {
@@ -61,13 +62,63 @@ export default function AdminDashboardPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   
-  // Debug logging
+  // Fetch stats with filters
   useEffect(() => {
-    dispatch(fetchAdminStats());
-  }, [dispatch]);
+    const filters = {
+      startDate,
+      endDate,
+      search: searchQuery
+    };
+    dispatch(fetchAdminStats(filters));
+  }, [dispatch, startDate, endDate, searchQuery]);
+
+  const handleDateRangeChange = (value: string) => {
+    const today = new Date();
+    today.setHours(23, 59, 59, 999); // End of today
+    
+    let start = new Date();
+    let end = today;
+    
+    switch (value) {
+      case "7days":
+        start.setDate(today.getDate() - 7);
+        start.setHours(0, 0, 0, 0); // Start of 7th day ago
+        break;
+      case "30days":
+        start.setDate(today.getDate() - 30);
+        start.setHours(0, 0, 0, 0); // Start of 30th day ago
+        break;
+      case "90days":
+        start.setDate(today.getDate() - 90);
+        start.setHours(0, 0, 0, 0); // Start of 90th day ago
+        break;
+      case "custom":
+        // For custom, don't set dates - let user pick
+        setStartDate("");
+        setEndDate("");
+        setDateRange(value);
+        return;
+      default:
+        return;
+    }
+    
+    // Format dates as YYYY-MM-DD for API
+    const formatDate = (date: Date) => {
+      return date.toISOString().split('T')[0];
+    };
+    
+    setStartDate(formatDate(start));
+    setEndDate(formatDate(end));
+    setDateRange(value);
+  };
 
   const handleRefresh = () => {
-    dispatch(fetchAdminStats());
+    const filters = {
+      startDate,
+      endDate,
+      search: searchQuery
+    };
+    dispatch(fetchAdminStats(filters));
   };
 
   const handleResetFilters = () => {
@@ -128,7 +179,7 @@ export default function AdminDashboardPage() {
             {/* Issue #23: Dashboard Header Filters */}
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               {/* Search */}
-              <div className="relative flex-shrink-0">
+              {/* <div className="relative flex-shrink-0">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <input
                   type="text"
@@ -137,19 +188,20 @@ export default function AdminDashboardPage() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-10 pr-4 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary w-32 sm:w-40 md:w-48"
                 />
-              </div>
+              </div> */}
 
               {/* Date Range */}
-              <select
-                value={dateRange}
-                onChange={(e) => setDateRange(e.target.value)}
-                className="px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary flex-shrink-0"
-              >
-                <option value="7days">Last 7 Days</option>
-                <option value="30days">Last 30 Days</option>
-                <option value="90days">Last 90 Days</option>
-                <option value="custom">Custom Range</option>
-              </select>
+              <Select value={dateRange} onValueChange={handleDateRangeChange}>
+                <SelectTrigger className="w-[180px] bg-white">
+                  <SelectValue placeholder="Select date range" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="7days">Last 7 Days</SelectItem>
+                  <SelectItem value="30days">Last 30 Days</SelectItem>
+                  <SelectItem value="90days">Last 90 Days</SelectItem>
+                  <SelectItem value="custom">Custom Range</SelectItem>
+                </SelectContent>
+              </Select>
 
               {/* Refresh Button */}
               <button
@@ -171,7 +223,18 @@ export default function AdminDashboardPage() {
                   <input
                     type="date"
                     value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
+                    onChange={(e) => {
+                      setStartDate(e.target.value);
+                      // Trigger API call if both dates are set
+                      if (endDate) {
+                        const filters = {
+                          startDate: e.target.value,
+                          endDate,
+                          search: searchQuery
+                        };
+                        dispatch(fetchAdminStats(filters));
+                      }
+                    }}
                     className="px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary flex-1 sm:flex-none"
                   />
                 </div>
@@ -179,7 +242,18 @@ export default function AdminDashboardPage() {
                 <input
                   type="date"
                   value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
+                  onChange={(e) => {
+                    setEndDate(e.target.value);
+                    // Trigger API call if both dates are set
+                    if (startDate) {
+                      const filters = {
+                        startDate,
+                        endDate: e.target.value,
+                        search: searchQuery
+                      };
+                      dispatch(fetchAdminStats(filters));
+                    }
+                  }}
                   className="px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary flex-1 sm:flex-none"
                 />
               </div>

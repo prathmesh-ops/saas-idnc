@@ -810,7 +810,7 @@ export default function AgentManagementPage() {
                         <td className="p-4">
                           <div className="flex items-center gap-2">
                             <div className="w-8 h-8 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-lg flex items-center justify-center text-white font-bold text-xs shadow-sm">
-                              {agent.agent_id.toString().slice(0, 2)}
+                              {agent.agent_id.toString()}
                             </div>
                           </div>
                         </td>

@@ -26,11 +26,21 @@ import api from '@/services/api';
 import { toast } from 'react-toastify';
 
 // Fetch Admin Dashboard Statistics
-export const fetchAdminStats = () => async (dispatch: any) => {
+export const fetchAdminStats = (filters?: { startDate?: string; endDate?: string; search?: string }) => async (dispatch: any) => {
   try {
     dispatch({ type: FETCH_ADMIN_STATS_REQUEST });
 
-    const response = await api.get("/organizations/dashboard/admin");
+    // Build query parameters
+    const params = new URLSearchParams();
+    if (filters?.startDate) params.append('startDate', filters.startDate);
+    if (filters?.endDate) params.append('endDate', filters.endDate);
+    if (filters?.search) params.append('search', filters.search);
+
+    const url = params.toString() 
+      ? `/organizations/dashboard/admin?${params.toString()}`
+      : "/organizations/dashboard/admin";
+
+    const response = await api.get(url);
     if (response.success && response.data) {
       // Process the data for charts
       let dncTrendData = [];

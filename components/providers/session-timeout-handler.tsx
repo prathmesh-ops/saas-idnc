@@ -12,7 +12,8 @@ export function SessionTimeoutHandler() {
   useEffect(() => {
     // Listen for storage events from other tabs
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === "session_expired") {
+      // Don't redirect if already on login page
+      if (e.key === "session_expired" && !window.location.pathname.includes('/login')) {
         toast.error("Your session has expired. Please login again.");
         router.push("/dnc/login");
       }
@@ -20,6 +21,11 @@ export function SessionTimeoutHandler() {
 
     // Listen for custom events from API interceptors
     const handleSessionExpired = async () => {
+      // Don't redirect if already on login page
+      if (window.location.pathname.includes('/login')) {
+        return;
+      }
+      
       try {
         // Call logout API to properly terminate session
         await authService.logout();

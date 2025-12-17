@@ -353,6 +353,7 @@ const resetRedirectingRef = () => {
   /* ---------- VISIBILITY TOKEN CHECK ---------- */
 
   useEffect(() => {
+    // Don't run auth checks on login page
     if (isPublicRoute(pathname)) return;
 
     const onVisibilityChange = async () => {

@@ -35,8 +35,12 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const originalRequest = error.config as any;
-    // Handle 401 Unauthorized - Token expired
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    
+    // Don't handle 401 errors on login page - let login component handle them
+    const isLoginPage = window.location.pathname.includes('/login');
+    
+    // Handle 401 Unauthorized - Token expired (but not on login page)
+    if (error.response?.status === 401 && !originalRequest._retry && !isLoginPage) {
       originalRequest._retry = true;
 
       try {
@@ -74,23 +78,8 @@ apiClient.interceptors.response.use(
       }
     }
 
-    // Handle 403 Forbidden - Session timeout or insufficient permissions
-    if (error.response?.status === 403) {
-      localStorage.removeItem("access_token");
-      localStorage.removeItem("refresh_token");
-      localStorage.removeItem("user");
-      localStorage.removeItem("remember_me");
-      localStorage.removeItem("user_accepted_all_terms");
-      localStorage.removeItem("pending_terms_count");
-      sessionStorage.clear();
-      
-      // Dispatch custom event for session timeout
-      window.dispatchEvent(new CustomEvent("sessionExpired"));
-      
-      // Redirect to login page
-      window.location.href = "/dnc/login";
-    }
-     if (error.response?.status === 401) {
+    // Handle 403 Forbidden - Session timeout or insufficient permissions (but not on login page)
+    if (error.response?.status === 403 && !isLoginPage) {
       localStorage.removeItem("access_token");
       localStorage.removeItem("refresh_token");
       localStorage.removeItem("user");

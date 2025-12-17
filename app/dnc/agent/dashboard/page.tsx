@@ -466,7 +466,7 @@ export default function AgentDashboard() {
                   <SelectItem value="7days">Last 7 Days</SelectItem>
                   <SelectItem value="30days">Last 30 Days</SelectItem>
                   <SelectItem value="90days">Last 90 Days</SelectItem>
-                  <SelectItem value="custom">Custom Range</SelectItem>
+                  {/* <SelectItem value="custom">Custom Range</SelectItem> */}
                 </SelectContent>
               </Select>
             </div>
@@ -517,7 +517,7 @@ export default function AgentDashboard() {
                 Export
               </label>
               <Button
-                onClick={() => router.push("/dnc/agent/my-entries")}
+                onClick={() => toast.warn("This feature will be coming soon")}
                 variant="outline"
                 className="w-full gap-2 border-[#1F56A3]/30 text-[#1F56A3] hover:bg-[#1F56A3]/10 hover:text-blue-800 hover:border-[#1F56A3]/50"
               >
@@ -643,7 +643,7 @@ export default function AgentDashboard() {
                     </div>
                   </div>
                   <h3 className="text-2xl lg:text-3xl font-bold text-[#192B42] mb-1">
-                    {stats.flaggedNumbers.toLocaleString()}
+                    {stats.totalEntriesAdded.toLocaleString()}
                   </h3>
                   <p className="text-sm font-medium text-[#BA2C2C]">
                     Flagged Numbers
@@ -825,12 +825,12 @@ export default function AgentDashboard() {
                       {/* Timeline Dot */}
                       <div className="relative z-10 flex-shrink-0">
                         <div
-                          className={`w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-all duration-300 group-hover:scale-110 ${
+                          className={`w-12 h-12 rounded-full flex items-center !text-white justify-center shadow-lg transition-all duration-300 group-hover:scale-110 ${
                             activity.activityType === "add"
-                              ? "bg-gradient-to-br from-[#1F56A3] to-[#192B42]"
+                              ? "bg-gradient-to-br from-[#1F56A3] to-[#192B42] !text-white"
                               : activity.activityType === "verify"
-                              ? "bg-gradient-to-br from-[#FFC20E] to-[#1F56A3]"
-                              : "bg-gradient-to-br from-[#BA2C2C] to-[#1F56A3]"
+                              ? "bg-gradient-to-br from-[#FFC20E] to-[#1F56A3] !text-white"
+                              : "bg-gradient-to-br from-[#BA2C2C] to-[#1F56A3] !text-white"
                           }`}
                         >
                           {getActivityIcon(activity.activityType)}
