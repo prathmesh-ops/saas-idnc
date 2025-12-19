@@ -27,6 +27,19 @@ export async function middleware(request: NextRequest) {
 
   /* ---------------- SUPER ADMIN ---------------- */
   if (isSuperAdminDomain) {
+    /* Public routes - bypass all redirects */
+    const publicRoutes = ["/verify-email", "/forgot-password"];
+    if (publicRoutes.includes(url.pathname)) {
+      const response = NextResponse.next();
+      response.cookies.set("tenant_id", "super_admin", {
+        httpOnly: false,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24,
+      });
+      return response;
+    }
+
     if (url.pathname.startsWith("/dnc")) {
       return NextResponse.redirect(
         new URL("/admin/dashboard", request.url)
@@ -137,6 +150,19 @@ export async function middleware(request: NextRequest) {
       return NextResponse.rewrite(url);
     }
 
+    /* Public routes - bypass all redirects */
+    const publicRoutes = ["/verify-email", "/forgot-password"];
+    if (publicRoutes.includes(url.pathname)) {
+      const response = NextResponse.next();
+      response.cookies.set("tenant_id", `dnc_${subdomain}`, {
+        httpOnly: false,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24,
+      });
+      return response;
+    }
+
     /* Catch-all: redirect unknown routes to /dnc */
     url.pathname = "/dnc";
     const response = NextResponse.rewrite(url);
@@ -150,6 +176,20 @@ export async function middleware(request: NextRequest) {
   }
 
   /* ---------------- FALLBACK ---------------- */
+  /* Public routes - bypass all redirects for any domain */
+  const publicRoutes = ["/verify-email", "/forgot-password"];
+  if (publicRoutes.includes(url.pathname)) {
+    const tenantId = await resolveTenantFromDomain(domain);
+    const response = NextResponse.next();
+    response.cookies.set("tenant_id", tenantId, {
+      httpOnly: false,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 60 * 60 * 24,
+    });
+    return response;
+  }
+
   const tenantId = await resolveTenantFromDomain(domain);
   const response = NextResponse.next();
   response.cookies.set("tenant_id", tenantId, {

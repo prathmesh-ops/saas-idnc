@@ -23,6 +23,10 @@ export interface RefreshTokenResponse {
   expires_in: number;
 }
 
+export interface VerifyEmailRequest {
+  token: string;
+}
+
 class AuthService {
   /**
    * Login user with email and password
@@ -150,6 +154,23 @@ class AuthService {
     if (accepted === "false") return true;
     // If not set or null, check if there are pending terms
     return pending > 0;
+  }
+
+  /**
+   * Verify email with token
+   */
+  async verifyEmail(token: string): Promise<any> {
+    try {
+      const response = await api.post<any>(
+        "/public/agents/verify-email",
+        { token }
+      );
+      return response;
+    } catch (error: any) {
+      throw new Error(
+        error.response?.data?.message || "Email verification failed. Please try again."
+      );
+    }
   }
 }
 

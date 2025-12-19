@@ -21,6 +21,7 @@ import {
   fetchUserComplianceStatus,
   acceptComplianceTerms,
 } from "@/store/thunks/userComplianceThunks";
+import authService from "@/services/authService";
 
 export default function TermsAcceptancePage() {
   const router = useRouter();
@@ -39,15 +40,23 @@ export default function TermsAcceptancePage() {
 
   // Wizard state
   const [currentStep, setCurrentStep] = useState(0);
-  const [acceptedTermIds, setAcceptedTermIds] = useState<Set<string>>(new Set());
+  const [acceptedTermIds, setAcceptedTermIds] = useState<Set<string>>(
+    new Set()
+  );
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [userInfo, setUserInfo] = useState({ name: "User", email: "", role: "User" });
+  const [userInfo, setUserInfo] = useState({
+    name: "User",
+    email: "",
+    role: "User",
+  });
 
   // Get pending terms
   const pendingTerms = terms.filter((term) => term.needs_reacceptance);
   const totalSteps = pendingTerms.length;
   const currentTerm = pendingTerms[currentStep];
-  const isCurrentStepAccepted = currentTerm ? acceptedTermIds.has(currentTerm.id) : false;
+  const isCurrentStepAccepted = currentTerm
+    ? acceptedTermIds.has(currentTerm.id)
+    : false;
   const isLastStep = currentStep === totalSteps - 1;
 
   // Get user info on mount (client-side only)
@@ -57,7 +66,9 @@ export default function TermsAcceptancePage() {
       try {
         const user = JSON.parse(userStr);
         setUserInfo({
-          name: user.first_name ? `${user.first_name} ${user.last_name || ""}`.trim() : user.email?.split("@")[0] || "User",
+          name: user.first_name
+            ? `${user.first_name} ${user.last_name || ""}`.trim()
+            : user.email?.split("@")[0] || "User",
           email: user.email || "",
           role: user.role_name || user.role_code || "User",
         });
@@ -68,9 +79,16 @@ export default function TermsAcceptancePage() {
   }, []);
 
   // Handle logout
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await authService.logout();
+    } catch (error) {
+      // Continue with redirect even if API call fails
+      authService.clearAuthData();
+    }
     localStorage.clear();
     sessionStorage.clear();
+    toast.success("Logged out successfully.")
     router.push("/dnc/login");
   };
 
@@ -142,17 +160,20 @@ export default function TermsAcceptancePage() {
       // Update localStorage to reflect terms acceptance
       localStorage.setItem("user_accepted_all_terms", "true");
       localStorage.setItem("pending_terms_count", "0");
-      
-      // Clear session redirect flag since terms are now accepted
-      sessionStorage.removeItem('terms_redirected');
 
+      // Clear session redirect flag since terms are now accepted
+      sessionStorage.removeItem("terms_redirected");
 
       // Redirect based on user role
       const userStr = localStorage.getItem("user");
       if (userStr) {
         const user = JSON.parse(userStr);
         const userRole = user.role_code || user.role_name;
-        if (userRole === "organization_admin" || userRole === "admin" || userRole === "Admin") {
+        if (
+          userRole === "organization_admin" ||
+          userRole === "admin" ||
+          userRole === "Admin"
+        ) {
           router.replace("/dnc/admin/dashboard");
         } else if (userRole === "agent" || userRole === "Agent") {
           router.replace("/dnc/agent/dashboard");
@@ -218,8 +239,12 @@ export default function TermsAcceptancePage() {
           <div className="flex items-center gap-3 sm:gap-4">
             <WestUSALogo size="lg" variant="color" />
             <div className="hidden sm:block border-l border-gray-300 pl-4">
-              <h1 className="text-base sm:text-lg font-semibold text-gray-900">Terms & Conditions</h1>
-              <p className="text-xs text-gray-500">Review & Accept Compliance Terms</p>
+              <h1 className="text-base sm:text-lg font-semibold text-gray-900">
+                Terms & Conditions
+              </h1>
+              <p className="text-xs text-gray-500">
+                Review & Accept Compliance Terms
+              </p>
             </div>
           </div>
 
@@ -242,7 +267,9 @@ export default function TermsAcceptancePage() {
             {/* Desktop: Show full user info */}
             <div className="hidden md:flex items-center gap-3">
               <div className="text-right">
-                <p className="text-sm font-medium text-gray-900">{userInfo.name}</p>
+                <p className="text-sm font-medium text-gray-900">
+                  {userInfo.name}
+                </p>
                 <p className="text-xs text-gray-500">{userInfo.role}</p>
               </div>
 
@@ -276,8 +303,12 @@ export default function TermsAcceptancePage() {
                     {/* Dropdown */}
                     <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
                       <div className="px-4 py-2 border-b border-gray-100">
-                        <p className="text-sm font-medium text-gray-900">{userInfo.name}</p>
-                        <p className="text-xs text-gray-500 truncate">{userInfo.email}</p>
+                        <p className="text-sm font-medium text-gray-900">
+                          {userInfo.name}
+                        </p>
+                        <p className="text-xs text-gray-500 truncate">
+                          {userInfo.email}
+                        </p>
                       </div>
                       <button
                         onClick={handleLogout}
@@ -306,8 +337,12 @@ export default function TermsAcceptancePage() {
             {/* Mobile Dropdown */}
             <div className="absolute right-4 top-16 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50 md:hidden">
               <div className="px-4 py-2 border-b border-gray-100">
-                <p className="text-sm font-medium text-gray-900">{userInfo.name}</p>
-                <p className="text-xs text-gray-500 truncate">{userInfo.email}</p>
+                <p className="text-sm font-medium text-gray-900">
+                  {userInfo.name}
+                </p>
+                <p className="text-xs text-gray-500 truncate">
+                  {userInfo.email}
+                </p>
               </div>
               <button
                 onClick={handleLogout}
@@ -328,25 +363,37 @@ export default function TermsAcceptancePage() {
           {/* Header Row */}
           <div className="flex items-start justify-between mb-8">
             <div>
-              <h2 className="text-2xl font-bold text-gray-900">Terms Acceptance</h2>
-              <p className="text-base text-gray-600 mt-2">Please review and accept each term to continue</p>
+              <h2 className="text-2xl font-bold text-gray-900">
+                Terms Acceptance
+              </h2>
+              <p className="text-base text-gray-600 mt-2">
+                Please review and accept each term to continue
+              </p>
             </div>
             <div className="text-right">
-              <div className="text-4xl font-bold text-blue-600">{currentStep + 1}/{totalSteps}</div>
-              <div className="text-sm text-blue-600 font-medium">Current step</div>
+              <div className="text-4xl font-bold text-blue-600">
+                {currentStep + 1}/{totalSteps}
+              </div>
+              <div className="text-sm text-blue-600 font-medium">
+                Current step
+              </div>
             </div>
           </div>
-          
+
           {/* Progress Bar */}
           <div className="mb-8">
             <div className="flex justify-between text-sm text-gray-600 mb-3">
               <span className="font-medium">Progress</span>
-              <span className="font-semibold text-blue-600">{Math.round((acceptedTermIds.size / totalSteps) * 100)}%</span>
+              <span className="font-semibold text-blue-600">
+                {Math.round((acceptedTermIds.size / totalSteps) * 100)}%
+              </span>
             </div>
             <div className="w-full bg-gray-100 rounded-full h-2">
               <div
                 className="bg-gradient-to-r from-blue-500 to-blue-600 h-2 rounded-full transition-all duration-500 shadow-sm"
-                style={{ width: `${(acceptedTermIds.size / totalSteps) * 100}%` }}
+                style={{
+                  width: `${(acceptedTermIds.size / totalSteps) * 100}%`,
+                }}
               />
             </div>
           </div>
@@ -356,8 +403,10 @@ export default function TermsAcceptancePage() {
             {pendingTerms.map((term, index) => {
               const isAccepted = acceptedTermIds.has(term.id);
               const isCurrent = index === currentStep;
-              const canNavigate = index <= currentStep || (index === currentStep + 1 && isCurrentStepAccepted);
-              
+              const canNavigate =
+                index <= currentStep ||
+                (index === currentStep + 1 && isCurrentStepAccepted);
+
               return (
                 <div key={term.id} className="flex items-center">
                   {/* Step Circle */}
@@ -374,21 +423,27 @@ export default function TermsAcceptancePage() {
                         : isCurrent
                         ? "bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-lg ring-2 ring-blue-200 scale-110"
                         : "bg-gray-100 text-gray-400 border border-gray-200"
-                    } ${canNavigate ? "cursor-pointer hover:scale-105" : "cursor-not-allowed"}`}
+                    } ${
+                      canNavigate
+                        ? "cursor-pointer hover:scale-105"
+                        : "cursor-not-allowed"
+                    }`}
                   >
                     {isAccepted ? <Check className="w-5 h-5" /> : index + 1}
-                    
+
                     {/* Pulse animation for current step */}
                     {isCurrent && (
                       <div className="absolute inset-0 rounded-full bg-blue-400 opacity-30 animate-ping" />
                     )}
                   </button>
-                  
+
                   {/* Connector Line */}
                   {index < pendingTerms.length - 1 && (
-                    <div 
+                    <div
                       className={`w-8 h-0.5 transition-all duration-500 ${
-                        isAccepted ? "bg-gradient-to-r from-green-500 to-green-600" : "bg-gray-200"
+                        isAccepted
+                          ? "bg-gradient-to-r from-green-500 to-green-600"
+                          : "bg-gray-200"
                       }`}
                     />
                   )}
@@ -396,8 +451,7 @@ export default function TermsAcceptancePage() {
               );
             })}
           </div>
-          
-                  </div>
+        </div>
 
         {/* Current Term Card */}
         {currentTerm && (
@@ -412,10 +466,14 @@ export default function TermsAcceptancePage() {
                   Version {currentTerm.version}
                 </span>
               </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-3">{currentTerm.title}</h3>
+              <h3 className="text-2xl font-bold text-gray-900 mb-3">
+                {currentTerm.title}
+              </h3>
               <div className="flex items-center gap-2 text-gray-600">
                 <Calendar className="w-5 h-5 text-gray-400" />
-                <span className="text-sm font-medium">Effective Date: {formatDate(currentTerm.effective_date)}</span>
+                <span className="text-sm font-medium">
+                  Effective Date: {formatDate(currentTerm.effective_date)}
+                </span>
               </div>
             </div>
 
@@ -423,7 +481,9 @@ export default function TermsAcceptancePage() {
             <div className="p-8 flex-1 overflow-y-auto bg-white">
               {/* Description */}
               <div className="mb-8">
-                <h4 className="text-lg font-semibold text-gray-900 mb-4">Overview</h4>
+                <h4 className="text-lg font-semibold text-gray-900 mb-4">
+                  Overview
+                </h4>
                 <div
                   className="prose prose-lg max-w-none text-gray-700 leading-relaxed"
                   dangerouslySetInnerHTML={{ __html: currentTerm.description }}
@@ -433,17 +493,25 @@ export default function TermsAcceptancePage() {
               {/* Key Points */}
               {currentTerm.key_points?.length > 0 && (
                 <div className="mb-8">
-                  <h4 className="text-lg font-semibold text-gray-900 mb-4">Key Points</h4>
+                  <h4 className="text-lg font-semibold text-gray-900 mb-4">
+                    Key Points
+                  </h4>
                   <div className="bg-blue-50 rounded-xl p-6 border border-blue-100">
                     <ul className="space-y-3">
-                      {currentTerm.key_points?.map((point: string, index: number) => (
-                        <li key={index} className="flex items-start gap-3">
-                          <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                            <span className="text-xs font-bold text-white">{index + 1}</span>
-                          </div>
-                          <span className="text-gray-700 font-medium">{point}</span>
-                        </li>
-                      ))}
+                      {currentTerm.key_points?.map(
+                        (point: string, index: number) => (
+                          <li key={index} className="flex items-start gap-3">
+                            <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                              <span className="text-xs font-bold text-white">
+                                {index + 1}
+                              </span>
+                            </div>
+                            <span className="text-gray-700 font-medium">
+                              {point}
+                            </span>
+                          </li>
+                        )
+                      )}
                     </ul>
                   </div>
                 </div>
@@ -471,12 +539,16 @@ export default function TermsAcceptancePage() {
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="w-6 h-6 text-blue-600 flex-shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="text-lg font-semibold text-blue-900">Action Required</h4>
-                    <p className="text-blue-700 mt-1">Please review and accept this term to continue</p>
+                    <h4 className="text-lg font-semibold text-blue-900">
+                      Action Required
+                    </h4>
+                    <p className="text-blue-700 mt-1">
+                      Please review and accept this term to continue
+                    </p>
                   </div>
                 </div>
               </div>
-              
+
               <label className="flex items-start gap-4 cursor-pointer hover:bg-gray-50 p-4 rounded-xl transition-colors">
                 <input
                   type="checkbox"
@@ -486,10 +558,13 @@ export default function TermsAcceptancePage() {
                 />
                 <div className="flex-1">
                   <span className="text-lg font-semibold text-gray-900">
-                    I have read, understood, and agree to the {currentTerm.title}
+                    I have read, understood, and agree to the{" "}
+                    {currentTerm.title}
                   </span>
                   <p className="text-gray-600 mt-2">
-                    By checking this box, you acknowledge that you have read, understood, and agree to be bound by the terms outlined above.
+                    By checking this box, you acknowledge that you have read,
+                    understood, and agree to be bound by the terms outlined
+                    above.
                   </p>
                 </div>
               </label>
