@@ -146,7 +146,7 @@ export default function AgentManagementPage() {
 
   useEffect(() => {
     fetchAgents();
-  }, [currentPage, pageLimit]);
+  }, [currentPage, pageLimit, globalFilters]);
   useEffect(() => {
     dispatch(fetchAdminStats());
   }, [dispatch]);
