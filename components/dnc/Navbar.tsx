@@ -40,7 +40,7 @@ export function DNCNavbar() {
                 Sign In
               </Button>
             </Link>
-            <Link href="/dnc/register" className="text-white">
+            <Link href="/dnc/signup" className="text-white">
               <Button 
                 className="font-medium rounded-full px-6 bg-[#1F56A3] hover:bg-[#1F56A3]/80 border-[#1F56A3]"
               >
