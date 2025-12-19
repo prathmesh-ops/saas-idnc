@@ -23,6 +23,41 @@ import {
 } from "@/store/thunks/userComplianceThunks";
 import authService from "@/services/authService";
 
+// Add custom styles for animations
+const customStyles = `
+  @keyframes shimmer {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(100%);
+    }
+  }
+  
+  .animate-shimmer {
+    animation: shimmer 2s infinite;
+  }
+  
+  @keyframes float {
+    0%, 100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+  
+  .animate-float {
+    animation: float 3s ease-in-out infinite;
+  }
+`;
+
+if (typeof window !== "undefined") {
+  const styleSheet = document.createElement("style");
+  styleSheet.textContent = customStyles;
+  document.head.appendChild(styleSheet);
+}
+
 export default function TermsAcceptancePage() {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
@@ -88,7 +123,7 @@ export default function TermsAcceptancePage() {
     }
     localStorage.clear();
     sessionStorage.clear();
-    toast.success("Logged out successfully.")
+    toast.success("Logged out successfully.");
     router.push("/dnc/login");
   };
 
@@ -209,8 +244,18 @@ export default function TermsAcceptancePage() {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-gray-50 to-slate-100 flex items-center justify-center">
         <div className="text-center">
-          <Loader2 className="w-12 h-12 animate-spin text-emerald-600 mx-auto mb-4" />
-          <p className="text-gray-600">Loading compliance terms...</p>
+          <div className="relative">
+            <div className="w-16 h-16 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-2xl flex items-center justify-center shadow-lg">
+              <Loader2 className="w-8 h-8 animate-spin text-white" />
+            </div>
+            <div className="absolute inset-0 w-16 h-16 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-2xl animate-ping opacity-20"></div>
+          </div>
+          <h2 className="text-xl font-bold text-gray-900 mt-6 mb-2">
+            Loading Compliance
+          </h2>
+          <p className="text-gray-600 max-w-sm mx-auto">
+            Please wait while we prepare your terms and conditions...
+          </p>
         </div>
       </div>
     );
@@ -220,11 +265,23 @@ export default function TermsAcceptancePage() {
   if (pendingTerms.length === 0) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-gray-50 to-slate-100 flex items-center justify-center">
-        <div className="text-center">
-          <CheckCircle2 className="w-16 h-16 text-[#1F56A3] mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">All Set!</h2>
-          <p className="text-gray-600">You have accepted all required terms.</p>
-          <p className="text-gray-500 mt-2">Redirecting...</p>
+        <div className="text-center flex justify-center">
+          <div className="relative mb-6">
+            <div className="w-20 h-20 bg-gradient-to-br from-green-500 to-green-600 rounded-2xl flex items-center justify-center shadow-lg">
+              <CheckCircle2 className="w-10 h-10 text-white" />
+            </div>
+            <div className="absolute inset-0 w-20 h-20 bg-green-500 rounded-2xl animate-ping opacity-20"></div>
+          </div>
+          <h2 className="text-3xl font-bold text-gray-900 mb-3">All Set!</h2>
+          <p className="text-lg text-gray-600 mb-4">
+            You have successfully accepted all required terms.
+          </p>
+          <div className="flex items-center justify-center gap-2">
+            <Loader2 className="w-4 h-4 animate-spin text-[#1F56A3]" />
+            <span className="text-gray-500">
+              Redirecting to your dashboard...
+            </span>
+          </div>
         </div>
       </div>
     );
@@ -233,16 +290,20 @@ export default function TermsAcceptancePage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-gray-50 to-slate-100">
       {/* Header */}
-      <header className="bg-white border-b border-gray-200 shadow-sm z-20 flex-shrink-0">
-        <div className="px-4 sm:px-6 py-3 sm:py-2 flex items-center justify-between">
+      <header className="bg-white/95 backdrop-blur-sm border-b border-gray-200/50 shadow-sm z-20 flex-shrink-0 sticky top-0">
+        <div className="px-4 sm:px-6 py-4 sm:py-3 flex items-center justify-between">
           {/* Left Section - Logo & Title */}
           <div className="flex items-center gap-3 sm:gap-4">
-            <WestUSALogo size="lg" variant="color" />
-            <div className="hidden sm:block border-l border-gray-300 pl-4">
-              <h1 className="text-base sm:text-lg font-semibold text-gray-900">
+            <div className="relative">
+              <WestUSALogo size="lg" variant="color" />
+              <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-white"></div>
+            </div>
+            <div className="hidden sm:block border-l border-gray-200 pl-4">
+              <h1 className="text-lg sm:text-xl font-bold text-gray-900 bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
                 Terms & Conditions
               </h1>
-              <p className="text-xs text-gray-500">
+              <p className="text-sm text-gray-500 flex items-center gap-2">
+                <span className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></span>
                 Review & Accept Compliance Terms
               </p>
             </div>
@@ -254,10 +315,10 @@ export default function TermsAcceptancePage() {
             <div className="md:hidden">
               <button
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                className="flex items-center gap-2 p-2.5 hover:bg-gray-100 rounded-xl transition-all duration-200 hover:shadow-md"
               >
-                <div className="w-8 h-8 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-full flex items-center justify-center">
-                  <span className="text-xs font-medium text-white">
+                <div className="w-9 h-9 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl flex items-center justify-center shadow-md">
+                  <span className="text-sm font-bold text-white">
                     {userInfo.name.charAt(0).toUpperCase()}
                   </span>
                 </div>
@@ -267,26 +328,28 @@ export default function TermsAcceptancePage() {
             {/* Desktop: Show full user info */}
             <div className="hidden md:flex items-center gap-3">
               <div className="text-right">
-                <p className="text-sm font-medium text-gray-900">
+                <p className="text-sm font-bold text-gray-900">
                   {userInfo.name}
                 </p>
-                <p className="text-xs text-gray-500">{userInfo.role}</p>
+                <p className="text-xs text-gray-500 font-medium">
+                  {userInfo.role}
+                </p>
               </div>
 
               {/* User Dropdown */}
               <div className="relative">
                 <button
                   onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                  className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                  className="flex items-center gap-2 p-2.5 hover:bg-gray-100 rounded-xl transition-all duration-200 hover:shadow-md"
                 >
-                  <div className="w-9 h-9 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-full flex items-center justify-center">
-                    <span className="text-sm font-medium text-white">
+                  <div className="w-10 h-10 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl flex items-center justify-center shadow-md">
+                    <span className="text-sm font-bold text-white">
                       {userInfo.name.charAt(0).toUpperCase()}
                     </span>
                   </div>
                   <ChevronDown
-                    className={`w-4 h-4 text-gray-500 transition-transform ${
-                      isDropdownOpen ? "rotate-180" : ""
+                    className={`w-4 h-4 text-gray-500 transition-all duration-200 ${
+                      isDropdownOpen ? "rotate-180 text-[#1F56A3]" : ""
                     }`}
                   />
                 </button>
@@ -301,9 +364,9 @@ export default function TermsAcceptancePage() {
                     />
 
                     {/* Dropdown */}
-                    <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
-                      <div className="px-4 py-2 border-b border-gray-100">
-                        <p className="text-sm font-medium text-gray-900">
+                    <div className="absolute right-0 mt-3 w-56 bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50 overflow-hidden">
+                      <div className="px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+                        <p className="text-sm font-bold text-gray-900">
                           {userInfo.name}
                         </p>
                         <p className="text-xs text-gray-500 truncate">
@@ -312,10 +375,10 @@ export default function TermsAcceptancePage() {
                       </div>
                       <button
                         onClick={handleLogout}
-                        className="w-full flex items-center gap-3 px-4 py-2 text-sm text-[#BA2C2C] hover:bg-red-50 transition-colors"
+                        className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-600 hover:bg-red-50 transition-all duration-200 group"
                       >
-                        <LogOut className="w-4 h-4 text-[#BA2C2C]" />
-                        Sign Out
+                        <LogOut className="w-4 h-4 text-red-500 group-hover:scale-110 transition-transform" />
+                        <span className="font-medium">Sign Out</span>
                       </button>
                     </div>
                   </>
@@ -335,9 +398,9 @@ export default function TermsAcceptancePage() {
             />
 
             {/* Mobile Dropdown */}
-            <div className="absolute right-4 top-16 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50 md:hidden">
-              <div className="px-4 py-2 border-b border-gray-100">
-                <p className="text-sm font-medium text-gray-900">
+            <div className="absolute right-4 top-20 w-56 bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50 md:hidden overflow-hidden">
+              <div className="px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+                <p className="text-sm font-bold text-gray-900">
                   {userInfo.name}
                 </p>
                 <p className="text-xs text-gray-500 truncate">
@@ -346,10 +409,10 @@ export default function TermsAcceptancePage() {
               </div>
               <button
                 onClick={handleLogout}
-                className="w-full flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-600 hover:bg-red-50 transition-all duration-200 group"
               >
-                <LogOut className="w-4 h-4 text-red-500" />
-                Sign Out
+                <LogOut className="w-4 h-4 text-red-500 group-hover:scale-110 transition-transform" />
+                <span className="font-medium">Sign Out</span>
               </button>
             </div>
           </>
@@ -357,265 +420,258 @@ export default function TermsAcceptancePage() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col max-w-3xl mx-auto w-full px-4 sm:px-6 py-8">
-        {/* Progress Section */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-lg p-8 mb-8">
-          {/* Header Row */}
-          <div className="flex items-start justify-between mb-8">
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900">
-                Terms Acceptance
-              </h2>
-              <p className="text-base text-gray-600 mt-2">
-                Please review and accept each term to continue
-              </p>
-            </div>
-            <div className="text-right">
-              <div className="text-4xl font-bold text-blue-600">
-                {currentStep + 1}/{totalSteps}
-              </div>
-              <div className="text-sm text-blue-600 font-medium">
-                Current step
-              </div>
-            </div>
+      <main className="flex-1 flex flex-col max-w-4xl mx-auto w-full px-2 sm:px-4 py-4 sm:py-8 lg:py-12">
+        {/* Header Section */}
+        <div className="text-center mb-4 sm:mb-6 lg:mb-8 space-y-2 sm:space-y-4">
+          <div className="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-[#1F56A3] to-blue-600 mb-2 sm:mb-4 shadow-lg">
+            <CheckCircle2 className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
           </div>
-
-          {/* Progress Bar */}
-          <div className="mb-8">
-            <div className="flex justify-between text-sm text-gray-600 mb-3">
-              <span className="font-medium">Progress</span>
-              <span className="font-semibold text-blue-600">
-                {Math.round((acceptedTermIds.size / totalSteps) * 100)}%
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-[#1F56A3] to-blue-600 bg-clip-text text-transparent px-2">
+            Terms & Conditions
+          </h1>
+          <p className="text-sm sm:text-base lg:text-lg text-slate-600 max-w-2xl mx-auto px-2">
+            Please review and acknowledge the compliance terms before accessing
+            the system
+          </p>
+        </div>
+        {/* Main Card */}
+        <div className="bg-white rounded-2xl shadow-2xl border-0 overflow-hidden mx-1 sm:mx-0">
+          {/* Progress Indicator */}
+          <div className="bg-gradient-to-r from-[#1F56A3] to-blue-600 p-3 sm:p-4 lg:p-6 text-white">
+            <div className="flex items-center justify-between mb-2 sm:mb-3">
+              <span className="text-xs sm:text-sm font-medium opacity-90 truncate">
+                Step {currentStep + 1} of {totalSteps} - Review Terms
+              </span>
+              <span className="text-xs sm:text-sm font-semibold ml-2">
+                {currentStep + 1}/{totalSteps}
               </span>
             </div>
-            <div className="w-full bg-gray-100 rounded-full h-2">
+            <div className="w-full bg-white/20 rounded-full h-2 overflow-hidden">
               <div
-                className="bg-gradient-to-r from-blue-500 to-blue-600 h-2 rounded-full transition-all duration-500 shadow-sm"
-                style={{
-                  width: `${(acceptedTermIds.size / totalSteps) * 100}%`,
-                }}
+                className="bg-white h-full rounded-full transition-all duration-500 ease-out shadow-lg"
+                style={{ width: `${((currentStep + 1) / totalSteps) * 100}%` }}
               />
             </div>
           </div>
 
-          {/* Step Indicators */}
-          <div className="flex items-center justify-center gap-1">
-            {pendingTerms.map((term, index) => {
-              const isAccepted = acceptedTermIds.has(term.id);
-              const isCurrent = index === currentStep;
-              const canNavigate =
-                index <= currentStep ||
-                (index === currentStep + 1 && isCurrentStepAccepted);
+          {/* Card Content */}
+          <div className="p-3 sm:p-4 lg:p-8">
+            {/* Current Step Content */}
+            <div className="min-h-[300px] sm:min-h-[400px] flex flex-col">
+              <div className="flex-1">
+                {currentTerm && (
+                  <div className="space-y-6">
+                    {/* Term Header */}
+                    <div className="text-center flex justify-between">
+                      <div className="inline-flex items-center justify-center w-16 h-16 rounded-xl bg-gradient-to-br from-blue-100 to-blue-50 mb-4">
+                        <CheckCircle2 className="w-8 h-8 text-blue-600" />
+                      </div>
+                      <h3 className="text-2xl font-bold text-gray-900 mb-2">
+                        {currentTerm.title}
+                      </h3>
+                      <div className="flex flex-col items-center justify-center gap-3 text-gray-600">
+                        <div className="flex gap-2">
+                        <span className="px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl text-sm font-bold shadow-lg">
+                          {currentTerm.compliance_type}
+                        </span>
+                        <span className="px-3 py-2 bg-gray-100 text-gray-700 rounded-xl text-sm font-bold border border-gray-200">
+                          Version {currentTerm.version}
+                        </span>
+                        </div>
+                        <div className="flex items-center justify-center gap-2 text-gray-600 mt-4">
+                        <Calendar className="w-4 h-4 text-gray-400" />
+                        <span className="text-sm font-medium">
+                          Effective Date:{" "}
+                          {formatDate(currentTerm.effective_date)}
+                        </span>
+                      </div>
+                      </div>
+                    </div>
+                      
 
-              return (
-                <div key={term.id} className="flex items-center">
-                  {/* Step Circle */}
-                  <button
-                    onClick={() => {
-                      if (canNavigate) {
-                        setCurrentStep(index);
-                      }
-                    }}
-                    disabled={!canNavigate}
-                    className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300 relative ${
-                      isAccepted
-                        ? "bg-gradient-to-br from-green-500 to-green-600 text-white shadow-lg ring-2 ring-green-100"
-                        : isCurrent
-                        ? "bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-lg ring-2 ring-blue-200 scale-110"
-                        : "bg-gray-100 text-gray-400 border border-gray-200"
-                    } ${
-                      canNavigate
-                        ? "cursor-pointer hover:scale-105"
-                        : "cursor-not-allowed"
-                    }`}
-                  >
-                    {isAccepted ? <Check className="w-5 h-5" /> : index + 1}
+                    {/* Term Description */}
+                    {/* <div className="bg-gradient-to-br from-gray-50 to-blue-50 rounded-2xl p-6 border border-gray-100">
+                      <h4 className="text-lg font-bold text-gray-900 mb-4">
+                        Overview
+                      </h4>
+                      <div
+                        className="prose prose-lg max-w-none text-gray-700 leading-relaxed"
+                        dangerouslySetInnerHTML={{
+                          __html: currentTerm.description,
+                        }}
+                      />
+                    </div> */}
+                    <div className=" flex-1 overflow-y-auto bg-white relative">
+                      {/* Description */}
+                      <div className="mb-8">
+                        <h4 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-3">
+                          <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center">
+                            <span className="text-white font-bold text-sm">
+                              📋
+                            </span>
+                          </div>
+                          Overview
+                        </h4>
+                        <div
+                          className="prose prose-lg max-w-none text-gray-700 leading-relaxed bg-gradient-to-br from-gray-50 to-white p-6 rounded-xl border border-gray-100"
+                          dangerouslySetInnerHTML={{
+                            __html: currentTerm.description,
+                          }}
+                        />
+                      </div>
 
-                    {/* Pulse animation for current step */}
-                    {isCurrent && (
-                      <div className="absolute inset-0 rounded-full bg-blue-400 opacity-30 animate-ping" />
-                    )}
-                  </button>
-
-                  {/* Connector Line */}
-                  {index < pendingTerms.length - 1 && (
-                    <div
-                      className={`w-8 h-0.5 transition-all duration-500 ${
-                        isAccepted
-                          ? "bg-gradient-to-r from-green-500 to-green-600"
-                          : "bg-gray-200"
-                      }`}
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Current Term Card */}
-        {currentTerm && (
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-lg overflow-hidden flex-1 flex flex-col">
-            {/* Term Header */}
-            <div className="border-b border-gray-100 p-8 bg-gradient-to-r from-gray-50 to-white">
-              <div className="flex items-center gap-3 mb-4">
-                <span className="px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-full text-sm font-semibold shadow-md">
-                  {currentTerm.compliance_type}
-                </span>
-                <span className="px-3 py-2 bg-gray-100 text-gray-700 rounded-full text-sm font-medium border border-gray-200">
-                  Version {currentTerm.version}
-                </span>
-              </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-3">
-                {currentTerm.title}
-              </h3>
-              <div className="flex items-center gap-2 text-gray-600">
-                <Calendar className="w-5 h-5 text-gray-400" />
-                <span className="text-sm font-medium">
-                  Effective Date: {formatDate(currentTerm.effective_date)}
-                </span>
-              </div>
-            </div>
-
-            {/* Term Content */}
-            <div className="p-8 flex-1 overflow-y-auto bg-white">
-              {/* Description */}
-              <div className="mb-8">
-                <h4 className="text-lg font-semibold text-gray-900 mb-4">
-                  Overview
-                </h4>
-                <div
-                  className="prose prose-lg max-w-none text-gray-700 leading-relaxed"
-                  dangerouslySetInnerHTML={{ __html: currentTerm.description }}
-                />
-              </div>
-
-              {/* Key Points */}
-              {currentTerm.key_points?.length > 0 && (
-                <div className="mb-8">
-                  <h4 className="text-lg font-semibold text-gray-900 mb-4">
-                    Key Points
-                  </h4>
-                  <div className="bg-blue-50 rounded-xl p-6 border border-blue-100">
-                    <ul className="space-y-3">
-                      {currentTerm.key_points?.map(
-                        (point: string, index: number) => (
-                          <li key={index} className="flex items-start gap-3">
-                            <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                              <span className="text-xs font-bold text-white">
-                                {index + 1}
+                      {/* Key Points */}
+                      {currentTerm.key_points?.length > 0 && (
+                        <div className="mb-8">
+                          <h4 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-3">
+                            <div className="w-8 h-8 bg-gradient-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center">
+                              <span className="text-white font-bold text-sm">
+                                ✓
                               </span>
                             </div>
-                            <span className="text-gray-700 font-medium">
-                              {point}
-                            </span>
-                          </li>
-                        )
+                            Key Points
+                          </h4>
+                          <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-6 border border-blue-100 shadow-sm">
+                            <ul className="space-y-4">
+                              {currentTerm.key_points?.map(
+                                (point: string, index: number) => (
+                                  <li
+                                    key={index}
+                                    className="flex items-start gap-4 group"
+                                  >
+                                    <div className="w-8 h-8 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5 shadow-md group-hover:scale-110 transition-transform">
+                                      <span className="text-sm font-bold text-white">
+                                        {index + 1}
+                                      </span>
+                                    </div>
+                                    <div className="flex-1">
+                                      <span className="text-gray-700 font-semibold leading-relaxed group-hover:text-gray-900 transition-colors">
+                                        {point}
+                                      </span>
+                                    </div>
+                                  </li>
+                                )
+                              )}
+                            </ul>
+                          </div>
+                        </div>
                       )}
-                    </ul>
+
+                      {/* Reference URL */}
+                      {currentTerm.reference_url && (
+                        <div className="bg-gradient-to-br from-gray-50 to-slate-50 rounded-2xl p-6 border border-gray-200 shadow-sm">
+                          <a
+                            href={currentTerm.reference_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-3 text-blue-600 hover:text-blue-700 font-bold text-lg hover:underline group transition-all duration-200"
+                          >
+                            <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center group-hover:bg-blue-200 transition-colors">
+                              <ExternalLink className="w-5 h-5 text-blue-600 group-hover:scale-110 transition-transform" />
+                            </div>
+                            <span className="bg-gradient-to-r from-blue-600 to-blue-700 bg-clip-text text-transparent">
+                              View Full Documentation
+                            </span>
+                          </a>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Acceptance Section */}
+                    <div className="border-t border-gray-100/50 p-8 bg-gradient-to-r from-blue-50 via-white to-white relative">
+                      {/* Background decoration */}
+                      <div className="absolute top-0 left-0 w-32 h-32 bg-gradient-to-br from-blue-100 to-transparent rounded-tr-3xl opacity-20"></div>
+
+                      <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-6 mb-6 border border-blue-200 shadow-sm relative">
+                        <div className="flex items-start gap-4">
+                          <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5 shadow-md">
+                            <CheckCircle2 className="w-6 h-6 text-white" />
+                          </div>
+                          <div>
+                            <h4 className="text-xl font-bold text-blue-900 mb-2">
+                              Action Required
+                            </h4>
+                            <p className="text-blue-700 font-medium">
+                              Please review and accept this term to continue
+                              with your compliance process
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <label className="flex items-start gap-5 cursor-pointer hover:bg-gradient-to-r hover:from-gray-50 hover:to-blue-50 p-5 rounded-2xl transition-all duration-200 group">
+                        <input
+                          type="checkbox"
+                          checked={isCurrentStepAccepted}
+                          onChange={toggleCurrentStepAcceptance}
+                          className="w-7 h-7 text-blue-600 border-gray-300 rounded-xl focus:ring-blue-500 focus:ring-2 mt-1 focus:ring-offset-2"
+                        />
+                        <div className="flex-1">
+                          <span className="text-xl font-bold text-gray-900 group-hover:text-blue-700 transition-colors">
+                            I have read, understood, and agree to{" "}
+                            <span className="bg-gradient-to-r from-blue-600 to-blue-700 bg-clip-text text-transparent">
+                              {currentTerm.title}
+                            </span>
+                          </span>
+                          <p className="text-gray-600 mt-3 leading-relaxed">
+                            By checking this box, you acknowledge that you have
+                            read, understood, and agree to be bound by the terms
+                            outlined above. This is a legally binding agreement.
+                          </p>
+                        </div>
+                      </label>
+                    </div>
+
+                    {/* Navigation Buttons */}
+                    <div className="border-t border-gray-100/50 p-8 bg-white flex items-center justify-between">
+                      <button
+                        onClick={handleBack}
+                        disabled={currentStep === 0}
+                        className={`flex items-center gap-3 px-6 py-4 rounded-2xl font-bold text-lg transition-all duration-200 ${
+                          currentStep === 0
+                            ? "text-gray-400 cursor-not-allowed bg-gray-100"
+                            : "text-gray-700 hover:bg-gray-100 hover:shadow-lg hover:scale-105"
+                        }`}
+                      >
+                        <ChevronLeft className="w-5 h-5" />
+                        Previous
+                      </button>
+
+                      <button
+                        onClick={handleNext}
+                        disabled={!isCurrentStepAccepted || accepting}
+                        className={`flex items-center gap-3 px-8 py-4 rounded-2xl font-bold text-lg transition-all duration-200 ${
+                          isCurrentStepAccepted && !accepting
+                            ? isLastStep
+                              ? "bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700 shadow-xl hover:shadow-2xl hover:scale-105"
+                              : "bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700 shadow-xl hover:shadow-2xl hover:scale-105"
+                            : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                        }`}
+                      >
+                        {accepting ? (
+                          <>
+                            <Loader2 className="w-5 h-5 animate-spin" />
+                            <span>Processing...</span>
+                          </>
+                        ) : isLastStep ? (
+                          <>
+                            <span>Complete</span>
+                            <CheckCircle2 className="w-5 h-5" />
+                          </>
+                        ) : (
+                          <>
+                            <span>Next</span>
+                            <ChevronRight className="w-5 h-5" />
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              )}
-
-              {/* Reference URL */}
-              {currentTerm.reference_url && (
-                <div className="bg-gray-50 rounded-xl p-6 border border-gray-200">
-                  <a
-                    href={currentTerm.reference_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-3 text-blue-600 hover:text-blue-700 font-semibold text-lg hover:underline"
-                  >
-                    <ExternalLink className="w-5 h-5" />
-                    View Full Documentation
-                  </a>
-                </div>
-              )}
-            </div>
-
-            {/* Acceptance Section */}
-            <div className="border-t border-gray-100 p-8 bg-gradient-to-r from-gray-50 to-white">
-              <div className="bg-blue-50 rounded-xl p-6 mb-6 border border-blue-200">
-                <div className="flex items-start gap-3">
-                  <CheckCircle2 className="w-6 h-6 text-blue-600 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <h4 className="text-lg font-semibold text-blue-900">
-                      Action Required
-                    </h4>
-                    <p className="text-blue-700 mt-1">
-                      Please review and accept this term to continue
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <label className="flex items-start gap-4 cursor-pointer hover:bg-gray-50 p-4 rounded-xl transition-colors">
-                <input
-                  type="checkbox"
-                  checked={isCurrentStepAccepted}
-                  onChange={toggleCurrentStepAcceptance}
-                  className="w-6 h-6 text-blue-600 border-gray-300 rounded focus:ring-blue-500 focus:ring-2 mt-0.5"
-                />
-                <div className="flex-1">
-                  <span className="text-lg font-semibold text-gray-900">
-                    I have read, understood, and agree to the{" "}
-                    {currentTerm.title}
-                  </span>
-                  <p className="text-gray-600 mt-2">
-                    By checking this box, you acknowledge that you have read,
-                    understood, and agree to be bound by the terms outlined
-                    above.
-                  </p>
-                </div>
-              </label>
-            </div>
-
-            {/* Navigation Buttons */}
-            <div className="border-t border-gray-100 p-8 bg-white flex items-center justify-between">
-              <button
-                onClick={handleBack}
-                disabled={currentStep === 0}
-                className={`flex items-center gap-3 px-6 py-3 rounded-xl font-semibold text-lg transition-all ${
-                  currentStep === 0
-                    ? "text-gray-400 cursor-not-allowed bg-gray-100"
-                    : "text-gray-700 hover:bg-gray-100 hover:shadow-md"
-                }`}
-              >
-                <ChevronLeft className="w-5 h-5" />
-                Previous
-              </button>
-
-              <button
-                onClick={handleNext}
-                disabled={!isCurrentStepAccepted || accepting}
-                className={`flex items-center gap-3 px-8 py-3 rounded-xl font-semibold text-lg transition-all ${
-                  isCurrentStepAccepted && !accepting
-                    ? isLastStep
-                      ? "bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700 shadow-lg hover:shadow-xl"
-                      : "bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700 shadow-lg hover:shadow-xl"
-                    : "bg-gray-200 text-gray-400 cursor-not-allowed"
-                }`}
-              >
-                {accepting ? (
-                  <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    Processing...
-                  </>
-                ) : isLastStep ? (
-                  <>
-                    Complete
-                    <CheckCircle2 className="w-5 h-5" />
-                  </>
-                ) : (
-                  <>
-                    Next
-                    <ChevronRight className="w-5 h-5" />
-                  </>
                 )}
-              </button>
+              </div>
             </div>
           </div>
-        )}
+        </div>
       </main>
     </div>
   );

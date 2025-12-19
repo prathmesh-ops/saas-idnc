@@ -438,16 +438,13 @@ export default function MyEntriesPage() {
         return '';
       
       case 'address':
-        if (value && value.length > 250) {
+        if (value && value?.length > 250) {
           return 'Address must not exceed 250 characters';
         }
         return '';
       
       case 'remarks':
-        if (!value.trim()) {
-          return 'Remarks are required';
-        }
-        if (value.length > 200) {
+        if (value && value?.length > 200) {
           return 'Remarks must not exceed 200 characters';
         }
         return '';
@@ -1067,7 +1064,7 @@ export default function MyEntriesPage() {
                   : "You haven't added any entries yet"}
               </p>
               {!searchQuery && statusFilter === "All Status" && (
-                <Button onClick={() => router.push("/dnc/add-entry")}>
+                <Button onClick={() => setAddEntryDrawerOpen(true)}>
                   <Plus className="h-4 w-4 mr-2" />
                   Add Your First Entry
                 </Button>

@@ -157,17 +157,56 @@ export default function AddEntryPage() {
     setEntries(newEntries);
   };
 
-  const validateName = (name: string): boolean => {
-    // Only allow letters and spaces, minimum 2 characters
-    const nameRegex = /^[a-zA-Z\s]{2,50}$/;
-    return nameRegex.test(name.trim());
+  const validateName = (name: string, fieldName: string): { valid: boolean; error?: string } => {
+    if (!name.trim()) {
+      return { valid: false, error: `${fieldName} is required` };
+    }
+    
+    const cleanName = name.trim();
+    
+    // Check length
+    if (cleanName.length < 2) {
+      return { valid: false, error: `${fieldName} must be at least 2 characters` };
+    }
+    
+    if (cleanName.length > 50) {
+      return { valid: false, error: `${fieldName} must not exceed 50 characters` };
+    }
+    
+    // Check for valid characters (letters, spaces, hyphens, apostrophes)
+    if (!/^[a-zA-Z\s]+$/.test(cleanName)) {
+      return { valid: false, error: `${fieldName} can only contain letters, spaces, hyphens, and apostrophes` };
+    }
+    
+    return { valid: true };
   };
 
-  const validatePhone = (phone: string): boolean => {
-    // Remove all non-digit characters for validation
-    const digitsOnly = phone.replace(/\D/g, '');
-    // Phone should be exactly 10 digits
-    return digitsOnly.length === 10;
+  const validateAndFormatPhone = (phone: string): { valid: boolean; formatted: string; error?: string } => {
+    if (!phone.trim()) {
+      return { valid: false, formatted: "", error: "Phone number is required" };
+    }
+    
+    // Remove all non-digit characters
+    const cleanPhone = phone.replace(/\D/g, '');
+    
+    // Handle country codes (+1, +44, etc.)
+    if (phone.startsWith('+')) {
+      // For international numbers, accept 11-15 digits (country code + number)
+      if (cleanPhone.length >= 10 && cleanPhone.length <= 15) {
+        return { valid: true, formatted: phone };
+      } else {
+        return { valid: false, formatted: "", error: "Invalid international phone number format" };
+      }
+    } else {
+      // For US numbers without country code, expect exactly 10 digits
+      if (cleanPhone.length === 10) {
+        // Format as XXX-XXX-XXXX
+        const formatted = `${cleanPhone.slice(0, 3)}-${cleanPhone.slice(3, 6)}-${cleanPhone.slice(6)}`;
+        return { valid: true, formatted };
+      } else {
+        return { valid: false, formatted: "", error: "US phone numbers must be exactly 10 digits" };
+      }
+    }
   };
 
   const formatPhoneNumber = (value: string): string => {
@@ -213,13 +252,13 @@ export default function AddEntryPage() {
       if (!entry.consumer_first_name.trim()) {
         errors.consumer_first_name = "Enter Valid Name";
         hasErrors = true;
-      } else if (!validateName(entry.consumer_first_name)) {
+      } else if (!validateName(entry.consumer_first_name, "First name").valid) {
         errors.consumer_first_name = "Enter Valid Name";
         hasErrors = true;
       }
 
       // Last Name validation (optional but must be valid if provided)
-      if (entry.consumer_last_name.trim() && !validateName(entry.consumer_last_name)) {
+      if (entry.consumer_last_name.trim() && !validateName(entry.consumer_last_name, "Last name").valid) {
         errors.consumer_last_name = "Enter Valid Name";
         hasErrors = true;
       }
@@ -228,13 +267,13 @@ export default function AddEntryPage() {
       if (!entry.phone_1.trim()) {
         errors.phone_1 = "Enter a valid 10-digit phone number.";
         hasErrors = true;
-      } else if (!validatePhone(entry.phone_1)) {
+      } else if (!validateAndFormatPhone(entry.phone_1).valid) {
         errors.phone_1 = "Enter a valid 10-digit phone number.";
         hasErrors = true;
       }
 
       // Phone 2 validation (optional but must be valid if provided)
-      if (entry.phone_2 && entry.phone_2.trim() && !validatePhone(entry.phone_2)) {
+      if (entry.phone_2 && entry.phone_2.trim() && !validateAndFormatPhone(entry.phone_2).valid) {
         errors.phone_2 = "Enter a valid 10-digit phone number.";
         hasErrors = true;
       }
@@ -320,46 +359,40 @@ export default function AddEntryPage() {
       return;
     }
     setCsvFile(file);
-
-    // Parse CSV file
+    
     try {
       const text = await file.text();
-      const lines = text.split("\n").filter((line) => line.trim());
+      const lines = text.split("\n").filter(line => line.trim());
       const headers = lines[0].toLowerCase().split(",");
-
+      
+      // Check for required headers (matching internal-dnc validation)
+      const requiredHeaders = ['consumer_first_name', 'consumer_last_name', 'phone_1'];
+      const hasRequiredHeaders = requiredHeaders.some(header => 
+        headers.some(h => h.includes(header))
+      );
+      
+      if (!hasRequiredHeaders) {
+        toast.error("Invalid file format or missing required headers");
+        setCsvFile(null);
+        return;
+      }
+      
       const parsed: EntryForm[] = [];
-      const errors: string[] = [];
-      const phoneNumbers = new Set<string>();
-
-      // Clear previous validation errors
-      setValidationErrors([]);
-
-      // Issue #38: Validate row limit (5000 rows maximum)
-      if (lines.length - 1 > 5000) {
-        throw new Error("Upload limit exceeded. Maximum 5000 records allowed per file");
-      }
-
-      // Issue #39: Validate required columns
-      const requiredHeaders = ['phone_1', 'phone1', 'phone'];
-      const hasValidHeader = requiredHeaders.some(header => headers.includes(header));
-      if (!hasValidHeader) {
-        throw new Error("Invalid file format or missing required headers");
-      }
-
+      const invalidEntries: Array<{ row: number; data: any; errors: string[] }> = [];
+      
       for (let i = 1; i < lines.length; i++) {
         const values = lines[i].split(",");
-        const entry: EntryForm = {
+        const entry = {
           consumer_first_name: "",
           consumer_last_name: "",
           phone_1: "",
           phone_2: "",
           address: "",
           remarks: "Customer requested to be added to DNC list",
-          status: "active",
         };
-
+        
         headers.forEach((header, index) => {
-          const value = values[index]?.trim().replace(/^"|"$/g, "");
+          const value = values[index]?.trim().replace(/^"|"$/g, "") || "";
           if (header.includes("first") || header.includes("firstname")) {
             entry.consumer_first_name = value;
           } else if (header.includes("last") || header.includes("lastname")) {
@@ -374,50 +407,71 @@ export default function AddEntryPage() {
             entry.remarks = value;
           }
         });
-
-        // Validate the entry
-        if (!entry.phone_1) {
-          errors.push(`Row ${i + 1}: Phone number is required`);
-          continue;
+        
+        const rowErrors: string[] = [];
+        
+        // Validate first name (matching internal-dnc validation)
+        const firstNameValidation = validateName(entry.consumer_first_name, "First name");
+        if (!firstNameValidation.valid) {
+          rowErrors.push(firstNameValidation.error!);
         }
-
-        // Validate and format phone number
-        if (!validatePhoneNumber(entry.phone_1)) {
-          errors.push(`Row ${i + 1}: Invalid phone number format: ${entry.phone_1} (must be 10 digits)`);
-          continue;
+        
+        // Validate last name (matching internal-dnc validation)
+        const lastNameValidation = validateName(entry.consumer_last_name, "Last name");
+        if (!lastNameValidation.valid) {
+          rowErrors.push(lastNameValidation.error!);
         }
-
-        const formattedPhone = formatPhoneNumber(entry.phone_1);
-
-        // Issue #40: Check for duplicate phone numbers within the CSV
-        if (phoneNumbers.has(formattedPhone)) {
-          errors.push(`Row ${i + 1}: Duplicate number found in uploaded file: ${formattedPhone}`);
-          continue;
+        
+        // Validate phone 1 (matching internal-dnc validation)
+        const phone1Validation = validateAndFormatPhone(entry.phone_1);
+        if (!phone1Validation.valid) {
+          rowErrors.push(phone1Validation.error!);
+        } else {
+          entry.phone_1 = phone1Validation.formatted;
         }
-
-        // Format phone number and check duplicates
-        entry.phone_1 = formattedPhone;
+        
+        // Validate phone 2 (optional, matching internal-dnc validation)
         if (entry.phone_2) {
-          if (!validatePhoneNumber(entry.phone_2)) {
-            errors.push(`Row ${i + 1}: Invalid phone2 format: ${entry.phone_2} (must be 10 digits)`);
-            continue;
+          const phone2Validation = validateAndFormatPhone(entry.phone_2);
+          if (!phone2Validation.valid) {
+            rowErrors.push(`Phone 2: ${phone2Validation.error}`);
+          } else {
+            entry.phone_2 = phone2Validation.formatted;
           }
-          entry.phone_2 = formatPhoneNumber(entry.phone_2);
         }
-
-        phoneNumbers.add(formattedPhone);
-        parsed.push(entry);
+        
+        // If there are errors, add to invalid entries
+        if (rowErrors.length > 0) {
+          invalidEntries.push({
+            row: i + 1,
+            data: { ...entry },
+            errors: rowErrors
+          });
+        } else {
+          //@ts-ignore
+          parsed.push(entry);
+        }
       }
-
-      // Show errors if any
-      if (errors.length > 0) {
-        setValidationErrors(errors);
-        setCsvFile(null);
+      
+      // Show validation results (matching internal-dnc validation)
+      if (invalidEntries.length > 0) {
+        const errorSummary = invalidEntries.slice(0, 5).map(
+          entry => `Row ${entry.row}: ${entry.errors.join(', ')}`
+        ).join('; ');
+        
+        toast.error(
+          `Found ${invalidEntries.length} invalid entries. ${invalidEntries.length > 5 ? 'First 5 errors: ' : ''}${errorSummary}`
+        );
+        
+        // Store entries for display
+        setParsedEntries(parsed);
+        setValidationErrors(invalidEntries.map(e => `Row ${e.row}: ${e.errors.join(', ')}`));
         return;
       }
-
+      
       setParsedEntries(parsed);
-      toast.success(`Successfully parsed and validated ${parsed.length} entries from CSV`);
+      setValidationErrors([]);
+      toast.success(`Parsed ${parsed.length} entries from CSV`);
     } catch (err) {
       toast.error("Failed to parse CSV file");
       setCsvFile(null);

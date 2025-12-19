@@ -112,7 +112,7 @@ export function GlobalFilter({
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
             <Input
               type="text"
-              placeholder="Search Agent..."
+              placeholder="Search..."
               value={filters.search}
               onChange={(e) => handleSearchChange(e.target.value)}
               className="pl-10 bg-background hover:border-primary/50 focus:border-primary transition-all"

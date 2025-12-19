@@ -141,6 +141,11 @@ export default function AgentDetailsPage() {
     AgentFormValues | undefined
   >(undefined);
   const [loadingModal, setLoadingModal] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState<{
+    isOpen: boolean;
+    action: "activate" | "deactivate";
+    agentName: string;
+  } | null>(null);
 
   useEffect(() => {
     if (agentId) {
@@ -208,8 +213,19 @@ export default function AgentDetailsPage() {
     console.log("Error:", error);
   }, [agentData, basicAgent, statsData, agent, loading, error]);
 
-  const handleStatusToggle = async () => {
+  const handleStatusToggle = () => {
     if (!agent) return;
+
+    // Show confirmation dialog
+    setConfirmDialog({
+      isOpen: true,
+      action: agent.is_active ? "deactivate" : "activate",
+      agentName: `${agent.first_name} ${agent.last_name}`,
+    });
+  };
+
+  const handleConfirmStatusChange = async () => {
+    if (!confirmDialog || !agent) return;
 
     try {
       const { default: dncAgentsService } = await import(
@@ -232,7 +248,13 @@ export default function AgentDetailsPage() {
     } catch (error: any) {
       console.error("Failed to update agent status:", error);
       toast.error(error.message || "Failed to update agent status");
+    } finally {
+      setConfirmDialog(null);
     }
+  };
+
+  const handleCancelStatusChange = () => {
+    setConfirmDialog(null);
   };
 
   const handleEditAgent = () => {
@@ -700,6 +722,56 @@ export default function AgentDetailsPage() {
           </div>
         </div>
       </DashboardLayout>
+
+      {/* Confirmation Dialog */}
+      {confirmDialog && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full mx-4 p-6">
+            <div className="flex items-center gap-3 mb-4">
+              <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
+                confirmDialog.action === "deactivate" ? "bg-red-100" : "bg-green-100"
+              }`}>
+                {confirmDialog.action === "deactivate" ? (
+                  <UserX className={`w-6 h-6 text-red-600`} />
+                ) : (
+                  <UserCheck className={`w-6 h-6 text-green-600`} />
+                )}
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                  {confirmDialog.action === "deactivate" ? "Deactivate Agent" : "Activate Agent"}
+                </h3>
+                <p className="text-gray-600 text-sm">
+                  Are you sure you want to {confirmDialog.action} <strong>{confirmDialog.agentName}</strong>?
+                  {confirmDialog.action === "deactivate" 
+                    ? " This will prevent them from accessing the system."
+                    : " This will allow them to access the system."
+                  }
+                </p>
+              </div>
+            </div>
+
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={handleCancelStatusChange}
+                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmStatusChange}
+                className={`flex-1 px-4 py-2 rounded-lg font-medium transition-colors ${
+                  confirmDialog.action === "deactivate"
+                    ? "bg-red-600 text-white hover:bg-red-700"
+                    : "bg-green-600 text-white hover:bg-green-700"
+                }`}
+              >
+                {confirmDialog.action === "deactivate" ? "Deactivate" : "Activate"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Loading Modal */}
       {loadingModal && (
