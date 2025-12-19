@@ -106,7 +106,7 @@ export default function DNCLandingPage() {
                   Sign In
                 </Button>
               </Link>
-              <Link href="/dnc/register">
+              <Link href="/dnc/signup">
                 <Button className="font-medium rounded-lg px-6 text-white bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 transition-all duration-200 shadow-md hover:shadow-lg">
                   Get Started
                 </Button>
