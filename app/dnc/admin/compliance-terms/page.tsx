@@ -399,25 +399,30 @@ export default function ComplianceManagementPage() {
     setArchiveConfirm(id);
   };
 
-  const confirmArchive = () => {
+  const confirmArchive = async () => {
     if (archiveConfirm) {
       const term = complianceTerms.find(t => t.id === archiveConfirm);
       if (term) {
-        // Update using Redux thunk
-        dispatch(updateComplianceTerm(archiveConfirm, {
-          compliance_type: term.type,
-          title: term.title,
-          description: term.description,
-          key_points: [""],
-          reference_url: term.referenceUrl,
-          effective_date: term.effectiveDate,
-          status: "archived"
-        }) as any).then(() => {
+        try {
+          // Update using Redux thunk
+          await dispatch(updateComplianceTerm(archiveConfirm, {
+            compliance_type: term.type,
+            title: term.title,
+            description: term.description,
+            key_points: [""],
+            reference_url: term.referenceUrl,
+            effective_date: term.effectiveDate,
+            status: "archived"
+          }) as any);
+          
           // Show success toast
           toast.success("Compliance term archived successfully!");
-          // Refresh the list
+          // Refresh list
           dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
-        });
+        } catch (error: any) {
+          console.error("Failed to archive compliance term:", error);
+          toast.error(error.message || "Failed to archive compliance term");
+        }
       }
       setArchiveConfirm(null);
     }

@@ -42,6 +42,7 @@ interface AdvancedRichTextEditorProps {
   className?: string;
   height?: string;
   rows?: number;
+  disabled?: boolean;
 }
 
 export function AdvancedRichTextEditor({ 
@@ -50,7 +51,8 @@ export function AdvancedRichTextEditor({
   placeholder = "Enter content...", 
   className = "",
   height = "400px",
-  rows = 4
+  rows = 4,
+  disabled = false
 }: AdvancedRichTextEditorProps) {
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const editorRef = useRef<HTMLDivElement>(null);
@@ -187,11 +189,13 @@ export function AdvancedRichTextEditor({
   const changeTextColor = (color: string) => {
     execCommand("foreColor", color);
     setTextColor(color);
+    setShowColorPicker(false); // Hide color picker after selection
   };
 
   const changeBgColor = (color: string) => {
     execCommand("hiliteColor", color);
     setBgColor(color);
+    setShowColorPicker(false); // Hide color picker after selection
   };
 
   const formatBlock = (tag: string) => {
@@ -408,10 +412,11 @@ const formattingGroups: ToolbarGroup[] = [
                   variant="ghost"
                   size="sm"
                   onClick={() => custom ? (command as () => void)() : execCommand(command as string, value)}
-                  className="h-8 w-8 p-0"
+                  className="h-8 w-8 p-0 min-w-[32px] flex items-center justify-center"
                   title={title}
+                  disabled={disabled}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-4 h-4 flex-shrink-0" />
                 </Button>
               ))}
             </div>
@@ -428,6 +433,7 @@ const formattingGroups: ToolbarGroup[] = [
                 value={textColor}
                 onChange={(e) => changeTextColor(e.target.value)}
                 className="w-8 h-8 border rounded cursor-pointer"
+                disabled={disabled}
               />
             </div>
             <div className="flex items-center gap-2">
@@ -437,8 +443,18 @@ const formattingGroups: ToolbarGroup[] = [
                 value={bgColor}
                 onChange={(e) => changeBgColor(e.target.value)}
                 className="w-8 h-8 border rounded cursor-pointer"
+                disabled={disabled}
               />
             </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowColorPicker(false)}
+              disabled={disabled}
+            >
+              Close
+            </Button>
           </div>
         )}
 
@@ -452,6 +468,7 @@ const formattingGroups: ToolbarGroup[] = [
             size="sm"
             onClick={() => setIsPreviewMode(!isPreviewMode)}
             className="h-8 px-2"
+            disabled={disabled}
           >
             {isPreviewMode ? <Edit3 className="w-4 h-4 mr-1" /> : <Eye className="w-4 h-4 mr-1" />}
             {isPreviewMode ? "Edit" : "Preview"}
@@ -463,7 +480,7 @@ const formattingGroups: ToolbarGroup[] = [
       <div style={{ height }}>
         {isPreviewMode ? (
           <div className="rich-editor p-4 h-full overflow-auto prose prose-sm max-w-none">
-            <div dangerouslySetInnerHTML={{ __html: value }} />
+            <div dangerouslySetInnerHTML={{ __html: value || '' }} />
             {!value && (
               <p className="text-muted-foreground italic">{placeholder}</p>
             )}
@@ -471,7 +488,7 @@ const formattingGroups: ToolbarGroup[] = [
         ) : (
           <div
             ref={editorRef}
-            contentEditable
+            contentEditable={!disabled}
             onInput={handleInput}
             onKeyDown={handleKeyDown}
             onPaste={(e) => {
@@ -490,7 +507,8 @@ const formattingGroups: ToolbarGroup[] = [
             className="rich-editor p-4 h-full overflow-auto focus:outline-none"
             style={{
               minHeight: height ? height : `${rows * 25}px`,
-              lineHeight: '1.6'
+              lineHeight: '1.6',
+              backgroundColor: disabled ? '#f9fafb' : 'transparent'
             }}
             suppressContentEditableWarning={true}
           />

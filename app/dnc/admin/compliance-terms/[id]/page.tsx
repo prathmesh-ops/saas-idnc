@@ -2,23 +2,60 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { 
-  FileCheck, Eye, History, 
-  Calendar, ChevronDown, ChevronUp,
-  ExternalLink, ArrowLeft, Loader2,
-  FileText, Link as LinkIcon, RefreshCw
+  FileCheck, 
+  History, 
+  ChevronDown, 
+  ChevronUp, 
+  Calendar,
+  User,
+  RefreshCw,
+  FileText,
+  Download,
+  Eye,
+  Archive,
+  AlertCircle,
+  ArrowLeft,
+  Loader2,
+  ExternalLink,
+  Link
 } from "lucide-react";
-import { AdminSidebar } from "@/components/admin-sidebar";
+import { Button } from "@/components/ui/button";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
-import { formatDistanceToNow } from "date-fns";
-import { toast } from "react-toastify";
 import { RootState, AppDispatch } from "@/store";
-import { 
-  ComplianceTerm,
-  ComplianceVersion
-} from "@/store/actions/complianceActions";
 import { fetchVersionHistory } from "@/store/thunks/complianceThunks";
+import { toast } from "react-toastify";
+
+// Helper function to compare version numbers
+const compareVersions = (a: string, b: string): number => {
+  const normalizeVersion = (v: string) => {
+    // Remove 'v' prefix if present and split by dots
+    const cleanVersion = v.replace(/^v/i, '');
+    const parts = cleanVersion.split('.').map(part => {
+      const num = parseInt(part, 10);
+      return isNaN(num) ? 0 : num;
+    });
+    
+    // Pad with zeros to ensure consistent comparison
+    while (parts.length < 3) parts.push(0);
+    return parts.slice(0, 3); // Only consider major.minor.patch
+  };
+  
+  const aParts = normalizeVersion(a);
+  const bParts = normalizeVersion(b);
+  
+  for (let i = 0; i < 3; i++) {
+    if (aParts[i] !== bParts[i]) {
+      return bParts[i] - aParts[i]; // Descending order (newer versions first)
+    }
+  }
+  
+  return 0;
+};
+
+import { ComplianceTerm, ComplianceVersion } from "@/store/actions/complianceActions";
+import { AdminSidebar } from "@/components/admin-sidebar";
 
 export default function ComplianceDetailsPage() {
   const params = useParams();
@@ -33,6 +70,8 @@ export default function ComplianceDetailsPage() {
   const [expandedVersions, setExpandedVersions] = useState<Set<string>>(new Set());
   const [isVersionHistoryCollapsed, setIsVersionHistoryCollapsed] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [draggedKeyPointIndex, setDraggedKeyPointIndex] = useState<number | null>(null);
+  const [dragOverKeyPointIndex, setDragOverKeyPointIndex] = useState<number | null>(null);
   
   // Debug: Log initial state
   console.log('Version History collapsed state:', isVersionHistoryCollapsed);
@@ -54,47 +93,79 @@ export default function ComplianceDetailsPage() {
       console.log('Data:', data);
       
       if (data) {
-        setVersions(data.versions || []);
-        console.log('Versions set:', data.versions);
-        
-        // Set current compliance from data or latest version
-        if (data.versions && data.versions.length > 0) {
-          const latestVersion = data.versions[0];
-          console.log('Latest version:', latestVersion);
-          
+        // Handle the case where API returns compliance info directly with empty versions array
+        if (data.compliance_term_id && data.versions && data.versions.length === 0) {
+          // Set current compliance from the main data object
           setCompliance({
-            id: id,
+            id: data.id,
             compliance_type: data.compliance_type,
-            title: latestVersion.title,
-            description: latestVersion.description,
-            effective_date: latestVersion.effective_date,
-            status: latestVersion.status,
-            created_at: latestVersion.created_at,
-            updated_at: latestVersion.updated_at,
-            reference_url: latestVersion.reference_url,
-            version: latestVersion.version,
-            key_points: latestVersion.key_points || [],
-            modified_by: latestVersion.modified_by || ""
+            title: data.title,
+            description: data.description,
+            effective_date: data.effective_date,
+            status: data.status,
+            created_at: data.created_at,
+            updated_at: data.updated_at,
+            reference_url: data.reference_url,
+            version: data.current_version,
+            key_points: data.key_points || [],
+            modified_by: data.created_by || ""
           });
-          console.log('Compliance set successfully from version');
+          setVersions([]); // No versions available
+          console.log('Compliance set from main data object');
+        } else if (data.versions && data.versions.length > 0) {
+          // Sort versions by version number (descending) or created_at date to show latest first
+          const sortedVersions = (data.versions || []).sort((a:any, b:any) => {
+            // Try to sort by version number first
+            const versionCompare = compareVersions(b.version, a.version);
+            if (versionCompare !== 0) return versionCompare;
+            
+            // Fallback to date comparison
+            return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+          });
+          
+          setVersions(sortedVersions);
+          console.log('Versions set and sorted:', sortedVersions);
+          
+          // Set current compliance from data or latest version
+          if (sortedVersions.length > 0) {
+            const latestVersion = sortedVersions[0];
+            console.log('Latest version:', latestVersion);
+            
+            setCompliance({
+              id: id,
+              compliance_type: data.compliance_type,
+              title: latestVersion.title,
+              description: latestVersion.description,
+              effective_date: latestVersion.effective_date,
+              status: latestVersion.status,
+              created_at: latestVersion.created_at,
+              updated_at: latestVersion.updated_at,
+              reference_url: latestVersion.reference_url,
+              version: latestVersion.version,
+              key_points: latestVersion.key_points || [],
+              modified_by: latestVersion.modified_by || ""
+            });
+            console.log('Compliance set successfully from version');
+          }
         } else if (data.compliance_type) {
           // Handle case where versions array is empty but basic compliance info is available
           console.log('No versions found, using basic compliance data');
           
           setCompliance({
-            id: id,
+            id: data.id || id,
             compliance_type: data.compliance_type,
-            title: `Compliance Term ${id}`,
-            description: "No description available",
-            effective_date: new Date().toISOString().split('T')[0],
-            status: "pending",
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-            reference_url: undefined,
-            version: data.current_version || "1.0",
-            key_points: [],
-            modified_by: ""
+            title: data.title,
+            description: data.description,
+            effective_date: data.effective_date,
+            status: data.status,
+            created_at: data.created_at,
+            updated_at: data.updated_at,
+            reference_url: data.reference_url,
+            version: data.current_version,
+            key_points: data.key_points || [],
+            modified_by: data.created_by || ""
           });
+          setVersions([]);
           console.log('Compliance set from basic data');
         } else {
           console.log('No compliance data found');
@@ -138,6 +209,48 @@ export default function ComplianceDetailsPage() {
       newExpanded.add(versionId);
     }
     setExpandedVersions(newExpanded);
+  };
+
+  // Drag and drop handlers for key points (view-only mode)
+  const handleKeyPointDragStart = (index: number) => {
+    setDraggedKeyPointIndex(index);
+  };
+
+  const handleKeyPointDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    setDragOverKeyPointIndex(index);
+  };
+
+  const handleKeyPointDragLeave = () => {
+    setDragOverKeyPointIndex(null);
+  };
+
+  const handleKeyPointDrop = (e: React.DragEvent, dropIndex: number) => {
+    e.preventDefault();
+    
+    if (draggedKeyPointIndex === null || draggedKeyPointIndex === dropIndex) {
+      setDraggedKeyPointIndex(null);
+      setDragOverKeyPointIndex(null);
+      return;
+    }
+
+    const newKeyPoints = [...(compliance?.key_points || [])];
+    const draggedItem = newKeyPoints[draggedKeyPointIndex];
+    
+    // Remove dragged item
+    newKeyPoints.splice(draggedKeyPointIndex, 1);
+    
+    // Insert at drop position
+    newKeyPoints.splice(dropIndex, 0, draggedItem);
+    
+    // Update compliance with reordered key points
+    setCompliance((prev:any) => prev ? {
+      ...prev,
+      key_points: newKeyPoints
+    } : null);
+    
+    setDraggedKeyPointIndex(null);
+    setDragOverKeyPointIndex(null);
   };
 
   if (loading) {
@@ -236,10 +349,42 @@ export default function ComplianceDetailsPage() {
               />
             </div>
 
+            {/* Key Points */}
+            {compliance.key_points && compliance.key_points.length > 0 && (
+              <div className="bg-gradient-to-br from-[#1F56A3]/10 to-[#192B42]/10 border border-[#1F56A3]/30 rounded-xl p-6">
+                <h3 className="text-lg font-semibold text-[#1F56A3] mb-4 flex items-center gap-2">
+                  <FileCheck className="w-5 h-5" />
+                  Key Points
+                </h3>
+                <div className="space-y-3">
+                  {compliance.key_points.map((point:any, index:any) => (
+                    <div 
+                      key={index} 
+                      className={`flex items-start gap-3 p-3 bg-white/50 rounded-lg border cursor-move transition-all ${
+                        dragOverKeyPointIndex === index 
+                          ? 'border-[#1F56A3] bg-[#1F56A3]/5' 
+                          : 'border-[#1F56A3]/20'
+                      }`}
+                      // draggable
+                      // onDragStart={() => handleKeyPointDragStart(index)}
+                      // onDragOver={(e) => handleKeyPointDragOver(e, index)}
+                      // onDragLeave={handleKeyPointDragLeave}
+                      // onDrop={(e) => handleKeyPointDrop(e, index)}
+                    >
+                      <div className="w-6 h-6 bg-[#1F56A3]/10 rounded-full flex items-center justify-center flex-shrink-0">
+                        <span className="text-xs font-semibold text-[#1F56A3]">{index + 1}</span>
+                      </div>
+                      <p className="text-sm text-foreground leading-relaxed">{point}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {compliance.reference_url && (
               <div className="bg-gradient-to-br from-white to-[#F8FAFC] border border-[#1F56A3]/20 rounded-xl p-6">
                 <h3 className="text-lg font-semibold text-[#1F56A3] mb-4 flex items-center gap-2">
-                  <LinkIcon className="w-5 h-5" />
+                  <Link className="w-5 h-5" />
                   Reference
                 </h3>
                 <a
@@ -257,11 +402,11 @@ export default function ComplianceDetailsPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t">
               <div>
                 <p className="text-sm text-muted-foreground">Created</p>
-                <p className="font-medium">{formatDistanceToNow(new Date(compliance.created_at), { addSuffix: true })}</p>
+                <p className="font-medium">{new Date(compliance.created_at).toLocaleDateString()}</p>
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Last Updated</p>
-                <p className="font-medium">{formatDistanceToNow(new Date(compliance.updated_at), { addSuffix: true })}</p>
+                <p className="font-medium">{new Date(compliance.updated_at).toLocaleDateString()}</p>
               </div>
             </div>
           </div>
@@ -330,25 +475,31 @@ export default function ComplianceDetailsPage() {
                 
                 {/* Timeline items */}
                 <div className="space-y-8">
-                  {versions.map((version, index) => (
-                    <div key={version.id} className="relative flex gap-6">
-                      {/* Timeline dot */}
-                      <div className="relative flex-shrink-0">
-                        <div className={`w-12 h-12 rounded-full flex items-center justify-center border-2 ${
-                          index === 0 
-                            ? "bg-primary border-primary text-primary-foreground" 
-                            : "bg-background border-border text-muted-foreground"
-                        }`}>
-                          <FileCheck className="w-5 h-5" />
-                        </div>
-                        {index === 0 && (
-                          <div className="absolute -top-2 left-1/2 transform -translate-x-1/2">
-                            <span className="bg-primary text-primary-foreground text-xs px-2 py-1 rounded-full font-semibold">
-                              Current
-                            </span>
+                  {versions.map((version, index) => {
+                    // Check if this is the current/active version
+                    const isCurrentVersion = version.status === "active" || 
+                      (version.status === "Active" && 
+                       !versions.some(v => (v.status === "active" || v.status === "Active") && v.id !== version.id));
+                    
+                    return (
+                      <div key={version.id} className="relative flex gap-6">
+                        {/* Timeline dot */}
+                        <div className="relative flex-shrink-0">
+                          <div className={`w-12 h-12 rounded-full flex items-center justify-center border-2 ${
+                            isCurrentVersion 
+                              ? "bg-primary border-primary text-primary-foreground" 
+                              : "bg-background border-border text-muted-foreground"
+                          }`}>
+                            <FileCheck className="w-5 h-5" />
                           </div>
-                        )}
-                      </div>
+                          {isCurrentVersion && (
+                            <div className="absolute -top-2 left-1/2 transform -translate-x-1/2">
+                              <span className="bg-primary text-primary-foreground text-xs px-2 py-1 rounded-full font-semibold">
+                                Current
+                              </span>
+                            </div>
+                          )}
+                        </div>
 
                       {/* Version content */}
                       <div className="flex-1 min-w-0">
@@ -363,7 +514,7 @@ export default function ComplianceDetailsPage() {
                                   Version {version.version.replace(/^v/i, '')}
                                 </h3>
                                 <p className="text-sm text-muted-foreground">
-                                  {formatDistanceToNow(new Date(version.created_at), { addSuffix: true })}
+                                  Created on {new Date(version.created_at).toLocaleDateString()}
                                 </p>
                               </div>
                               <div className="flex items-center gap-2">
@@ -435,7 +586,7 @@ export default function ComplianceDetailsPage() {
                         </div>
                       </div>
                     </div>
-                  ))}
+                  )})}
                 </div>
               </div>
             )}

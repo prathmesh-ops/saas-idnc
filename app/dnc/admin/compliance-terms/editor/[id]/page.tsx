@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { useSelector } from "react-redux";
@@ -82,6 +82,8 @@ export default function ComplianceEditorPage() {
   const [showVersionHistory, setShowVersionHistory] = useState(false);
   const [versionHistory, setVersionHistory] = useState<ComplianceVersion[]>([]);
   const [loadingVersions, setLoadingVersions] = useState(false);
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [formData, setFormData] = useState<ComplianceFormData>({
     type: "TCPA",
     title: "",
@@ -245,6 +247,50 @@ export default function ComplianceEditorPage() {
       ...prev,
       key_points: prev.key_points.filter((_, i) => i !== index),
     }));
+  };
+
+  // Drag and drop handlers
+  const handleDragStart = (index: number) => {
+    if (isPreviewMode) return;
+    setDraggedIndex(index);
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    if (isPreviewMode) return;
+    e.preventDefault();
+    setDragOverIndex(index);
+  };
+
+  const handleDragLeave = () => {
+    setDragOverIndex(null);
+  };
+
+  const handleDrop = (e: React.DragEvent, dropIndex: number) => {
+    if (isPreviewMode) return;
+    e.preventDefault();
+    
+    if (draggedIndex === null || draggedIndex === dropIndex) {
+      setDraggedIndex(null);
+      setDragOverIndex(null);
+      return;
+    }
+
+    const newKeyPoints = [...formData.key_points];
+    const draggedItem = newKeyPoints[draggedIndex];
+    
+    // Remove dragged item
+    newKeyPoints.splice(draggedIndex, 1);
+    
+    // Insert at drop position
+    newKeyPoints.splice(dropIndex, 0, draggedItem);
+    
+    setFormData(prev => ({
+      ...prev,
+      key_points: newKeyPoints
+    }));
+    
+    setDraggedIndex(null);
+    setDragOverIndex(null);
   };
 
   return (
@@ -446,7 +492,14 @@ export default function ComplianceEditorPage() {
                   {(formData.key_points || []).map((point, index) => (
                     <div
                       key={index}
-                      className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow"
+                      className={`bg-white rounded-lg border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow cursor-move ${
+                        dragOverIndex === index ? 'border-[#1F56A3] bg-[#1F56A3]/5' : 'border-gray-200'
+                      }`}
+                      draggable={!isPreviewMode}
+                      onDragStart={() => handleDragStart(index)}
+                      onDragOver={(e) => handleDragOver(e, index)}
+                      onDragLeave={handleDragLeave}
+                      onDrop={(e) => handleDrop(e, index)}
                     >
                       <div className="flex items-start gap-3">
                         <div className="flex-shrink-0 mt-1">
@@ -464,6 +517,7 @@ export default function ComplianceEditorPage() {
                               handleKeyPointChange(index, e.target.value)
                             }
                             placeholder={`Enter key point ${index + 1}...`}
+                            disabled={isPreviewMode}
                             className="border-0 bg-transparent px-0 py-0 text-gray-900 placeholder-gray-400 focus:ring-0 focus:border-0 shadow-none"
                           />
                         </div>
@@ -473,6 +527,7 @@ export default function ComplianceEditorPage() {
                             variant="ghost"
                             size="sm"
                             onClick={() => removeKeyPoint(index)}
+                            disabled={isPreviewMode}
                             className="text-red-500 hover:text-red-700 hover:bg-red-50 p-2"
                           >
                             <svg

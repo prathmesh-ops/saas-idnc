@@ -1,6 +1,7 @@
 "use client";
 
-import { Search, Calendar, Users, Filter } from "lucide-react";
+import { useState } from "react";
+import { Search, Calendar, Users, Filter, AlertCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,16 +44,34 @@ export function GlobalFilter({
   ],
   statusFilterLabel = "Status",
 }: GlobalFilterProps) {
+  const [dateError, setDateError] = useState<string>("");
+
   const handleSearchChange = (value: string) => {
     onFiltersChange({ ...filters, search: value });
   };
 
   const handleStartDateChange = (value: string) => {
-    onFiltersChange({ ...filters, startDate: value });
+    // If end date is set and new start date is greater than end date, clear end date
+    if (filters.endDate && value && new Date(value) > new Date(filters.endDate)) {
+      onFiltersChange({ ...filters, startDate: value, endDate: "" });
+      setDateError("Start date cannot be after end date. End date has been cleared.");
+      setTimeout(() => setDateError(""), 3000);
+    } else {
+      onFiltersChange({ ...filters, startDate: value });
+      setDateError("");
+    }
   };
 
   const handleEndDateChange = (value: string) => {
+    // Validate that end date is not before start date
+    if (filters.startDate && value && new Date(value) < new Date(filters.startDate)) {
+      setDateError("End date cannot be before start date.");
+      setTimeout(() => setDateError(""), 3000);
+      // Don't allow invalid date range
+      return;
+    }
     onFiltersChange({ ...filters, endDate: value });
+    setDateError("");
   };
 
   const handleAgentFilterChange = (value: string) => {
@@ -64,11 +83,13 @@ export function GlobalFilter({
   };
 
   const handleDateRangeChange = (value: string) => {
+    setDateError("");
     //@ts-ignore
     onFiltersChange({ ...filters, dateRange: value, startDate: "", endDate: "" });
   };
 
   const handleReset = () => {
+    setDateError("");
     onFiltersChange({
       search: "",
       startDate: "",
@@ -99,6 +120,14 @@ export function GlobalFilter({
           Reset All
         </Button>
       </div>
+
+      {/* Error Message */}
+      {dateError && (
+        <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
+          <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0" />
+          <span className="text-sm text-red-700">{dateError}</span>
+        </div>
+      )}
 
       {/* Filters */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -131,7 +160,7 @@ export function GlobalFilter({
               type="date"
               value={filters.startDate || ""}
               onChange={(e) => handleStartDateChange(e.target.value)}
-              max={new Date().toISOString().split("T")[0]}
+              max={new Date().toISOString().split("T")[0] && filters.endDate}
               placeholder="Start Date"
               className="bg-background hover:border-primary/50 focus:border-primary transition-all"
             />

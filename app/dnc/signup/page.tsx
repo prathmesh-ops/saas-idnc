@@ -57,7 +57,7 @@ export default function DNCSignupPage() {
     confirmPassword: "",
   });
 
-  const primaryColor = "#065f46";
+ const primaryColor = "#1F56A3"; 
   const secondaryColor = "#047857";
 
   // Shuffle animation for cards
@@ -258,7 +258,7 @@ export default function DNCSignupPage() {
                           updateField("firstName", e.target.value)
                         }
                         placeholder="John"
-                        className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base transition-all duration-200 ${
+                        className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base transition-all duration-200 ${
                           fieldErrors.firstName
                             ? "border-red-400 bg-red-50/50"
                             : "border-gray-200 hover:border-gray-300 bg-white"
@@ -286,7 +286,7 @@ export default function DNCSignupPage() {
                           updateField("lastName", e.target.value)
                         }
                         placeholder="Doe"
-                        className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base transition-all duration-200 ${
+                        className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base transition-all duration-200 ${
                           fieldErrors.lastName
                             ? "border-red-400 bg-red-50/50"
                             : "border-gray-200 hover:border-gray-300 bg-white"
@@ -314,7 +314,7 @@ export default function DNCSignupPage() {
                       value={formData.email}
                       onChange={(e) => updateField("email", e.target.value)}
                       placeholder="john@example.com"
-                      className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base transition-all duration-200 ${
+                      className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base transition-all duration-200 ${
                         fieldErrors.email
                           ? "border-red-400 bg-red-50/50"
                           : "border-gray-200 hover:border-gray-300 bg-white"
@@ -341,7 +341,7 @@ export default function DNCSignupPage() {
                       value={formData.phone}
                       onChange={(e) => updateField("phone", e.target.value)}
                       placeholder="+1234567890"
-                      className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base transition-all duration-200 ${
+                      className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base transition-all duration-200 ${
                         fieldErrors.phone
                           ? "border-red-400 bg-red-50/50"
                           : "border-gray-200 hover:border-gray-300 bg-white"
@@ -361,7 +361,8 @@ export default function DNCSignupPage() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+                    className="w-full text-white flex justify-around items-center font-semibold py-3.5 rounded-lg transition-all disabled:opacity-50 hover:opacity-90"
+              style={{ backgroundColor: primaryColor }}
                   >
                     {loading ? (
                       <>
@@ -369,10 +370,10 @@ export default function DNCSignupPage() {
                         Creating Account...
                       </>
                     ) : (
-                      <>
-                        Create Account
+                      <div className="flex flex-row items-center">
+                       <div>Create Account</div> 
                         <ArrowRight className="w-4 h-4 ml-2" />
-                      </>
+                      </div>
                     )}
                   </button>
                 </div>
@@ -382,7 +383,7 @@ export default function DNCSignupPage() {
                     Already have an account?{" "}
                     <Link
                       href="/dnc/login"
-                      className="text-emerald-600 hover:text-emerald-700 font-medium"
+                      className="text-blue-600 hover:text-blue-700 font-medium"
                     >
                       Sign in
                     </Link>
@@ -394,56 +395,79 @@ export default function DNCSignupPage() {
         </div>
       </div>
 
-      {/* Right Side - Features */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-emerald-600 to-emerald-800 p-12 flex-col justify-center">
-        <div className="max-w-lg mx-auto">
-          <div className="mb-12">
-            <h1 className="text-4xl font-bold text-white mb-4">
-              Welcome to DNC Compliance Platform
-            </h1>
-            <p className="text-emerald-100 text-lg">
-              Join thousands of organizations managing their compliance with our
-              enterprise-grade solution.
-            </p>
-          </div>
-
-          {/* Features */}
-          <div className="space-y-3">
-            {features.map((feature, idx) => (
-              <div
-                key={idx}
-                className="flex items-center gap-3 opacity-0 animate-fade-in"
-                style={{
-                  animationDelay: `${idx * 150}ms`,
-                  animationFillMode: "forwards",
-                }}
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-white/10 backdrop-blur-sm">
-                  <feature.icon className="h-5 w-5" />
-                </div>
-                <span className="text-sm font-medium text-white/90">
-                  {feature.text}
-                </span>
+      {/* Right Side - Simplified with Image and Caption */}
+            <div className="relative hidden w-1/2 overflow-hidden bg-[#192B42] lg:block">
+              {/* Subtle Background Pattern */}
+              <div className="absolute inset-0 opacity-10">
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px)",
+                    backgroundSize: "50px 50px",
+                  }}
+                />
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Footer Info */}
-        <div className="space-y-3 mt-auto">
-          <p className="text-sm font-medium text-white/70">
-            Trusted by organizations worldwide
-          </p>
-          <div className="flex gap-3">
-            <div className="rounded-md bg-white/10 px-3 py-1.5 backdrop-blur-sm">
-              <p className="text-xs font-medium">99.9% Uptime</p>
+      
+              {/* Content */}
+              <div className="relative z-10 flex h-full flex-col justify-between p-12 text-white">
+                {/* Logo */}
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#1F56A3]/30 backdrop-blur-sm">
+                    <Shield className="h-6 w-6 text-[#FFC20E]" />
+                  </div>
+                  <span className="text-2xl font-semibold tracking-tight">
+                    WestUSA DNC
+                  </span>
+                </div>
+      
+                {/* Welcome Message */}
+                <div className="space-y-8">
+                  <div className="space-y-4">
+                    <h1 className="text-4xl font-semibold leading-tight tracking-tight transition-all duration-500 text-white">
+                      Secure Access Portal
+                    </h1>
+                    <div className="h-0.5 w-16 bg-[#1F56A3]" />
+                  </div>
+      
+                  {/* Features */}
+                  <div className="space-y-3">
+                    {features.map((feature, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center gap-3 opacity-0 animate-fade-in"
+                        style={{
+                          animationDelay: `${idx * 150}ms`,
+                          animationFillMode: "forwards",
+                        }}
+                      >
+                        <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[#1F56A3]/20 backdrop-blur-sm">
+                          <feature.icon className="h-5 w-5 text-[#FFC20E]" />
+                        </div>
+                        <span className="text-sm font-medium text-white/90">
+                          {feature.text}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+      
+                {/* Footer Info */}
+                <div className="space-y-3">
+                  <p className="text-sm font-medium text-white/70">
+                    Trusted by organizations worldwide
+                  </p>
+                  <div className="flex gap-3">
+                    <div className="rounded-md bg-[#1F56A3]/30 px-3 py-1.5 backdrop-blur-sm">
+                      <p className="text-xs font-medium">99.9% Uptime</p>
+                    </div>
+                    <div className="rounded-md bg-[#1F56A3]/30 px-3 py-1.5 backdrop-blur-sm">
+                      <p className="text-xs font-medium">ISO 27001 Certified</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="rounded-md bg-white/10 px-3 py-1.5 backdrop-blur-sm">
-              <p className="text-xs font-medium">ISO 27001 Certified</p>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
