@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-toastify";
 import {
@@ -15,7 +15,7 @@ import { WestUSALogo } from "@/components/ui/WestUSALogo";
 import authService from "@/services/authService";
 import Image from "next/image";
 
-export default function VerifyEmailPage() {
+function VerifyEmailContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
@@ -24,14 +24,14 @@ export default function VerifyEmailPage() {
   const [isVerified, setIsVerified] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // useEffect(() => {
-  //   if (!token) {
-  //     setError("Invalid verification link. Please check your email and try again.");
-  //     return;
-  //   }
+  useEffect(() => {
+    if (!token) {
+      setError("Invalid verification link. Please check your email and try again.");
+      return;
+    }
 
-  //   verifyEmail();
-  // }, [token]);
+    verifyEmail();
+  }, [token]);
 
   const verifyEmail = async () => {
     if (!token) return;
@@ -239,5 +239,20 @@ export default function VerifyEmailPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+export default function VerifyEmailPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-gray-50 to-slate-100 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-12 h-12 animate-spin text-blue-600 mx-auto mb-4" />
+          <p className="text-gray-600">Loading verification page...</p>
+        </div>
+      </div>
+    }>
+      <VerifyEmailContent />
+    </Suspense>
   );
 }
