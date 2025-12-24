@@ -47,6 +47,11 @@ export default function DNCSignupPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [signupSuccess, setSignupSuccess] = useState(false);
+  const [domainValidationLoading, setDomainValidationLoading] = useState(false);
+  const [domainValidationError, setDomainValidationError] = useState("");
+
+  // Ref for email input auto-focus
+  const emailInputRef = useRef<HTMLInputElement>(null);
 
   const [formData, setFormData] = useState<SignupFormData>({
     firstName: "",
@@ -68,9 +73,56 @@ export default function DNCSignupPage() {
     return () => clearInterval(timer);
   }, []);
 
+  // Auto-focus email input on mount
+  useEffect(() => {
+    if (emailInputRef.current) {
+      emailInputRef.current.focus();
+    }
+  }, []);
+
+  // Domain validation function
+  const validateEmailDomain = async (email: string): Promise<boolean> => {
+    if (!email || !email.includes("@")) return true; // Skip validation if email is incomplete
+    
+    const domain = email.split("@")[1].toLowerCase();
+    if (!domain) return true;
+    
+    setDomainValidationLoading(true);
+    setDomainValidationError("");
+    
+    try {
+      const { default: whitelistDomainService } = await import("@/services/whitelistDomainService");
+      // Use organization ID 41 as default (from existing signup code)
+      const domains = await whitelistDomainService.getAll(41, "active");
+      
+      const isDomainWhitelisted = domains.some(whitelistDomain => 
+        whitelistDomain.domain.toLowerCase() === domain
+      );
+      
+      if (!isDomainWhitelisted) {
+        setDomainValidationError(`Domain '${domain}' is not allowed for registration`);
+        // Focus email input when domain validation fails
+        setTimeout(() => {
+          if (emailInputRef.current) {
+            emailInputRef.current.focus();
+          }
+        }, 100);
+        return false;
+      }
+      
+      return true;
+    } catch (error: any) {
+      console.error("Domain validation error:", error);
+      // Don't block signup if whitelist service fails, but log the error
+      return true;
+    } finally {
+      setDomainValidationLoading(false);
+    }
+  };
+
   // Validation functions
 
-  const updateField = (name: keyof SignupFormData, value: string) => {
+  const updateField = async (name: keyof SignupFormData, value: string) => {
     let filteredValue = value;
 
     // Apply input filtering
@@ -92,6 +144,9 @@ export default function DNCSignupPage() {
           )}`;
         }
         break;
+      case "email":
+        filteredValue = value.toLowerCase();
+        break;
     }
 
     setFormData({ ...formData, [name]: filteredValue });
@@ -104,6 +159,11 @@ export default function DNCSignupPage() {
         return newErrors;
       });
     }
+
+    // Validate domain when email changes
+    if (name === "email" && filteredValue.includes("@")) {
+      await validateEmailDomain(filteredValue);
+    }
   };
 
   const handleSignup = async () => {
@@ -114,6 +174,26 @@ export default function DNCSignupPage() {
     if (!formData.lastName.trim()) errors.lastName = "Last name is required";
     if (!formData.email.trim()) errors.email = "Email is required";
     if (!formData.phone.trim()) errors.phone = "Phone is required";
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (formData.email && !emailRegex.test(formData.email)) {
+      errors.email = "Please enter a valid email address";
+    }
+
+    // Validate domain whitelist
+    if (formData.email && emailRegex.test(formData.email)) {
+      const isDomainValid = await validateEmailDomain(formData.email);
+      if (!isDomainValid) {
+        errors.email = domainValidationError || "Email domain is not allowed for registration";
+        // Focus email input when domain validation fails
+        setTimeout(() => {
+          if (emailInputRef.current) {
+            emailInputRef.current.focus();
+          }
+        }, 100);
+      }
+    }
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
@@ -310,21 +390,33 @@ export default function DNCSignupPage() {
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                     <input
+                      ref={emailInputRef}
                       type="email"
                       value={formData.email}
                       onChange={(e) => updateField("email", e.target.value)}
                       placeholder="john@example.com"
                       className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base transition-all duration-200 ${
-                        fieldErrors.email
+                        fieldErrors.email || domainValidationError
                           ? "border-red-400 bg-red-50/50"
                           : "border-gray-200 hover:border-gray-300 bg-white"
                       }`}
                     />
+                    {domainValidationLoading && (
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                        <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                      </div>
+                    )}
                   </div>
                   {fieldErrors.email && (
                     <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
                       <AlertCircle className="w-4 h-4" />
                       {fieldErrors.email}
+                    </p>
+                  )}
+                  {domainValidationError && !fieldErrors.email && (
+                    <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
+                      <AlertCircle className="w-4 h-4" />
+                      {domainValidationError}
                     </p>
                   )}
                 </div>

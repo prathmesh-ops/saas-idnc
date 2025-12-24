@@ -2,23 +2,26 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Shield, LogOut, Menu, Settings, Save, Globe, Plus, Trash2, Edit, Users, Mail, Building } from "lucide-react";
+import { Shield, LogOut, Menu, Settings, Save, Globe, Plus, Trash2, Edit, Users, Mail, Building, Loader2 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { toast } from "react-toastify";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
+import { useAppSelector } from "@/redux/hooks/useRedux";
 
-interface DomainAccess {
+interface WhitelistDomain {
   id: string;
   domain: string;
-  isActive: boolean;
+  status: "active" | "inactive";
   createdAt: string;
+  updatedAt?: string;
   description?: string;
 }
 
 export default function SettingsPage() {
   const router = useRouter();
   const { tenant } = useTenant();
+  const user = useAppSelector(state => state.auth.user);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"general" | "domain">("general");
   const [showComingSoon, setShowComingSoon] = useState(true); // Default to coming soon
@@ -31,6 +34,11 @@ export default function SettingsPage() {
     smsNotifications: false,
   });
   const [activeView, setActiveView] = useState("settings");
+
+  // Whitelist domain state
+  const [whitelistDomains, setWhitelistDomains] = useState<WhitelistDomain[]>([]);
+  const [domainsLoading, setDomainsLoading] = useState(false);
+  const [domainsError, setDomainsError] = useState<string | null>(null);
 
   // Load settings on mount
   useEffect(() => {
@@ -46,32 +54,45 @@ export default function SettingsPage() {
     loadSettings();
   }, []);
 
-  // Domain Access State
-  const [domainAccesses, setDomainAccesses] = useState<DomainAccess[]>([
-    {
-      id: "1",
-      domain: "company1.com",
-      isActive: true,
-      createdAt: "2024-01-15",
-      description: "Main company domain for sales team",
-    },
-    {
-      id: "2", 
-      domain: "company2.com",
-      isActive: true,
-      createdAt: "2024-01-20",
-      description: "Secondary domain for marketing team",
-    },
-  ]);
+  // Load whitelist domains on mount and when tab changes
+  useEffect(() => {
+    if (activeTab === "domain") {
+      loadWhitelistDomains();
+    }
+  }, [activeTab]);
+
+  const loadWhitelistDomains = async () => {
+    // Get organization ID with fallback
+    const organizationId = user?.organization_id || "41"; // Fallback to 41 for testing
+    
+    if (!organizationId) {
+      setDomainsError("Organization ID not found. Please log in again.");
+      return;
+    }
+    
+    setDomainsLoading(true);
+    setDomainsError(null);
+    try {
+      const { default: whitelistDomainService } = await import("@/services/whitelistDomainService");
+      const domains = await whitelistDomainService.getAll(parseInt(organizationId));
+      setWhitelistDomains(domains);
+    } catch (error: any) {
+      console.error("Load domains error:", error);
+      setDomainsError(error.message);
+      toast.error(error.message || "Failed to load whitelist domains");
+    } finally {
+      setDomainsLoading(false);
+    }
+  };
 
   const [showAddDomainModal, setShowAddDomainModal] = useState(false);
-  const [editingDomain, setEditingDomain] = useState<DomainAccess | null>(null);
+  const [editingDomain, setEditingDomain] = useState<WhitelistDomain | null>(null);
   const [newDomain, setNewDomain] = useState({
     domain: "",
     description: "",
-    isActive: true,
+    status: "active" as "active" | "inactive",
   });
-
+console.log(newDomain,"newDomain")
   const handleSave = async () => {
     try {
       const { default: settingsService } = await import("@/services/settingsService");
@@ -92,63 +113,107 @@ export default function SettingsPage() {
     }
   };
 
-  // Domain Management Functions
-  const handleAddDomain = () => {
+  // Whitelist Domain Management Functions
+  const handleAddDomain = async () => {
+    console.log(newDomain.domain.trim(), user, "newdomain");
+    
     if (!newDomain.domain.trim()) {
       toast.error("Domain is required");
       return;
     }
 
-    if (editingDomain) {
-      // Update existing domain
-      setDomainAccesses(prev => 
-        prev.map(domain => 
-          domain.id === editingDomain.id 
-            ? { ...domain, ...newDomain, createdAt: domain.createdAt }
-            : domain
-        )
-      );
-      toast.success("Domain access updated successfully!");
-      setEditingDomain(null);
-    } else {
-      // Add new domain
-      const newDomainEntry: DomainAccess = {
-        id: Date.now().toString(),
-        ...newDomain,
-        createdAt: new Date().toISOString().split('T')[0],
-      };
-      setDomainAccesses(prev => [...prev, newDomainEntry]);
-      toast.success("Domain access added successfully!");
+    // Get organization ID with fallback
+    const organizationId = user?.organization_id || "41"; // Fallback to 41 for testing
+    
+    if (!organizationId) {
+      toast.error("Organization ID not found. Please log in again.");
+      return;
     }
 
-    setNewDomain({ domain: "", description: "", isActive: true });
-    setShowAddDomainModal(false);
+    try {
+      const { default: whitelistDomainService } = await import("@/services/whitelistDomainService");
+      
+      if (editingDomain) {
+        // Update existing domain
+        await whitelistDomainService.update(
+          parseInt(organizationId),
+          editingDomain.id,
+          {
+            status: newDomain.status,
+            description: newDomain.description || undefined,
+          }
+        );
+        toast.success("Domain updated successfully!");
+        setEditingDomain(null);
+      } else {
+        // Add new domain
+        await whitelistDomainService.create(parseInt(organizationId), {
+          domain: newDomain.domain,
+          status: newDomain.status,
+          description: newDomain.description || undefined,
+        });
+        toast.success("Domain added successfully!");
+      }
+
+      setNewDomain({ domain: "", description: "", status: "active" });
+      setShowAddDomainModal(false);
+      loadWhitelistDomains(); // Reload the list
+    } catch (error: any) {
+      console.error("Domain save error:", error);
+      toast.error(error.message || "Failed to save domain");
+    }
   };
 
-  const handleEditDomain = (domain: DomainAccess) => {
+  const handleEditDomain = (domain: WhitelistDomain) => {
     setEditingDomain(domain);
     setNewDomain({
       domain: domain.domain,
       description: domain.description || "",
-      isActive: domain.isActive,
+      status: domain.status,
     });
     setShowAddDomainModal(true);
   };
 
-  const handleDeleteDomain = (id: string) => {
-    setDomainAccesses(prev => prev.filter(domain => domain.id !== id));
-    toast.success("Domain access removed successfully!");
+  const handleDeleteDomain = async (id: string) => {
+    // Get organization ID with fallback
+    const organizationId = user?.organization_id || "41"; // Fallback to 41 for testing
+    
+    if (!organizationId) {
+      toast.error("Organization ID not found. Please log in again.");
+      return;
+    }
+    
+    try {
+      const { default: whitelistDomainService } = await import("@/services/whitelistDomainService");
+      await whitelistDomainService.delete(parseInt(organizationId), id);
+      toast.success("Domain deleted successfully!");
+      loadWhitelistDomains(); // Reload the list
+    } catch (error: any) {
+      console.error("Delete domain error:", error);
+      toast.error(error.message || "Failed to delete domain");
+    }
   };
 
-  const handleToggleDomainStatus = (id: string) => {
-    setDomainAccesses(prev => 
-      prev.map(domain => 
-        domain.id === id 
-          ? { ...domain, isActive: !domain.isActive }
-          : domain
-      )
-    );
+  const handleToggleDomainStatus = async (id: string, currentStatus: "active" | "inactive") => {
+    // Get organization ID with fallback
+    const organizationId = user?.organization_id || "41"; // Fallback to 41 for testing
+    
+    if (!organizationId) {
+      toast.error("Organization ID not found. Please log in again.");
+      return;
+    }
+    
+    try {
+      const { default: whitelistDomainService } = await import("@/services/whitelistDomainService");
+      await whitelistDomainService.toggleStatus(parseInt(organizationId), id, currentStatus);
+      toast.success(`Domain ${currentStatus === "active" ? "deactivated" : "activated"} successfully!`);
+      loadWhitelistDomains(); // Reload the list
+    } catch (error: any) {
+      console.error("Toggle domain status error:", error);
+      toast.error(error.message || "Failed to toggle domain status");
+    }
   };
+
   const handleViewChange = (view: string) => {
     setActiveView(view);
     if (view !== "settings") {
@@ -379,57 +444,86 @@ export default function SettingsPage() {
                   </div>
 
                   {/* Domain List */}
-                  <div className="space-y-4">
-                    {domainAccesses.map((domainAccess) => (
-                      <div key={domainAccess.id} className="border rounded-lg p-4 space-y-4">
-                        <div className="flex justify-between items-start">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-3 mb-2">
-                              <Globe className="w-5 h-5 text-primary" />
-                              <h4 className="font-semibold text-foreground">{domainAccess.domain}</h4>
-                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                domainAccess.isActive 
-                                  ? "bg-green-100 text-green-800" 
-                                  : "bg-gray-100 text-gray-800"
-                              }`}>
-                                {domainAccess.isActive ? "Active" : "Inactive"}
-                              </span>
+                  {domainsLoading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                      <span className="ml-2 text-muted-foreground">Loading domains...</span>
+                    </div>
+                  ) : domainsError ? (
+                    <div className="text-center py-8">
+                      <p className="text-red-600 mb-4">{domainsError}</p>
+                      <button
+                        onClick={loadWhitelistDomains}
+                        className="px-4 py-2 bg-primary text-white rounded-lg hover:opacity-90 transition-opacity"
+                      >
+                        Retry
+                      </button>
+                    </div>
+                  ) : whitelistDomains.length === 0 ? (
+                    <div className="text-center py-8 border-2 border-dashed border-muted rounded-lg">
+                      <Globe className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                      <p className="text-muted-foreground mb-4">No whitelist domains configured</p>
+                      <button
+                        onClick={() => setShowAddDomainModal(true)}
+                        className="px-4 py-2 bg-primary text-white rounded-lg hover:opacity-90 transition-opacity"
+                      >
+                        Add Your First Domain
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {whitelistDomains.map((domain:any) => (
+                        <div key={domain.id} className="border rounded-lg p-4 space-y-4">
+                          <div className="flex justify-between items-start">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-3 mb-2">
+                                <Globe className="w-5 h-5 text-primary" />
+                                <h4 className="font-semibold text-foreground">{domain.domain}</h4>
+                                <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                  domain.status === "active" 
+                                    ? "bg-green-100 text-green-800" 
+                                    : "bg-gray-100 text-gray-800"
+                                }`}>
+                                  {domain.status === "active" ? "Active" : "Inactive"}
+                                </span>
+                              </div>
+                              <div className="text-sm text-muted-foreground">
+                                {/* <p>Created: {new Date(domain.updated_at).toLocaleDateString()}</p> */}
+                                <p>Last updated: {new Date(domain.updated_at).toLocaleDateString()}</p>
+                                {domain.description && (
+                                  <p className="mt-1">{domain.description}</p>
+                                )}
+                              </div>
                             </div>
-                            <div className="text-sm text-muted-foreground">
-                              <p>Created: {domainAccess.createdAt}</p>
-                              {domainAccess.description && (
-                                <p className="mt-1">{domainAccess.description}</p>
-                              )}
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => handleToggleDomainStatus(domain.id, domain.status)}
+                                className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
+                                  domain.status === "active"
+                                    ? "bg-yellow-100 text-yellow-800 hover:bg-yellow-200"
+                                    : "bg-green-100 text-green-800 hover:bg-green-200"
+                                }`}
+                              >
+                                {domain.status === "active" ? "Deactivate" : "Activate"}
+                              </button>
+                              <button
+                                onClick={() => handleEditDomain(domain)}
+                                className="p-2 bg-blue-100 text-blue-800 rounded-lg hover:bg-blue-200 transition-colors"
+                              >
+                                <Edit className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteDomain(domain.id)}
+                                className="p-2 bg-red-100 text-red-800 rounded-lg hover:bg-red-200 transition-colors"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
                             </div>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <button
-                              onClick={() => handleToggleDomainStatus(domainAccess.id)}
-                              className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
-                                domainAccess.isActive
-                                  ? "bg-yellow-100 text-yellow-800 hover:bg-yellow-200"
-                                  : "bg-green-100 text-green-800 hover:bg-green-200"
-                              }`}
-                            >
-                              {domainAccess.isActive ? "Deactivate" : "Activate"}
-                            </button>
-                            <button
-                              onClick={() => handleEditDomain(domainAccess)}
-                              className="p-2 bg-blue-100 text-blue-800 rounded-lg hover:bg-blue-200 transition-colors"
-                            >
-                              <Edit className="w-4 h-4" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteDomain(domainAccess.id)}
-                              className="p-2 bg-red-100 text-red-800 rounded-lg hover:bg-red-200 transition-colors"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
                           </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -459,7 +553,7 @@ export default function SettingsPage() {
                 onClick={() => {
                   setShowAddDomainModal(false);
                   setEditingDomain(null);
-                  setNewDomain({ domain: "", description: "", isActive: true });
+                  setNewDomain({ domain: "", description: "", status: "active" });
                 }}
                 className="p-2 hover:bg-muted rounded-lg transition-colors"
               >
@@ -501,8 +595,8 @@ export default function SettingsPage() {
                   </div>
                   <input
                     type="checkbox"
-                    checked={newDomain.isActive}
-                    onChange={(e) => setNewDomain({ ...newDomain, isActive: e.target.checked })}
+                    checked={newDomain.status === "active"}
+                    onChange={(e) => setNewDomain({ ...newDomain, status: e.target.checked ? "active" : "inactive" })}
                     className="w-5 h-5 rounded border-border text-primary focus:ring-2 focus:ring-primary"
                   />
                 </label>
@@ -514,7 +608,7 @@ export default function SettingsPage() {
                   onClick={() => {
                     setShowAddDomainModal(false);
                     setEditingDomain(null);
-                    setNewDomain({ domain: "", description: "", isActive: true });
+                    setNewDomain({ domain: "", description: "", status: "active" });
                   }}
                   className="px-4 py-2 border border-border rounded-lg font-medium hover:bg-muted transition-colors"
                 >

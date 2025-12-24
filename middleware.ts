@@ -23,7 +23,9 @@ export async function middleware(request: NextRequest) {
   const isDNCTenantDomain =
     (domain.endsWith(".onpointsoft.com") && !domain.startsWith("idnc.")) ||
     domain === "localhost" ||
-    domain.startsWith("localhost:");
+    domain.startsWith("localhost:") ||
+    domain === "westusa" ||
+    domain.startsWith("westusa.");
 
   /* ---------------- SUPER ADMIN ---------------- */
   if (isSuperAdminDomain) {
@@ -58,7 +60,15 @@ export async function middleware(request: NextRequest) {
 
   /* ---------------- DNC TENANT ---------------- */
   if (isDNCTenantDomain) {
-    const subdomain = domain === "localhost" ? "dev" : domain.split(".")[0];
+    let subdomain: string;
+    if (domain === "localhost" || domain.startsWith("localhost:")) {
+      subdomain = "dev";
+    } else if (domain === "westusa" || domain.startsWith("westusa.")) {
+      subdomain = "westusa";
+    } else {
+      subdomain = domain.split(".")[0];
+    }
+    
     const accessToken = request.cookies.get("access_token")?.value;
     const isAuthenticated = !!accessToken;
 
@@ -80,25 +90,15 @@ export async function middleware(request: NextRequest) {
 
     /* /dnc */
     if (url.pathname === "/dnc") {
-      if (isAuthenticated) {
-        return NextResponse.redirect(
-          new URL("/dnc/dashboard", request.url)
-        );
-      }
-
-      const response = NextResponse.rewrite(url);
-      response.cookies.set("tenant_id", `dnc_${subdomain}`, {
-        httpOnly: false,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 60 * 60 * 24,
-      });
-      return response;
+      // Always redirect to login as default landing page
+      return NextResponse.redirect(
+        new URL("/dnc/login", request.url)
+      );
     }
 
-    /* Root → /dnc */
+    /* Root → /dnc/login */
     if (url.pathname === "/" || url.pathname === "") {
-      url.pathname = "/dnc";
+      url.pathname = "/dnc/login";
       const response = NextResponse.rewrite(url);
       response.cookies.set("tenant_id", `dnc_${subdomain}`, {
         httpOnly: false,
@@ -163,8 +163,8 @@ export async function middleware(request: NextRequest) {
       return response;
     }
 
-    /* Catch-all: redirect unknown routes to /dnc */
-    url.pathname = "/dnc";
+    /* Catch-all: redirect unknown routes to /dnc/login */
+    url.pathname = "/dnc/login";
     const response = NextResponse.rewrite(url);
     response.cookies.set("tenant_id", `dnc_${subdomain}`, {
       httpOnly: false,

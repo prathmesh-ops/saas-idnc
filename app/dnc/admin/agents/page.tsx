@@ -237,7 +237,6 @@ export default function AgentManagementPage() {
         pageLimit,
         filterParams
       );
-      console.log(response, "response");
 
       // Map API response to component interface
       const mappedAgents: Agent[] = (response.data || []).map((agent: any) => ({
