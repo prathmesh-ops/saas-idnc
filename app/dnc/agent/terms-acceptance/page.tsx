@@ -79,6 +79,7 @@ export default function TermsAcceptancePage() {
     new Set()
   );
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [acceptingTermId, setAcceptingTermId] = useState<string | null>(null);
   const [userInfo, setUserInfo] = useState({
     name: "User",
     email: "",
@@ -149,7 +150,7 @@ export default function TermsAcceptancePage() {
     }
   }, [error]);
 
-  // Toggle current step acceptance
+  // Toggle current step acceptance (local state only)
   const toggleCurrentStepAcceptance = () => {
     if (!currentTerm) return;
     const newAccepted = new Set(acceptedTermIds);
@@ -161,16 +162,31 @@ export default function TermsAcceptancePage() {
     setAcceptedTermIds(newAccepted);
   };
 
-  // Navigate to next step or submit
-  const handleNext = () => {
+  // Navigate to next step with API call
+  const handleNext = async () => {
     if (!isCurrentStepAccepted) {
       toast.error("Please accept this term to continue.");
       return;
     }
-    if (isLastStep) {
-      handleSubmit();
-    } else {
-      setCurrentStep(currentStep + 1);
+
+    // Call API to accept the current term
+    try {
+      setAcceptingTermId(currentTerm.id);
+      const termId = parseInt(currentTerm.id, 10);
+      await dispatch(acceptComplianceTerms([termId]) as any);
+      
+      // toast.success(`"${currentTerm.title}" accepted successfully!`);
+      
+      if (isLastStep) {
+        handleSubmit();
+      } else {
+        setCurrentStep(currentStep + 1);
+      }
+    } catch (error: any) {
+      console.error("Failed to accept term:", error);
+      toast.error(error.message || "Failed to accept term. Please try again.");
+    } finally {
+      setAcceptingTermId(null);
     }
   };
 
@@ -181,43 +197,36 @@ export default function TermsAcceptancePage() {
     }
   };
 
-  // Handle final submit
+  // Handle final submit - just redirect since terms are already accepted individually
   const handleSubmit = async () => {
     if (acceptedTermIds.size !== totalSteps) {
       toast.error("Please accept all terms and conditions to continue.");
       return;
     }
 
-    try {
-      const termIds = Array.from(acceptedTermIds).map((id) => parseInt(id, 10));
-      await dispatch(acceptComplianceTerms(termIds) as any);
+    // Update localStorage to reflect terms acceptance
+    localStorage.setItem("user_accepted_all_terms", "true");
+    localStorage.setItem("pending_terms_count", "0");
 
-      // Update localStorage to reflect terms acceptance
-      localStorage.setItem("user_accepted_all_terms", "true");
-      localStorage.setItem("pending_terms_count", "0");
+    // Clear session redirect flag since terms are now accepted
+    sessionStorage.removeItem("terms_redirected");
 
-      // Clear session redirect flag since terms are now accepted
-      sessionStorage.removeItem("terms_redirected");
-
-      // Redirect based on user role
-      const userStr = localStorage.getItem("user");
-      if (userStr) {
-        const user = JSON.parse(userStr);
-        const userRole = user.role_code || user.role_name;
-        if (
-          userRole === "organization_admin" ||
-          userRole === "admin" ||
-          userRole === "Admin"
-        ) {
-          router.replace("/dnc/admin/dashboard");
-        } else if (userRole === "agent" || userRole === "Agent") {
-          router.replace("/dnc/agent/dashboard");
-        } else {
-          router.replace("/dnc/admin/dashboard");
-        }
+    // Redirect based on user role
+    const userStr = localStorage.getItem("user");
+    if (userStr) {
+      const user = JSON.parse(userStr);
+      const userRole = user.role_code || user.role_name;
+      if (
+        userRole === "organization_admin" ||
+        userRole === "admin" ||
+        userRole === "Admin"
+      ) {
+        router.replace("/dnc/admin/dashboard");
+      } else if (userRole === "agent" || userRole === "Agent") {
+        router.replace("/dnc/agent/dashboard");
+      } else {
+        router.replace("/dnc/admin/dashboard");
       }
-    } catch (err) {
-      console.error("Failed to accept terms:", err);
     }
   };
 
@@ -243,7 +252,7 @@ export default function TermsAcceptancePage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-gray-50 to-slate-100 flex items-center justify-center">
-        <div className="text-center">
+        <div className="text-center flex flex-col justify-center items-center">
           <div className="relative">
             <div className="w-16 h-16 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-2xl flex items-center justify-center shadow-lg">
               <Loader2 className="w-8 h-8 animate-spin text-white" />
@@ -265,7 +274,7 @@ export default function TermsAcceptancePage() {
   if (pendingTerms.length === 0) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-gray-50 to-slate-100 flex items-center justify-center">
-        <div className="text-center flex justify-center">
+        <div className="text-center flex flex-col justify-center items-center">
           <div className="relative mb-6">
             <div className="w-20 h-20 bg-gradient-to-br from-green-500 to-green-600 rounded-2xl flex items-center justify-center shadow-lg">
               <CheckCircle2 className="w-10 h-10 text-white" />
@@ -639,19 +648,19 @@ export default function TermsAcceptancePage() {
 
                       <button
                         onClick={handleNext}
-                        disabled={!isCurrentStepAccepted || accepting}
+                        disabled={!isCurrentStepAccepted || acceptingTermId === currentTerm.id}
                         className={`flex items-center gap-3 px-8 py-4 rounded-2xl font-bold text-lg transition-all duration-200 ${
-                          isCurrentStepAccepted && !accepting
+                          isCurrentStepAccepted && acceptingTermId !== currentTerm.id
                             ? isLastStep
                               ? "bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700 shadow-xl hover:shadow-2xl hover:scale-105"
                               : "bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700 shadow-xl hover:shadow-2xl hover:scale-105"
                             : "bg-gray-200 text-gray-400 cursor-not-allowed"
                         }`}
                       >
-                        {accepting ? (
+                        {acceptingTermId === currentTerm.id ? (
                           <>
                             <Loader2 className="w-5 h-5 animate-spin" />
-                            <span>Processing...</span>
+                            <span>Accepting...</span>
                           </>
                         ) : isLastStep ? (
                           <>

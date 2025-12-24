@@ -21,13 +21,43 @@ import {
   Mail,
   Key,
   AlertCircle,
+  FileCheck,
+  BarChart3,
+  Globe,
+  Check,
+  Search,
+  FileText,
 } from "lucide-react";
 
 const features = [
-  { icon: Shield, text: "Enterprise-Grade Security" },
-  { icon: TrendingUp, text: "Real-Time Analytics Dashboard" },
-  { icon: Users, text: "Multi-Agent Management" },
-  { icon: Lock, text: "Secure Two-Factor Authentication" },
+  { icon: Shield, text: "DNC Compliance Management" },
+  { icon: FileCheck, text: "Real-time Phone Number Verification" },
+  { icon: BarChart3, text: "Advanced Analytics & Reporting" },
+  { icon: Users, text: "Multi-Agent Collaboration" },
+];
+
+const steps = [
+  {
+    icon: FileCheck,
+    title: "Register Your Account",
+    description: "Create your secure account using your organization email address and complete the required TCPA acknowledgment.",
+    color: "from-[#1F56A3] to-[#192B42]",
+    borderColor: "border-[#1F56A3]/20",
+  },
+  {
+    icon: Globe,
+    title: "Add Numbers to IDNC",
+    description: "Register phone numbers individually or in bulk to your Internal DNC list, ensuring compliance.",
+    color: "from-[#FFC20E] to-[#1F56A3]",
+    borderColor: "border-[#FFC20E]/20",
+  },
+  {
+    icon: Shield,
+    title: "Verify & Monitor",
+    description: "Search any phone number instantly to verify registration status across both IDNC and National DNC databases.",
+    color: "from-[#BA2C2C] to-[#1F56A3]",
+    borderColor: "border-[#BA2C2C]/20",
+  },
 ];
 
 interface SignupFormData {
@@ -238,328 +268,424 @@ export default function DNCSignupPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row">
-      {/* Left Side - Signup Form */}
-      <div className="w-full lg:w-1/2 flex flex-col justify-center items-center py-8 px-4 sm:px-6 lg:px-8 min-h-screen lg:min-h-0">
-        <div className="mb-8 sm:mb-12 text-center">
-          <div
-            onClick={() => router.push("/dnc")}
-            className="flex items-center gap-3 mb-2 justify-center"
-          >
-            <Image
-              src="/logo.png"
-              alt={"Logo"}
-              width={160}
-              height={54}
-              className="rounded-lg w-fit h-auto cursor-pointer"
+    <div className="min-h-screen bg-gradient-to-br from-slate-600 via-indigo-800 to-emerald-800 relative overflow-hidden">
+      {/* Enhanced Background Elements */}
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-slate-600/90 via-indigo-950/80 to-emerald-900/70"></div>
+        <div className="absolute top-20 left-20 w-96 h-96 bg-gradient-to-r from-white/10 to-green-300/20 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute bottom-20 right-20 w-80 h-80 bg-gradient-to-r from-emerald-300/20 to-slate-300/20 rounded-full blur-3xl animate-pulse" style={{ animationDuration: "8s" }}></div>
+        <div className="absolute top-1/2 left-1/3 w-64 h-64 bg-gradient-to-r from-blue-300/20 to-green-300/20 rounded-full blur-2xl animate-spin" style={{ animationDuration: "20s" }}></div>
+        {/* Grid Pattern Overlay */}
+        <div className="absolute inset-0 opacity-30">
+          <div className="h-full w-full">
+            <div
+              className="absolute inset-0"
+              style={{
+                backgroundImage: "linear-gradient(rgba(255,255,255,.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.1) 1px, transparent 1px)",
+                backgroundSize: "50px 50px",
+              }}
             />
           </div>
         </div>
-
-        <div className="absolute top-8 right-8 hidden lg:block">
-          <Link
-            href="/dnc/login"
-            className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Login</span>
-          </Link>
-        </div>
-
-        <div className="w-full max-w-lg md:max-w-md mx-auto px-4 sm:px-0">
-          {signupSuccess ? (
-            /* Confirmation Page */
-            <div className="text-center py-12">
-              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                <Mail className="w-8 h-8 text-green-600" />
-              </div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">
-                Please Check Your Email
-              </h2>
-              <p className="text-gray-600 mb-6">
-                We've sent a confirmation email to{" "}
-                <strong>{formData.email}</strong>. Please check your inbox and
-                click the verification link to activate your account.
-              </p>
-              <div className="space-y-4">
-                <p className="text-sm text-gray-500">
-                  Didn't receive the email? Check your spam folder or
-                  <button className="text-green-600 hover:text-green-700 font-medium ml-1">
-                    click here to resend
-                  </button>
-                  .
-                </p>
-                <Link
-                  href="/dnc/login"
-                  className="inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-green-600 hover:bg-green-700 transition-colors"
-                >
-                  Go to Login
-                </Link>
-              </div>
-            </div>
-          ) : (
-            /* Signup Form */
-            <>
-              <div className="text-center mb-8">
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                  Create Account
-                </h1>
-                <p className="text-gray-600">
-                  Join our DNC compliance platform
-                </p>
-              </div>
-
-              {error && (
-                <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4" />
-                  {error}
-                </div>
-              )}
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleSignup();
-                }}
-                className="space-y-6"
-              >
-                {/* Name Fields */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      First Name <span className="text-red-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                      <input
-                        type="text"
-                        value={formData.firstName}
-                        onChange={(e) =>
-                          updateField("firstName", e.target.value)
-                        }
-                        placeholder="John"
-                        className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base transition-all duration-200 ${
-                          fieldErrors.firstName
-                            ? "border-red-400 bg-red-50/50"
-                            : "border-gray-200 hover:border-gray-300 bg-white"
-                        }`}
-                      />
-                    </div>
-                    {fieldErrors.firstName && (
-                      <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
-                        <AlertCircle className="w-4 h-4" />
-                        {fieldErrors.firstName}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Last Name <span className="text-red-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                      <input
-                        type="text"
-                        value={formData.lastName}
-                        onChange={(e) =>
-                          updateField("lastName", e.target.value)
-                        }
-                        placeholder="Doe"
-                        className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base transition-all duration-200 ${
-                          fieldErrors.lastName
-                            ? "border-red-400 bg-red-50/50"
-                            : "border-gray-200 hover:border-gray-300 bg-white"
-                        }`}
-                      />
-                    </div>
-                    {fieldErrors.lastName && (
-                      <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
-                        <AlertCircle className="w-4 h-4" />
-                        {fieldErrors.lastName}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Email Field */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Email Address <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input
-                      ref={emailInputRef}
-                      type="email"
-                      value={formData.email}
-                      onChange={(e) => updateField("email", e.target.value)}
-                      placeholder="john@example.com"
-                      className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base transition-all duration-200 ${
-                        fieldErrors.email || domainValidationError
-                          ? "border-red-400 bg-red-50/50"
-                          : "border-gray-200 hover:border-gray-300 bg-white"
-                      }`}
-                    />
-                    {domainValidationLoading && (
-                      <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                        <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                      </div>
-                    )}
-                  </div>
-                  {fieldErrors.email && (
-                    <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
-                      <AlertCircle className="w-4 h-4" />
-                      {fieldErrors.email}
-                    </p>
-                  )}
-                  {domainValidationError && !fieldErrors.email && (
-                    <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
-                      <AlertCircle className="w-4 h-4" />
-                      {domainValidationError}
-                    </p>
-                  )}
-                </div>
-
-                {/* Phone Field */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Phone Number <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input
-                      type="tel"
-                      value={formData.phone}
-                      onChange={(e) => updateField("phone", e.target.value)}
-                      placeholder="+1234567890"
-                      className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base transition-all duration-200 ${
-                        fieldErrors.phone
-                          ? "border-red-400 bg-red-50/50"
-                          : "border-gray-200 hover:border-gray-300 bg-white"
-                      }`}
-                    />
-                  </div>
-                  {fieldErrors.phone && (
-                    <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
-                      <AlertCircle className="w-4 h-4" />
-                      {fieldErrors.phone}
-                    </p>
-                  )}
-                </div>
-
-                {/* Submit Button */}
-                <div>
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full text-white flex justify-around items-center font-semibold py-3.5 rounded-lg transition-all disabled:opacity-50 hover:opacity-90"
-              style={{ backgroundColor: primaryColor }}
-                  >
-                    {loading ? (
-                      <>
-                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-                        Creating Account...
-                      </>
-                    ) : (
-                      <div className="flex flex-row items-center">
-                       <div>Create Account</div> 
-                        <ArrowRight className="w-4 h-4 ml-2" />
-                      </div>
-                    )}
-                  </button>
-                </div>
-
-                <div className="text-center">
-                  <p className="text-sm text-gray-600">
-                    Already have an account?{" "}
-                    <Link
-                      href="/dnc/login"
-                      className="text-blue-600 hover:text-blue-700 font-medium"
-                    >
-                      Sign in
-                    </Link>
-                  </p>
-                </div>
-              </form>
-            </>
-          )}
-        </div>
       </div>
 
-      {/* Right Side - Simplified with Image and Caption */}
-            <div className="relative hidden w-1/2 overflow-hidden bg-[#192B42] lg:block">
-              {/* Subtle Background Pattern */}
-              <div className="absolute inset-0 opacity-10">
-                <div
-                  className="absolute inset-0"
-                  style={{
-                    backgroundImage:
-                      "linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px)",
-                    backgroundSize: "50px 50px",
-                  }}
-                />
-              </div>
-      
-              {/* Content */}
-              <div className="relative z-10 flex h-full flex-col justify-between p-12 text-white">
-                {/* Logo */}
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#1F56A3]/30 backdrop-blur-sm">
-                    <Shield className="h-6 w-6 text-[#FFC20E]" />
-                  </div>
-                  <span className="text-2xl font-semibold tracking-tight">
-                    WestUSA DNC
-                  </span>
-                </div>
-      
-                {/* Welcome Message */}
-                <div className="space-y-8">
-                  <div className="space-y-4">
-                    <h1 className="text-4xl font-semibold leading-tight tracking-tight transition-all duration-500 text-white">
-                      Secure Access Portal
-                    </h1>
-                    <div className="h-0.5 w-16 bg-[#1F56A3]" />
-                  </div>
-      
-                  {/* Features */}
-                  <div className="space-y-3">
-                    {features.map((feature, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center gap-3 opacity-0 animate-fade-in"
-                        style={{
-                          animationDelay: `${idx * 150}ms`,
-                          animationFillMode: "forwards",
-                        }}
-                      >
-                        <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[#1F56A3]/20 backdrop-blur-sm">
-                          <feature.icon className="h-5 w-5 text-[#FFC20E]" />
-                        </div>
-                        <span className="text-sm font-medium text-white/90">
-                          {feature.text}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-      
-                {/* Footer Info */}
-                <div className="space-y-3">
-                  <p className="text-sm font-medium text-white/70">
-                    Trusted by organizations worldwide
-                  </p>
-                  <div className="flex gap-3">
-                    <div className="rounded-md bg-[#1F56A3]/30 px-3 py-1.5 backdrop-blur-sm">
-                      <p className="text-xs font-medium">99.9% Uptime</p>
-                    </div>
-                    <div className="rounded-md bg-[#1F56A3]/30 px-3 py-1.5 backdrop-blur-sm">
-                      <p className="text-xs font-medium">ISO 27001 Certified</p>
-                    </div>
-                  </div>
+      {/* Main Content - Well-Structured Layout */}
+      <div className="relative z-10 min-h-screen flex items-center justify-center px-4 py-8">
+        <div className="w-full max-w-6xl">
+          {/* Header Section */}
+          <div className="justify-center flex items-center bg-white rounded-full mb-12">
+            <div className="inline-flex items-center justify-center py-3">
+              <div className="relative">
+                {/* <div className="absolute inset-0 animate-ping rounded-full bg-white/30 opacity-75"></div> */}
+                <div className="relative flex h-16 w-auto items-center justify-start rounded-2xl p-3">
+                  <Image
+                    src="/logo.png"
+                    alt="DNC Logo"
+                    width={140}
+                    height={45}
+                    className="w-auto h-auto"
+                  />
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Main Content Grid - Well Balanced */}
+          <div className="grid lg:grid-cols-2 gap-12 items-start">
+            {/* Signup Form Section - Front Face */}
+            <div className="bg-white/10 backdrop-blur-md rounded-3xl shadow-2xl border border-white/20 p-8">
+              <div className="space-y-6">
+                <div className="text-center">
+                  <h2 className="text-2xl font-bold text-white mb-2">Create Your Account</h2>
+                </div>
+
+                {/* Success Message */}
+                {signupSuccess ? (
+                  <div className="rounded-2xl bg-green-500/20 backdrop-blur-sm p-8 text-center border border-green-400/30">
+                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-500/30">
+                      <CheckCircle className="h-6 w-6 text-green-300" />
+                    </div>
+                    <h3 className="mb-2 text-lg font-semibold text-white">
+                      Account Created Successfully!
+                    </h3>
+                    <p className="mb-6 text-sm text-white/80">
+                      We've sent a confirmation email to{" "}
+                      <strong className="text-white">{formData.email}</strong>. Please check your inbox and
+                      click the verification link to activate your account.
+                    </p>
+                    <div className="space-y-4">
+                      <p className="text-sm text-white/70">
+                        Didn't receive the email? Check your spam folder or
+                        <button className="text-green-300 hover:text-green-200 font-medium ml-1">
+                          click here to resend
+                        </button>
+                        .
+                      </p>
+                      <Link
+                        href="/dnc/login"
+                        className="inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-xl text-white bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 transition-all duration-200 shadow-lg"
+                      >
+                        Go to Login
+                      </Link>
+                    </div>
+                  </div>
+                  ) : (
+                  /* Signup Form */
+                  <form onSubmit={handleSignup} className="space-y-5">
+                    {/* Name Fields */}
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label htmlFor="firstName" className="block text-sm font-medium text-white/90 mb-2">
+                          First Name
+                        </label>
+                        <div className="relative">
+                          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                            <User className="h-4 w-4 text-white/60" />
+                          </div>
+                          <input
+                            id="firstName"
+                            name="firstName"
+                            type="text"
+                            value={formData.firstName}
+                            onChange={(e) => updateField("firstName", e.target.value)}
+                            className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-3 text-white placeholder-white/50 transition-all duration-200 focus:border-white/50 focus:outline-none focus:ring-2 focus:ring-white/20 hover:bg-white/20 bg-white/10 backdrop-blur-sm text-sm ${
+                              fieldErrors.firstName
+                                ? "border-red-400/50 bg-red-500/10"
+                                : "border-white/30"
+                            }`}
+                            placeholder="John"
+                          />
+                        </div>
+                        {fieldErrors.firstName && (
+                          <p className="text-red-300 text-xs mt-1.5 flex items-center gap-1">
+                            <AlertCircle className="w-3.5 h-3.5" />
+                            {fieldErrors.firstName}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label htmlFor="lastName" className="block text-sm font-medium text-white/90 mb-2">
+                          Last Name
+                        </label>
+                        <div className="relative">
+                          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                            <User className="h-4 w-4 text-white/60" />
+                          </div>
+                          <input
+                            id="lastName"
+                            name="lastName"
+                            type="text"
+                            value={formData.lastName}
+                            onChange={(e) => updateField("lastName", e.target.value)}
+                            className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-3 text-white placeholder-white/50 transition-all duration-200 focus:border-white/50 focus:outline-none focus:ring-2 focus:ring-white/20 hover:bg-white/20 bg-white/10 backdrop-blur-sm text-sm ${
+                              fieldErrors.lastName
+                                ? "border-red-400/50 bg-red-500/10"
+                                : "border-white/30"
+                            }`}
+                            placeholder="Doe"
+                          />
+                        </div>
+                        {fieldErrors.lastName && (
+                          <p className="text-red-300 text-xs mt-1.5 flex items-center gap-1">
+                            <AlertCircle className="w-3.5 h-3.5" />
+                            {fieldErrors.lastName}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Email Field */}
+                    <div>
+                      <label htmlFor="email" className="block text-sm font-medium text-white/90 mb-2">
+                        Email Address
+                      </label>
+                      <div className="relative">
+                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                          <Mail className="h-4 w-4 text-white/60" />
+                        </div>
+                        <input
+                          ref={emailInputRef}
+                          id="email"
+                          name="email"
+                          type="email"
+                          value={formData.email}
+                          onChange={(e) => updateField("email", e.target.value)}
+                          className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-9 text-white placeholder-white/50 transition-all duration-200 focus:border-white/50 focus:outline-none focus:ring-2 focus:ring-white/20 hover:bg-white/20 bg-white/10 backdrop-blur-sm text-sm ${
+                            fieldErrors.email || domainValidationError
+                              ? "border-red-400/50 bg-red-500/10"
+                              : "border-white/30"
+                          }`}
+                          placeholder="john@example.com"
+                        />
+                        {domainValidationLoading && (
+                          <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/50 border-t-transparent"></div>
+                          </div>
+                        )}
+                      </div>
+                      {fieldErrors.email && (
+                        <p className="text-red-300 text-xs mt-1.5 flex items-center gap-1">
+                          <AlertCircle className="w-3.5 h-3.5" />
+                          {fieldErrors.email}
+                        </p>
+                      )}
+                      {domainValidationError && !fieldErrors.email && (
+                        <p className="text-red-300 text-xs mt-1.5 flex items-center gap-1">
+                          <AlertCircle className="w-3.5 h-3.5" />
+                          {domainValidationError}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Phone Field */}
+                    <div>
+                      <label htmlFor="phone" className="block text-sm font-medium text-white/90 mb-2">
+                        Phone Number
+                      </label>
+                      <div className="relative">
+                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                          <Phone className="h-4 w-4 text-white/60" />
+                        </div>
+                        <input
+                          id="phone"
+                          name="phone"
+                          type="tel"
+                          value={formData.phone}
+                          onChange={(e) => updateField("phone", e.target.value)}
+                          className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-3 text-white placeholder-white/50 transition-all duration-200 focus:border-white/50 focus:outline-none focus:ring-2 focus:ring-white/20 hover:bg-white/20 bg-white/10 backdrop-blur-sm text-sm ${
+                            fieldErrors.phone
+                              ? "border-red-400/50 bg-red-500/10"
+                              : "border-white/30"
+                          }`}
+                          placeholder="+1234567890"
+                        />
+                      </div>
+                      {fieldErrors.phone && (
+                        <p className="text-red-300 text-xs mt-1.5 flex items-center gap-1">
+                          <AlertCircle className="w-3.5 h-3.5" />
+                          {fieldErrors.phone}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Password Field */}
+                    <div>
+                      <label htmlFor="password" className="block text-sm font-medium text-white/90 mb-2">
+                        Password
+                      </label>
+                      <div className="relative">
+                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                          <Lock className="h-4 w-4 text-white/60" />
+                        </div>
+                        <input
+                          id="password"
+                          name="password"
+                          type={showPassword ? "text" : "password"}
+                          value={formData.password}
+                          onChange={(e) => updateField("password", e.target.value)}
+                          className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-9 text-white placeholder-white/50 transition-all duration-200 focus:border-white/50 focus:outline-none focus:ring-2 focus:ring-white/20 hover:bg-white/20 bg-white/10 backdrop-blur-sm text-sm ${
+                            fieldErrors.password
+                              ? "border-red-400/50 bg-red-500/10"
+                              : "border-white/30"
+                          }`}
+                          placeholder="Create a strong password"
+                        />
+                        <button
+                          type="button"
+                          className="absolute inset-y-0 right-0 flex items-center pr-3 text-white/60 hover:text-white/80"
+                          onClick={() => setShowPassword(!showPassword)}
+                        >
+                          {showPassword ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+                      {fieldErrors.password && (
+                        <p className="text-red-300 text-xs mt-1.5 flex items-center gap-1">
+                          <AlertCircle className="w-3.5 h-3.5" />
+                          {fieldErrors.password}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Confirm Password Field */}
+                    <div>
+                      <label htmlFor="confirmPassword" className="block text-sm font-medium text-white/90 mb-2">
+                        Confirm Password
+                      </label>
+                      <div className="relative">
+                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                          <Lock className="h-4 w-4 text-white/60" />
+                        </div>
+                        <input
+                          id="confirmPassword"
+                          name="confirmPassword"
+                          type={showConfirmPassword ? "text" : "password"}
+                          value={formData.confirmPassword}
+                          onChange={(e) => updateField("confirmPassword", e.target.value)}
+                          className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-9 text-white placeholder-white/50 transition-all duration-200 focus:border-white/50 focus:outline-none focus:ring-2 focus:ring-white/20 hover:bg-white/20 bg-white/10 backdrop-blur-sm text-sm ${
+                            fieldErrors.confirmPassword
+                              ? "border-red-400/50 bg-red-500/10"
+                              : "border-white/30"
+                          }`}
+                          placeholder="Confirm your password"
+                        />
+                        <button
+                          type="button"
+                          className="absolute inset-y-0 right-0 flex items-center pr-3 text-white/60 hover:text-white/80"
+                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        >
+                          {showConfirmPassword ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+                      {fieldErrors.confirmPassword && (
+                        <p className="text-red-300 text-xs mt-1.5 flex items-center gap-1">
+                          <AlertCircle className="w-3.5 h-3.5" />
+                          {fieldErrors.confirmPassword}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Error Message */}
+                    {error && (
+                      <div className="rounded-xl border border-red-400/30 bg-red-500/20 backdrop-blur-sm p-4">
+                        <div className="flex items-center">
+                          <AlertCircle className="h-5 w-5 text-red-300" />
+                          <p className="ml-3 text-sm text-white">{error}</p>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Submit Button */}
+                    <div>
+                      <button
+                        type="submit"
+                        disabled={loading}
+                        className="relative flex h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-white to-white/90 px-4 font-semibold text-slate-600 shadow-lg transition-all duration-200 hover:from-white/95 hover:to-white/85 focus:outline-none focus:ring-2 focus:ring-white/30 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {loading ? (
+                          <div className="flex items-center">
+                            <div className="h-5 w-5 animate-spin rounded-full border-2 border-slate-600 border-t-transparent"></div>
+                            <span className="ml-2">Creating Account...</span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center">
+                            <span>Create Account</span>
+                            <ArrowRight className="ml-2 h-4 w-4" />
+                          </div>
+                        )}
+                      </button>
+                    </div>
+
+                    {/* Sign In Link */}
+                    <div className="text-center">
+                      <span className="text-sm text-white/70">
+                        Already have an account?{' '}
+                      </span>
+                      <Link
+                        href="/dnc/login"
+                        className="text-sm font-medium text-white hover:text-white/80"
+                      >
+                        Sign in
+                      </Link>
+                    </div>
+                  </form>
+                )}
+              </div>
+            </div>
+
+            {/* Content Section - Well Structured */}
+            <div className="space-y-8">
+              <h1 className="text-3xl font-bold leading-tight tracking-tight text-white text-left">
+                Understanding DNC Compliance
+                <span className="block text-xl font-light text-white/80 mt-2">
+                  Protect Your Business & Respect Consumer Privacy
+                </span>
+              </h1>
+              {/* Key Compliance Topics */}
+              <div className="space-y-6">
+                <h3 className="text-2xl font-bold text-white">Key Compliance Topics</h3>
+                <div className="grid gap-4">
+                  {[
+                    {
+                      icon: Shield,
+                      title: "TCPA Regulations",
+                      description: "Understanding Telephone Consumer Protection Act requirements and penalties for non-compliance",
+                      color: "from-green-500 to-emerald-600"
+                    },
+                    {
+                      icon: FileCheck,
+                      title: "National DNC Registry",
+                      description: "How to properly maintain and scrub against the federal Do Not Call list",
+                      color: "from-blue-500 to-cyan-600"
+                    },
+                    {
+                      icon: Users,
+                      title: "State-Specific Rules",
+                      description: "Navigating varying state regulations and their impact on calling practices",
+                      color: "from-green-500 to-emerald-600"
+                    },
+                    {
+                      icon: BarChart3,
+                      title: "Compliance Metrics",
+                      description: "Tracking and measuring compliance effectiveness and risk management",
+                      color: "from-orange-500 to-red-600"
+                    }
+                  ].map((topic, idx) => (
+                    <div
+                      key={idx}
+                      className="flex gap-4 p-4 bg-white/10 backdrop-blur-sm rounded-xl border border-white/20 hover:bg-white/20 transition-all duration-300"
+                      style={{ animationDelay: `${idx * 100}ms` }}
+                    >
+                      <div className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${topic.color} shadow-lg flex-shrink-0`}>
+                        <topic.icon className="h-6 w-6 text-white" strokeWidth={2} />
+                      </div>
+                      <div>
+                        <h4 className="font-semibold text-white mb-1">{topic.title}</h4>
+                        <p className="text-sm text-white/80">{topic.description}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Footer */}
+          <div className="text-center mt-12">
+            <p className="text-xs text-white/60">
+              © 2024 WestUSA IDNC. All rights reserved.
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

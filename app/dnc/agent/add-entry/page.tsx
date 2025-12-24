@@ -580,7 +580,7 @@ export default function AddEntryPage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-semibold text-green-900">
-                    Success! Entries Added
+                    Success! Entry Added
                   </h3>
                   <p className="text-sm text-green-700 mt-1">
                     The phone numbers have been successfully added to the internal DNC registry.

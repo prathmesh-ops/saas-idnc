@@ -8,7 +8,7 @@ import {
   Clock, AlertCircle, CheckCircle2, Edit, Archive, Trash2, 
   ExternalLink, Calendar, User, ChevronDown, ChevronUp,
   X, Save, FileText, Link as LinkIcon, ArrowUpDown, Download, Loader2, Filter,
-  Search
+  Search, GripVertical, ArrowUpDown as ArrowUpDownIcon
 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
@@ -171,6 +171,13 @@ export default function ComplianceManagementPage() {
   const [versionHistory, setVersionHistory] = useState<ComplianceVersion[]>([]);
   const [acceptanceLogs, setAcceptanceLogs] = useState<ComplianceAcceptanceLog[]>([]);
   
+  // Ordering state
+  const [isOrderingMode, setIsOrderingMode] = useState(false);
+  const [orderedTerms, setOrderedTerms] = useState<ComplianceTerm[]>([]);
+  const [draggedItem, setDraggedItem] = useState<ComplianceTerm | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const [isUpdatingOrder, setIsUpdatingOrder] = useState(false);
+  
   // Search and filter
   const [searchTerm, setSearchTerm] = useState("");
   const [sortColumn, setSortColumn] = useState<keyof ComplianceTerm | "">("");
@@ -260,6 +267,7 @@ export default function ComplianceManagementPage() {
         createdAt: term.created_at,
       }));
       setComplianceTerms(mappedTerms);
+      setOrderedTerms(mappedTerms); // Initialize ordered terms
       
       // Fetch version history when compliance terms are updated
       // dispatch(fetchVersionHistory() as any);
@@ -540,6 +548,98 @@ export default function ComplianceManagementPage() {
     link.download = `compliance-logs-${new Date().toISOString().split("T")[0]}.csv`;
     link.click();
   };
+
+  // Drag and drop handlers
+  const handleDragStart = (e: React.DragEvent, item: ComplianceTerm) => {
+    setDraggedItem(item);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverIndex(index);
+  };
+
+  const handleDragLeave = () => {
+    setDragOverIndex(null);
+  };
+
+  const handleDrop = (e: React.DragEvent, dropIndex: number) => {
+    e.preventDefault();
+    setDragOverIndex(null);
+    
+    if (!draggedItem) return;
+    
+    const draggedIndex = orderedTerms.findIndex(item => item.id === draggedItem.id);
+    if (draggedIndex === dropIndex) return;
+    
+    const newOrderedTerms = [...orderedTerms];
+    newOrderedTerms.splice(draggedIndex, 1);
+    newOrderedTerms.splice(dropIndex, 0, draggedItem);
+    
+    setOrderedTerms(newOrderedTerms);
+    setDraggedItem(null);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedItem(null);
+    setDragOverIndex(null);
+  };
+
+  // Toggle ordering mode
+  const toggleOrderingMode = () => {
+    setIsOrderingMode(!isOrderingMode);
+    if (!isOrderingMode) {
+      // Reset to original order when entering ordering mode
+      setOrderedTerms([...complianceTerms]);
+    }
+  };
+
+  // Update order API call
+  const updateOrder = async () => {
+    setIsUpdatingOrder(true);
+    try {
+      // Get auth token from localStorage or Redux state
+      const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
+      
+      if (!token) {
+        toast.error('Authentication token not found');
+        return;
+      }
+
+      // Prepare items for API call
+      const items = orderedTerms.map((term, index) => ({
+        id: parseInt(term.id),
+        order_no: index + 1
+      }));
+
+      const response = await fetch('https://api-idnc.onpointsoft.com/api/v1/compliance/ordering', {
+        method: 'PUT',
+        headers: {
+          'accept': '*/*',
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ items })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update order');
+      }
+
+      toast.success('Order updated successfully!');
+      setIsOrderingMode(false);
+      
+      // Refresh the compliance terms list
+      dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
+    } catch (error: any) {
+      console.error('Failed to update order:', error);
+      toast.error(error.message || 'Failed to update order');
+    } finally {
+      setIsUpdatingOrder(false);
+    }
+  };
 return (
     <>
       <DashboardLayout
@@ -562,16 +662,8 @@ return (
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <input
-                    type="text"
-                    placeholder="Search compliance terms..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent bg-background w-full sm:w-64"
-                  />
-                </div>
+               
+               
                 <button
                   onClick={() => router.push('/dnc/admin/compliance-terms/editor')}
                   className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
@@ -693,6 +785,42 @@ return (
                           className="pl-10"
                         />
                       </div>
+                       {!isOrderingMode ? (
+                  <button
+                    onClick={toggleOrderingMode}
+                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-orange-500 to-red-600 text-white rounded-lg hover:from-orange-600 hover:to-red-700 transition-all duration-200 shadow-md"
+                  >
+                    <ArrowUpDownIcon className="w-4 h-4" />
+                    Set Order
+                  </button>
+                ) : (
+                  <div className="flex gap-4">
+                    <button
+                      onClick={updateOrder}
+                      disabled={isUpdatingOrder}
+                      className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg hover:from-green-600 hover:to-emerald-700 transition-all duration-200 shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {isUpdatingOrder ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Updating...
+                        </>
+                      ) : (
+                        <>
+                          <Save className="w-4 h-4" />
+                          Update Order
+                        </>
+                      )}
+                    </button>
+                    <button
+                      onClick={toggleOrderingMode}
+                      className="flex items-center gap-2 px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
+                    >
+                      <X className="w-4 h-4" />
+                      Cancel
+                    </button>
+                  </div>
+                )}
                       {/* <button 
                         onClick={handleAddNew}
                         className="bg-gradient-to-r from-cyan-600 to-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
@@ -706,49 +834,80 @@ return (
                       <table className="w-full">
                         <thead>
                           <tr className="bg-gradient-to-r from-muted to-muted/50 border-b">
+                            {isOrderingMode && (
+                              <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground w-12">
+                                <div className="flex items-center gap-2">
+                                  <GripVertical className="w-4 h-4" />
+                                  <span>Order</span>
+                                </div>
+                              </th>
+                            )}
                             <th 
-                              onClick={() => handleSort("title")}
-                              className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground cursor-pointer hover:text-foreground transition-colors group"
+                              onClick={() => !isOrderingMode && handleSort("title")}
+                              className={`text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground ${!isOrderingMode ? 'cursor-pointer hover:text-foreground transition-colors group' : ''}`}
                             >
                               <div className="flex items-center gap-2">
                                 <span>Compliance Title</span>
-                                <ArrowUpDown className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                {!isOrderingMode && <ArrowUpDown className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />}
                               </div>
                             </th>
                             <th 
-                              onClick={() => handleSort("version")}
-                              className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground cursor-pointer hover:text-foreground transition-colors group"
+                              onClick={() => !isOrderingMode && handleSort("version")}
+                              className={`text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground ${!isOrderingMode ? 'cursor-pointer hover:text-foreground transition-colors group' : ''}`}
                             >
                               <div className="flex items-center gap-2">
                                 <span>Version</span>
-                                <ArrowUpDown className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                {!isOrderingMode && <ArrowUpDown className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />}
                               </div>
                             </th>
                             <th 
-                              onClick={() => handleSort("effectiveDate")}
-                              className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground cursor-pointer hover:text-foreground transition-colors group"
+                              onClick={() => !isOrderingMode && handleSort("effectiveDate")}
+                              className={`text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground ${!isOrderingMode ? 'cursor-pointer hover:text-foreground transition-colors group' : ''}`}
                             >
                               <div className="flex items-center gap-2">
                                 <span>Effective Date</span>
-                                <ArrowUpDown className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                {!isOrderingMode && <ArrowUpDown className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />}
                               </div>
                             </th>
                             <th 
-                              onClick={() => handleSort("lastUpdated")}
-                              className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground cursor-pointer hover:text-foreground transition-colors group"
+                              onClick={() => !isOrderingMode && handleSort("lastUpdated")}
+                              className={`text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground ${!isOrderingMode ? 'cursor-pointer hover:text-foreground transition-colors group' : ''}`}
                             >
                               <div className="flex items-center gap-2">
                                 <span>Last Updated</span>
-                                <ArrowUpDown className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                {!isOrderingMode && <ArrowUpDown className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />}
                               </div>
                             </th>
                             <th className="text-center p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Status</th>
-                            <th className="text-center p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Actions</th>
+                            {!isOrderingMode && <th className="text-center p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Actions</th>}
                           </tr>
                         </thead>
                         <tbody>
-                          {filteredComplianceTerms.map((term) => (
-                            <tr key={term.id} className="border-b last:border-0 hover:bg-primary/5 transition-all duration-200 group">
+                          {(isOrderingMode ? orderedTerms : filteredComplianceTerms).map((term, index) => (
+                            <tr 
+                              key={term.id} 
+                              className={`border-b last:border-0 transition-all duration-200 group ${
+                                isOrderingMode 
+                                  ? 'hover:bg-primary/10 cursor-move' 
+                                  : 'hover:bg-primary/5'
+                              } ${
+                                dragOverIndex === index ? 'bg-primary/20 border-primary' : ''
+                              }`}
+                              draggable={isOrderingMode}
+                              onDragStart={(e) => isOrderingMode && handleDragStart(e, term)}
+                              onDragOver={(e) => isOrderingMode && handleDragOver(e, index)}
+                              onDragLeave={isOrderingMode ? handleDragLeave : undefined}
+                              onDrop={(e) => isOrderingMode && handleDrop(e, index)}
+                              onDragEnd={isOrderingMode ? handleDragEnd : undefined}
+                            >
+                              {isOrderingMode && (
+                                <td className="p-4">
+                                  <div className="flex items-center gap-2">
+                                    <GripVertical className="w-5 h-5 text-muted-foreground cursor-move" />
+                                    <span className="text-sm font-medium text-muted-foreground">{index + 1}</span>
+                                  </div>
+                                </td>
+                              )}
                               <td className="p-4">
                                 <div className="flex items-center gap-3">
                                   <div className="w-10 h-10 bg-gradient-to-br from-primary/20 to-primary/10 rounded-xl flex items-center justify-center">
@@ -791,33 +950,35 @@ return (
                                   {term.status}
                                 </span>
                               </td>
-                              <td className="p-4">
-                                <div className="flex items-center justify-center gap-1">
-                                  <button
-                                    onClick={() => handleView(term)}
-                                    className="p-2 hover:bg-[#1F56A3]/10 dark:hover:bg-[#1F56A3]/30 rounded-lg transition-all duration-200 group/btn"
-                                    title="View Details"
-                                  >
-                                    <Eye className="w-4 h-4 text-[#1F56A3] group-hover/btn:scale-110 transition-transform" />
-                                  </button>
-                                  <button
-                                    onClick={() => handleEdit(term)}
-                                    className="p-2 hover:bg-[#1F56A3]/10 dark:hover:bg-[#1F56A3]/30 rounded-lg transition-all duration-200 group/btn"
-                                    title="Edit"
-                                  >
-                                    <Edit className="w-4 h-4 text-[#1F56A3] group-hover/btn:scale-110 transition-transform" />
-                                  </button>
-                                  {term.status === "Active" && (
+                              {!isOrderingMode && (
+                                <td className="p-4">
+                                  <div className="flex items-center justify-center gap-1">
                                     <button
-                                      onClick={() => handleArchive(term.id)}
-                                      className="p-2 hover:bg-[#FFC20E]/10 dark:hover:bg-[#FFC20E]/30 rounded-lg transition-all duration-200 group/btn"
-                                      title="Archive"
+                                      onClick={() => handleView(term)}
+                                      className="p-2 hover:bg-[#1F56A3]/10 dark:hover:bg-[#1F56A3]/30 rounded-lg transition-all duration-200 group/btn"
+                                      title="View Details"
                                     >
-                                      <Archive className="w-4 h-4 text-orange-600 group-hover/btn:scale-110 transition-transform" />
+                                      <Eye className="w-4 h-4 text-[#1F56A3] group-hover/btn:scale-110 transition-transform" />
                                     </button>
-                                  )}
-                                </div>
-                              </td>
+                                    <button
+                                      onClick={() => handleEdit(term)}
+                                      className="p-2 hover:bg-[#1F56A3]/10 dark:hover:bg-[#1F56A3]/30 rounded-lg transition-all duration-200 group/btn"
+                                      title="Edit"
+                                    >
+                                      <Edit className="w-4 h-4 text-[#1F56A3] group-hover/btn:scale-110 transition-transform" />
+                                    </button>
+                                    {term.status === "Active" && (
+                                      <button
+                                        onClick={() => handleArchive(term.id)}
+                                        className="p-2 hover:bg-[#FFC20E]/10 dark:hover:bg-[#FFC20E]/30 rounded-lg transition-all duration-200 group/btn"
+                                        title="Archive"
+                                      >
+                                        <Archive className="w-4 h-4 text-orange-600 group-hover/btn:scale-110 transition-transform" />
+                                      </button>
+                                    )}
+                                  </div>
+                                </td>
+                              )}
                             </tr>
                           ))}
                         </tbody>
