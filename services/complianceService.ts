@@ -56,6 +56,57 @@ export const complianceService = {
     return response.data;
   },
 
+  // Get compliance details with version history (combined endpoint)
+  async getDetailsWithVersions(id: string): Promise<{
+    compliance: ComplianceTerm;
+    versions: ComplianceVersion[];
+  }> {
+    const response = await api.get(`/compliance/${id}`, {
+      headers: getAuthHeaders(),
+    });
+    
+    // The API returns compliance data with versions array
+    const data = response.data;
+    
+    // Transform the response to match our interfaces
+    const compliance: ComplianceTerm = {
+      id: data.id,
+      compliance_type: data.compliance_type,
+      version: data.current_version || data.version,
+      title: data.title,
+      description: data.description,
+      key_points: data.key_points || [],
+      reference_url: data.reference_url,
+      effective_date: data.effective_date,
+      status: data.status,
+      created_at: data.created_at,
+      updated_at: data.updated_at,
+      modified_by: data.created_by || data.modified_by || ""
+    };
+    
+    // Transform versions if they exist
+    const versions: ComplianceVersion[] = (data.versions || []).map((v: any) => ({
+      id: v.id,
+      compliance_id: v.compliance_id || id,
+      compliance_type: v.compliance_type || data.compliance_type,
+      title: v.title,
+      version: v.version,
+      effective_date: v.effective_date,
+      status: v.status,
+      created_at: v.created_at,
+      updated_at: v.updated_at,
+      modified_by: v.modified_by || v.created_by || "",
+      description: v.description,
+      reference_url: v.reference_url,
+      created_by: v.created_by
+    }));
+    
+    return {
+      compliance,
+      versions
+    };
+  },
+
   // Create new compliance term
   async create(data: CompliancePayload): Promise<ComplianceTerm> {
     const response = await api.post(`/compliance`, data, {
@@ -84,7 +135,7 @@ export const complianceService = {
     id: string,
     params?: PaginationParams
   ): Promise<{
-    items: ComplianceVersion[];
+    versions: ComplianceVersion[];
     total: number;
   }> {
     const { page = 1, limit = 10 } = params || {};

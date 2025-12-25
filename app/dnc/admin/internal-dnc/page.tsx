@@ -889,7 +889,7 @@ export default function InternalDNCPage() {
                   <div className="p-2 bg-primary/10 rounded-xl">
                     <FileText className="w-6 h-6 text-primary" />
                   </div>
-                  DNC Registry Entries
+                  IDNC Registry Entries
                 </h2>
                 <p className="text-sm text-muted-foreground ml-14">
                   {totalEntries} total entries in registry

@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useDispatch, useSelector } from "react-redux";
 import { 
   FileCheck, 
   History, 
@@ -23,9 +22,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
-import { RootState, AppDispatch } from "@/store";
-import { fetchVersionHistory } from "@/store/thunks/complianceThunks";
 import { toast } from "react-toastify";
+import { complianceService } from "@/services/complianceService";
 
 // Helper function to compare version numbers
 const compareVersions = (a: string, b: string): number => {
@@ -60,7 +58,6 @@ import { AdminSidebar } from "@/components/admin-sidebar";
 export default function ComplianceDetailsPage() {
   const params = useParams();
   const router = useRouter();
-  const dispatch = useDispatch<AppDispatch>();
   
   const id = params.id as string;
   const [compliance, setCompliance] = useState<ComplianceTerm | any>(null);
@@ -76,130 +73,97 @@ export default function ComplianceDetailsPage() {
   // Debug: Log initial state
   console.log('Version History collapsed state:', isVersionHistoryCollapsed);
 
-  // Fetch compliance details and version history
+  // Fetch compliance details
   const fetchComplianceDetails = useCallback(async () => {
     try {
       setLoading(true);
       
       console.log('Fetching compliance details for ID:', id);
       
-      // Fetch version history which includes current compliance info
-      const result = await dispatch(fetchVersionHistory(id, { page: 1, limit: 10 }) as any);
+      // Use the compliance service to fetch basic compliance data
+      const complianceData = await complianceService.getById(id);
       
-      console.log('API result:', result);
+      console.log('Compliance data:', complianceData);
       
-      // Check if result has the data directly or in payload
-      const data = result.payload || result;
-      console.log('Data:', data);
-      
-      if (data) {
-        // Handle the case where API returns compliance info directly with empty versions array
-        if (data.compliance_term_id && data.versions && data.versions.length === 0) {
-          // Set current compliance from the main data object
-          setCompliance({
-            id: data.id,
-            compliance_type: data.compliance_type,
-            title: data.title,
-            description: data.description,
-            effective_date: data.effective_date,
-            status: data.status,
-            created_at: data.created_at,
-            updated_at: data.updated_at,
-            reference_url: data.reference_url,
-            version: data.current_version,
-            key_points: data.key_points || [],
-            modified_by: data.created_by || ""
-          });
-          setVersions([]); // No versions available
-          console.log('Compliance set from main data object');
-        } else if (data.versions && data.versions.length > 0) {
-          // Sort versions by version number (descending) or created_at date to show latest first
-          const sortedVersions = (data.versions || []).sort((a:any, b:any) => {
-            // Try to sort by version number first
-            const versionCompare = compareVersions(b.version, a.version);
-            if (versionCompare !== 0) return versionCompare;
-            
-            // Fallback to date comparison
-            return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-          });
-          
-          setVersions(sortedVersions);
-          console.log('Versions set and sorted:', sortedVersions);
-          
-          // Set current compliance from data or latest version
-          if (sortedVersions.length > 0) {
-            const latestVersion = sortedVersions[0];
-            console.log('Latest version:', latestVersion);
-            
-            setCompliance({
-              id: id,
-              compliance_type: data.compliance_type,
-              title: latestVersion.title,
-              description: latestVersion.description,
-              effective_date: latestVersion.effective_date,
-              status: latestVersion.status,
-              created_at: latestVersion.created_at,
-              updated_at: latestVersion.updated_at,
-              reference_url: latestVersion.reference_url,
-              version: latestVersion.version,
-              key_points: latestVersion.key_points || [],
-              modified_by: latestVersion.modified_by || ""
-            });
-            console.log('Compliance set successfully from version');
-          }
-        } else if (data.compliance_type) {
-          // Handle case where versions array is empty but basic compliance info is available
-          console.log('No versions found, using basic compliance data');
-          
-          setCompliance({
-            id: data.id || id,
-            compliance_type: data.compliance_type,
-            title: data.title,
-            description: data.description,
-            effective_date: data.effective_date,
-            status: data.status,
-            created_at: data.created_at,
-            updated_at: data.updated_at,
-            reference_url: data.reference_url,
-            version: data.current_version,
-            key_points: data.key_points || [],
-            modified_by: data.created_by || ""
-          });
-          setVersions([]);
-          console.log('Compliance set from basic data');
-        } else {
-          console.log('No compliance data found');
-          setCompliance(null);
-        }
+      if (complianceData) {
+        setCompliance(complianceData);
+        console.log('Compliance set successfully');
       } else {
-        console.log('No data received from API');
+        console.log('No compliance data received from API');
         setCompliance(null);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching compliance details:', error);
+      toast.error(error.message || 'Failed to fetch compliance details');
       setCompliance(null);
     } finally {
       setLoading(false);
     }
-  }, [id, dispatch]);
+  }, [id]);
+
+  // Fetch version history separately
+  const fetchVersionHistory = useCallback(async () => {
+    try {
+      setVersionsLoading(true);
+      
+      console.log('Fetching version history for ID:', id);
+      
+      // Use the compliance service to fetch version history
+      const response = await complianceService.getVersionHistory(id, { page: 1, limit: 10 });
+      
+      console.log('Version history response:', response);
+
+      if (response && response.versions) {
+        // Sort versions by version number (descending) or created_at date to show latest first
+        const sortedVersions = response.versions.sort((a:any, b:any) => {
+          // Try to sort by version number first
+          const versionCompare = compareVersions(b.version, a.version);
+          if (versionCompare !== 0) return versionCompare;
+          
+          // Fallback to date comparison
+          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+        });
+        
+        setVersions(sortedVersions);
+        console.log('Versions set and sorted:', sortedVersions);
+      } else {
+        console.log('No version history data received');
+        setVersions([]);
+      }
+    } catch (error: any) {
+      console.error('Error fetching version history:', error);
+      toast.error(error.message || 'Failed to fetch version history');
+      setVersions([]);
+    } finally {
+      setVersionsLoading(false);
+    }
+  }, [id]);
+
+  // Fetch both compliance details and version history
+  const fetchAllData = useCallback(async () => {
+    await Promise.all([
+      fetchComplianceDetails(),
+      fetchVersionHistory()
+    ]);
+  }, [fetchComplianceDetails, fetchVersionHistory]);
 
   useEffect(() => {
     if (id) {
-      fetchComplianceDetails();
+      fetchAllData();
     }
-  }, [id, fetchComplianceDetails]);
+  }, [id, fetchAllData]);
 
   // Refresh data when window gains focus (user returns from editing)
   useEffect(() => {
     const handleFocus = () => {
       if (id && !loading) {
-        fetchComplianceDetails();
+        fetchAllData();
       }
     };
 
     window.addEventListener('focus', handleFocus);
     return () => window.removeEventListener('focus', handleFocus);
-  }, [id, fetchComplianceDetails, loading]);
+  }, [id, fetchAllData, loading]);
 
   const toggleVersionExpansion = (versionId: string) => {
     const newExpanded = new Set(expandedVersions);
@@ -286,7 +250,7 @@ export default function ComplianceDetailsPage() {
       </DashboardLayout>
     );
   }
-
+  console.log(compliance.description,'compliance.description')
   return (
     <DashboardLayout
       title="Compliance Details"
@@ -435,7 +399,7 @@ export default function ComplianceDetailsPage() {
                 <button
                   onClick={() => {
                     setIsRefreshing(true);
-                    fetchComplianceDetails().finally(() => setIsRefreshing(false));
+                    fetchAllData().finally(() => setIsRefreshing(false));
                   }}
                   className="p-2 hover:bg-muted rounded-lg transition-colors"
                   title="Refresh version history"
