@@ -169,34 +169,7 @@ export default function TermsAcceptancePage() {
   }, [error]);
 
   // Handle redirect when no pending terms
-  useEffect(() => {
-    if (pendingTerms.length === 0) {
-      // Update localStorage to reflect terms acceptance
-      localStorage.setItem("user_accepted_all_terms", "true");
-      localStorage.setItem("pending_terms_count", "0");
-      
-      // Clear session redirect flag since terms are now accepted
-      sessionStorage.removeItem("terms_redirected");
 
-      // Redirect based on user role
-      const userStr = localStorage.getItem("user");
-      if (userStr) {
-        const user = JSON.parse(userStr);
-        const userRole = user.role_code || user.role_name;
-        if (
-          userRole === "organization_admin" ||
-          userRole === "admin" ||
-          userRole === "Admin"
-        ) {
-          router.replace("/dnc/admin/dashboard");
-        } else if (userRole === "agent" || userRole === "Agent") {
-          router.replace("/dnc/agent/dashboard");
-        } else {
-          router.replace("/dnc/admin/dashboard");
-        }
-      }
-    }
-  }, [pendingTerms.length]);
 
   // Toggle current step acceptance (local state only)
   const toggleCurrentStepAcceptance = () => {
@@ -257,10 +230,6 @@ export default function TermsAcceptancePage() {
 
   // Handle final submit - just redirect since terms are already accepted individually
   const handleSubmit = async () => {
-    if (acceptedTermIds.size !== totalSteps) {
-      toast.error("Please accept all terms and conditions to continue.");
-      return;
-    }
 
     // Update localStorage to reflect terms acceptance
     localStorage.setItem("user_accepted_all_terms", "true");
@@ -329,7 +298,7 @@ export default function TermsAcceptancePage() {
   }
 
   // No pending terms (should redirect, but show message just in case)
-  if (pendingTerms.length === 0) {
+  if (pendingTerms.length === 0 && userAcceptedAllTerms) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-gray-50 to-slate-100 flex items-center justify-center">
         <div className="text-center flex flex-col justify-center items-center">
