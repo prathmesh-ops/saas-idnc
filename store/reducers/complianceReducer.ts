@@ -184,7 +184,7 @@ export function complianceReducer(
     case COMPLIANCE_ACTIONS.FETCH_VERSION_HISTORY_SUCCESS:
       return {
         ...state,
-        versionHistory: action.payload.items,
+        versionHistory: action.payload.versions,
         loading: false,
         error: null,
       };
