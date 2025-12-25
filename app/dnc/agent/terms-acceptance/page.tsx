@@ -74,7 +74,7 @@ export default function TermsAcceptancePage() {
     error,
     successMessage,
   } = useSelector((state: RootState) => state.userCompliance);
-
+  console.log(terms, "terms");
   // Wizard state
   const [currentStep, setCurrentStep] = useState(0);
   const [acceptedTermIds, setAcceptedTermIds] = useState<Set<string>>(
@@ -100,7 +100,7 @@ export default function TermsAcceptancePage() {
   });
 
   // Get pending terms
-  const pendingTerms = terms.filter((term) => term.needs_reacceptance);
+  const pendingTerms = terms
   const totalSteps = pendingTerms.length;
 
   // Ensure currentStep is always valid
@@ -654,8 +654,8 @@ export default function TermsAcceptancePage() {
                     </div>
 
                     {/* Navigation Buttons */}
-                    <div className="border-t border-gray-100/50 p-8 bg-white flex items-center justify-between">
-                      <button
+                    <div className="border-t border-gray-100/50 p-8 bg-white flex items-center justify-end">
+                      {/* <button
                         onClick={handleBack}
                         disabled={currentStep === 0}
                         className={`flex items-center gap-3 px-6 py-4 rounded-2xl font-bold text-lg transition-all duration-200 ${
@@ -666,7 +666,7 @@ export default function TermsAcceptancePage() {
                       >
                         <ChevronLeft className="w-5 h-5" />
                         Previous
-                      </button>
+                      </button> */}
 
                       <button
                         onClick={handleNext}
