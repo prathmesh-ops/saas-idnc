@@ -12,7 +12,7 @@ const apiClient: AxiosInstance = axios.create({
     "Content-Type": "application/json",
     accept: "*/*",
   },
-  timeout: 30000, // 30 seconds
+  timeout: 30000, // 30 seconds for regular API calls
 });
 
 // Request interceptor to add auth token

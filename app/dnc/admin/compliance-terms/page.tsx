@@ -834,6 +834,11 @@ return (
                       <table className="w-full">
                         <thead>
                           <tr className="bg-gradient-to-r from-muted to-muted/50 border-b">
+                            <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground w-12">
+                              <div className="flex items-center gap-2">
+                                <span>#</span>
+                              </div>
+                            </th>
                             {isOrderingMode && (
                               <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground w-12">
                                 <div className="flex items-center gap-2">
@@ -900,6 +905,13 @@ return (
                               onDrop={(e) => isOrderingMode && handleDrop(e, index)}
                               onDragEnd={isOrderingMode ? handleDragEnd : undefined}
                             >
+                              <td className="p-4">
+                                <div className="flex items-center justify-center">
+                                  <span className="text-sm font-semibold text-primary bg-primary/10 px-2 py-1 rounded-full min-w-[2rem] text-center">
+                                    {index + 1}
+                                  </span>
+                                </div>
+                              </td>
                               {isOrderingMode && (
                                 <td className="p-4">
                                   <div className="flex items-center gap-2">

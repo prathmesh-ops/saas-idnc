@@ -94,6 +94,7 @@ export default function FedDncPage() {
   );
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [dragActive, setDragActive] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [currentDnc, setCurrentDnc] = useState<FederalDncCurrent | null>(null);
@@ -203,10 +204,21 @@ export default function FedDncPage() {
     formData.append("file", selectedFile);
 
     setUploading(true);
+    setUploadProgress(0);
     try {
+      // Calculate appropriate timeout based on file size (10 minutes for large files)
+      const timeout = Math.max(600000, selectedFile.size * 0.01); // 10 minutes minimum, or 0.01ms per byte
+      
       const response = await api.post("/national-dnc/upload", formData, {
         headers: {
           "Content-Type": "multipart/form-data",
+        },
+        timeout: timeout, // Override default timeout for file upload
+        onUploadProgress: (progressEvent) => {
+          if (progressEvent.total) {
+            const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+            setUploadProgress(progress);
+          }
         },
       });
 
@@ -223,11 +235,22 @@ export default function FedDncPage() {
         }, 2000);
       }
     } catch (error: any) {
-      const errorMessage =
-        error.response?.data?.message || error.message || "Upload failed";
+      let errorMessage = "Upload failed";
+      
+      if (error.code === 'ECONNABORTED') {
+        errorMessage = "Upload timed out. The file may be too large or your connection is slow. Try again or contact support.";
+      } else if (error.response?.status === 413) {
+        errorMessage = "File too large. Please compress the file or split into smaller chunks.";
+      } else if (error.response?.status === 503) {
+        errorMessage = "Server temporarily unavailable. Please try again in a few minutes.";
+      } else {
+        errorMessage = error.response?.data?.message || error.message || "Upload failed";
+      }
+      
       toast.error(errorMessage);
     } finally {
       setUploading(false);
+      setUploadProgress(0);
     }
   };
 
