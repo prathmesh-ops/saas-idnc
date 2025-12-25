@@ -175,7 +175,7 @@ interface FetchVersionHistoryRequestAction {
 interface FetchVersionHistorySuccessAction {
   type: typeof COMPLIANCE_ACTIONS.FETCH_VERSION_HISTORY_SUCCESS;
   payload: {
-    items: ComplianceVersion[];
+    versions: ComplianceVersion[];
     total: number;
   };
 }
@@ -301,7 +301,7 @@ export const deleteComplianceFailure = (error: string): DeleteComplianceFailureA
 });
 
 export const fetchVersionHistorySuccess = (data: {
-  items: ComplianceVersion[];
+  versions: ComplianceVersion[];
   total: number;
 }): FetchVersionHistorySuccessAction => ({
   type: COMPLIANCE_ACTIONS.FETCH_VERSION_HISTORY_SUCCESS,
