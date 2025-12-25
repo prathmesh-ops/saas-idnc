@@ -693,12 +693,46 @@ export default function FedDncPage() {
                             variant="outline"
                             size="sm"
                             className="gap-2"
+                            disabled={uploading}
                           >
                             <X className="h-4 w-4" />
                             Remove
                           </Button>
                         </div>
                       </div>
+
+                      {/* Upload Progress */}
+                      {uploading && (
+                        <div className="space-y-3">
+                          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                            <div className="flex items-center gap-3 mb-3">
+                              <LoadingSpinner size="sm" />
+                              <span className="text-sm font-medium text-blue-900">
+                                Uploading file... {uploadProgress}%
+                              </span>
+                            </div>
+                            
+                            {/* Progress Bar */}
+                            <div className="w-full bg-blue-100 rounded-full h-2 overflow-hidden">
+                              <div 
+                                className="bg-blue-600 h-full rounded-full transition-all duration-300 ease-out"
+                                style={{ width: `${uploadProgress}%` }}
+                              />
+                            </div>
+                            
+                            <div className="flex justify-between text-xs text-blue-700 mt-2">
+                              <span>Upload in progress...</span>
+                              <span>{uploadProgress}% complete</span>
+                            </div>
+                          </div>
+                          
+                          <div className="text-center">
+                            <p className="text-sm text-gray-600">
+                              Please keep this tab open until upload completes
+                            </p>
+                          </div>
+                        </div>
+                      )}
 
                       <div className="flex gap-3">
                         <Button
