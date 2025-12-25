@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { LayoutDashboard, Users, Shield, Activity, FileCheck, Settings } from "lucide-react";
+import { LayoutDashboard, Users, Shield, Activity, FileCheck, Settings, Database } from "lucide-react";
 import { WestUSALogo } from "@/components/ui/WestUSALogo";
 
 interface AdminSidebarProps {
@@ -35,6 +35,14 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
       gradient: "from-[#1F56A3] to-[#192B42]",
       iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#BA2C2C]/20",
       href: "/dnc/admin/internal-dnc"
+    },
+    {
+      id: "fed-dnc",
+      label: "Fed DNC",
+      icon: Database,
+      gradient: "from-[#1F56A3] to-[#192B42]",
+      iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#FFC20E]/20",
+      href: "/dnc/admin/fed-dnc"
     },
     {
       id: "activity",

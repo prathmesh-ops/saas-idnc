@@ -268,13 +268,13 @@ export default function DNCSignupPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-600 via-indigo-800 to-emerald-800 relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-[#1F56A3] via-[#192B42] to-[#0F172A] relative overflow-hidden">
       {/* Enhanced Background Elements */}
       <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-slate-600/90 via-indigo-950/80 to-emerald-900/70"></div>
-        <div className="absolute top-20 left-20 w-96 h-96 bg-gradient-to-r from-white/10 to-green-300/20 rounded-full blur-3xl animate-pulse"></div>
-        <div className="absolute bottom-20 right-20 w-80 h-80 bg-gradient-to-r from-emerald-300/20 to-slate-300/20 rounded-full blur-3xl animate-pulse" style={{ animationDuration: "8s" }}></div>
-        <div className="absolute top-1/2 left-1/3 w-64 h-64 bg-gradient-to-r from-blue-300/20 to-green-300/20 rounded-full blur-2xl animate-spin" style={{ animationDuration: "20s" }}></div>
+        <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-[#1F56A3]/90 via-[#192B42]/80 to-[#0F172A]/70"></div>
+        <div className="absolute top-20 left-20 w-96 h-96 bg-gradient-to-r from-[#FFC20E]/20 to-[#1F56A3]/30 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute bottom-20 right-20 w-80 h-80 bg-gradient-to-r from-[#BA2C2C]/20 to-[#1F56A3]/30 rounded-full blur-3xl animate-pulse" style={{ animationDuration: "8s" }}></div>
+        <div className="absolute top-1/2 left-1/3 w-64 h-64 bg-gradient-to-r from-[#1F56A3]/20 to-[#FFC20E]/20 rounded-full blur-2xl animate-spin" style={{ animationDuration: "20s" }}></div>
         {/* Grid Pattern Overlay */}
         <div className="absolute inset-0 opacity-30">
           <div className="h-full w-full">
@@ -309,14 +309,25 @@ export default function DNCSignupPage() {
               </div>
             </div>
           </div>
+          <div className="flex justify-center items-center mb-6">
+            <h1 className="text-5xl font-bold leading-tight tracking-tight text-white text-center">
+              DNC Registry
+              <span className="block text-xl font-light text-white/80 mt-2">
+                Protect Your Business & Respect Consumer Privacy
+              </span>
+            </h1>
+          </div>
 
           {/* Main Content Grid - Well Balanced */}
           <div className="grid lg:grid-cols-2 gap-12 items-start">
             {/* Signup Form Section - Front Face */}
-            <div className="bg-white/10 backdrop-blur-md rounded-3xl shadow-2xl border border-white/20 p-8">
+            <div className="bg-white/10 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/20 p-8 hover:bg-white/15 transition-all duration-500 hover:shadow-[0_20px_50px_-10px_rgba(31,86,163,0.3)]">
               <div className="space-y-6">
                 <div className="text-center">
-                  <h2 className="text-2xl font-bold text-white mb-2">Create Your Account</h2>
+                  <h2 className="text-2xl font-bold text-white mb-2 bg-gradient-to-r from-white to-white/80 bg-clip-text text-transparent">
+                    Create Your Account
+                  </h2>
+                  <div className="h-1 w-20 bg-gradient-to-r from-[#FFC20E] to-[#1F56A3] rounded-full mx-auto"></div>
                 </div>
 
                 {/* Success Message */}
@@ -368,7 +379,7 @@ export default function DNCSignupPage() {
                             type="text"
                             value={formData.firstName}
                             onChange={(e) => updateField("firstName", e.target.value)}
-                            className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-3 text-white placeholder-white/50 transition-all duration-200 focus:border-white/50 focus:outline-none focus:ring-2 focus:ring-white/20 hover:bg-white/20 bg-white/10 backdrop-blur-sm text-sm ${
+                            className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-3 text-white placeholder-white/60 transition-all duration-300 focus:border-[#FFC20E]/50 focus:outline-none focus:ring-2 focus:ring-[#FFC20E]/20 hover:bg-white/20 hover:border-white/40 bg-white/15 backdrop-blur-sm text-sm ${
                               fieldErrors.firstName
                                 ? "border-red-400/50 bg-red-500/10"
                                 : "border-white/30"
@@ -398,7 +409,7 @@ export default function DNCSignupPage() {
                             type="text"
                             value={formData.lastName}
                             onChange={(e) => updateField("lastName", e.target.value)}
-                            className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-3 text-white placeholder-white/50 transition-all duration-200 focus:border-white/50 focus:outline-none focus:ring-2 focus:ring-white/20 hover:bg-white/20 bg-white/10 backdrop-blur-sm text-sm ${
+                            className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-3 text-white placeholder-white/60 transition-all duration-300 focus:border-[#FFC20E]/50 focus:outline-none focus:ring-2 focus:ring-[#FFC20E]/20 hover:bg-white/20 hover:border-white/40 bg-white/15 backdrop-blur-sm text-sm ${
                               fieldErrors.lastName
                                 ? "border-red-400/50 bg-red-500/10"
                                 : "border-white/30"
@@ -431,7 +442,7 @@ export default function DNCSignupPage() {
                           type="email"
                           value={formData.email}
                           onChange={(e) => updateField("email", e.target.value)}
-                          className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-9 text-white placeholder-white/50 transition-all duration-200 focus:border-white/50 focus:outline-none focus:ring-2 focus:ring-white/20 hover:bg-white/20 bg-white/10 backdrop-blur-sm text-sm ${
+                          className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-9 text-white placeholder-white/60 transition-all duration-300 focus:border-[#FFC20E]/50 focus:outline-none focus:ring-2 focus:ring-[#FFC20E]/20 hover:bg-white/20 hover:border-white/40 bg-white/15 backdrop-blur-sm text-sm ${
                             fieldErrors.email || domainValidationError
                               ? "border-red-400/50 bg-red-500/10"
                               : "border-white/30"
@@ -473,7 +484,7 @@ export default function DNCSignupPage() {
                           type="tel"
                           value={formData.phone}
                           onChange={(e) => updateField("phone", e.target.value)}
-                          className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-3 text-white placeholder-white/50 transition-all duration-200 focus:border-white/50 focus:outline-none focus:ring-2 focus:ring-white/20 hover:bg-white/20 bg-white/10 backdrop-blur-sm text-sm ${
+                          className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-3 text-white placeholder-white/60 transition-all duration-300 focus:border-[#FFC20E]/50 focus:outline-none focus:ring-2 focus:ring-[#FFC20E]/20 hover:bg-white/20 hover:border-white/40 bg-white/15 backdrop-blur-sm text-sm ${
                             fieldErrors.phone
                               ? "border-red-400/50 bg-red-500/10"
                               : "border-white/30"
@@ -504,7 +515,7 @@ export default function DNCSignupPage() {
                           type={showPassword ? "text" : "password"}
                           value={formData.password}
                           onChange={(e) => updateField("password", e.target.value)}
-                          className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-9 text-white placeholder-white/50 transition-all duration-200 focus:border-white/50 focus:outline-none focus:ring-2 focus:ring-white/20 hover:bg-white/20 bg-white/10 backdrop-blur-sm text-sm ${
+                          className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-9 text-white placeholder-white/60 transition-all duration-300 focus:border-[#FFC20E]/50 focus:outline-none focus:ring-2 focus:ring-[#FFC20E]/20 hover:bg-white/20 hover:border-white/40 bg-white/15 backdrop-blur-sm text-sm ${
                             fieldErrors.password
                               ? "border-red-400/50 bg-red-500/10"
                               : "border-white/30"
@@ -546,7 +557,7 @@ export default function DNCSignupPage() {
                           type={showConfirmPassword ? "text" : "password"}
                           value={formData.confirmPassword}
                           onChange={(e) => updateField("confirmPassword", e.target.value)}
-                          className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-9 text-white placeholder-white/50 transition-all duration-200 focus:border-white/50 focus:outline-none focus:ring-2 focus:ring-white/20 hover:bg-white/20 bg-white/10 backdrop-blur-sm text-sm ${
+                          className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-9 text-white placeholder-white/60 transition-all duration-300 focus:border-[#FFC20E]/50 focus:outline-none focus:ring-2 focus:ring-[#FFC20E]/20 hover:bg-white/20 hover:border-white/40 bg-white/15 backdrop-blur-sm text-sm ${
                             fieldErrors.confirmPassword
                               ? "border-red-400/50 bg-red-500/10"
                               : "border-white/30"
@@ -588,7 +599,7 @@ export default function DNCSignupPage() {
                       <button
                         type="submit"
                         disabled={loading}
-                        className="relative flex h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-white to-white/90 px-4 font-semibold text-slate-600 shadow-lg transition-all duration-200 hover:from-white/95 hover:to-white/85 focus:outline-none focus:ring-2 focus:ring-white/30 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="relative flex h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-[#FFC20E] to-[#1F56A3] px-4 font-semibold text-white shadow-lg transition-all duration-300 hover:from-[#FFC20E]/90 hover:to-[#1F56A3]/90 hover:shadow-[0_10px_25px_-5px_rgba(31,86,163,0.4)] focus:outline-none focus:ring-2 focus:ring-[#FFC20E]/50 disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02]"
                       >
                         {loading ? (
                           <div className="flex items-center">
@@ -623,60 +634,205 @@ export default function DNCSignupPage() {
 
             {/* Content Section - Well Structured */}
             <div className="space-y-8">
-              <h1 className="text-3xl font-bold leading-tight tracking-tight text-white text-left">
-                Understanding DNC Compliance
-                <span className="block text-xl font-light text-white/80 mt-2">
-                  Protect Your Business & Respect Consumer Privacy
-                </span>
-              </h1>
-              {/* Key Compliance Topics */}
-              <div className="space-y-6">
-                <h3 className="text-2xl font-bold text-white">Key Compliance Topics</h3>
-                <div className="grid gap-4">
-                  {[
-                    {
-                      icon: Shield,
-                      title: "TCPA Regulations",
-                      description: "Understanding Telephone Consumer Protection Act requirements and penalties for non-compliance",
-                      color: "from-green-500 to-emerald-600"
-                    },
-                    {
-                      icon: FileCheck,
-                      title: "National DNC Registry",
-                      description: "How to properly maintain and scrub against the federal Do Not Call list",
-                      color: "from-blue-500 to-cyan-600"
-                    },
-                    {
-                      icon: Users,
-                      title: "State-Specific Rules",
-                      description: "Navigating varying state regulations and their impact on calling practices",
-                      color: "from-green-500 to-emerald-600"
-                    },
-                    {
-                      icon: BarChart3,
-                      title: "Compliance Metrics",
-                      description: "Tracking and measuring compliance effectiveness and risk management",
-                      color: "from-orange-500 to-red-600"
-                    }
-                  ].map((topic, idx) => (
-                    <div
-                      key={idx}
-                      className="flex gap-4 p-4 bg-white/10 backdrop-blur-sm rounded-xl border border-white/20 hover:bg-white/20 transition-all duration-300"
-                      style={{ animationDelay: `${idx * 100}ms` }}
-                    >
-                      <div className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${topic.color} shadow-lg flex-shrink-0`}>
-                        <topic.icon className="h-6 w-6 text-white" strokeWidth={2} />
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-white mb-1">{topic.title}</h4>
-                        <p className="text-sm text-white/80">{topic.description}</p>
-                      </div>
+              <div className="text-center">
+                <h3 className="text-3xl font-bold text-white mb-4 bg-gradient-to-r from-white to-white/80 bg-clip-text text-transparent">
+                  Key Compliance
+                </h3>
+                <div className="h-1 w-20 bg-gradient-to-r from-[#BA2C2C] to-[#FFC20E] rounded-full mx-auto"></div>
+              </div>
+              <div className="grid gap-4">
+                {[
+                  {
+                    icon: Shield,
+                    title: "TCPA Regulations",
+                    description: "Understanding Telephone Consumer Protection Act requirements and penalties for non-compliance",
+                    color: "from-[#1F56A3] to-[#192B42]"
+                  },
+                  {
+                    icon: FileCheck,
+                    title: "National DNC Registry",
+                    description: "How to properly maintain and scrub against the federal Do Not Call list",
+                    color: "from-[#FFC20E] to-[#1F56A3]"
+                  },
+                  {
+                    icon: Users,
+                    title: "State-Specific Rules",
+                    description: "Navigating varying state regulations and their impact on calling practices",
+                    color: "from-[#BA2C2C] to-[#1F56A3]"
+                  },
+                  {
+                    icon: BarChart3,
+                    title: "Compliance Metrics",
+                    description: "Tracking and measuring compliance effectiveness and risk management",
+                    color: "from-[#1F56A3] to-[#FFC20E]"
+                  },
+                  {
+                    icon: Globe,
+                    title: "Internal DNC Management",
+                    description: "Managing and maintaining your organization's internal Do Not Call list for optimal compliance",
+                    color: "from-[#FFC20E] to-[#BA2C2C]"
+                  }
+                ].map((topic, idx) => (
+                  <div
+                    key={idx}
+                    className="flex gap-4 p-4 bg-white/10 backdrop-blur-sm rounded-xl border border-white/20 hover:bg-white/15 transition-all duration-300 hover:shadow-[0_10px_25px_-5px_rgba(31,86,163,0.2)] hover:scale-[1.02] hover:border-white/30"
+                    style={{ animationDelay: `${idx * 100}ms` }}
+                  >
+                    <div className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${topic.color} shadow-lg flex-shrink-0`}>
+                      <topic.icon className="h-6 w-6 text-white" strokeWidth={2} />
                     </div>
-                  ))}
-                </div>
+                    <div>
+                      <h4 className="font-semibold text-white mb-1">{topic.title}</h4>
+                      <p className="text-sm text-white/80">{topic.description}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
+          <section
+            id="how-it-works"
+            className="py-14 mt-6 md:py-20 px-4 bg-white/10 backdrop-blur-sm rounded-xl border border-white/20"
+          >
+            <div className="max-w-6xl mx-auto">
+              <div className="text-center mb-10 md:mb-16">
+                <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-900/50 to-white/30 rounded-full mb-6">
+                  <div className="w-2 h-2 bg-[#1F56A3] rounded-full animate-pulse"></div>
+                  <span className="text-sm font-semibold text-white">
+                    GET STARTED
+                  </span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold mb-3 md:mb-4 text-white">
+                  Simple Three-Step Process
+                </h2>
+                <p className="text-base md:text-lg text-white/60">
+                  Get started in minutes with our streamlined workflow
+                </p>
+              </div>
+
+              <div className="relative">
+                {/* Curved dashed arrow connecting the three tiles */}
+                <div className="pointer-events-none absolute left-0 right-0 -top-20 h-28 md:h-32 lg:h-36 hidden sm:block overflow-visible z-0">
+                  <svg
+                    viewBox="0 0 1200 180"
+                    className="w-full h-full"
+                    preserveAspectRatio="xMidYMid meet"
+                  >
+                    <defs>
+                      <marker
+                        id="arrowHead1"
+                        markerWidth="8"
+                        markerHeight="8"
+                        refX="6"
+                        refY="4"
+                        orient="auto"
+                      >
+                        <polygon points="0 0, 8 4, 0 8" fill="#1F56A3" />
+                      </marker>
+                      <marker
+                        id="arrowHead2"
+                        markerWidth="8"
+                        markerHeight="8"
+                        refX="6"
+                        refY="4"
+                        orient="auto"
+                      >
+                        <polygon points="0 0, 8 4, 0 8" fill="#1F56A3" />
+                      </marker>
+                    </defs>
+                    {/* First arrow: Step 1 to Step 2 - curves upward then down */}
+                    <path
+                      d="M 230 140 Q 360 50, 490 120"
+                      stroke="#1F56A3"
+                      strokeWidth="2.5"
+                      strokeDasharray="6 4"
+                      fill="none"
+                      strokeLinecap="round"
+                      markerEnd="url(#arrowHead1)"
+                    />
+                    {/* Second arrow: Step 2 to Step 3 - curves upward then down */}
+                    <path
+                      d="M 710 120 Q 840 50, 970 140"
+                      stroke="#1F56A3"
+                      strokeWidth="2.5"
+                      strokeDasharray="6 4"
+                      fill="none"
+                      strokeLinecap="round"
+                      markerEnd="url(#arrowHead2)"
+                    />
+                  </svg>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 md:gap-12 lg:gap-16 items-start relative z-10">
+                  {/* Step 1 */}
+                  <div className="group flex flex-col items-center text-center transition-all duration-300">
+                    <div className="mb-5 flex items-center justify-center">
+                      <div className="relative rounded-3xl bg-white shadow-sm border border-[#1F56A3]/20 px-6 py-6 flex items-center justify-center transition-all duration-300 group-hover:shadow-lg group-hover:border-[#1F56A3]/40 group-hover:-translate-y-1">
+                        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-[#1F56A3] to-[#192B42] flex items-center justify-center transition-all duration-300 group-hover:scale-110">
+                          <FileCheck
+                            className="w-6 h-6 sm:w-7 sm:h-7 text-white"
+                            strokeWidth={2.5}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                    <h3 className="text-base sm:text-lg font-semibold mb-2.5 text-[#1F56A3] transition-colors duration-300 group-hover:text-white">
+                      Register Your Account
+                    </h3>
+                    <p className="text-[11px] sm:text-xs md:text-sm leading-relaxed text-white/40 max-w-xs transition-colors duration-300 group-hover:text-white/70">
+                      Create your secure account using your organization email
+                      address and complete the required TCPA acknowledgment to
+                      ensure compliance.
+                    </p>
+                  </div>
+
+                  {/* Step 2 */}
+                  <div className="group flex flex-col items-center text-center transition-all duration-300">
+                    <div className="mb-5 flex items-center justify-center">
+                      <div className="relative rounded-3xl bg-white shadow-sm border border-[#FFC20E]/20 px-6 py-6 flex items-center justify-center transition-all duration-300 group-hover:shadow-lg group-hover:border-[#FFC20E]/40 group-hover:-translate-y-1">
+                        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-[#FFC20E] to-[#1F56A3] flex items-center justify-center transition-all duration-300 group-hover:scale-110">
+                          <Globe
+                            className="w-6 h-6 sm:w-7 sm:h-7 text-white"
+                            strokeWidth={2.5}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                    <h3 className="text-base sm:text-lg font-semibold mb-2.5 text-[#FFC20E] transition-colors duration-300 group-hover:text-white">
+                      Add Numbers to IDNC
+                    </h3>
+                    <p className="text-[11px] sm:text-xs md:text-sm leading-relaxed text-white/40 max-w-xs transition-colors duration-300 group-hover:text-white/60">
+                      Register phone numbers individually or in bulk to your
+                      Internal DNC list, ensuring compliance and preventing
+                      unwanted communications.
+                    </p>
+                  </div>
+
+                  {/* Step 3 */}
+                  <div className="group flex flex-col items-center text-center transition-all duration-300">
+                    <div className="mb-5 flex items-center justify-center">
+                      <div className="relative rounded-3xl bg-white shadow-sm border border-[#BA2C2C]/20 px-6 py-6 flex items-center justify-center transition-all duration-300 group-hover:shadow-lg group-hover:border-[#BA2C2C]/40 group-hover:-translate-y-1">
+                        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-[#BA2C2C] to-[#1F56A3] flex items-center justify-center transition-all duration-300 group-hover:scale-110">
+                          <Shield
+                            className="w-6 h-6 sm:w-7 sm:h-7 text-white"
+                            strokeWidth={2.5}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                    <h3 className="text-base sm:text-lg font-semibold mb-2.5 text-[#BA2C2C] transition-colors duration-300 group-hover:text-white">
+                      Verify & Monitor
+                    </h3>
+                    <p className="text-[11px] sm:text-xs md:text-sm leading-relaxed text-white/40 max-w-xs transition-colors duration-300 group-hover:text-white/50">
+                      Search any phone number instantly to verify registration
+                      status across both IDNC and National DNC databases with
+                      detailed reporting.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
 
           {/* Footer */}
           <div className="text-center mt-12">

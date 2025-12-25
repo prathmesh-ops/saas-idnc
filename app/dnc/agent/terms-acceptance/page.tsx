@@ -13,6 +13,7 @@ import {
   Calendar,
   LogOut,
   Check,
+  Info,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { WestUSALogo } from "@/components/ui/WestUSALogo";
@@ -22,6 +23,7 @@ import {
   acceptComplianceTerms,
 } from "@/store/thunks/userComplianceThunks";
 import authService from "@/services/authService";
+import Image from "next/image";
 
 // Add custom styles for animations
 const customStyles = `
@@ -80,6 +82,17 @@ export default function TermsAcceptancePage() {
   );
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [acceptingTermId, setAcceptingTermId] = useState<string | null>(null);
+
+  // Initialize acceptedTermIds from terms that are already accepted
+  useEffect(() => {
+    const alreadyAccepted = new Set<string>();
+    terms.forEach((term) => {
+      if (!term.needs_reacceptance) {
+        alreadyAccepted.add(term.id);
+      }
+    });
+    setAcceptedTermIds(alreadyAccepted);
+  }, [terms]);
   const [userInfo, setUserInfo] = useState({
     name: "User",
     email: "",
@@ -89,6 +102,14 @@ export default function TermsAcceptancePage() {
   // Get pending terms
   const pendingTerms = terms.filter((term) => term.needs_reacceptance);
   const totalSteps = pendingTerms.length;
+
+  // Ensure currentStep is always valid
+  useEffect(() => {
+    if (currentStep >= totalSteps && totalSteps > 0) {
+      setCurrentStep(0);
+    }
+  }, [currentStep, totalSteps]);
+
   const currentTerm = pendingTerms[currentStep];
   const isCurrentStepAccepted = currentTerm
     ? acceptedTermIds.has(currentTerm.id)
@@ -122,10 +143,13 @@ export default function TermsAcceptancePage() {
       // Continue with redirect even if API call fails
       authService.clearAuthData();
     }
-    localStorage.clear();
-    sessionStorage.clear();
-    toast.success("Logged out successfully.");
-    router.push("/dnc/login");
+
+    // Trigger AuthProvider to re-check authentication state
+    if (typeof window !== "undefined" && (window as any).triggerAuthCheck) {
+      (window as any).triggerAuthCheck();
+    }
+
+    router.replace("/dnc/login");
   };
 
   // Fetch compliance status on mount
@@ -136,12 +160,6 @@ export default function TermsAcceptancePage() {
   // Note: Redirect when user_accepted_all_terms is true is handled by AuthProvider
   // This page only handles the case when user needs to accept terms
 
-  // Handle success message
-  useEffect(() => {
-    if (successMessage) {
-      toast.success(successMessage);
-    }
-  }, [successMessage]);
 
   // Handle error message
   useEffect(() => {
@@ -149,6 +167,36 @@ export default function TermsAcceptancePage() {
       toast.error(error);
     }
   }, [error]);
+
+  // Handle redirect when no pending terms
+  useEffect(() => {
+    if (pendingTerms.length === 0) {
+      // Update localStorage to reflect terms acceptance
+      localStorage.setItem("user_accepted_all_terms", "true");
+      localStorage.setItem("pending_terms_count", "0");
+      
+      // Clear session redirect flag since terms are now accepted
+      sessionStorage.removeItem("terms_redirected");
+
+      // Redirect based on user role
+      const userStr = localStorage.getItem("user");
+      if (userStr) {
+        const user = JSON.parse(userStr);
+        const userRole = user.role_code || user.role_name;
+        if (
+          userRole === "organization_admin" ||
+          userRole === "admin" ||
+          userRole === "Admin"
+        ) {
+          router.replace("/dnc/admin/dashboard");
+        } else if (userRole === "agent" || userRole === "Agent") {
+          router.replace("/dnc/agent/dashboard");
+        } else {
+          router.replace("/dnc/admin/dashboard");
+        }
+      }
+    }
+  }, [pendingTerms.length]);
 
   // Toggle current step acceptance (local state only)
   const toggleCurrentStepAcceptance = () => {
@@ -173,10 +221,16 @@ export default function TermsAcceptancePage() {
     try {
       setAcceptingTermId(currentTerm.id);
       const termId = parseInt(currentTerm.id, 10);
+
+      // Add to accepted state immediately to prevent state loss
+      const newAccepted = new Set(acceptedTermIds);
+      newAccepted.add(currentTerm.id);
+      setAcceptedTermIds(newAccepted);
+
       await dispatch(acceptComplianceTerms([termId]) as any);
-      
-      // toast.success(`"${currentTerm.title}" accepted successfully!`);
-      
+
+      toast.success(`"${currentTerm.title}" accepted successfully!`);
+
       if (isLastStep) {
         handleSubmit();
       } else {
@@ -185,6 +239,10 @@ export default function TermsAcceptancePage() {
     } catch (error: any) {
       console.error("Failed to accept term:", error);
       toast.error(error.message || "Failed to accept term. Please try again.");
+      // Remove from accepted state if API call failed
+      const newAccepted = new Set(acceptedTermIds);
+      newAccepted.delete(currentTerm.id);
+      setAcceptedTermIds(newAccepted);
     } finally {
       setAcceptingTermId(null);
     }
@@ -304,8 +362,15 @@ export default function TermsAcceptancePage() {
           {/* Left Section - Logo & Title */}
           <div className="flex items-center gap-3 sm:gap-4">
             <div className="relative">
-              <WestUSALogo size="lg" variant="color" />
-              <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-white"></div>
+              <div className="flex items-center gap-3">
+                <Image
+                  src="/logo.png"
+                  alt="DNC Logo"
+                  width={170}
+                  height={50}
+                  className=" w-auto"
+                />
+              </div>
             </div>
             <div className="hidden sm:block border-l border-gray-200 pl-4">
               <h1 className="text-lg sm:text-xl font-bold text-gray-900 bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
@@ -471,32 +536,33 @@ export default function TermsAcceptancePage() {
                 {currentTerm && (
                   <div className="space-y-6">
                     {/* Term Header */}
-                    <div className="text-center flex justify-between">
+                    <div className="text-center items-center flex gap-4">
                       <div className="inline-flex items-center justify-center w-16 h-16 rounded-xl bg-gradient-to-br from-blue-100 to-blue-50 mb-4">
                         <CheckCircle2 className="w-8 h-8 text-blue-600" />
                       </div>
                       <h3 className="text-2xl font-bold text-gray-900 mb-2">
                         {currentTerm.title}
                       </h3>
-                      <div className="flex flex-col items-center justify-center gap-3 text-gray-600">
-                        <div className="flex gap-2">
-                        <span className="px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl text-sm font-bold shadow-lg">
-                          {currentTerm.compliance_type}
-                        </span>
-                        <span className="px-3 py-2 bg-gray-100 text-gray-700 rounded-xl text-sm font-bold border border-gray-200">
-                          Version {currentTerm.version}
-                        </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 text-gray-600">
+                      <div>
+                        <div className="flex gap-2 items-center justify-center gap-3">
+                          <span className="px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl text-sm font-bold shadow-lg">
+                            {currentTerm.compliance_type}
+                          </span>
+                          <span className="px-3 py-2 bg-gray-100 text-gray-700 rounded-xl text-sm font-bold border border-gray-200">
+                            Version {currentTerm.version}
+                          </span>
                         </div>
-                        <div className="flex items-center justify-center gap-2 text-gray-600 mt-4">
+                      </div>
+                      <div className="flex items-center justify-center gap-2 text-gray-600 mt-4">
                         <Calendar className="w-4 h-4 text-gray-400" />
                         <span className="text-sm font-medium">
                           Effective Date:{" "}
                           {formatDate(currentTerm.effective_date)}
                         </span>
                       </div>
-                      </div>
                     </div>
-                      
 
                     {/* Term Description */}
                     {/* <div className="bg-gradient-to-br from-gray-50 to-blue-50 rounded-2xl p-6 border border-gray-100">
@@ -522,7 +588,7 @@ export default function TermsAcceptancePage() {
                           Overview
                         </h4>
                         <div
-                          className="prose prose-lg max-w-none text-gray-700 leading-relaxed bg-gradient-to-br from-gray-50 to-white p-6 rounded-xl border border-gray-100"
+                          className="prose prose-lg max-w-none text-gray-700 leading-relaxed bg-gradient-to-br from-gray-50 to-white p-4 rounded-xl border border-gray-100"
                           dangerouslySetInnerHTML={{
                             __html: currentTerm.description,
                           }}
@@ -587,45 +653,32 @@ export default function TermsAcceptancePage() {
                     </div>
 
                     {/* Acceptance Section */}
-                    <div className="border-t border-gray-100/50 p-8 bg-gradient-to-r from-blue-50 via-white to-white relative">
+                    <div className="">
                       {/* Background decoration */}
-                      <div className="absolute top-0 left-0 w-32 h-32 bg-gradient-to-br from-blue-100 to-transparent rounded-tr-3xl opacity-20"></div>
 
-                      <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-6 mb-6 border border-blue-200 shadow-sm relative">
-                        <div className="flex items-start gap-4">
-                          <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5 shadow-md">
-                            <CheckCircle2 className="w-6 h-6 text-white" />
-                          </div>
-                          <div>
-                            <h4 className="text-xl font-bold text-blue-900 mb-2">
-                              Action Required
-                            </h4>
-                            <p className="text-blue-700 font-medium">
-                              Please review and accept this term to continue
-                              with your compliance process
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-
-                      <label className="flex items-start gap-5 cursor-pointer hover:bg-gradient-to-r hover:from-gray-50 hover:to-blue-50 p-5 rounded-2xl transition-all duration-200 group">
+                      <label className="flex items-start gap-4 rounded-2xl transition-all duration-200 group">
                         <input
                           type="checkbox"
                           checked={isCurrentStepAccepted}
                           onChange={toggleCurrentStepAcceptance}
-                          className="w-7 h-7 text-blue-600 border-gray-300 rounded-xl focus:ring-blue-500 focus:ring-2 mt-1 focus:ring-offset-2"
+                          className="w-4 h-4 text-blue-600 cursor-pointer border-gray-300 rounded-xl focus:ring-blue-500 focus:ring-2 mt-1 focus:ring-offset-2"
                         />
                         <div className="flex-1">
-                          <span className="text-xl font-bold text-gray-900 group-hover:text-blue-700 transition-colors">
+                          <span className="text-lg font-bold text-gray-900 group-hover:text-blue-700 transition-colors">
                             I have read, understood, and agree to{" "}
                             <span className="bg-gradient-to-r from-blue-600 to-blue-700 bg-clip-text text-transparent">
                               {currentTerm.title}
                             </span>
                           </span>
-                          <p className="text-gray-600 mt-3 leading-relaxed">
-                            By checking this box, you acknowledge that you have
-                            read, understood, and agree to be bound by the terms
-                            outlined above. This is a legally binding agreement.
+                          <p className="text-gray-600 mt-3 text-sm leading-relaxed flex gap-2">
+                            <Info className="w-6 h-6 text-yellow-600 group-hover:scale-110 transition-transform" />
+                            <span>
+                              {" "}
+                              By checking this box, you acknowledge that you
+                              have read, understood, and agree to be bound by
+                              the terms outlined above. This is a legally
+                              binding agreement.
+                            </span>
                           </p>
                         </div>
                       </label>
@@ -648,9 +701,13 @@ export default function TermsAcceptancePage() {
 
                       <button
                         onClick={handleNext}
-                        disabled={!isCurrentStepAccepted || acceptingTermId === currentTerm.id}
+                        disabled={
+                          !isCurrentStepAccepted ||
+                          acceptingTermId === currentTerm.id
+                        }
                         className={`flex items-center gap-3 px-8 py-4 rounded-2xl font-bold text-lg transition-all duration-200 ${
-                          isCurrentStepAccepted && acceptingTermId !== currentTerm.id
+                          isCurrentStepAccepted &&
+                          acceptingTermId !== currentTerm.id
                             ? isLastStep
                               ? "bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700 shadow-xl hover:shadow-2xl hover:scale-105"
                               : "bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700 shadow-xl hover:shadow-2xl hover:scale-105"

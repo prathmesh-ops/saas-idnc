@@ -8,6 +8,7 @@ import {
   User,
   Settings,
   Shield,
+  Database,
 } from "lucide-react";
 import { WestUSALogo } from "@/components/ui/WestUSALogo";
 
@@ -51,7 +52,7 @@ const menuItems = [
     iconBg: "bg-gradient-to-br from-[#192B42]/20 to-[#1F56A3]/20",
     href: "/dnc/agent/verify",
   },
-  {
+    {
     id: "profile",
     label: "My Profile",
     icon: User,

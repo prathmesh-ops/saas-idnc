@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { AgentLayout } from "@/components/agent/AgentLayout";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import {
@@ -14,6 +15,7 @@ import {
   XCircle,
   User,
   Phone,
+  Shield,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import api from "@/services/api";
@@ -31,10 +33,17 @@ interface EntryForm {
 
 export default function AddEntryPage() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [federalDncResults, setFederalDncResults] = useState<Array<{
+    phone: string;
+    inFederalDnc: boolean;
+    federalDncInfo: any;
+    error?: boolean;
+  }>>([]);
   const [activeView, setActiveView] = useState("add");
   const [showBulkUpload, setShowBulkUpload] = useState(false);
   const [csvFile, setCsvFile] = useState<File | null>(null);
@@ -305,12 +314,43 @@ export default function AddEntryPage() {
     }
 
     try {
-      // Submit all entries
+      // Step 1: Check Federal DNC status first
+      const federalDncChecks = await Promise.all(
+        entries.map(async (entry) => {
+          try {
+            const response = await api.get(`/dnc/check/${entry.phone_1}`);
+            return {
+              phone: entry.phone_1,
+              inFederalDnc: response.data.isInNationalDnc,
+              federalDncInfo: response.data.nationalDncInfo
+            };
+          } catch (error) {
+            return {
+              phone: entry.phone_1,
+              inFederalDnc: false,
+              federalDncInfo: null,
+              error: true
+            };
+          }
+        })
+      );
+
+      // Step 2: Submit to Internal DNC
       const response = await api.post("/dnc/entries", entries?.[0]);
 
       if (response.success) {
-        toast.success("Number(s) successfully added to Internal DNC registry.");
+        // Step 3: Set comprehensive success data
+        setFederalDncResults(federalDncChecks);
         setSuccess(true);
+        
+        // Enhanced success message based on Federal DNC status
+        const federalDncCount = federalDncChecks.filter(check => check.inFederalDnc).length;
+        const message = federalDncCount > 0 
+          ? `Entry added to Internal DNC. Warning: ${federalDncCount} number(s) already exist in Federal DNC.`
+          : `Entry successfully added to Internal DNC and verified against Federal DNC.`;
+        
+        toast.success(message);
+        
         // Reset to single empty entry
         setEntries([
           {
@@ -573,18 +613,73 @@ export default function AddEntryPage() {
 
           {/* Success Message */}
           {success && (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-green-100 rounded-lg">
-                  <CheckCircle className="h-5 w-5 text-green-600" />
+            <div className="bg-green-50 border border-green-200 rounded-lg p-6">
+              <div className="flex items-start gap-4">
+                <div className="p-3 bg-green-100 rounded-lg">
+                  <CheckCircle className="h-6 w-6 text-green-600" />
                 </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-green-900">
-                    Success! Entry Added
+                <div className="flex-1">
+                  <h3 className="text-lg font-semibold text-green-900 mb-3">
+                    Entry Successfully Added
                   </h3>
-                  <p className="text-sm text-green-700 mt-1">
-                    The phone numbers have been successfully added to the internal DNC registry.
-                  </p>
+                  
+                  {/* Federal DNC Status Summary */}
+                  <div className="space-y-4">
+                    <div className="bg-white rounded-lg p-4 border border-green-200">
+                      <h4 className="font-semibold text-gray-900 mb-3">Federal DNC Verification Status</h4>
+                      <div className="space-y-2">
+                        {federalDncResults.map((result, index) => (
+                          <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                            <div className="flex items-center gap-3">
+                              <span className="text-sm font-medium text-gray-900">{result.phone}</span>
+                              {result.inFederalDnc ? (
+                                <div className="flex items-center gap-2">
+                                  <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                                  <span className="text-sm text-red-600 font-medium">In Federal DNC</span>
+                                </div>
+                              ) : (
+                                <div className="flex items-center gap-2">
+                                  <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                                  <span className="text-sm text-green-600 font-medium">Clear in Federal DNC</span>
+                                </div>
+                              )}
+                            </div>
+                            <Button
+                              size="sm"
+                              onClick={() => router.push(`/dnc/agent/verify?number=${result.phone}`)}
+                              className="gap-2 bg-blue-600 hover:bg-blue-700 text-white"
+                            >
+                              <Shield className="h-3 w-3" />
+                              Verify this # in DNC
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    
+                    {/* Action Buttons */}
+                    <div className="flex gap-3 pt-2">
+                      <Button
+                        onClick={() => {
+                          setSuccess(false);
+                          setFederalDncResults([]);
+                        }}
+                        variant="outline"
+                        className="gap-2"
+                      >
+                        <Plus className="h-4 w-4" />
+                        Add Another Entry
+                      </Button>
+                      <Button
+                        onClick={() => router.push('/dnc/agent/my-entries')}
+                        variant="outline"
+                        className="gap-2"
+                      >
+                        <User className="h-4 w-4" />
+                        View My Entries
+                      </Button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
