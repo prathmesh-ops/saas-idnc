@@ -7,6 +7,8 @@ import { TenantProvider } from "@/app/tenant/TenantContext";
 import { ReduxProvider } from "@/store/ReduxProvider";
 import { ToastContainer } from "react-toastify";
 import { generateSuperAdminOrganization, generateWebSite } from "@/lib/jsonld";
+import { NotificationHandler } from "@/components/NotificationHandler";
+import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 
 const inter = Inter({ 
   subsets: ["latin"], 
@@ -77,18 +79,21 @@ export default function RootLayout({
         <ReduxProvider>
           <TenantProvider>
             <ThemeProvider defaultTheme="light" storageKey="theme">
-              {children}
-              <ToastContainer
-                position="top-right"
-                autoClose={3000}
-                hideProgressBar={false}
-                newestOnTop={false}
-                closeOnClick
-                rtl={false}
-                draggable
-                pauseOnHover
-                theme="light"
-              />
+              <NotificationHandler>
+                <ServiceWorkerRegister />
+                {children}
+                <ToastContainer
+                  position="top-right"
+                  autoClose={3000}
+                  hideProgressBar={false}
+                  newestOnTop={false}
+                  closeOnClick
+                  rtl={false}
+                  draggable
+                  pauseOnHover
+                  theme="light"
+                />
+              </NotificationHandler>
             </ThemeProvider>
           </TenantProvider>
         </ReduxProvider>

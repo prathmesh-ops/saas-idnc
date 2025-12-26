@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { AdvancedRichTextEditor } from "@/components/ui/advanced-rich-text-editor";
+import { KeyPointEditor } from "@/components/ui/key-point-editor";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { useTenant } from "@/app/tenant/TenantContext";
@@ -442,13 +443,12 @@ export default function ComplianceCreatePage() {
                           </div>
                         </div>
                         <div className="flex-1 min-w-0">
-                          <Input
-                            type="text"
+                          <KeyPointEditor
                             value={point}
-                            onChange={(e) => handleKeyPointChange(index, e.target.value)}
+                            onChange={(value) => handleKeyPointChange(index, value)}
                             placeholder={`Enter key point ${index + 1}...`}
                             disabled={isPreviewMode}
-                            className="border-0 bg-transparent px-0 py-0 text-gray-900 placeholder-gray-400 focus:ring-0 focus:border-0 shadow-none disabled:opacity-50"
+                            className="border-0 bg-transparent"
                           />
                         </div>
                         <div className="flex items-center gap-2">

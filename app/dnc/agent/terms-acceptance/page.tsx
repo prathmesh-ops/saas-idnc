@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSelector, useDispatch } from "react-redux";
 import {
   CheckCircle2,
@@ -62,6 +62,7 @@ if (typeof window !== "undefined") {
 
 export default function TermsAcceptancePage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const dispatch = useDispatch<AppDispatch>();
 
   // Redux state
@@ -155,7 +156,16 @@ export default function TermsAcceptancePage() {
   // Fetch compliance status on mount
   useEffect(() => {
     dispatch(fetchUserComplianceStatus() as any);
-  }, [dispatch]);
+    
+    // Check if redirected from FCM notification
+    const fromNotification = searchParams.get('from') === 'notification';
+    if (fromNotification) {
+      toast.info('Terms have been updated. Please review and accept to continue.', {
+        position: 'top-right',
+        autoClose: 5000
+      });
+    }
+  }, [dispatch, searchParams]);
 
   // Note: Redirect when user_accepted_all_terms is true is handled by AuthProvider
   // This page only handles the case when user needs to accept terms
