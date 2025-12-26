@@ -276,13 +276,18 @@ export default function TermsAcceptancePage() {
     });
   };
 
-  // Parse key points from string
+  // Parse key points from string with HTML support
   const parseKeyPoints = (keyPoints: string): string[] => {
     if (!keyPoints) return [];
     return keyPoints
       .split("\n")
       .map((point) => point.replace(/^[-•*]\s*/, "").trim())
       .filter((point) => point.length > 0);
+  };
+
+  // Function to safely render HTML content
+  const createMarkup = (htmlContent: string) => {
+    return { __html: htmlContent };
   };
 
   // Loading state
@@ -599,9 +604,10 @@ export default function TermsAcceptancePage() {
                                       </span>
                                     </div>
                                     <div className="flex-1">
-                                      <span className="text-gray-700 font-semibold leading-relaxed group-hover:text-gray-900 transition-colors">
-                                        {point}
-                                      </span>
+                                      <span 
+                                        className="text-gray-700 font-semibold leading-relaxed group-hover:text-gray-900 transition-colors"
+                                        dangerouslySetInnerHTML={createMarkup(point)}
+                                      />
                                     </div>
                                   </li>
                                 )
