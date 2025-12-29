@@ -23,16 +23,6 @@ export default function SettingsPage() {
   const { tenant } = useTenant();
   const user = useAppSelector(state => state.auth.user);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"general" | "domain">("general");
-  const [showComingSoon, setShowComingSoon] = useState(true); // Default to coming soon
-  const [settings, setSettings] = useState({
-    enableNationalDNC: true,
-    autoComplianceCheck: true,
-    retentionDays: 365,
-    requireApproval: false,
-    emailNotifications: true,
-    smsNotifications: false,
-  });
   const [activeView, setActiveView] = useState("settings");
 
   // Whitelist domain state
@@ -40,26 +30,10 @@ export default function SettingsPage() {
   const [domainsLoading, setDomainsLoading] = useState(false);
   const [domainsError, setDomainsError] = useState<string | null>(null);
 
-  // Load settings on mount
+  // Load whitelist domains on mount
   useEffect(() => {
-    const loadSettings = async () => {
-      try {
-        const { default: settingsService } = await import("@/services/settingsService");
-        const loadedSettings = await settingsService.get();
-        setSettings(loadedSettings);
-      } catch (error) {
-        console.error("Failed to load settings:", error);
-      }
-    };
-    loadSettings();
+    loadWhitelistDomains();
   }, []);
-
-  // Load whitelist domains on mount and when tab changes
-  useEffect(() => {
-    if (activeTab === "domain") {
-      loadWhitelistDomains();
-    }
-  }, [activeTab]);
 
   const loadWhitelistDomains = async () => {
     // Get organization ID with fallback
@@ -93,25 +67,6 @@ export default function SettingsPage() {
     status: "active" as "active" | "inactive",
   });
 console.log(newDomain,"newDomain")
-  const handleSave = async () => {
-    try {
-      const { default: settingsService } = await import("@/services/settingsService");
-      await settingsService.update(settings);
-      toast.success("Settings saved successfully!");
-    } catch (error: any) {
-      toast.error(error.message || "Failed to save settings");
-    }
-  };
-
-  const handleTestNotification = async (type: 'email' | 'sms') => {
-    try {
-      const { default: settingsService } = await import("@/services/settingsService");
-      await settingsService.sendTestNotification(type);
-      toast.success(`${type === 'email' ? 'Email' : 'SMS'} test notification sent!`);
-    } catch (error: any) {
-      toast.error(error.message || `Failed to send ${type} test notification`);
-    }
-  };
 
   // Whitelist Domain Management Functions
   const handleAddDomain = async () => {
@@ -239,296 +194,86 @@ console.log(newDomain,"newDomain")
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-3">
                 <h2 className="text-2xl font-bold text-foreground">
-                  {showComingSoon ? "System Configuration" : "System Settings"}
+                  Domain Access Settings
                 </h2>
-                {showComingSoon && (
-                  <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-semibold bg-[#FFC20E]/10 text-[#FFC20E]">
-                    Coming Soon
-                  </span>
-                )}
               </div>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setShowComingSoon(!showComingSoon)}
-                  className="px-4 py-2 text-sm font-medium rounded-lg border border-[#1F56A3]/30 bg-white hover:bg-[#1F56A3]/5 transition-colors flex items-center gap-2"
+                  onClick={() => setShowAddDomainModal(true)}
+                  className="bg-gradient-to-r from-primary to-primary/80 text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center gap-2"
                 >
-                  {showComingSoon ? (
-                    <>
-                      <Settings className="w-4 h-4" />
-                      Show Current View
-                    </>
-                  ) : (
-                    <>
-                      <Globe className="w-4 h-4" />
-                      Show Coming Soon
-                    </>
-                  )}
+                  <Plus className="w-5 h-5" />
+                  Add Domain
                 </button>
-                {!showComingSoon && (
-                  <button onClick={handleSave} className="bg-slate-600 text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center gap-2">
-                    <Save className="w-5 h-5" />
-                    Save Changes
-                  </button>
-                )}
               </div>
             </div>
 
-            {showComingSoon ? (
-              /* Coming Soon View */
-              <div className="text-center py-12 border-2 border-dashed border-[#1F56A3]/20 rounded-xl bg-gradient-to-br from-[#F8F9FA] to-white">
-                <Settings className="w-16 h-16 text-[#1F56A3]/30 mx-auto mb-4" />
-                <h4 className="text-lg font-semibold text-[#192B42] mb-2">System Configuration Feature</h4>
-                <p className="text-[#7A7B7B] mb-6 max-w-md mx-auto">
-                  Configure system-wide settings including DNC registry preferences, notification preferences, domain access controls, and compliance parameters.
-                </p>
-                <div className="flex items-center justify-center gap-2 text-sm text-[#1F56A3] font-medium">
-                  <div className="w-2 h-2 bg-[#1F56A3] rounded-full animate-pulse"></div>
-                  This feature will be available soon
+            <div className="bg-gradient-to-br from-white to-slate-50/50 border border-slate-200/50 rounded-2xl p-6 shadow-lg">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center">
+                  <Globe className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-foreground">Domain Access Control</h3>
+                  <p className="text-sm text-muted-foreground">Manage whitelist domains for secure access</p>
                 </div>
               </div>
-            ) : (
-              /* Existing View */
-              <>
-                {/* Tabs */}
-                <div className="flex bg-muted rounded-lg p-1">
-                  <button
-                    onClick={() => setActiveTab("general")}
-                    className={`flex-1 px-4 py-2 rounded-md font-medium transition-colors ${
-                      activeTab === "general"
-                        ? "bg-background text-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    General Settings
-                  </button>
-                  <button
-                    onClick={() => setActiveTab("domain")}
-                    className={`flex-1 px-4 py-2 rounded-md font-medium transition-colors flex items-center justify-center gap-2 ${
-                      activeTab === "domain"
-                        ? "bg-background text-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    <Globe className="w-4 h-4" />
-                    Domain Access
-                  </button>
-                </div>
 
-                {activeTab === "general" && (
-              <>
-                {/* DNC Settings */}
-                <div className="bg-card border rounded-2xl p-6 shadow-lg space-y-6">
-                  <div>
-                    <h3 className="text-lg font-bold text-foreground mb-4">DNC Registry Settings</h3>
-                    <div className="space-y-4">
-                      <label className="flex items-center justify-between p-4 bg-muted rounded-lg cursor-pointer hover:bg-muted/80">
+              {/* Domain List */}
+              <div className="space-y-4">
+                {whitelistDomains.map((domain) => (
+                  <div key={domain.id} className="bg-gradient-to-r from-slate-50 to-white border border-slate-200 rounded-xl p-4 hover:shadow-md transition-shadow">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <Globe className="w-5 h-5 text-primary" />
                         <div>
-                          <p className="font-medium">Enable National DNC Check</p>
-                          <p className="text-sm text-muted-foreground">Verify against National DNC Registry</p>
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={settings.enableNationalDNC}
-                          onChange={(e) => setSettings({ ...settings, enableNationalDNC: e.target.checked })}
-                          className="w-5 h-5 rounded border-border text-primary focus:ring-2 focus:ring-primary"
-                        />
-                      </label>
-
-                      <label className="flex items-center justify-between p-4 bg-muted rounded-lg cursor-pointer hover:bg-muted/80">
-                        <div>
-                          <p className="font-medium">Auto Compliance Check</p>
-                          <p className="text-sm text-muted-foreground">Automatically check compliance on entry</p>
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={settings.autoComplianceCheck}
-                          onChange={(e) => setSettings({ ...settings, autoComplianceCheck: e.target.checked })}
-                          className="w-5 h-5 rounded border-border text-primary focus:ring-2 focus:ring-primary"
-                        />
-                      </label>
-
-                      <label className="flex items-center justify-between p-4 bg-muted rounded-lg cursor-pointer hover:bg-muted/80">
-                        <div>
-                          <p className="font-medium">Require Admin Approval</p>
-                          <p className="text-sm text-muted-foreground">New entries need admin approval</p>
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={settings.requireApproval}
-                          onChange={(e) => setSettings({ ...settings, requireApproval: e.target.checked })}
-                          className="w-5 h-5 rounded border-border text-primary focus:ring-2 focus:ring-primary"
-                        />
-                      </label>
-
-                      <div className="p-4 bg-muted rounded-lg">
-                        <label className="block">
-                          <p className="font-medium mb-2">Data Retention (Days)</p>
-                          <input
-                            type="number"
-                            value={settings.retentionDays}
-                            onChange={(e) => setSettings({ ...settings, retentionDays: parseInt(e.target.value) })}
-                            className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
-                          />
-                        </label>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Notification Settings */}
-                  <div>
-                    <h3 className="text-lg font-bold text-foreground mb-4">Notification Settings</h3>
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
-                        <div className="flex-1">
-                          <p className="font-medium">Email Notifications</p>
-                          <p className="text-sm text-muted-foreground">Receive email alerts</p>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <button
-                            onClick={() => handleTestNotification('email')}
-                            className="px-3 py-1 text-sm bg-primary/10 text-primary rounded hover:bg-primary/20 transition-colors"
-                          >
-                            Test
-                          </button>
-                          <input
-                            type="checkbox"
-                            checked={settings.emailNotifications}
-                            onChange={(e) => setSettings({ ...settings, emailNotifications: e.target.checked })}
-                            className="w-5 h-5 rounded border-border text-primary focus:ring-2 focus:ring-primary"
-                          />
+                          <h4 className="font-semibold text-foreground">{domain.domain}</h4>
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                            domain.status === "active" 
+                              ? "bg-green-100 text-green-800" 
+                              : "bg-gray-100 text-gray-800"
+                          }`}>
+                            {domain.status === "active" ? "Active" : "Inactive"}
+                          </span>
                         </div>
                       </div>
-
-                      <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
-                        <div className="flex-1">
-                          <p className="font-medium">SMS Notifications</p>
-                          <p className="text-sm text-muted-foreground">Receive SMS alerts</p>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <button
-                            onClick={() => handleTestNotification('sms')}
-                            className="px-3 py-1 text-sm bg-primary/10 text-primary rounded hover:bg-primary/20 transition-colors"
-                          >
-                            Test
-                          </button>
-                          <input
-                            type="checkbox"
-                            checked={settings.smsNotifications}
-                            onChange={(e) => setSettings({ ...settings, smsNotifications: e.target.checked })}
-                            className="w-5 h-5 rounded border-border text-primary focus:ring-2 focus:ring-primary"
-                          />
-                        </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleToggleDomainStatus(domain.id, domain.status)}
+                          className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
+                            domain.status === "active"
+                              ? "bg-yellow-100 text-yellow-800 hover:bg-yellow-200"
+                              : "bg-green-100 text-green-800 hover:bg-green-200"
+                          }`}
+                        >
+                          {domain.status === "active" ? "Deactivate" : "Activate"}
+                        </button>
+                        <button
+                          onClick={() => handleEditDomain(domain)}
+                          className="p-2 bg-blue-100 text-blue-800 rounded-lg hover:bg-blue-200 transition-colors"
+                        >
+                          <Edit className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteDomain(domain.id)}
+                          className="p-2 bg-red-100 text-red-800 rounded-lg hover:bg-red-200 transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
                     </div>
+                    {domain.description && (
+                      <div className="mt-3 text-sm text-muted-foreground">
+                        <p>{domain.description}</p>
+                      </div>
+                    )}
+                    <div className="mt-2 text-xs text-muted-foreground">
+                      <p>Last updated: {new Date(domain.createdAt).toLocaleDateString()}</p>
+                    </div>
                   </div>
-                </div>
-              </>
-            )}
-
-            {activeTab === "domain" && (
-              <div className="space-y-6">
-                {/* Domain Access Management */}
-                <div className="bg-card border rounded-2xl p-6 shadow-lg">
-                  <div className="flex justify-between items-center mb-6">
-                    <div>
-                      <h3 className="text-lg font-bold text-foreground">Domain Access Control</h3>
-                      <p className="text-sm text-muted-foreground">Manage allowed domains for system access</p>
-                    </div>
-                    <button
-                      onClick={() => setShowAddDomainModal(true)}
-                      className="bg-primary text-white px-4 py-2 rounded-lg font-medium hover:opacity-90 transition-opacity flex items-center gap-2"
-                    >
-                      <Plus className="w-4 h-4" />
-                      Add Domain
-                    </button>
-                  </div>
-
-                  {/* Domain List */}
-                  {domainsLoading ? (
-                    <div className="flex items-center justify-center py-8">
-                      <Loader2 className="w-6 h-6 animate-spin text-primary" />
-                      <span className="ml-2 text-muted-foreground">Loading domains...</span>
-                    </div>
-                  ) : domainsError ? (
-                    <div className="text-center py-8">
-                      <p className="text-red-600 mb-4">{domainsError}</p>
-                      <button
-                        onClick={loadWhitelistDomains}
-                        className="px-4 py-2 bg-primary text-white rounded-lg hover:opacity-90 transition-opacity"
-                      >
-                        Retry
-                      </button>
-                    </div>
-                  ) : whitelistDomains.length === 0 ? (
-                    <div className="text-center py-8 border-2 border-dashed border-muted rounded-lg">
-                      <Globe className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                      <p className="text-muted-foreground mb-4">No whitelist domains configured</p>
-                      <button
-                        onClick={() => setShowAddDomainModal(true)}
-                        className="px-4 py-2 bg-primary text-white rounded-lg hover:opacity-90 transition-opacity"
-                      >
-                        Add Your First Domain
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      {whitelistDomains.map((domain:any) => (
-                        <div key={domain.id} className="border rounded-lg p-4 space-y-4">
-                          <div className="flex justify-between items-start">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-3 mb-2">
-                                <Globe className="w-5 h-5 text-primary" />
-                                <h4 className="font-semibold text-foreground">{domain.domain}</h4>
-                                <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                  domain.status === "active" 
-                                    ? "bg-green-100 text-green-800" 
-                                    : "bg-gray-100 text-gray-800"
-                                }`}>
-                                  {domain.status === "active" ? "Active" : "Inactive"}
-                                </span>
-                              </div>
-                              <div className="text-sm text-muted-foreground">
-                                {/* <p>Created: {new Date(domain.updated_at).toLocaleDateString()}</p> */}
-                                <p>Last updated: {new Date(domain.updated_at).toLocaleDateString()}</p>
-                                {domain.description && (
-                                  <p className="mt-1">{domain.description}</p>
-                                )}
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <button
-                                onClick={() => handleToggleDomainStatus(domain.id, domain.status)}
-                                className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
-                                  domain.status === "active"
-                                    ? "bg-yellow-100 text-yellow-800 hover:bg-yellow-200"
-                                    : "bg-green-100 text-green-800 hover:bg-green-200"
-                                }`}
-                              >
-                                {domain.status === "active" ? "Deactivate" : "Activate"}
-                              </button>
-                              <button
-                                onClick={() => handleEditDomain(domain)}
-                                className="p-2 bg-blue-100 text-blue-800 rounded-lg hover:bg-blue-200 transition-colors"
-                              >
-                                <Edit className="w-4 h-4" />
-                              </button>
-                              <button
-                                onClick={() => handleDeleteDomain(domain.id)}
-                                className="p-2 bg-red-100 text-red-800 rounded-lg hover:bg-red-200 transition-colors"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                ))}
               </div>
-            )}
-            </>
-            )}
+            </div>
           </div>
         </main>
       </div>

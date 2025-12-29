@@ -26,9 +26,9 @@ export const metadata: Metadata = {
   title: "WestUSA DNC Shield - Do Not Call Compliance Management",
   description: "WestUSA's comprehensive DNC (Do Not Call) management and compliance solution. Verify phone numbers, manage DNC lists, and maintain TCPA compliance for WestUSA operations.",
   icons: {
-    icon: "/dnc-favicon.ico",
-    shortcut: "/dnc-favicon.ico",
-    apple: "/dnc-favicon.ico",
+    icon: "https://westusa.com/wp-content/uploads/2022/03/cropped-favicon_westusa-32x32.jpg",
+    shortcut: "https://westusa.com/wp-content/uploads/2022/03/cropped-favicon_westusa-32x32.jpg",
+    apple: "https://westusa.com/wp-content/uploads/2022/03/cropped-favicon_westusa-180x180.jpg",
   },
   openGraph: {
     title: "WestUSA DNC Shield - Do Not Call Compliance Management",
@@ -83,10 +83,10 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className={inter.variable}>
       <head>
-        {/* DNC-specific favicon */}
-        <link rel="icon" href="/dnc-favicon.ico" />
-        <link rel="shortcut icon" href="/dnc-favicon.ico" />
-        <link rel="apple-touch-icon" href="/dnc-favicon.ico" />
+        {/* WestUSA-specific favicon */}
+        <link rel="icon" href="https://westusa.com/wp-content/uploads/2022/03/cropped-favicon_westusa-32x32.jpg" sizes="32x32" />
+        <link rel="icon" href="https://westusa.com/wp-content/uploads/2022/03/cropped-favicon_westusa-192x192.jpg" sizes="192x192" />
+        <link rel="apple-touch-icon" href="https://westusa.com/wp-content/uploads/2022/03/cropped-favicon_westusa-180x180.jpg" />
         
         {/* Additional meta tags for DNC */}
         <meta name="application-name" content="WestUSA DNC Shield" />

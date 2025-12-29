@@ -69,12 +69,62 @@ export default function DNCLoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [activeCard, setActiveCard] = useState(0);
+  const [headerState, setHeaderState] = useState<'initial' | 'scrolling'>('initial');
+  const [domainValidationLoading, setDomainValidationLoading] = useState(false);
+  const [domainValidationError, setDomainValidationError] = useState("");
   const emailInputRef = useRef<HTMLInputElement>(null);
   const passwordInputRef = useRef<HTMLInputElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
 
   // Shuffle animation for cards
   useEffect(() => {
     setActiveCard((prev) => (prev + 1) % 2);
+  }, []);
+
+  // Header detection with two states
+  useEffect(() => {
+    let lastScrollY = window.scrollY;
+    let isScrolling = false;
+    let scrollTimeout: NodeJS.Timeout;
+
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+      
+      // Clear existing timeout
+      if (scrollTimeout) {
+        clearTimeout(scrollTimeout);
+      }
+      
+      if (!isScrolling && currentScrollY !== lastScrollY) {
+        // User started scrolling
+        isScrolling = true;
+        if (currentScrollY > 0) {
+          setHeaderState('scrolling');
+        }
+      }
+      
+      // Set timeout to detect when scrolling stops
+      scrollTimeout = setTimeout(() => {
+        isScrolling = false;
+        if (currentScrollY === 0) {
+          setHeaderState('initial');
+        } else {
+          setHeaderState('scrolling');
+        }
+      }, 150);
+      
+      lastScrollY = currentScrollY;
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    handleScroll(); // Check initial state
+    
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (scrollTimeout) {
+        clearTimeout(scrollTimeout);
+      }
+    };
   }, []);
 
   // WestUSA Brand Colors
@@ -82,6 +132,53 @@ export default function DNCLoginPage() {
   const secondaryColor = "#192B42"; // Dark Blue
   const brandRed = "#BA2C2C";
   const brandGold = "#FFC20E";
+
+  // Domain validation function using cached service
+  const validateEmailDomain = async (email: string): Promise<boolean> => {
+    setDomainValidationLoading(true);
+    setDomainValidationError("");
+
+    try {
+      const { default: domainValidationService } = await import(
+        "@/services/domainValidationService"
+      );
+      const result = await domainValidationService.validateEmailDomain(email);
+
+      if (!result.isValid) {
+        setDomainValidationError(
+          result.error || "Email domain is not allowed for login"
+        );
+        // Focus email input when domain validation fails
+        setTimeout(() => {
+          if (emailInputRef.current) {
+            emailInputRef.current.focus();
+          }
+        }, 100);
+        return false;
+      }
+
+      return true;
+    } catch (error: any) {
+      console.error("Domain validation error:", error);
+      // Don't block login if validation service fails
+      return true;
+    } finally {
+      setDomainValidationLoading(false);
+    }
+  };
+
+  // Email change handler with domain validation
+  const handleEmailChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.toLowerCase();
+    setEmail(value);
+    setError(""); // Clear general error
+    setDomainValidationError(""); // Clear domain validation error
+
+    // Validate domain when email includes @
+    if (value.includes("@")) {
+      await validateEmailDomain(value);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -109,6 +206,22 @@ export default function DNCLoginPage() {
       emailInputRef.current?.focus();
       setLoading(false);
       return;
+    }
+
+    // Domain validation
+    if (emailRegex.test(trimmedEmail)) {
+      const isDomainValid = await validateEmailDomain(trimmedEmail);
+      if (!isDomainValid) {
+        setError(
+          domainValidationError || "Email domain is not allowed for login"
+        );
+        toast.error(
+          domainValidationError || "Email domain is not allowed for login"
+        );
+        emailInputRef.current?.focus();
+        setLoading(false);
+        return;
+      }
     }
 
     // Password validation - must not be empty or only spaces
@@ -193,7 +306,32 @@ export default function DNCLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#1F56A3] via-[#192B42] to-[#0F172A] relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-[#1F56A3] via-[#192B42] to-[#0F172A] relative">
+      {/* Sticky Logo Header */}
+      <div 
+        ref={headerRef}
+        className={`sticky top-0 z-50 justify-center flex items-center pt-4 relative backdrop-blur-sm transition-all duration-300 ${
+          headerState === 'initial' 
+            ? 'bg-gradient-to-b from-white/30 to-transparent'
+            : 'bg-gradient-to-b from-white/50 to-white/30'
+        }`}
+      >
+        <div className="inline-flex items-center justify-center py-3">
+          <div className="relative">
+            {/* <div className="absolute inset-0 animate-ping rounded-full bg-white/30 opacity-75"></div> */}
+            <div className="relative flex h-16 w-auto items-center justify-start rounded-2xl p-3">
+              <Image
+                src="/logo.png"
+                alt="DNC Logo"
+                width={140}
+                height={45}
+                className="w-auto h-auto"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Enhanced Background Elements */}
       <div className="absolute inset-0 overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-[#1F56A3]/90 via-[#192B42]/80 to-[#0F172A]/70"></div>
@@ -220,27 +358,12 @@ export default function DNCLoginPage() {
           </div>
         </div>
       </div>
-      <div>
-        {/* Main Content - Well-Structured Layout */}
-        <div className="relative z-10 min-h-screen flex items-center justify-center px-4 py-8">
+      
+      {/* Main Content - Well-Structured Layout */}
+      <div className="relative z-10 min-h-screen flex flex-col items-center justify-center px-4 py-8 pt-10 overflow-y-auto">
           <div className="w-full max-w-6xl">
             {/* Header Section */}
-            <div className="justify-center flex items-center bg-white rounded-full mb-12">
-              <div className="inline-flex items-center justify-center py-3">
-                <div className="relative">
-                  {/* <div className="absolute inset-0 animate-ping rounded-full bg-white/30 opacity-75"></div> */}
-                  <div className="relative flex h-16 w-auto items-center justify-start rounded-2xl p-3">
-                    <Image
-                      src="/logo.png"
-                      alt="DNC Logo"
-                      width={140}
-                      height={45}
-                      className="w-auto h-auto"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
+
             <div className="flex justify-center items-center mb-6">
               <h1 className="text-5xl font-bold leading-tight tracking-tight text-white text-center">
                 DNC Registry
@@ -281,11 +404,26 @@ export default function DNCLoginPage() {
                           type="email"
                           autoComplete="email"
                           value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          className="block h-12 w-full appearance-none rounded-xl border border-white/30 bg-white/15 backdrop-blur-sm pl-10 pr-3 text-white placeholder-white/60 transition-all duration-300 focus:border-[#FFC20E]/50 focus:outline-none focus:ring-2 focus:ring-[#FFC20E]/20 hover:bg-white/20 hover:border-white/40"
+                          onChange={handleEmailChange}
+                          className={`block h-12 w-full appearance-none rounded-xl border pl-10 pr-9 text-white placeholder-white/60 transition-all duration-300 focus:border-[#FFC20E]/50 focus:outline-none focus:ring-2 focus:ring-[#FFC20E]/20 hover:bg-white/20 hover:border-white/40 bg-white/15 backdrop-blur-sm text-sm ${
+                            error || domainValidationError
+                              ? "border-red-400/50 bg-red-500/10"
+                              : "border-white/30"
+                          }`}
                           placeholder="Enter your email"
                         />
+                        {domainValidationLoading && (
+                          <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/50 border-t-transparent"></div>
+                          </div>
+                        )}
                       </div>
+                      {domainValidationError && (
+                        <p className="text-red-300 text-xs mt-1.5 flex items-center gap-1">
+                          <AlertCircle className="w-3.5 h-3.5" />
+                          {domainValidationError}
+                        </p>
+                      )}
                     </div>
 
                     {/* Password Input */}
@@ -583,9 +721,8 @@ export default function DNCLoginPage() {
             </section>
           </div>
         </div>
-      </div>
       {/* Footer */}
-      <div className="text-center mt-12">
+      <div className="text-center mt-12 pb-2">
         <p className="text-xs text-white/60">
           © 2024 WestUSA IDNC. All rights reserved.
         </p>

@@ -65,31 +65,30 @@ interface SignupFormData {
   lastName: string;
   email: string;
   phone: string;
-  password: string;
-  confirmPassword: string;
 }
 
 export default function DNCSignupPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [signupSuccess, setSignupSuccess] = useState(false);
   const [domainValidationLoading, setDomainValidationLoading] = useState(false);
   const [domainValidationError, setDomainValidationError] = useState("");
+  const [resendLoading, setResendLoading] = useState(false);
+  const [resendMessage, setResendMessage] = useState("");
+  const [resendSuccess, setResendSuccess] = useState(false);
+  const [headerState, setHeaderState] = useState<'initial' | 'scrolling'>('initial');
 
   // Ref for email input auto-focus
   const emailInputRef = useRef<HTMLInputElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
 
   const [formData, setFormData] = useState<SignupFormData>({
     firstName: "",
     lastName: "",
     email: "",
     phone: "",
-    password: "",
-    confirmPassword: "",
   });
 
  const primaryColor = "#1F56A3"; 
@@ -110,27 +109,63 @@ export default function DNCSignupPage() {
     }
   }, []);
 
-  // Domain validation function
+  // Header detection with two states
+  useEffect(() => {
+    let lastScrollY = window.scrollY;
+    let isScrolling = false;
+    let scrollTimeout: NodeJS.Timeout;
+
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+      
+      // Clear existing timeout
+      if (scrollTimeout) {
+        clearTimeout(scrollTimeout);
+      }
+      
+      if (!isScrolling && currentScrollY !== lastScrollY) {
+        // User started scrolling
+        isScrolling = true;
+        if (currentScrollY > 0) {
+          setHeaderState('scrolling');
+        }
+      }
+      
+      // Set timeout to detect when scrolling stops
+      scrollTimeout = setTimeout(() => {
+        isScrolling = false;
+        if (currentScrollY === 0) {
+          setHeaderState('initial');
+        } else {
+          setHeaderState('scrolling');
+        }
+      }, 150);
+      
+      lastScrollY = currentScrollY;
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    handleScroll(); // Check initial state
+    
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (scrollTimeout) {
+        clearTimeout(scrollTimeout);
+      }
+    };
+  }, []);
+
+    // Domain validation function using cached service
   const validateEmailDomain = async (email: string): Promise<boolean> => {
-    if (!email || !email.includes("@")) return true; // Skip validation if email is incomplete
-    
-    const domain = email.split("@")[1].toLowerCase();
-    if (!domain) return true;
-    
     setDomainValidationLoading(true);
     setDomainValidationError("");
     
     try {
-      const { default: whitelistDomainService } = await import("@/services/whitelistDomainService");
-      // Use organization ID 41 as default (from existing signup code)
-      const domains = await whitelistDomainService.getAll(41, "active");
+      const { default: domainValidationService } = await import("@/services/domainValidationService");
+      const result = await domainValidationService.validateEmailDomain(email);
       
-      const isDomainWhitelisted = domains.some(whitelistDomain => 
-        whitelistDomain.domain.toLowerCase() === domain
-      );
-      
-      if (!isDomainWhitelisted) {
-        setDomainValidationError(`Domain '${domain}' is not allowed for registration`);
+      if (!result.isValid) {
+        setDomainValidationError(result.error || "Email domain is not allowed for registration");
         // Focus email input when domain validation fails
         setTimeout(() => {
           if (emailInputRef.current) {
@@ -143,10 +178,38 @@ export default function DNCSignupPage() {
       return true;
     } catch (error: any) {
       console.error("Domain validation error:", error);
-      // Don't block signup if whitelist service fails, but log the error
+      // Don't block signup if validation service fails
       return true;
     } finally {
       setDomainValidationLoading(false);
+    }
+  };
+
+  // Resend verification email handler
+  const handleResendEmail = async () => {
+    setResendLoading(true);
+    setResendMessage("");
+    setResendSuccess(false);
+    
+    try {
+      const { default: domainValidationService } = await import("@/services/domainValidationService");
+      const result = await domainValidationService.resendVerificationEmail(formData.email);
+      
+      if (result.success) {
+        setResendSuccess(true);
+        setResendMessage("Another verification email has been sent. Please check your inbox.");
+        toast.success("Verification email sent successfully!");
+      } else {
+        setResendSuccess(false);
+        setResendMessage(result.message);
+        toast.error(result.message);
+      }
+    } catch (error: any) {
+      setResendSuccess(false);
+      setResendMessage("Failed to resend verification email. Please try again.");
+      toast.error("Failed to resend verification email. Please try again.");
+    } finally {
+      setResendLoading(false);
     }
   };
 
@@ -196,7 +259,8 @@ export default function DNCSignupPage() {
     }
   };
 
-  const handleSignup = async () => {
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
     // Validate all fields
     const errors: Record<string, string> = {};
 
@@ -268,7 +332,32 @@ export default function DNCSignupPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#1F56A3] via-[#192B42] to-[#0F172A] relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-[#1F56A3] via-[#192B42] to-[#0F172A] relative">
+      {/* Sticky Logo Header */}
+      <div 
+        ref={headerRef}
+        className={`sticky top-0 z-50 justify-center flex items-center pt-4 relative backdrop-blur-sm transition-all duration-300 ${
+          headerState === 'initial' 
+            ? 'bg-gradient-to-b from-white/30 to-transparent'
+            : 'bg-gradient-to-b from-white/50 to-white/30'
+        }`}
+      >
+        <div className="inline-flex items-center justify-center py-3">
+          <div className="relative">
+            {/* <div className="absolute inset-0 animate-ping rounded-full bg-white/30 opacity-75"></div> */}
+            <div className="relative flex h-16 w-auto items-center justify-start rounded-2xl p-3">
+              <Image
+                src="/logo.png"
+                alt="DNC Logo"
+                width={140}
+                height={45}
+                className="w-auto h-auto"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Enhanced Background Elements */}
       <div className="absolute inset-0 overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-[#1F56A3]/90 via-[#192B42]/80 to-[#0F172A]/70"></div>
@@ -290,26 +379,10 @@ export default function DNCSignupPage() {
       </div>
 
       {/* Main Content - Well-Structured Layout */}
-      <div className="relative z-10 min-h-screen flex items-center justify-center px-4 py-8">
+      <div className="relative z-10 min-h-screen flex items-center justify-center px-4 py-8 pt-10">
         <div className="w-full max-w-6xl">
           {/* Header Section */}
-          <div className="justify-center flex items-center bg-white rounded-full mb-12">
-            <div className="inline-flex items-center justify-center py-3">
-              <div className="relative">
-                {/* <div className="absolute inset-0 animate-ping rounded-full bg-white/30 opacity-75"></div> */}
-                <div className="relative flex h-16 w-auto items-center justify-start rounded-2xl p-3">
-                  <Image
-                    src="/logo.png"
-                    alt="DNC Logo"
-                    width={140}
-                    height={45}
-                    className="w-auto h-auto"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="flex justify-center items-center mb-6">
+          <div className="text-center mb-12">
             <h1 className="text-5xl font-bold leading-tight tracking-tight text-white text-center">
               DNC Registry
               <span className="block text-xl font-light text-white/80 mt-2">
@@ -320,7 +393,7 @@ export default function DNCSignupPage() {
 
           {/* Main Content Grid - Well Balanced */}
           <div className="grid lg:grid-cols-2 gap-12 items-start">
-            {/* Signup Form Section - Front Face */}
+            {/* Create Your Account Section - Complete */}
             <div className="bg-white/10 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/20 p-8 hover:bg-white/15 transition-all duration-500 hover:shadow-[0_20px_50px_-10px_rgba(31,86,163,0.3)]">
               <div className="space-y-6">
                 <div className="text-center">
@@ -330,31 +403,55 @@ export default function DNCSignupPage() {
                   <div className="h-1 w-20 bg-gradient-to-r from-[#FFC20E] to-[#1F56A3] rounded-full mx-auto"></div>
                 </div>
 
-                {/* Success Message */}
+                {/* Success Message or Form */}
                 {signupSuccess ? (
-                  <div className="rounded-2xl bg-green-500/20 backdrop-blur-sm p-8 text-center border border-green-400/30">
-                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-500/30">
-                      <CheckCircle className="h-6 w-6 text-green-300" />
+                  <div className="text-center space-y-6">
+                    <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-green-500/30 to-green-600/30 backdrop-blur-sm border border-green-400/30">
+                      <CheckCircle className="h-8 w-8 text-green-300" />
                     </div>
-                    <h3 className="mb-2 text-lg font-semibold text-white">
+                    <h3 className="mb-2 text-2xl font-bold text-white">
                       Account Created Successfully!
                     </h3>
-                    <p className="mb-6 text-sm text-white/80">
+                    <p className="mb-6 text-lg text-white/90 leading-relaxed">
                       We've sent a confirmation email to{" "}
                       <strong className="text-white">{formData.email}</strong>. Please check your inbox and
                       click the verification link to activate your account.
                     </p>
-                    <div className="space-y-4">
-                      <p className="text-sm text-white/70">
+                    <div className="space-y-6">
+                      <p className="text-base text-white/80">
                         Didn't receive the email? Check your spam folder or
-                        <button className="text-green-300 hover:text-green-200 font-medium ml-1">
-                          click here to resend
+                        <button 
+                          onClick={handleResendEmail}
+                          disabled={resendLoading}
+                          className="text-green-300 hover:text-green-200 font-medium ml-1 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          {resendLoading ? (
+                            <>
+                              <div className="inline-flex items-center">
+                                <div className="h-4 w-4 animate-spin rounded-full border-2 border-green-300 border-t-transparent mr-2"></div>
+                                sending...
+                                </div>
+                              </>
+                          ) : (
+                            "click here to resend"
+                          )}
                         </button>
-                        .
                       </p>
+                      
+                      {/* Resend message */}
+                      {resendMessage && (
+                        <div className={`text-sm p-3 rounded-lg text-center ${
+                          resendSuccess 
+                            ? 'bg-green-500/20 border border-green-400/30 text-green-300' 
+                            : 'bg-red-500/20 border border-red-400/30 text-red-300'
+                        }`}>
+                          {resendMessage}
+                        </div>
+                      )}
+                      
                       <Link
                         href="/dnc/login"
-                        className="inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-xl text-white bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 transition-all duration-200 shadow-lg"
+                        className="inline-flex items-center justify-center px-8 py-4 border border-transparent text-lg font-semibold rounded-xl text-white bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-[1.02]"
                       >
                         Go to Login
                       </Link>
@@ -500,90 +597,6 @@ export default function DNCSignupPage() {
                       )}
                     </div>
 
-                    {/* Password Field */}
-                    <div>
-                      <label htmlFor="password" className="block text-sm font-medium text-white/90 mb-2">
-                        Password
-                      </label>
-                      <div className="relative">
-                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                          <Lock className="h-4 w-4 text-white/60" />
-                        </div>
-                        <input
-                          id="password"
-                          name="password"
-                          type={showPassword ? "text" : "password"}
-                          value={formData.password}
-                          onChange={(e) => updateField("password", e.target.value)}
-                          className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-9 text-white placeholder-white/60 transition-all duration-300 focus:border-[#FFC20E]/50 focus:outline-none focus:ring-2 focus:ring-[#FFC20E]/20 hover:bg-white/20 hover:border-white/40 bg-white/15 backdrop-blur-sm text-sm ${
-                            fieldErrors.password
-                              ? "border-red-400/50 bg-red-500/10"
-                              : "border-white/30"
-                          }`}
-                          placeholder="Create a strong password"
-                        />
-                        <button
-                          type="button"
-                          className="absolute inset-y-0 right-0 flex items-center pr-3 text-white/60 hover:text-white/80"
-                          onClick={() => setShowPassword(!showPassword)}
-                        >
-                          {showPassword ? (
-                            <EyeOff className="h-4 w-4" />
-                          ) : (
-                            <Eye className="h-4 w-4" />
-                          )}
-                        </button>
-                      </div>
-                      {fieldErrors.password && (
-                        <p className="text-red-300 text-xs mt-1.5 flex items-center gap-1">
-                          <AlertCircle className="w-3.5 h-3.5" />
-                          {fieldErrors.password}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Confirm Password Field */}
-                    <div>
-                      <label htmlFor="confirmPassword" className="block text-sm font-medium text-white/90 mb-2">
-                        Confirm Password
-                      </label>
-                      <div className="relative">
-                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                          <Lock className="h-4 w-4 text-white/60" />
-                        </div>
-                        <input
-                          id="confirmPassword"
-                          name="confirmPassword"
-                          type={showConfirmPassword ? "text" : "password"}
-                          value={formData.confirmPassword}
-                          onChange={(e) => updateField("confirmPassword", e.target.value)}
-                          className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-9 text-white placeholder-white/60 transition-all duration-300 focus:border-[#FFC20E]/50 focus:outline-none focus:ring-2 focus:ring-[#FFC20E]/20 hover:bg-white/20 hover:border-white/40 bg-white/15 backdrop-blur-sm text-sm ${
-                            fieldErrors.confirmPassword
-                              ? "border-red-400/50 bg-red-500/10"
-                              : "border-white/30"
-                          }`}
-                          placeholder="Confirm your password"
-                        />
-                        <button
-                          type="button"
-                          className="absolute inset-y-0 right-0 flex items-center pr-3 text-white/60 hover:text-white/80"
-                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        >
-                          {showConfirmPassword ? (
-                            <EyeOff className="h-4 w-4" />
-                          ) : (
-                            <Eye className="h-4 w-4" />
-                          )}
-                        </button>
-                      </div>
-                      {fieldErrors.confirmPassword && (
-                        <p className="text-red-300 text-xs mt-1.5 flex items-center gap-1">
-                          <AlertCircle className="w-3.5 h-3.5" />
-                          {fieldErrors.confirmPassword}
-                        </p>
-                      )}
-                    </div>
-
                     {/* Error Message */}
                     {error && (
                       <div className="rounded-xl border border-red-400/30 bg-red-500/20 backdrop-blur-sm p-4">
@@ -632,7 +645,7 @@ export default function DNCSignupPage() {
               </div>
             </div>
 
-            {/* Content Section - Well Structured */}
+            {/* Key Compliance Information Section */}
             <div className="space-y-8">
               <div className="text-center">
                 <h3 className="text-3xl font-bold text-white mb-4 bg-gradient-to-r from-white to-white/80 bg-clip-text text-transparent">
@@ -653,18 +666,6 @@ export default function DNCSignupPage() {
                     title: "National DNC Registry",
                     description: "How to properly maintain and scrub against the federal Do Not Call list",
                     color: "from-[#FFC20E] to-[#1F56A3]"
-                  },
-                  {
-                    icon: Users,
-                    title: "State-Specific Rules",
-                    description: "Navigating varying state regulations and their impact on calling practices",
-                    color: "from-[#BA2C2C] to-[#1F56A3]"
-                  },
-                  {
-                    icon: BarChart3,
-                    title: "Compliance Metrics",
-                    description: "Tracking and measuring compliance effectiveness and risk management",
-                    color: "from-[#1F56A3] to-[#FFC20E]"
                   },
                   {
                     icon: Globe,

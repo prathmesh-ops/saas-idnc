@@ -8,7 +8,7 @@ import {
   Clock, AlertCircle, CheckCircle2, Edit, Archive, Trash2, 
   ExternalLink, Calendar, User, ChevronDown, ChevronUp,
   X, Save, FileText, Link as LinkIcon, ArrowUpDown, Download, Loader2, Filter,
-  Search, GripVertical, ArrowUpDown as ArrowUpDownIcon
+  Search, GripVertical, ArrowUpDown as ArrowUpDownIcon, Info
 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
@@ -793,7 +793,7 @@ return (
                       <span>Compliance List</span>
                     </div>
                   </button>
-                  <button
+                  {/* <button
                     onClick={() => setActiveTab("history")}
                     className={`flex-1 px-6 py-4 font-semibold transition-colors ${
                       activeTab === "history"
@@ -805,7 +805,7 @@ return (
                       <History className="w-5 h-5" />
                       <span>Version History</span>
                     </div>
-                  </button>
+                  </button> */}
                   <button
                     onClick={() => setActiveTab("logs")}
                     className={`flex-1 px-6 py-4 font-semibold transition-colors ${
@@ -1036,6 +1036,7 @@ return (
                                         onClick={() => handleArchive(term.id)}
                                         className="p-2 hover:bg-[#FFC20E]/10 dark:hover:bg-[#FFC20E]/30 rounded-lg transition-all duration-200 group/btn"
                                         title="Archive"
+                                        disabled={true}
                                       >
                                         <Archive className="w-4 h-4 text-orange-600 group-hover/btn:scale-110 transition-transform" />
                                       </button>
@@ -1295,7 +1296,8 @@ return (
                           </tr>
                         </thead>
                         <tbody>
-                          {userAcceptanceHistory.map((log) => (
+                          {userAcceptanceHistory.length > 0 ? (
+                            userAcceptanceHistory.map((log) => (
                             <tr key={log.id} className="border-b last:border-0 hover:bg-primary/5 transition-all duration-200">
                               <td className="p-4">
                                 <div className="flex items-center gap-3">
@@ -1344,7 +1346,25 @@ return (
                                 </span>
                               </td>
                             </tr>
-                          ))}
+                          ))) : (
+                            <tr>
+                              <td colSpan={6} className="p-12">
+                                <div className="text-center py-12">
+                                  <div className="w-20 h-20 bg-gradient-to-br from-slate-100 to-slate-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                                    <Users className="w-10 h-10 text-slate-400" />
+                                  </div>
+                                  <h3 className="text-lg font-semibold text-slate-900 mb-2">No Agent Acceptance History</h3>
+                                  <p className="text-slate-600 mb-6 max-w-md mx-auto">
+                                    No agent acceptance records found. Agents will appear here once they accept or interact with compliance terms.
+                                  </p>
+                                  <div className="flex items-center justify-center gap-2 text-sm text-slate-500">
+                                    <Info className="w-4 h-4" />
+                                    <span>Acceptance history will be populated as agents use the compliance system</span>
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
                         </tbody>
                       </table>
                     </div>
@@ -1391,6 +1411,7 @@ return (
                       </div>
                     )}
                   </div>
+                  
                 )}
               </div>
             </div>
