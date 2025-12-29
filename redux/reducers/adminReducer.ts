@@ -3,6 +3,12 @@ import {
   FETCH_ADMIN_STATS_SUCCESS,
   FETCH_ADMIN_STATS_FAILURE,
   CLEAR_ADMIN_DATA,
+  FETCH_ACTIVITY_LOGS_REQUEST,
+  FETCH_ACTIVITY_LOGS_SUCCESS,
+  FETCH_ACTIVITY_LOGS_FAILURE,
+  EXPORT_ACTIVITY_LOGS_REQUEST,
+  EXPORT_ACTIVITY_LOGS_SUCCESS,
+  EXPORT_ACTIVITY_LOGS_FAILURE,
   FETCH_AGENTS_REQUEST,
   FETCH_AGENTS_SUCCESS,
   FETCH_AGENTS_FAILURE,
@@ -75,6 +81,22 @@ export interface AdminState {
   loading: boolean;
   statsError: string | null;
   
+  // Activity Logs
+  activityLogs: any[];
+  activityLogsLoading: boolean;
+  activityLogsError: string | null;
+  activityLogsPagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+  activityLogsExportLoading: boolean;
+  activityLogsExportError: string | null;
+  activityLogsSummary: any;
+  activityLogsPeakHours: any[];
+  activityLogsDailySummary: any[];
+  
   // Agents Data
   agents: Agent[];
   agentsLoading: boolean;
@@ -117,6 +139,22 @@ const initialState: AdminState = {
   // Loading States
   loading: false,
   statsError: null,
+  
+  // Activity Logs
+  activityLogs: [],
+  activityLogsLoading: false,
+  activityLogsError: null,
+  activityLogsPagination: {
+    page: 1,
+    limit: 10,
+    total: 0,
+    totalPages: 0,
+  },
+  activityLogsExportLoading: false,
+  activityLogsExportError: null,
+  activityLogsSummary: null,
+  activityLogsPeakHours: [],
+  activityLogsDailySummary: [],
   
   // Agents Data
   agents: [],
@@ -188,6 +226,55 @@ export const adminReducer = (state = initialState, action: any): AdminState => {
         dncTrendData: [],
         agentActivityData: [],
         statsError: null,
+      };
+
+    // Activity Logs
+    case FETCH_ACTIVITY_LOGS_REQUEST:
+      return {
+        ...state,
+        activityLogsLoading: true,
+        activityLogsError: null,
+      };
+
+    case FETCH_ACTIVITY_LOGS_SUCCESS:
+      return {
+        ...state,
+        activityLogsLoading: false,
+        activityLogsError: null,
+        activityLogs: action.payload.activities || [],
+        activityLogsPagination: action.payload.pagination || initialState.activityLogsPagination,
+        activityLogsSummary: action.payload.summary || null,
+        activityLogsPeakHours: action.payload.peakHours || [],
+        activityLogsDailySummary: action.payload.dailySummary || [],
+      };
+
+    case FETCH_ACTIVITY_LOGS_FAILURE:
+      return {
+        ...state,
+        activityLogsLoading: false,
+        activityLogsError: action.payload,
+        activityLogs: [],
+      };
+
+    case EXPORT_ACTIVITY_LOGS_REQUEST:
+      return {
+        ...state,
+        activityLogsExportLoading: true,
+        activityLogsExportError: null,
+      };
+
+    case EXPORT_ACTIVITY_LOGS_SUCCESS:
+      return {
+        ...state,
+        activityLogsExportLoading: false,
+        activityLogsExportError: null,
+      };
+
+    case EXPORT_ACTIVITY_LOGS_FAILURE:
+      return {
+        ...state,
+        activityLogsExportLoading: false,
+        activityLogsExportError: action.payload,
       };
 
     // Fetch Agents

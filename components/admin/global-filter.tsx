@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Search, Calendar, Users, Filter, AlertCircle } from "lucide-react";
+import { Search, Calendar, Users, Filter, AlertCircle, Activity } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +19,7 @@ export interface GlobalFilterState {
   endDate?: string;
   agentFilter: string;
   statusFilter: string;
+  activityType?: string; // For activity types (create, update, delete, etc.)
 }
 
 interface GlobalFilterProps {
@@ -27,8 +28,11 @@ interface GlobalFilterProps {
   availableAgents?: Array<{ id: string; name: string }>;
   showAgentFilter?: boolean;
   showStatusFilter?: boolean;
+  showActivityTypeFilter?: boolean;
   statusOptions?: Array<{ value: string; label: string }>;
+  activityTypeOptions?: Array<{ value: string; label: string }>;
   statusFilterLabel?: string;
+  activityTypeFilterLabel?: string;
 }
 
 export function GlobalFilter({
@@ -37,12 +41,24 @@ export function GlobalFilter({
   availableAgents = [],
   showAgentFilter = true,
   showStatusFilter = true,
+  showActivityTypeFilter = false,
   statusOptions = [
     { value: "all", label: "All Status" },
     { value: "active", label: "Active" },
     { value: "inactive", label: "Inactive" },
   ],
+  activityTypeOptions = [
+    { value: "all", label: "All Types" },
+    { value: "create", label: "Create" },
+    { value: "update", label: "Update" },
+    { value: "delete", label: "Delete" },
+    { value: "verify", label: "Verify" },
+    { value: "compliance", label: "Compliance" },
+    { value: "login", label: "Login" },
+    { value: "logout", label: "Logout" },
+  ],
   statusFilterLabel = "Status",
+  activityTypeFilterLabel = "Activity Type",
 }: GlobalFilterProps) {
   const [dateError, setDateError] = useState<string>("");
 
@@ -80,6 +96,10 @@ export function GlobalFilter({
 
   const handleStatusFilterChange = (value: string) => {
     onFiltersChange({ ...filters, statusFilter: value });
+  };
+
+  const handleActivityTypeFilterChange = (value: string) => {
+    onFiltersChange({ ...filters, activityType: value });
   };
 
   const handleDateRangeChange = (value: string) => {
@@ -233,6 +253,34 @@ export function GlobalFilter({
                 </SelectTrigger>
                 <SelectContent>
                   {statusOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        )}
+
+        {/* Activity Type Filter */}
+        {showActivityTypeFilter && (
+          <div className="space-y-2">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <Activity className="w-3.5 h-3.5" />
+              {activityTypeFilterLabel}
+            </label>
+            <div className="relative group">
+              <Activity className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground z-10 pointer-events-none group-focus-within:text-primary transition-colors" />
+              <Select
+                value={filters.activityType || "all"}
+                onValueChange={(value: string) => handleActivityTypeFilterChange(value)}
+              >
+                <SelectTrigger className="pl-10 h-[40px] hover:border-primary/50 bg-background transition-all">
+                  <SelectValue placeholder={`Select ${activityTypeFilterLabel}`} />
+                </SelectTrigger>
+                <SelectContent>
+                  {activityTypeOptions.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
                       {option.label}
                     </SelectItem>

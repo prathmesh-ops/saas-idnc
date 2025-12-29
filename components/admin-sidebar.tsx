@@ -71,7 +71,7 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
   ];
 
   return (
-    <div className="w-64 sm:w-72 md:w-72 lg:w-72 xl:w-80 bg-gradient-to-b from-[#192B42] to-[#0F1929] h-full overflow-y-auto flex flex-col shadow-2xl">
+    <div className="w-64 sm:w-72 md:w-72 lg:w-72 xl:w-80 bg-gradient-to-b from-[#192B42] to-[#0F1929] h-full overflow-y-auto [scrollbar-width:none] flex flex-col shadow-2xl">
       {/* Logo Header */}
       <div className="p-4 sm:p-6 border-b border-white/10">
         <div className="flex flex-col items-center gap-3">

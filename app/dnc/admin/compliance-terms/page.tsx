@@ -170,6 +170,14 @@ export default function ComplianceManagementPage() {
   const [complianceTerms, setComplianceTerms] = useState<ComplianceTerm[]>([]);
   const [versionHistory, setVersionHistory] = useState<ComplianceVersion[]>([]);
   const [acceptanceLogs, setAcceptanceLogs] = useState<ComplianceAcceptanceLog[]>([]);
+  const [userAcceptanceHistory, setUserAcceptanceHistory] = useState<ComplianceAcceptanceLog[]>([]);
+  const [acceptanceHistoryPagination, setAcceptanceHistoryPagination] = useState({
+    page: 1,
+    limit: 20,
+    total: 0,
+    totalPages: 0
+  });
+  const [isLoadingAcceptanceHistory, setIsLoadingAcceptanceHistory] = useState(false);
   
   // Ordering state
   const [isOrderingMode, setIsOrderingMode] = useState(false);
@@ -217,11 +225,13 @@ export default function ComplianceManagementPage() {
   // Fetch acceptance logs on component mount and when logs tab is active
   useEffect(() => {
     // fetchAcceptanceLogs();
+    fetchUserAcceptanceHistory();
   }, []);
 
   useEffect(() => {
     if (activeTab === "logs") {
       // fetchAcceptanceLogs();
+      fetchUserAcceptanceHistory();
     } else if (activeTab === "history") {
       // dispatch(fetchVersionHistory() as any);
     }
@@ -246,6 +256,32 @@ export default function ComplianceManagementPage() {
       console.error("Failed to fetch acceptance logs:", error);
       toast.error(error.message || "Failed to fetch acceptance logs");
     }
+  };
+
+  // Fetch user acceptance history function
+  const fetchUserAcceptanceHistory = async (page: number = 1, limit: number = 20) => {
+    try {
+      setIsLoadingAcceptanceHistory(true);
+      const { default: complianceService } = await import("@/services/complianceService");
+      const response = await complianceService.getUserAcceptanceHistory(page, limit);
+      setUserAcceptanceHistory(response.items || []);
+      setAcceptanceHistoryPagination({
+        page: response.page,
+        limit: response.limit,
+        total: response.total,
+        totalPages: response.totalPages
+      });
+    } catch (error: any) {
+      console.error("Failed to fetch user acceptance history:", error);
+      toast.error(error.message || "Failed to fetch user acceptance history");
+    } finally {
+      setIsLoadingAcceptanceHistory(false);
+    }
+  };
+
+  // Handle pagination for acceptance history
+  const handleAcceptanceHistoryPageChange = (newPage: number) => {
+    fetchUserAcceptanceHistory(newPage, acceptanceHistoryPagination.limit);
   };
 
   // Update local state when Redux state changes
@@ -360,9 +396,25 @@ export default function ComplianceManagementPage() {
     const accepted = acceptanceLogs.filter((l) => l.status === "Accepted").length;
     const pending = acceptanceLogs.filter((l) => l.status === "Pending").length;
     const acceptanceRate = totalLogs > 0 ? Math.round((accepted / totalLogs) * 100) : 0;
+    const totalUserHistory = userAcceptanceHistory.length;
+    const userAccepted = userAcceptanceHistory.filter((h) => h.status === "Accepted").length;
+    const userPending = userAcceptanceHistory.filter((h) => h.status === "Pending").length;
+    const userAcceptanceRate = totalUserHistory > 0 ? Math.round((userAccepted / totalUserHistory) * 100) : 0;
 
-    return { totalDocs, active, archived, totalLogs, accepted, pending, acceptanceRate };
-  }, [complianceTerms, acceptanceLogs]);
+    return { 
+      totalDocs, 
+      active, 
+      archived, 
+      totalLogs, 
+      accepted, 
+      pending, 
+      acceptanceRate,
+      totalUserHistory,
+      userAccepted,
+      userPending,
+      userAcceptanceRate
+    };
+  }, [complianceTerms, acceptanceLogs, userAcceptanceHistory]);
 
   // Handlers
   const handleSort = (column: keyof ComplianceTerm) => {
@@ -528,7 +580,7 @@ export default function ComplianceManagementPage() {
   const handleExport = () => {
     const csv = [
       ["Agent", "Email", "Compliance Type", "Version", "Accepted On", "IP Address", "Status"],
-      ...filteredAcceptanceLogs.map((log) => [
+      ...userAcceptanceHistory.map((log) => [
         log.agentName,
         log.email,
         log.complianceType,
@@ -545,7 +597,7 @@ export default function ComplianceManagementPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `compliance-logs-${new Date().toISOString().split("T")[0]}.csv`;
+    link.download = `user-acceptance-history-${new Date().toISOString().split("T")[0]}.csv`;
     link.click();
   };
 
@@ -1098,30 +1150,39 @@ return (
                       <div className="flex items-center gap-2">
                         <h3 className="text-lg font-semibold flex items-center gap-2">
                           <Users className="w-5 h-5 text-primary" />
-                          Agent Acceptance Logs
+                          User Acceptance History
                         </h3>
-                        <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-semibold bg-[#FFC20E]/10 text-[#FFC20E]">
-                          Coming Soon
-                        </span>
                       </div>
-                      <p className="text-sm text-muted-foreground mt-1">{filteredAcceptanceLogs.length} acceptance records</p>
-                      <button
-                        onClick={handleExport}
-                        className="bg-gradient-to-r from-emerald-600 to-green-600 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
-                      >
-                        <Download className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                        Export Logs
-                      </button>
+                      <div className="flex items-center gap-4">
+                        <p className="text-sm text-muted-foreground">
+                          {acceptanceHistoryPagination.total} total records
+                        </p>
+                        <button
+                          onClick={handleExport}
+                          className="bg-gradient-to-r from-emerald-600 to-green-600 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
+                        >
+                          <Download className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                          Export Logs
+                        </button>
+                      </div>
                     </div>
 
-                    {/* Filters for Acceptance Logs */}
+                    {/* Loading Indicator */}
+                    {isLoadingAcceptanceHistory && (
+                      <div className="bg-[#1F56A3]/10 border border-[#1F56A3]/30 text-[#1F56A3] px-4 py-3 rounded-xl flex items-center gap-2">
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        <span>Loading acceptance history...</span>
+                      </div>
+                    )}
+
+                    {/* Filters for Acceptance History */}
                     <div className="bg-gradient-to-r from-muted/30 via-muted/20 to-transparent border rounded-2xl p-6 shadow-lg space-y-4">
                       <div className="flex items-center gap-3">
                         <div className="p-2 bg-blue-400/10 rounded-xl">
                           <Filter className="w-5 h-5 text-blue-400" />
                         </div>
                         <div>
-                          <h3 className="font-semibold text-lg text-foreground">Filter Logs</h3>
+                          <h3 className="font-semibold text-lg text-foreground">Filter History</h3>
                           <p className="text-xs text-muted-foreground">Refine acceptance records</p>
                         </div>
                       </div>
@@ -1234,7 +1295,7 @@ return (
                           </tr>
                         </thead>
                         <tbody>
-                          {filteredAcceptanceLogs.map((log) => (
+                          {userAcceptanceHistory.map((log) => (
                             <tr key={log.id} className="border-b last:border-0 hover:bg-primary/5 transition-all duration-200">
                               <td className="p-4">
                                 <div className="flex items-center gap-3">
@@ -1287,19 +1348,48 @@ return (
                         </tbody>
                       </table>
                     </div>
-                    
-                    {/* Coming Soon Overlay */}
-                    <div className="text-center py-12 border-2 border-dashed border-[#1F56A3]/20 rounded-xl bg-gradient-to-br from-[#F8F9FA] to-white mt-4">
-                      <Users className="w-16 h-16 text-[#1F56A3]/30 mx-auto mb-4" />
-                      <h4 className="text-lg font-semibold text-[#192B42] mb-2">Agent Activity Logs</h4>
-                      <p className="text-[#7A7B7B] mb-6 max-w-md mx-auto">
-                        Monitor and track agent compliance activities, including term acceptance, modifications, and audit trails.
-                      </p>
-                      <div className="flex items-center justify-center gap-2 text-sm text-[#1F56A3] font-medium">
-                        <div className="w-2 h-2 bg-[#1F56A3] rounded-full animate-pulse"></div>
-                        This feature will be available soon
+
+                    {/* Pagination */}
+                    {acceptanceHistoryPagination.totalPages > 1 && (
+                      <div className="flex items-center justify-between">
+                        <div className="text-sm text-muted-foreground">
+                          Showing {((acceptanceHistoryPagination.page - 1) * acceptanceHistoryPagination.limit) + 1} to{' '}
+                          {Math.min(acceptanceHistoryPagination.page * acceptanceHistoryPagination.limit, acceptanceHistoryPagination.total)} of{' '}
+                          {acceptanceHistoryPagination.total} records
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => handleAcceptanceHistoryPageChange(acceptanceHistoryPagination.page - 1)}
+                            disabled={acceptanceHistoryPagination.page === 1}
+                            className="px-3 py-2 border rounded-lg hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                          >
+                            Previous
+                          </button>
+                          <div className="flex items-center gap-1">
+                            {Array.from({ length: acceptanceHistoryPagination.totalPages }, (_, i) => i + 1).map(page => (
+                              <button
+                                key={page}
+                                onClick={() => handleAcceptanceHistoryPageChange(page)}
+                                className={`px-3 py-2 rounded-lg transition-colors ${
+                                  page === acceptanceHistoryPagination.page
+                                    ? "bg-primary text-primary-foreground"
+                                    : "hover:bg-muted"
+                                }`}
+                              >
+                                {page}
+                              </button>
+                            ))}
+                          </div>
+                          <button
+                            onClick={() => handleAcceptanceHistoryPageChange(acceptanceHistoryPagination.page + 1)}
+                            disabled={acceptanceHistoryPagination.page === acceptanceHistoryPagination.totalPages}
+                            className="px-3 py-2 border rounded-lg hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                          >
+                            Next
+                          </button>
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 )}
               </div>

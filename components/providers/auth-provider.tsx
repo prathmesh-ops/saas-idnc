@@ -142,16 +142,27 @@ const resetRedirectingRef = () => {
   useEffect(() => {
     const checkAuth = async () => {
       try {
+        // Check if compliance popup is showing - don't clear auth data if it is
+        const isCompliancePopupShowing = localStorage.getItem('compliance_popup_showing') === 'true';
+        if (isCompliancePopupShowing) {
+          console.log('Compliance popup is showing - skipping auth check');
+          setIsAuthenticated(true); // Keep user authenticated
+          setIsChecking(false);
+          return;
+        }
+
         const token = localStorage.getItem("access_token");
         const user = localStorage.getItem("user");
 
         if (!token || !user) {
+          console.log('No token or user - clearing auth data');
           setIsAuthenticated(false);
           clearAuthData();
           return;
         }
 
         if (!isTokenValid(token)) {
+          console.log('Token invalid - attempting refresh');
           // Try to refresh the token
           const refreshSuccess = await refreshAccessToken();
           if (refreshSuccess) {
@@ -161,11 +172,13 @@ const resetRedirectingRef = () => {
               setIsAuthenticated(true);
               sessionStorage.setItem("was_authenticated", "true");
             } else {
+              console.log('Refresh failed - clearing auth data');
               setIsAuthenticated(false);
               clearAuthData();
             }
           } else {
             // Refresh failed, session expired
+            console.log('Refresh failed - clearing auth data');
             setIsAuthenticated(false);
             clearAuthData();
             const wasAuthenticated = sessionStorage.getItem("was_authenticated");
@@ -175,10 +188,12 @@ const resetRedirectingRef = () => {
             return;
           }
         } else {
+          console.log('Token valid - setting authenticated');
           setIsAuthenticated(true);
           sessionStorage.setItem("was_authenticated", "true");
         }
-      } catch {
+      } catch (error) {
+        console.log('checkAuth error:', error);
         setIsAuthenticated(false);
         clearAuthData();
       } finally {
@@ -359,19 +374,35 @@ const resetRedirectingRef = () => {
     const onVisibilityChange = async () => {
       if (document.hidden) return;
 
+      // Check if compliance popup is showing - don't redirect if it is
+      const isCompliancePopupShowing = localStorage.getItem('compliance_popup_showing') === 'true';
+      if (isCompliancePopupShowing) {
+        console.log('Compliance popup is showing - skipping auth redirect');
+        return;
+      }
+
       const token = localStorage.getItem("access_token");
+      console.log('visibility change debug:', { 
+        hasToken: !!token, 
+        tokenValid: token ? isTokenValid(token) : 'no token',
+        compliancePopup: isCompliancePopupShowing 
+      });
+      
       if (!token || !isTokenValid(token)) {
+        console.log('Visibility change: token invalid - attempting refresh');
         // Try to refresh token first
         const refreshSuccess = await refreshAccessToken();
         if (refreshSuccess) {
           const newToken = localStorage.getItem("access_token");
           if (!newToken || !isTokenValid(newToken)) {
+            console.log('Visibility change: refresh failed - clearing auth and redirecting');
             setIsAuthenticated(false);
             clearAuthData();
             router.replace("/dnc/login");
           }
         } else {
           // Refresh failed, clear auth and redirect to login
+          console.log('Visibility change: refresh failed - clearing auth and redirecting');
           setIsAuthenticated(false);
           clearAuthData();
           router.replace("/dnc/login");

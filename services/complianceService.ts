@@ -197,6 +197,29 @@ export const complianceService = {
       throw new Error(error.response?.data?.message || 'Failed to fetch acceptance logs');
     }
   },
+
+  // Get user acceptance history
+  async getUserAcceptanceHistory(
+    page: number = 1,
+    limit: number = 20
+  ): Promise<{
+    items: ComplianceAcceptanceLog[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }> {
+    try {
+      const response = await api.get('/compliance/user/history', {
+        headers: getAuthHeaders(),
+        params: { page, limit },
+      });
+
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to fetch user acceptance history');
+    }
+  },
 };
 
 export default complianceService;

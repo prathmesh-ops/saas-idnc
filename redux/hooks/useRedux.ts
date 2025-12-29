@@ -40,3 +40,17 @@ export const useAgentsData = () => {
     bulkImportError: state.admin.bulkImportError,
   }));
 };
+
+export const useActivityLogsData = () => {
+  return useAppSelector(state => ({
+    activityLogs: state.admin.activityLogs,
+    loading: state.admin.activityLogsLoading,
+    error: state.admin.activityLogsError,
+    pagination: state.admin.activityLogsPagination,
+    exportLoading: state.admin.activityLogsExportLoading,
+    exportError: state.admin.activityLogsExportError,
+    summary: state.admin.activityLogsSummary,
+    peakHours: state.admin.activityLogsPeakHours,
+    dailySummary: state.admin.activityLogsDailySummary,
+  }));
+};

@@ -101,7 +101,7 @@ export default function TermsAcceptancePage() {
   });
 
   // Get pending terms
-  const pendingTerms = terms
+  const pendingTerms = terms.filter((term) => term.needs_reacceptance);
   const totalSteps = pendingTerms.length;
 
   // Ensure currentStep is always valid

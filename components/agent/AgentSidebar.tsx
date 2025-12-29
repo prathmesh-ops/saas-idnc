@@ -89,7 +89,7 @@ export function AgentSidebar({
   };
 
   return (
-    <div className={`bg-gradient-to-b from-[#192B42] to-[#0F1929] ${isMobile ? 'w-64 sm:w-72 h-full' : 'w-64 md:w-72 lg:w-72 xl:w-80 min-h-screen'} flex-shrink-0 flex flex-col shadow-2xl`}>
+    <div className={`bg-gradient-to-b from-[#192B42] to-[#0F1929] ${isMobile ? 'w-64 sm:w-72 h-full' : 'w-64 md:w-72 lg:w-72 xl:w-80 h-full overflow-y-auto [scrollbar-width:none]'} flex-shrink-0 flex flex-col shadow-2xl`}>
       {/* Sidebar Header */}
       <div className="p-6 border-b border-white/10">
         <div className="flex flex-col items-center gap-3">

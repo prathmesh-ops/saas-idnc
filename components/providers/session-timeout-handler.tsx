@@ -14,6 +14,13 @@ export function SessionTimeoutHandler() {
     const handleStorageChange = (e: StorageEvent) => {
       // Don't redirect if already on login page
       if (e.key === "session_expired" && !window.location.pathname.includes('/login')) {
+        // Check if compliance popup is showing - don't redirect if it is
+        const isCompliancePopupShowing = localStorage.getItem('compliance_popup_showing') === 'true';
+        if (isCompliancePopupShowing) {
+          console.log('Compliance popup is showing - skipping storage session expired redirect');
+          return;
+        }
+        
         toast.error("Your session has expired. Please login again.");
         router.push("/dnc/login");
       }
@@ -23,6 +30,13 @@ export function SessionTimeoutHandler() {
     const handleSessionExpired = async () => {
       // Don't redirect if already on login page
       if (window.location.pathname.includes('/login')) {
+        return;
+      }
+      
+      // Check if compliance popup is showing - don't redirect if it is
+      const isCompliancePopupShowing = localStorage.getItem('compliance_popup_showing') === 'true';
+      if (isCompliancePopupShowing) {
+        console.log('Compliance popup is showing - skipping session timeout redirect');
         return;
       }
       

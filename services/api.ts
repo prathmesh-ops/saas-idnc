@@ -1,4 +1,5 @@
 import axios, { AxiosInstance, AxiosError } from "axios";
+import { handleApiError } from "./apiErrorHandler";
 
 // API Base URL
 export const API_BASE_URL = "https://api-idnc.onpointsoft.com";
@@ -80,19 +81,41 @@ apiClient.interceptors.response.use(
 
     // Handle 403 Forbidden - Session timeout or insufficient permissions (but not on login page)
     if (error.response?.status === 403 && !isLoginPage) {
-      localStorage.removeItem("access_token");
-      localStorage.removeItem("refresh_token");
-      localStorage.removeItem("user");
-      localStorage.removeItem("remember_me");
-      localStorage.removeItem("user_accepted_all_terms");
-      localStorage.removeItem("pending_terms_count");
-      sessionStorage.clear();
+      const errorData = error.response?.data as any;
       
-      // Dispatch custom event for session timeout
-      window.dispatchEvent(new CustomEvent("sessionExpired"));
+      console.log('403 Error Data:', errorData);
+      console.log('------------------------');
+      console.log('------------------------');
+      console.log('is SESSION_INVALIDATED:', errorData?.error === 'SESSION_INVALIDATED');
+      console.log('showPopup:', errorData?.showPopup);
       
-      // Redirect to login page
-      window.location.href = "/dnc/login";
+      // Check if this is a compliance-related session invalidated error
+      if (errorData?.error === 'SESSION_INVALIDATED' && errorData?.showPopup) {
+        console.log('Handling compliance session invalidated');
+        // Handle compliance session invalidated - show popup instead of immediate logout
+        handleApiError({
+          statusCode: 403,
+          timestamp: errorData.timestamp || new Date().toISOString(),
+          path: errorData.path || originalRequest.url,
+          method: originalRequest.method || 'GET',
+          error: errorData.error,
+          message: errorData.message || 'Your session has been invalidated due to compliance terms update.',
+          title: errorData.title || 'Session Expired',
+          showPopup: errorData.showPopup,
+          data: errorData.data
+        });
+        
+        // Don't clear tokens immediately - let user choose action in popup
+        return Promise.reject(error);
+      }
+      
+      console.log('Handling regular 403 error - keeping tokens intact');
+      // Regular 403 error - don't clear tokens, don't dispatch event
+      // Let the NotificationHandler handle the compliance popup if needed
+      
+      // Don't dispatch sessionExpired event - it causes unwanted logout
+      // Don't redirect - let compliance popup handle it
+      console.log('403 error handled - waiting for compliance popup');
     }
 
     return Promise.reject(error);
@@ -122,7 +145,7 @@ const api = {
     return response.data;
   },
   logout: async () => {
-    const response = await apiClient.post('/api/v1//auth/logout', {});
+    const response = await apiClient.post('/api/v1/auth/logout', {});
     return response.data;
   },
 };

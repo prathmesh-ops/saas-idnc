@@ -3,6 +3,12 @@ import {
   FETCH_ADMIN_STATS_SUCCESS,
   FETCH_ADMIN_STATS_FAILURE,
   CLEAR_ADMIN_DATA,
+  FETCH_ACTIVITY_LOGS_REQUEST,
+  FETCH_ACTIVITY_LOGS_SUCCESS,
+  FETCH_ACTIVITY_LOGS_FAILURE,
+  EXPORT_ACTIVITY_LOGS_REQUEST,
+  EXPORT_ACTIVITY_LOGS_SUCCESS,
+  EXPORT_ACTIVITY_LOGS_FAILURE,
   FETCH_AGENTS_REQUEST,
   FETCH_AGENTS_SUCCESS,
   FETCH_AGENTS_FAILURE,
@@ -259,6 +265,113 @@ export const bulkImportAgents = (agents: any[]) => async (dispatch: any) => {
     const errorMessage = error.response?.data?.message || error.message || 'Failed to import agents';
     dispatch({
       type: BULK_IMPORT_AGENTS_FAILURE,
+      payload: errorMessage
+    });
+    toast.error(errorMessage);
+    throw error;
+  }
+};
+
+// Fetch Activity Logs
+export const fetchActivityLogs = (filters?: {
+  search?: string;
+  dateRange?: string;
+  agentFilter?: string;
+  statusFilter?: string;
+  activityType?: string;
+  page?: number;
+  limit?: number;
+}) => async (dispatch: any) => {
+  try {
+    dispatch({ type: FETCH_ACTIVITY_LOGS_REQUEST });
+
+    // Build query parameters
+    const params = new URLSearchParams();
+    if (filters?.search) params.append('search', filters.search);
+    if (filters?.dateRange) params.append('dateRange', filters.dateRange);
+    if (filters?.agentFilter) params.append('agentFilter', filters.agentFilter);
+    if (filters?.statusFilter) params.append('statusFilter', filters.statusFilter);
+    if (filters?.activityType) params.append('activityType', filters.activityType);
+    if (filters?.page) params.append('page', filters.page.toString());
+    if (filters?.limit) params.append('limit', filters.limit.toString());
+
+    const url = params.toString() 
+      ? `/activity-logs?${params.toString()}`
+      : "/activity-logs";
+
+    const response = await api.get(url);
+    
+    if (response.success && response.data) {
+      dispatch({
+        type: FETCH_ACTIVITY_LOGS_SUCCESS,
+        payload: response.data
+      });
+      return response.data;
+    } else {
+      throw new Error(response.message || 'Failed to fetch activity logs');
+    }
+  } catch (error: any) {
+    const errorMessage = error.response?.data?.message || error.message || 'Failed to fetch activity logs';
+    dispatch({
+      type: FETCH_ACTIVITY_LOGS_FAILURE,
+      payload: errorMessage
+    });
+    toast.error(errorMessage);
+    throw error;
+  }
+};
+
+// Export Activity Logs
+export const exportActivityLogs = (filters?: {
+  search?: string;
+  dateRange?: string;
+  agentFilter?: string;
+  statusFilter?: string;
+  activityType?: string;
+}) => async (dispatch: any) => {
+  try {
+    dispatch({ type: EXPORT_ACTIVITY_LOGS_REQUEST });
+
+    // Build query parameters
+    const params = new URLSearchParams();
+    if (filters?.search) params.append('search', filters.search);
+    if (filters?.dateRange) params.append('dateRange', filters.dateRange);
+    if (filters?.agentFilter) params.append('agentFilter', filters.agentFilter);
+    if (filters?.statusFilter) params.append('statusFilter', filters.statusFilter);
+    if (filters?.activityType) params.append('activityType', filters.activityType);
+
+    const url = params.toString() 
+      ? `/activity-logs/export?${params.toString()}`
+      : "/activity-logs/export";
+
+    const response = await api.get(url);
+    
+    if (response.success && response.data) {
+      dispatch({
+        type: EXPORT_ACTIVITY_LOGS_SUCCESS,
+        payload: response.data
+      });
+      
+      // Create blob and download
+      const blob = new Blob([response.data], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `activity-logs-${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      
+      toast.success('Activity logs exported successfully');
+      return response.data;
+    } else {
+      throw new Error(response.message || 'Failed to export activity logs');
+    }
+  } catch (error: any) {
+    const errorMessage = error.response?.data?.message || error.message || 'Failed to export activity logs';
+    dispatch({
+      type: EXPORT_ACTIVITY_LOGS_FAILURE,
       payload: errorMessage
     });
     toast.error(errorMessage);

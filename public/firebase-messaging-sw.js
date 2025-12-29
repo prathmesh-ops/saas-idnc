@@ -20,11 +20,25 @@ self.addEventListener('push', function(event) {
       const title = data.notification?.title || 'Notification';
       const body = data.notification?.body || 'You have a new message';
       
+      // Forward message to all foreground clients
       event.waitUntil(
-        self.registration.showNotification(title, {
-          body: body,
-          icon: '/favicon.ico',
-          data: { url: '/' }
+        self.clients.matchAll().then(function(clients) {
+          clients.forEach(function(client) {
+            if (client.url.includes('localhost:8000') && 'focus' in client) {
+              client.postMessage({
+                type: 'PUSH_MESSAGE',
+                data: data
+              });
+            }
+          });
+          
+          // Also show browser notification
+          return self.registration.showNotification(title, {
+            body: body,
+            icon: '/favicon.ico',
+            data: { url: '/' },
+            requireInteraction: true
+          });
         })
       );
     } catch (error) {
