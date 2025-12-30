@@ -108,7 +108,7 @@ export default function ComplianceCreatePage() {
    
     if (!formData.title.trim()) {
       newErrors.title = "Enter Valid Compliance Title";
-    } else if (!/^[a-zA-Z\s]+$/.test(formData.title.trim())) {
+    } else if (!/^[a-zA-Z0-9\s\{\}\[\]\(\),\._\-]+$/.test(formData.title.trim())) {
       newErrors.title = "Enter Valid Compliance Title";
     } else {
       // Check for duplicate title within the same compliance type
@@ -352,8 +352,8 @@ export default function ComplianceCreatePage() {
                     name="title"
                     value={formData.title}
                     onChange={(e) => {
-                      // Only allow letters and spaces
-                      const value = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                      // Allow letters, numbers, spaces, and basic punctuation
+                      const value = e.target.value.replace(/[^a-zA-Z0-9\s\{\}\[\]\(\),\._\-]/g, '');
                       handleInputChange("title", value);
                     }}
                     placeholder="Enter compliance term title"

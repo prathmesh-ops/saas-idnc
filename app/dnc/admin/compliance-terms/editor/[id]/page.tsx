@@ -160,8 +160,8 @@ export default function ComplianceEditorPage() {
     }
     if (!formData.title.trim()) {
       newErrors.title = "Title is required";
-    } else if (!/^[a-zA-Z\s]+$/.test(formData.title.trim())) {
-      newErrors.title = "Title should only contain letters and spaces";
+    } else if (!/^[a-zA-Z0-9\s\{\}\[\]\(\),\._\-]+$/.test(formData.title.trim())) {
+      newErrors.title = "Title should only contain letters, numbers, spaces, and basic punctuation";
     }
 
     // Check description content (strip HTML)
@@ -390,8 +390,8 @@ export default function ComplianceEditorPage() {
                     type="text"
                     value={formData.title}
                     onChange={(e) => {
-                      // Only allow letters and spaces
-                      const value = e.target.value.replace(/[^a-zA-Z\s]/g, "");
+                      // Allow letters, numbers, spaces, and basic punctuation
+                      const value = e.target.value.replace(/[^a-zA-Z0-9\s\{\}\[\]\(\),\._\-]/g, "");
                       handleInputChange("title", value);
                     }}
                     placeholder="Enter compliance term title"
