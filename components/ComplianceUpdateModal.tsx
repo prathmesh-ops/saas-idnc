@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { X, AlertTriangle, LogOut, Shield, RefreshCw } from "lucide-react";
 import { toast } from "react-toastify";
+import authService from "@/services/authService";
 
 interface ComplianceUpdateModalProps {
   isOpen: boolean;
@@ -26,8 +27,8 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
   // Add escape key handler
   useEffect(() => {
     const handleEscapeKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        console.log('Escape key pressed');
+      if (e.key === "Escape" && isOpen) {
+        console.log("Escape key pressed");
         onClose();
         if (setShowComplianceModal) {
           setShowComplianceModal(false);
@@ -36,9 +37,9 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
     };
 
     if (isOpen) {
-      document.addEventListener('keydown', handleEscapeKey);
+      document.addEventListener("keydown", handleEscapeKey);
       return () => {
-        document.removeEventListener('keydown', handleEscapeKey);
+        document.removeEventListener("keydown", handleEscapeKey);
       };
     }
   }, [isOpen, onClose, setShowComplianceModal]);
@@ -56,7 +57,7 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
     if (setShowComplianceModal) {
       setShowComplianceModal(false);
     }
-    
+
     // Redirect after a short delay
     setTimeout(() => {
       if (window.location.pathname === "/dnc/agent/terms-acceptance") {
@@ -93,35 +94,23 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
     }, 1000);
   };
 
-  const handleLogout = async () => {
+  const handleLogout = async (e: any) => {
+    e.preventDefault();
     setIsLoggingOut(true);
-
+    onClose();
+    if (setShowComplianceModal) {
+      setShowComplianceModal(false);
+    }
     try {
-      // Clear compliance popup flag first to prevent any popups during logout
-      localStorage.removeItem("compliance_popup_showing");
+      await authService.logout();
+      authService.clearAuthData();
 
-      // Clear auth tokens
-      localStorage.removeItem("access_token");
-      localStorage.removeItem("refresh_token");
-      localStorage.removeItem("fcmToken");
-
-      // Show success toast
-      toast.success("Logged out successfully", {
-        position: "top-right",
-        autoClose: 2000,
-      });
-
-      // Close modal properly
-      onClose();
-      if (setShowComplianceModal) {
-        setShowComplianceModal(false);
-      }
-
-      // Redirect to login
+      // Redirect after a short delay
       setTimeout(() => {
-        router.push("/dnc/login");
-      }, 1000);
+        router.replace("/dnc/login");
+      }, 200);
     } catch (error) {
+      authService.clearAuthData();
       toast.error("Error during logout", {
         position: "top-right",
       });
@@ -141,17 +130,14 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
   }
 
   return (
-    <div 
-      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
-    >
-      <div 
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div
         className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 relative animate-fadeIn"
         onClick={(e) => {
           // Prevent backdrop click handler from firing when clicking inside modal
           e.stopPropagation();
         }}
       >
-
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">
           <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-red-500 rounded-full flex items-center justify-center">

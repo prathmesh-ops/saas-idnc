@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { LogOut, Menu, User, ChevronDown } from "lucide-react";
 import { toast } from "react-toastify";
+import authService from "@/services/authService";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -13,7 +14,12 @@ interface DashboardLayoutProps {
   subtitle?: string;
 }
 
-export function DashboardLayout({ children, sidebar, title, subtitle }: DashboardLayoutProps) {
+export function DashboardLayout({
+  children,
+  sidebar,
+  title,
+  subtitle,
+}: DashboardLayoutProps) {
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -21,35 +27,19 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
 
   const handleLogout = async () => {
     if (loggingOut) return;
-    
-    // Clear compliance popup flag first to prevent any popups during logout
-    localStorage.removeItem('compliance_popup_showing');
-    
+
     try {
-      setLoggingOut(true);
-      setIsDropdownOpen(false);
-      
-      // Clear all local storage
-      localStorage.clear();
-      
-      // Clear session storage as well
-      sessionStorage.clear();
-      
-      // Trigger AuthProvider to re-check authentication state
-      if (typeof window !== 'undefined' && (window as any).triggerAuthCheck) {
-        (window as any).triggerAuthCheck();
-      }
-      
-      // Show success message
-      toast.success("Logged out successfully");
+      await authService.logout();
     } catch (error) {
-      console.error("Logout error:", error);
-      toast.error("Error during logout");
-    } finally {
-      setLoggingOut(false);
+      // Continue with redirect even if API call fails
+      authService.clearAuthData();
     }
 
-    // Redirect to login
+    // Trigger AuthProvider to re-check authentication state
+    if (typeof window !== "undefined" && (window as any).triggerAuthCheck) {
+      (window as any).triggerAuthCheck();
+    }
+
     router.replace("/dnc/login");
   };
 
@@ -59,18 +49,18 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
   };
 
   const getUserInfo = () => {
-    if (typeof window !== 'undefined' && localStorage.getItem('user')) {
-      const user = JSON.parse(localStorage.getItem('user')!);
+    if (typeof window !== "undefined" && localStorage.getItem("user")) {
+      const user = JSON.parse(localStorage.getItem("user")!);
       return {
-        firstName: user.first_name || 'Admin',
-        email: user.email || 'admin@example.com',
-        initial: user.first_name?.charAt(0).toUpperCase() || 'A'
+        firstName: user.first_name || "Admin",
+        email: user.email || "admin@example.com",
+        initial: user.first_name?.charAt(0).toUpperCase() || "A",
       };
     }
     return {
-      firstName: 'Admin',
-      email: 'admin@example.com',
-      initial: 'A'
+      firstName: "Admin",
+      email: "admin@example.com",
+      initial: "A",
     };
   };
 
@@ -79,17 +69,15 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
   return (
     <div className="h-screen flex bg-slate-100">
       {/* Desktop Sidebar */}
-      <div className="hidden max-h-screen md:flex flex-shrink-0">
-        {sidebar}
-      </div>
+      <div className="hidden max-h-screen md:flex flex-shrink-0">{sidebar}</div>
 
       {/* Mobile Menu Overlay */}
       {mobileMenuOpen && (
-        <div 
+        <div
           className="fixed inset-0 bg-black/50 z-40 md:hidden"
           onClick={() => setMobileMenuOpen(false)}
         >
-          <div 
+          <div
             className="w-64 sm:w-72 h-full transform transition-transform duration-300 ease-in-out"
             onClick={(e) => e.stopPropagation()}
           >
@@ -112,10 +100,12 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
               >
                 <Menu className="w-5 h-5 text-gray-600" />
               </button>
-              
+
               <div className="flex items-center gap-3">
                 {/* <span className="text-gray-400">☰</span> */}
-                <h1 className="text-base sm:text-lg font-semibold text-gray-900">{title}</h1>
+                <h1 className="text-base sm:text-lg font-semibold text-gray-900">
+                  {title}
+                </h1>
                 {/* {subtitle && (
                   <>
                     <ChevronRight className="w-4 h-4 text-gray-400 hidden md:block" />
@@ -124,7 +114,7 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
                 )} */}
               </div>
             </div>
-            
+
             {/* Right Section - User Info */}
             <div className="flex items-center gap-2 sm:gap-4">
               {/* Mobile: Show only user avatar */}
@@ -144,10 +134,12 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
               {/* Desktop: Show full user info */}
               <div className="hidden md:flex items-center gap-3">
                 <div className="text-right">
-                  <p className="text-sm font-medium text-gray-900">{userInfo.firstName}</p>
+                  <p className="text-sm font-medium text-gray-900">
+                    {userInfo.firstName}
+                  </p>
                   <p className="text-xs text-gray-500">Administrator</p>
                 </div>
-                
+
                 {/* User Dropdown */}
                 <div className="relative">
                   <button
@@ -159,23 +151,31 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
                         {userInfo.initial}
                       </span>
                     </div>
-                    <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
+                    <ChevronDown
+                      className={`w-4 h-4 text-gray-500 transition-transform ${
+                        isDropdownOpen ? "rotate-180" : ""
+                      }`}
+                    />
                   </button>
 
                   {/* Dropdown Menu */}
                   {isDropdownOpen && (
                     <>
                       {/* Backdrop */}
-                      <div 
-                        className="fixed inset-0 z-10" 
+                      <div
+                        className="fixed inset-0 z-10"
                         onClick={() => setIsDropdownOpen(false)}
                       />
-                      
+
                       {/* Dropdown */}
                       <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
                         <div className="border-b border-gray-200 px-4 py-2">
-                          <p className="text-sm font-medium text-gray-900">{userInfo.firstName}</p>
-                          <p className="text-xs text-gray-500">{userInfo.email}</p>
+                          <p className="text-sm font-medium text-gray-900">
+                            {userInfo.firstName}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            {userInfo.email}
+                          </p>
                         </div>
                         <button
                           onClick={handleProfile}
@@ -204,15 +204,17 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
           {isDropdownOpen && (
             <>
               {/* Backdrop */}
-              <div 
-                className="fixed inset-0 z-40 md:hidden" 
+              <div
+                className="fixed inset-0 z-40 md:hidden"
                 onClick={() => setIsDropdownOpen(false)}
               />
-              
+
               {/* Mobile Dropdown */}
               <div className="absolute right-4 top-16 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50 md:hidden">
                 <div className="border-b border-gray-200 px-4 py-2">
-                  <p className="text-sm font-medium text-gray-900">{userInfo.firstName}</p>
+                  <p className="text-sm font-medium text-gray-900">
+                    {userInfo.firstName}
+                  </p>
                   <p className="text-xs text-gray-500">{userInfo.email}</p>
                 </div>
                 <button
