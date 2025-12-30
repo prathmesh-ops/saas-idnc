@@ -69,62 +69,14 @@ export default function DNCLoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [activeCard, setActiveCard] = useState(0);
-  const [headerState, setHeaderState] = useState<'initial' | 'scrolling'>('initial');
   const [domainValidationLoading, setDomainValidationLoading] = useState(false);
   const [domainValidationError, setDomainValidationError] = useState("");
   const emailInputRef = useRef<HTMLInputElement>(null);
   const passwordInputRef = useRef<HTMLInputElement>(null);
-  const headerRef = useRef<HTMLDivElement>(null);
 
   // Shuffle animation for cards
   useEffect(() => {
     setActiveCard((prev) => (prev + 1) % 2);
-  }, []);
-
-  // Header detection with two states
-  useEffect(() => {
-    let lastScrollY = window.scrollY;
-    let isScrolling = false;
-    let scrollTimeout: NodeJS.Timeout;
-
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      
-      // Clear existing timeout
-      if (scrollTimeout) {
-        clearTimeout(scrollTimeout);
-      }
-      
-      if (!isScrolling && currentScrollY !== lastScrollY) {
-        // User started scrolling
-        isScrolling = true;
-        if (currentScrollY > 0) {
-          setHeaderState('scrolling');
-        }
-      }
-      
-      // Set timeout to detect when scrolling stops
-      scrollTimeout = setTimeout(() => {
-        isScrolling = false;
-        if (currentScrollY === 0) {
-          setHeaderState('initial');
-        } else {
-          setHeaderState('scrolling');
-        }
-      }, 150);
-      
-      lastScrollY = currentScrollY;
-    };
-
-    window.addEventListener('scroll', handleScroll);
-    handleScroll(); // Check initial state
-    
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-      if (scrollTimeout) {
-        clearTimeout(scrollTimeout);
-      }
-    };
   }, []);
 
   // WestUSA Brand Colors
@@ -307,30 +259,39 @@ export default function DNCLoginPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#1F56A3] via-[#192B42] to-[#0F172A] relative">
-      {/* Sticky Logo Header */}
-      <div 
-        ref={headerRef}
-        className={`sticky top-0 z-50 justify-center flex items-center pt-4 relative backdrop-blur-sm transition-all duration-300 ${
-          headerState === 'initial' 
-            ? 'bg-gradient-to-b from-white/30 to-transparent'
-            : 'bg-gradient-to-b from-white/50 to-white/30'
-        }`}
-      >
-        <div className="inline-flex items-center justify-center py-3">
-          <div className="relative">
-            {/* <div className="absolute inset-0 animate-ping rounded-full bg-white/30 opacity-75"></div> */}
-            <div className="relative flex h-16 w-auto items-center justify-start rounded-2xl p-3">
-              <Image
-                src="/logo.png"
-                alt="DNC Logo"
-                width={140}
-                height={45}
-                className="w-auto h-auto"
-              />
+      {/* Header */}
+      <header className="bg-white/95 backdrop-blur-sm border-b border-gray-200/50 shadow-sm z-20 flex-shrink-0 sticky top-0">
+        <div className="px-4 sm:px-6 py-4 sm:py-3 flex items-center justify-between">
+          {/* Left Section - Logo & Title */}
+          <div className="flex items-center gap-3 sm:gap-4">
+            <div className="relative">
+              <div className="flex items-center gap-3">
+                <Image
+                  src="/logo.png"
+                  alt="DNC Logo"
+                  width={170}
+                  height={50}
+                  className=" w-auto"
+                />
+              </div>
+            </div>
+            <div className="hidden sm:block border-l border-gray-200 pl-4">
+              <h1 className="text-lg sm:text-xl font-bold text-gray-900 bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
+                DNC Registry
+              </h1>
+              <p className="text-sm text-gray-500 flex items-center gap-2">
+                <span className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></span>
+                Secure Agent Login Portal
+              </p>
             </div>
           </div>
+
+          {/* Right Section - Empty for login */}
+          <div className="flex items-center gap-2 sm:gap-4">
+            {/* Can add user info or actions here if needed */}
+          </div>
         </div>
-      </div>
+      </header>
 
       {/* Enhanced Background Elements */}
       <div className="absolute inset-0 overflow-hidden">
@@ -360,7 +321,7 @@ export default function DNCLoginPage() {
       </div>
       
       {/* Main Content - Well-Structured Layout */}
-      <div className="relative z-10 min-h-screen flex flex-col items-center justify-center px-4 py-8 pt-10 overflow-y-auto">
+      <div className="relative z-10 min-h-screen flex flex-col items-center justify-center px-4 py-8 overflow-y-auto">
           <div className="w-full max-w-6xl">
             {/* Header Section */}
 
