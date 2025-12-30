@@ -693,10 +693,10 @@ return (
         </div>
       {/* Footer */}
       <div className="text-center mt-12 pb-2">
-        <p className="text-xs text-white/60">
-          © 2024 WestUSA IDNC. All rights reserved.
-        </p>
-      </div>
+  <p className="text-xs text-white/60">
+    © {new Date().getFullYear()} WestUSA IDNC. All rights reserved.
+  </p>
+</div>
     </div>
   );
 }

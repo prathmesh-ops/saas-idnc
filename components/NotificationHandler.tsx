@@ -56,6 +56,66 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
     }
   };
 
+  // Handle 403 COMPLIANCE_PENDING error - show popup without notification
+  const handleCompliancePendingError = (errorData: any) => {
+    console.log('Handling COMPLIANCE_PENDING error:', errorData);
+    
+    // Check if user is authenticated first
+    const token = localStorage.getItem('access_token');
+    const user = localStorage.getItem('user');
+    if (!token || !user) {
+      console.log('User not authenticated - blocking compliance popup');
+      return;
+    }
+    
+    // Block ALL compliance features for admin users - CHECK FIRST
+    if (isAdminUser()) {
+      console.log('Admin user detected - blocking compliance popup');
+      return;
+    }
+    
+    // Prevent if modal is already showing
+    if (showComplianceModal) {
+      console.log('Compliance modal already showing, skipping');
+      return;
+    }
+    
+    // Prevent multiple simultaneous notifications
+    if (isProcessingNotification) {
+      console.log('Already processing notification, skipping');
+      return;
+    }
+    
+    setIsProcessingNotification(true);
+    
+    // Clear terms acceptance flags when compliance error is received
+    localStorage.removeItem('user_accepted_all_terms');
+    localStorage.removeItem('pending_terms_count');
+    
+    // Set flag to prevent AuthProvider from redirecting to login
+    localStorage.setItem('compliance_popup_showing', 'true');
+    
+    // Show compliance modal immediately WITHOUT toast notification
+    setComplianceNotificationData({
+      notification: {
+        title: errorData.title || 'Compliance Required',
+        body: errorData.message || 'You have pending compliance terms to accept. Please review and accept the terms to continue.'
+      },
+      data: { 
+        type: 'compliance_update',
+        reason: errorData.data?.reason || 'compliance_pending',
+        requiresReLogin: errorData.data?.requiresReLogin || false,
+        redirectTo: errorData.data?.redirectTo || '/compliance'
+      }
+    });
+    setShowComplianceModal(true);
+    
+    // Reset processing flag after delay
+    setTimeout(() => {
+      setIsProcessingNotification(false);
+    }, 2000);
+  };
+
   // Centralized function to handle all compliance notifications
   const handleComplianceNotification = (payload: any, source: string) => {
     console.log(`Compliance notification from ${source}:`, payload,isAdminUser());
@@ -385,6 +445,19 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
     router.replace('/dnc/agent/terms-acceptance');
   };
   
+  // Make the compliance error handler available globally for API error handling
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      (window as any).handleCompliancePendingError = handleCompliancePendingError;
+    }
+    
+    return () => {
+      if (typeof window !== 'undefined') {
+        delete (window as any).handleCompliancePendingError;
+      }
+    };
+  }, [handleCompliancePendingError]);
+
   return (
     <>
       {children}

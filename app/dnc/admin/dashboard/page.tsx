@@ -361,7 +361,7 @@ export default function AdminDashboardPage() {
                 <LineChartIcon className="w-4 h-4 sm:w-5 sm:h-5 text-[#1F56A3]" />
               </div>
               <div>
-                <h3 className="text-base sm:text-lg font-semibold text-foreground">DNC Registrations</h3>
+                <h3 className="text-base sm:text-lg font-semibold text-foreground">IDNC Registrations</h3>
                 <p className="text-xs text-muted-foreground">Monthly trend analysis</p>
               </div>
             </div>
@@ -450,7 +450,7 @@ export default function AdminDashboardPage() {
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-foreground">Top Agent Performance</h3>
-                  <p className="text-xs text-muted-foreground">Agents with most DNC entries</p>
+                  <p className="text-xs text-muted-foreground">Agents with most IDNC entries</p>
                 </div>
               </div>
               <button

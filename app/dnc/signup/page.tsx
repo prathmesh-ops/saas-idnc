@@ -40,21 +40,24 @@ const steps = [
   {
     icon: FileCheck,
     title: "Register Your Account",
-    description: "Create your secure account using your organization email address and complete the required TCPA acknowledgment.",
+    description:
+      "Create your secure account using your organization email address and complete the required TCPA acknowledgment.",
     color: "from-[#1F56A3] to-[#192B42]",
     borderColor: "border-[#1F56A3]/20",
   },
   {
     icon: Globe,
     title: "Add Numbers to IDNC",
-    description: "Register phone numbers individually or in bulk to your Internal DNC list, ensuring compliance.",
+    description:
+      "Register phone numbers individually or in bulk to your Internal DNC list, ensuring compliance.",
     color: "from-[#FFC20E] to-[#1F56A3]",
     borderColor: "border-[#FFC20E]/20",
   },
   {
     icon: Shield,
     title: "Verify & Monitor",
-    description: "Search any phone number instantly to verify registration status across both IDNC and National DNC databases.",
+    description:
+      "Search any phone number instantly to verify registration status across both IDNC and National DNC databases.",
     color: "from-[#BA2C2C] to-[#1F56A3]",
     borderColor: "border-[#BA2C2C]/20",
   },
@@ -90,7 +93,7 @@ export default function SignupPage() {
     phone: "",
   });
 
- const primaryColor = "#1F56A3"; 
+  const primaryColor = "#1F56A3";
   const secondaryColor = "#047857";
 
   // Scroll detection for header behavior
@@ -99,8 +102,8 @@ export default function SignupPage() {
       setScrolled(window.scrollY > 50);
     };
 
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   // Shuffle animation for cards
@@ -118,17 +121,21 @@ export default function SignupPage() {
     }
   }, []);
 
-    // Domain validation function using cached service
+  // Domain validation function using cached service
   const validateEmailDomain = async (email: string): Promise<boolean> => {
     setDomainValidationLoading(true);
     setDomainValidationError("");
-    
+
     try {
-      const { default: domainValidationService } = await import("@/services/domainValidationService");
+      const { default: domainValidationService } = await import(
+        "@/services/domainValidationService"
+      );
       const result = await domainValidationService.validateEmailDomain(email);
-      
+
       if (!result.isValid) {
-        setDomainValidationError(result.error || "Email domain is not allowed for registration");
+        setDomainValidationError(
+          result.error || "Email domain is not allowed for registration"
+        );
         // Focus email input when domain validation fails
         setTimeout(() => {
           if (emailInputRef.current) {
@@ -137,7 +144,7 @@ export default function SignupPage() {
         }, 100);
         return false;
       }
-      
+
       return true;
     } catch (error: any) {
       console.error("Domain validation error:", error);
@@ -153,14 +160,20 @@ export default function SignupPage() {
     setResendLoading(true);
     setResendMessage("");
     setResendSuccess(false);
-    
+
     try {
-      const { default: domainValidationService } = await import("@/services/domainValidationService");
-      const result = await domainValidationService.resendVerificationEmail(formData.email);
-      
+      const { default: domainValidationService } = await import(
+        "@/services/domainValidationService"
+      );
+      const result = await domainValidationService.resendVerificationEmail(
+        formData.email
+      );
+
       if (result.success) {
         setResendSuccess(true);
-        setResendMessage("Another verification email has been sent. Please check your inbox.");
+        setResendMessage(
+          "Another verification email has been sent. Please check your inbox."
+        );
         toast.success("Verification email sent successfully!");
       } else {
         setResendSuccess(false);
@@ -169,7 +182,9 @@ export default function SignupPage() {
       }
     } catch (error: any) {
       setResendSuccess(false);
-      setResendMessage("Failed to resend verification email. Please try again.");
+      setResendMessage(
+        "Failed to resend verification email. Please try again."
+      );
       toast.error("Failed to resend verification email. Please try again.");
     } finally {
       setResendLoading(false);
@@ -242,7 +257,9 @@ export default function SignupPage() {
     if (formData.email && emailRegex.test(formData.email)) {
       const isDomainValid = await validateEmailDomain(formData.email);
       if (!isDomainValid) {
-        errors.email = domainValidationError || "Email domain is not allowed for registration";
+        errors.email =
+          domainValidationError ||
+          "Email domain is not allowed for registration";
         // Focus email input when domain validation fails
         setTimeout(() => {
           if (emailInputRef.current) {
@@ -298,9 +315,17 @@ export default function SignupPage() {
     <div className="min-h-screen bg-gradient-to-br from-[#1F56A3] via-[#192B42] to-[#0F172A] relative">
       {/* Header */}
       <header className="bg-white/95 backdrop-blur-sm border-b border-gray-200/50 shadow-sm z-20 flex-shrink-0 sticky top-0 transition-all duration-300 h-20">
-        <div className={`px-4 sm:px-6 h-full flex items-center ${scrolled ? 'justify-between' : 'justify-center'}`}>
+        <div
+          className={`px-4 sm:px-6 h-full flex items-center ${
+            scrolled ? "justify-between" : "justify-center"
+          }`}
+        >
           {/* Logo - Centered when not scrolled, Left when scrolled */}
-          <div className={`flex items-center gap-3 sm:gap-4 ${scrolled ? '' : 'absolute left-1/2 transform -translate-x-1/2'}`}>
+          <div
+            className={`flex items-center gap-3 sm:gap-4 ${
+              scrolled ? "" : "absolute left-1/2 transform -translate-x-1/2"
+            }`}
+          >
             <div className="relative">
               <div className="flex items-center gap-3">
                 <Image
@@ -313,12 +338,12 @@ export default function SignupPage() {
               </div>
             </div>
           </div>
-          
+
           {/* Right Section - Only visible when scrolled */}
           {scrolled && (
             <div className="flex items-center gap-3">
               <button
-                onClick={() => router.push('/dnc/login')}
+                onClick={() => router.push("/dnc/login")}
                 className="px-4 py-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white text-sm font-medium rounded-lg transition-all duration-200"
               >
                 Sign In
@@ -332,15 +357,22 @@ export default function SignupPage() {
       <div className="absolute inset-0 overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-[#1F56A3]/90 via-[#192B42]/80 to-[#0F172A]/70"></div>
         <div className="absolute top-20 left-20 w-96 h-96 bg-gradient-to-r from-[#FFC20E]/20 to-[#1F56A3]/30 rounded-full blur-3xl animate-pulse"></div>
-        <div className="absolute bottom-20 right-20 w-80 h-80 bg-gradient-to-r from-[#BA2C2C]/20 to-[#1F56A3]/30 rounded-full blur-3xl animate-pulse" style={{ animationDuration: "8s" }}></div>
-        <div className="absolute top-1/2 left-1/3 w-64 h-64 bg-gradient-to-r from-[#1F56A3]/20 to-[#FFC20E]/20 rounded-full blur-2xl animate-spin" style={{ animationDuration: "20s" }}></div>
+        <div
+          className="absolute bottom-20 right-20 w-80 h-80 bg-gradient-to-r from-[#BA2C2C]/20 to-[#1F56A3]/30 rounded-full blur-3xl animate-pulse"
+          style={{ animationDuration: "8s" }}
+        ></div>
+        <div
+          className="absolute top-1/2 left-1/3 w-64 h-64 bg-gradient-to-r from-[#1F56A3]/20 to-[#FFC20E]/20 rounded-full blur-2xl animate-spin"
+          style={{ animationDuration: "20s" }}
+        ></div>
         {/* Grid Pattern Overlay */}
         <div className="absolute inset-0 opacity-30">
           <div className="h-full w-full">
             <div
               className="absolute inset-0"
               style={{
-                backgroundImage: "linear-gradient(rgba(255,255,255,.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.1) 1px, transparent 1px)",
+                backgroundImage:
+                  "linear-gradient(rgba(255,255,255,.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.1) 1px, transparent 1px)",
                 backgroundSize: "50px 50px",
               }}
             />
@@ -384,13 +416,14 @@ export default function SignupPage() {
                     </h3>
                     <p className="mb-6 text-lg text-white/90 leading-relaxed">
                       We've sent a confirmation email to{" "}
-                      <strong className="text-white">{formData.email}</strong>. Please check your inbox and
-                      click the verification link to activate your account.
+                      <strong className="text-white">{formData.email}</strong>.
+                      Please check your inbox and click the verification link to
+                      activate your account.
                     </p>
                     <div className="space-y-6">
                       <p className="text-base text-white/80">
                         Didn't receive the email? Check your spam folder or
-                        <button 
+                        <button
                           onClick={handleResendEmail}
                           disabled={resendLoading}
                           className="text-green-300 hover:text-green-200 font-medium ml-1 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -400,25 +433,27 @@ export default function SignupPage() {
                               <div className="inline-flex items-center">
                                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-green-300 border-t-transparent mr-2"></div>
                                 sending...
-                                </div>
-                              </>
+                              </div>
+                            </>
                           ) : (
                             "click here to resend"
                           )}
                         </button>
                       </p>
-                      
+
                       {/* Resend message */}
                       {resendMessage && (
-                        <div className={`text-sm p-3 rounded-lg text-center ${
-                          resendSuccess 
-                            ? 'bg-green-500/20 border border-green-400/30 text-green-300' 
-                            : 'bg-red-500/20 border border-red-400/30 text-red-300'
-                        }`}>
+                        <div
+                          className={`text-sm p-3 rounded-lg text-center ${
+                            resendSuccess
+                              ? "bg-green-500/20 border border-green-400/30 text-green-300"
+                              : "bg-red-500/20 border border-red-400/30 text-red-300"
+                          }`}
+                        >
                           {resendMessage}
                         </div>
                       )}
-                      
+
                       <Link
                         href="/dnc/login"
                         className="inline-flex items-center justify-center px-8 py-4 border border-transparent text-lg font-semibold rounded-xl text-white bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-[1.02]"
@@ -427,13 +462,16 @@ export default function SignupPage() {
                       </Link>
                     </div>
                   </div>
-                  ) : (
+                ) : (
                   /* Signup Form */
                   <form onSubmit={handleSignup} className="space-y-5">
                     {/* Name Fields */}
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label htmlFor="firstName" className="block text-sm font-medium text-white/90 mb-2">
+                        <label
+                          htmlFor="firstName"
+                          className="block text-sm font-medium text-white/90 mb-2"
+                        >
                           First Name
                         </label>
                         <div className="relative">
@@ -445,7 +483,9 @@ export default function SignupPage() {
                             name="firstName"
                             type="text"
                             value={formData.firstName}
-                            onChange={(e) => updateField("firstName", e.target.value)}
+                            onChange={(e) =>
+                              updateField("firstName", e.target.value)
+                            }
                             className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-3 text-white placeholder-white/60 transition-all duration-300 focus:border-[#FFC20E]/50 focus:outline-none focus:ring-2 focus:ring-[#FFC20E]/20 hover:bg-white/20 hover:border-white/40 bg-white/15 backdrop-blur-sm text-sm ${
                               fieldErrors.firstName
                                 ? "border-red-400/50 bg-red-500/10"
@@ -463,7 +503,10 @@ export default function SignupPage() {
                       </div>
 
                       <div>
-                        <label htmlFor="lastName" className="block text-sm font-medium text-white/90 mb-2">
+                        <label
+                          htmlFor="lastName"
+                          className="block text-sm font-medium text-white/90 mb-2"
+                        >
                           Last Name
                         </label>
                         <div className="relative">
@@ -475,7 +518,9 @@ export default function SignupPage() {
                             name="lastName"
                             type="text"
                             value={formData.lastName}
-                            onChange={(e) => updateField("lastName", e.target.value)}
+                            onChange={(e) =>
+                              updateField("lastName", e.target.value)
+                            }
                             className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-3 text-white placeholder-white/60 transition-all duration-300 focus:border-[#FFC20E]/50 focus:outline-none focus:ring-2 focus:ring-[#FFC20E]/20 hover:bg-white/20 hover:border-white/40 bg-white/15 backdrop-blur-sm text-sm ${
                               fieldErrors.lastName
                                 ? "border-red-400/50 bg-red-500/10"
@@ -495,7 +540,10 @@ export default function SignupPage() {
 
                     {/* Email Field */}
                     <div>
-                      <label htmlFor="email" className="block text-sm font-medium text-white/90 mb-2">
+                      <label
+                        htmlFor="email"
+                        className="block text-sm font-medium text-white/90 mb-2"
+                      >
                         Email Address
                       </label>
                       <div className="relative">
@@ -538,7 +586,10 @@ export default function SignupPage() {
 
                     {/* Phone Field */}
                     <div>
-                      <label htmlFor="phone" className="block text-sm font-medium text-white/90 mb-2">
+                      <label
+                        htmlFor="phone"
+                        className="block text-sm font-medium text-white/90 mb-2"
+                      >
                         Phone Number
                       </label>
                       <div className="relative">
@@ -601,7 +652,7 @@ export default function SignupPage() {
                     {/* Sign In Link */}
                     <div className="text-center">
                       <span className="text-sm text-white/70">
-                        Already have an account?{' '}
+                        Already have an account?{" "}
                       </span>
                       <Link
                         href="/dnc/login"
@@ -628,33 +679,45 @@ export default function SignupPage() {
                   {
                     icon: Shield,
                     title: "TCPA Regulations",
-                    description: "Understanding Telephone Consumer Protection Act requirements and penalties for non-compliance",
-                    color: "from-[#1F56A3] to-[#192B42]"
+                    description:
+                      "Understanding Telephone Consumer Protection Act requirements and penalties for non-compliance",
+                    color: "from-[#1F56A3] to-[#192B42]",
                   },
                   {
                     icon: FileCheck,
                     title: "National DNC Registry",
-                    description: "How to properly maintain and scrub against the federal Do Not Call list",
-                    color: "from-[#FFC20E] to-[#1F56A3]"
+                    description:
+                      "How to properly maintain and scrub against the federal Do Not Call list",
+                    color: "from-[#FFC20E] to-[#1F56A3]",
                   },
                   {
                     icon: Globe,
                     title: "Internal DNC Management",
-                    description: "Managing and maintaining your organization's internal Do Not Call list for optimal compliance",
-                    color: "from-[#FFC20E] to-[#BA2C2C]"
-                  }
+                    description:
+                      "Managing and maintaining your organization's internal Do Not Call list for optimal compliance",
+                    color: "from-[#FFC20E] to-[#BA2C2C]",
+                  },
                 ].map((topic, idx) => (
                   <div
                     key={idx}
                     className="flex gap-4 p-4 bg-white/10 backdrop-blur-sm rounded-xl border border-white/20 hover:bg-white/15 transition-all duration-300 hover:shadow-[0_10px_25px_-5px_rgba(31,86,163,0.2)] hover:scale-[1.02] hover:border-white/30"
                     style={{ animationDelay: `${idx * 100}ms` }}
                   >
-                    <div className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${topic.color} shadow-lg flex-shrink-0`}>
-                      <topic.icon className="h-6 w-6 text-white" strokeWidth={2} />
+                    <div
+                      className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${topic.color} shadow-lg flex-shrink-0`}
+                    >
+                      <topic.icon
+                        className="h-6 w-6 text-white"
+                        strokeWidth={2}
+                      />
                     </div>
                     <div>
-                      <h4 className="font-semibold text-white mb-1">{topic.title}</h4>
-                      <p className="text-sm text-white/80">{topic.description}</p>
+                      <h4 className="font-semibold text-white mb-1">
+                        {topic.title}
+                      </h4>
+                      <p className="text-sm text-white/80">
+                        {topic.description}
+                      </p>
                     </div>
                   </div>
                 ))}
@@ -806,9 +869,9 @@ export default function SignupPage() {
           </section>
 
           {/* Footer */}
-          <div className="text-center mt-12">
+          <div className="text-center mt-12 pb-2">
             <p className="text-xs text-white/60">
-              © 2024 WestUSA IDNC. All rights reserved.
+              © {new Date().getFullYear()} WestUSA IDNC. All rights reserved.
             </p>
           </div>
         </div>

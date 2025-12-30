@@ -46,6 +46,7 @@ interface VerificationResult {
     isInNationalDnc: boolean;
     verifiedAt: string;
     collectionUsed: string;
+    listingDate?:string;
   };
 }
 
@@ -1074,7 +1075,7 @@ export default function VerifyPage() {
 
                 {/* Summary Stats */}
                 <div className="p-6 bg-gray-50 border-b border-gray-200">
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
                     {/* Available Stat Card */}
                     <StatCard
                       title="Available"
@@ -1231,78 +1232,76 @@ export default function VerifyPage() {
               {/* Results List */}
               {filteredResults.length > 0 ? (
                 <div className="bg-white border border-gray-200 rounded-xl shadow-sm">
-                  <div className="divide-y divide-gray-200">
+                  <div className="divide-y divide-gray-100">
                     {filteredResults.map((result, index) => (
                       <div
                         key={index}
-                        className="p-6 hover:bg-gray-50 transition-colors duration-150"
+                        className="p-4 hover:bg-gray-50 transition-colors duration-150"
                       >
-                        <div className="flex items-start gap-4">
+                        <div className="flex items-center gap-3">
+                          {/* Compact Status Icon */}
                           <div
-                            className={`p-3 rounded-xl shadow-sm flex-shrink-0 ${
+                            className={`p-2 rounded-lg flex-shrink-0 ${
                               result.status === "Available To Call"
-                                ? "bg-gradient-to-br from-emerald-500 to-emerald-600"
-                                : "bg-gradient-to-br from-red-500 to-red-600"
+                                ? "bg-emerald-100 text-emerald-600"
+                                : "bg-red-100 text-red-600"
                             }`}
                           >
-                            <Phone className="h-6 w-6 text-white" />
+                            <Phone className="h-4 w-4" />
                           </div>
+
+                          {/* Main Content */}
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between mb-3">
-                              <div>
-                                <h3
-                                  className={`text-lg font-semibold ${
+                            <div className="flex items-center justify-between mb-2">
+                              <div className="flex items-center gap-3">
+                                <span className="text-lg font-mono font-semibold text-gray-900">
+                                  {result.phone_number}
+                                </span>
+                                <span
+                                  className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${
                                     result.status === "Available To Call"
-                                      ? "text-emerald-700"
-                                      : "text-red-700"
+                                      ? "bg-emerald-100 text-emerald-700"
+                                      : "bg-red-100 text-red-700"
                                   }`}
                                 >
-                                  {result.status}
-                                </h3>
-                                <p className="text-xl font-mono font-semibold text-gray-900 mt-1">
-                                  {result.phone_number}
-                                </p>
+                                  {result.status === "Available To Call"
+                                    ? "Available"
+                                    : "Not Available"}
+                                </span>
                               </div>
-                              <div className="flex gap-2">
+
+                              {/* Compact Status Badges */}
+                              <div className="flex gap-1">
                                 <span
-                                  className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
+                                  className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${
                                     result.in_idnc
                                       ? "bg-red-100 text-red-700 border border-red-200"
                                       : "bg-green-100 text-green-700 border border-green-200"
                                   }`}
                                 >
-                                  {result.in_idnc ? "In IDNC" : "Not in IDNC"}
+                                  {result.in_idnc ? "IDNC" : "No IDNC"}
                                 </span>
                                 <span
-                                  className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
+                                  className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${
                                     result.in_national_dnc
                                       ? "bg-red-100 text-red-700 border border-red-200"
                                       : "bg-green-100 text-green-700 border border-green-200"
                                   }`}
                                 >
-                                  {result.in_national_dnc
-                                    ? "In National DNC"
-                                    : "Not in National DNC"}
+                                  {result.in_national_dnc ? "Federal" : "No Federal"}
                                 </span>
                               </div>
                             </div>
 
-                            {/* Entry Details if in DNC */}
+                            {/* Compact Entry Details */}
                             {(result.entry || result.in_national_dnc) && (
-                              <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-                                <h4 className="text-sm font-semibold text-gray-700 mb-3">
-                                  Registry Details
-                                </h4>
-
-                                {/* Internal DNC Details */}
-                                {result.entry && (
-                                  <div className="mb-4">
-                                    <h5 className="text-xs font-medium text-blue-700 mb-2">
-                                      Internal DNC Entry
-                                    </h5>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                                      <div className="flex items-start gap-2">
-                                        <span className="font-medium text-gray-600 min-w-0 flex-shrink-0">
+                              <div className="bg-gray-50 rounded-lg p-3 border border-gray-100">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                                  {/* Internal DNC Details */}
+                                  {result.entry && (
+                                    <>
+                                      <div className="flex items-center gap-2">
+                                        <span className="font-medium text-gray-600">
                                           Name:
                                         </span>
                                         <span className="text-gray-900 truncate">
@@ -1311,8 +1310,8 @@ export default function VerifyPage() {
                                         </span>
                                       </div>
                                       {result.entry.phone_2 && (
-                                        <div className="flex items-start gap-2">
-                                          <span className="font-medium text-gray-600 min-w-0 flex-shrink-0">
+                                        <div className="flex items-center gap-2">
+                                          <span className="font-medium text-gray-600">
                                             Phone 2:
                                           </span>
                                           <span className="text-gray-900 font-mono">
@@ -1321,27 +1320,27 @@ export default function VerifyPage() {
                                         </div>
                                       )}
                                       {result.entry.address && (
-                                        <div className="md:col-span-2 flex items-start gap-2">
-                                          <span className="font-medium text-gray-600 min-w-0 flex-shrink-0">
+                                        <div className="md:col-span-2 flex items-center gap-2">
+                                          <span className="font-medium text-gray-600">
                                             Address:
                                           </span>
-                                          <span className="text-gray-900">
+                                          <span className="text-gray-900 truncate">
                                             {result.entry.address}
                                           </span>
                                         </div>
                                       )}
                                       {result.entry.remarks && (
-                                        <div className="md:col-span-2 flex items-start gap-2">
-                                          <span className="font-medium text-gray-600 min-w-0 flex-shrink-0">
+                                        <div className="md:col-span-2 flex items-center gap-2">
+                                          <span className="font-medium text-gray-600">
                                             Remarks:
                                           </span>
-                                          <span className="text-gray-900">
+                                          <span className="text-gray-900 truncate">
                                             {result.entry.remarks}
                                           </span>
                                         </div>
                                       )}
-                                      <div className="flex items-start gap-2">
-                                        <span className="font-medium text-gray-600 min-w-0 flex-shrink-0">
+                                      <div className="flex items-center gap-2">
+                                        <span className="font-medium text-gray-600">
                                           Added:
                                         </span>
                                         <span className="text-gray-900">
@@ -1355,7 +1354,7 @@ export default function VerifyPage() {
                                           Status:
                                         </span>
                                         <span
-                                          className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${
+                                          className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium ${
                                             result.entry.status === "active"
                                               ? "bg-green-100 text-green-700 border border-green-200"
                                               : "bg-gray-100 text-gray-700 border border-gray-200"
@@ -1364,64 +1363,30 @@ export default function VerifyPage() {
                                           {result.entry.status}
                                         </span>
                                       </div>
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* National DNC Details */}
-                                {result.in_national_dnc &&
-                                  result.nationalDncInfo && (
-                                    <div className="border-t border-gray-200 pt-4">
-                                      <h5 className="text-xs font-medium text-purple-700 mb-3">
-                                        National DNC Registry
-                                      </h5>
-                                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                                        <div className="flex items-start gap-2">
-                                          <span className="font-medium text-gray-600 min-w-0 flex-shrink-0">
-                                            Verified At:
-                                          </span>
-                                          <span className="text-gray-900">
-                                            {result.nationalDncInfo.verifiedAt
-                                              ? new Date(
-                                                  result.nationalDncInfo.verifiedAt
-                                                ).toLocaleString()
-                                              : "Not available"}
-                                          </span>
-                                        </div>
-                                        <div className="flex items-start gap-2">
-                                          <span className="font-medium text-gray-600 min-w-0 flex-shrink-0">
-                                            Collection:
-                                          </span>
-                                          <span className="text-gray-900 font-mono text-xs">
-                                            {result.nationalDncInfo
-                                              .collectionUsed ||
-                                              "Not specified"}
-                                          </span>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                          <span className="font-medium text-gray-600 min-w-0 flex-shrink-0">
-                                            Status:
-                                          </span>
-                                          <span
-                                            className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${
-                                              result.nationalDncInfo
-                                                .isInNationalDnc
-                                                ? "bg-red-100 text-red-700 border border-red-200"
-                                                : "bg-green-100 text-green-700 border border-green-200"
-                                            }`}
-                                          >
-                                            {result.nationalDncInfo
-                                              .isInNationalDnc
-                                              ? "In DNC"
-                                              : "Not in DNC"}
-                                          </span>
-                                        </div>
-                                      </div>
-                                    </div>
+                                    </>
                                   )}
-                               
-                              </div>
-                            )}
+                                  
+                                  {/* National DNC Details */}
+                                  {result.in_national_dnc && result.nationalDncInfo && (
+                                    <>
+                                      <div className="flex items-center gap-2">
+                                        <span className="font-medium text-gray-600">Verified:</span>
+                                        <span className="text-gray-900">
+                                          {result.nationalDncInfo.verifiedAt
+                                            ? new Date(result.nationalDncInfo.verifiedAt).toLocaleDateString()
+                                            : "Not available"}
+                                        </span>
+                                      </div>
+                                      {result.nationalDncInfo.listingDate && (
+                                        <div className="flex items-center gap-2">
+                                          <span className="font-medium text-gray-600">Listed:</span>
+                                          <span className="text-gray-900">
+                                            {new Date(result.nationalDncInfo.listingDate).toLocaleDateString()}
+                                          </span>
+                                        </div>
+                                      )}
+                                    </>
+                                  )}
 
                             {/* Add to IDNC Button - Only for Available To Call numbers not in IDNC */}
                             {result.status === "Available To Call" &&
@@ -1440,10 +1405,13 @@ export default function VerifyPage() {
                                 </div>
                               )}
                           </div>
+                          </div>
+                        )}
                         </div>
-                      </div>
+                        </div>
+                        </div>
                     ))}
-                  </div>
+                  </div>  
                 </div>
               ) : (
                 /* Empty State for Filtered Results */

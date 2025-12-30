@@ -87,7 +87,20 @@ apiClient.interceptors.response.use(
       console.log('------------------------');
       console.log('------------------------');
       console.log('is SESSION_INVALIDATED:', errorData?.error === 'SESSION_INVALIDATED');
+      console.log('is COMPLIANCE_PENDING:', errorData?.error === 'COMPLIANCE_PENDING');
       console.log('showPopup:', errorData?.showPopup);
+      
+      // Check if this is a COMPLIANCE_PENDING error - show popup without notification
+      if (errorData?.error === 'COMPLIANCE_PENDING' && errorData?.showPopup) {
+        console.log('Handling COMPLIANCE_PENDING error - showing popup without notification');
+        
+        // Call the global handler for compliance pending error
+        if (typeof window !== 'undefined' && (window as any).handleCompliancePendingError) {
+          (window as any).handleCompliancePendingError(errorData);
+        }
+        
+        return Promise.reject(error);
+      }
       
       // Check if this is a compliance-related session invalidated error
       if (errorData?.error === 'SESSION_INVALIDATED' && errorData?.showPopup) {

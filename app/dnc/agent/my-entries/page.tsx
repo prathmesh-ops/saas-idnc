@@ -225,9 +225,13 @@ export default function MyEntriesPage() {
       } else {
         calculateStatistics(entriesData);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to fetch entries:", error);
-      toast.error("Failed to load entries");
+      
+      // Don't show error toast for 403 errors - they're handled by compliance popup system
+      if (error?.response?.status !== 403) {
+        toast.error("Failed to load entries");
+      }
     } finally {
       setLoading(false);
     }
@@ -289,9 +293,13 @@ export default function MyEntriesPage() {
       setDeleteId(null);
       toast.success("Entry deleted successfully");
       fetchEntries(); // Refresh the list
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to delete entry:", error);
-      toast.error("Failed to delete entry");
+      
+      // Don't show error toast for 403 errors - they're handled by compliance popup system
+      if (error?.response?.status !== 403) {
+        toast.error("Failed to delete entry");
+      }
     }
   };
 
@@ -323,7 +331,8 @@ export default function MyEntriesPage() {
         // Redirect to login page
         window.location.href = "/dnc/login";
       } else if (error.response?.status === 403) {
-        toast.error("You don't have permission to perform this action.");
+        // Don't show error toast for 403 errors - they're handled by compliance popup system
+        console.log('403 error in status toggle - handled by compliance system');
       } else {
         const errorMessage = error.response?.data?.message || "Failed to update status. Please try again.";
         toast.error(errorMessage);
@@ -383,8 +392,12 @@ export default function MyEntriesPage() {
       fetchEntries(); // Refresh the list to get latest data from server
     } catch (error: any) {
       console.error("Failed to update entry:", error);
-      const errorMessage = error.response?.data?.message || "Failed to update entry";
-      toast.error(errorMessage);
+      
+      // Don't show error toast for 403 errors - they're handled by compliance popup system
+      if (error?.response?.status !== 403) {
+        const errorMessage = error.response?.data?.message || "Failed to update entry";
+        toast.error(errorMessage);
+      }
     }
   };
 
@@ -645,8 +658,12 @@ export default function MyEntriesPage() {
       fetchEntries(); // Refresh the list
     } catch (error: any) {
       console.error("Failed to add entry:", error);
-      const errorMessage = error.response?.data?.message || "Failed to add entry";
-      toast.error(errorMessage);
+      
+      // Don't show error toast for 403 errors - they're handled by compliance popup system
+      if (error?.response?.status !== 403) {
+        const errorMessage = error.response?.data?.message || "Failed to add entry";
+        toast.error(errorMessage);
+      }
     } finally {
       setAddEntryLoading(false);
     }
@@ -789,7 +806,10 @@ export default function MyEntriesPage() {
         fetchEntries(); // Refresh the entries list
       }
     } catch (err: any) {
-      toast.error(err.message || "Failed to upload entries");
+      // Don't show error toast for 403 errors - they're handled by compliance popup system
+      if (err?.response?.status !== 403) {
+        toast.error(err.message || "Failed to upload entries");
+      }
     } finally {
       setBulkUploadLoading(false);
     }
@@ -846,7 +866,7 @@ export default function MyEntriesPage() {
     <>
       <AgentLayout
         title="My Entries"
-        subtitle="Manage your personal DNC entries"
+        subtitle="Manage your personal IDNC entries"
         activeView="my-entries"
       >
       <div className="space-y-6">
@@ -854,7 +874,7 @@ export default function MyEntriesPage() {
         <div className="flex justify-between items-center">
           <div>
             <h1 className="text-3xl font-bold">My Entries</h1>
-            <p className="text-sm text-muted-foreground mt-1">Manage your personal DNC entries</p>
+            <p className="text-sm text-muted-foreground mt-1">Manage your personal IDNC entries</p>
           </div>
           <div className="flex gap-2">
             <Button

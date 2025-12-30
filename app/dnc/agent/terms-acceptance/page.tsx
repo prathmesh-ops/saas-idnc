@@ -219,7 +219,15 @@ export default function TermsAcceptancePage() {
       if (isLastStep) {
         handleSubmit();
       } else {
-        setCurrentStep(1);
+        setCurrentStep(0);
+        
+        // Auto scroll to top after moving to next step
+        setTimeout(() => {
+          window.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+          });
+        }, 100);
       }
     } catch (error: any) {
       console.error("Failed to accept term:", error);
@@ -480,15 +488,18 @@ export default function TermsAcceptancePage() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col max-w-4xl mx-auto w-full px-2 sm:px-4 py-4 sm:py-8 lg:py-12">
+      <main className="flex-1 flex flex-col max-w-4xl mx-auto w-full px-2 sm:px-4 py-4 sm:py-6 lg:py-8">
         {/* Header Section */}
-        <div className="text-center mb-4 sm:mb-6 lg:mb-8 space-y-2 sm:space-y-4">
-          <div className="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-[#1F56A3] to-blue-600 mb-2 sm:mb-4 shadow-lg">
+        <div className="text-center mb-2 sm:mb-6 lg:mb-8 space-y-2 sm:space-y-4">
+          <div className="flex gap-4 justify-center items-center">
+
+          <div className="inline-flex items-center justify-center w-8 h-8 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-[#1F56A3] to-blue-600 shadow-lg">
             <CheckCircle2 className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
           </div>
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-[#1F56A3] to-blue-600 bg-clip-text text-transparent px-2">
             Terms & Conditions
           </h1>
+          </div>
           <p className="text-sm sm:text-base lg:text-lg text-slate-600 max-w-2xl mx-auto px-2">
             Please review and acknowledge the compliance terms before accessing
             the system
