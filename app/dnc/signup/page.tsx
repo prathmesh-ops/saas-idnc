@@ -67,8 +67,9 @@ interface SignupFormData {
   phone: string;
 }
 
-export default function DNCSignupPage() {
+export default function SignupPage() {
   const router = useRouter();
+  const [scrolled, setScrolled] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -91,6 +92,16 @@ export default function DNCSignupPage() {
 
  const primaryColor = "#1F56A3"; 
   const secondaryColor = "#047857";
+
+  // Scroll detection for header behavior
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 50);
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   // Shuffle animation for cards
   useEffect(() => {
@@ -286,36 +297,34 @@ export default function DNCSignupPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#1F56A3] via-[#192B42] to-[#0F172A] relative">
       {/* Header */}
-      <header className="bg-white/95 backdrop-blur-sm border-b border-gray-200/50 shadow-sm z-20 flex-shrink-0 sticky top-0">
-        <div className="px-4 sm:px-6 py-4 sm:py-3 flex items-center justify-between">
-          {/* Left Section - Logo & Title */}
-          <div className="flex items-center gap-3 sm:gap-4">
+      <header className="bg-white/95 backdrop-blur-sm border-b border-gray-200/50 shadow-sm z-20 flex-shrink-0 sticky top-0 transition-all duration-300 h-20">
+        <div className={`px-4 sm:px-6 h-full flex items-center ${scrolled ? 'justify-between' : 'justify-center'}`}>
+          {/* Logo - Centered when not scrolled, Left when scrolled */}
+          <div className={`flex items-center gap-3 sm:gap-4 ${scrolled ? '' : 'absolute left-1/2 transform -translate-x-1/2'}`}>
             <div className="relative">
               <div className="flex items-center gap-3">
                 <Image
                   src="/logo.png"
                   alt="DNC Logo"
-                  width={170}
-                  height={50}
-                  className=" w-auto"
+                  width={190}
+                  height={70}
+                  className="h-16 w-auto"
                 />
               </div>
             </div>
-            <div className="hidden sm:block border-l border-gray-200 pl-4">
-              <h1 className="text-lg sm:text-xl font-bold text-gray-900 bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
-                DNC Registry
-              </h1>
-              <p className="text-sm text-gray-500 flex items-center gap-2">
-                <span className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></span>
-                Create Your Account
-              </p>
+          </div>
+          
+          {/* Right Section - Only visible when scrolled */}
+          {scrolled && (
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => router.push('/dnc/login')}
+                className="px-4 py-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white text-sm font-medium rounded-lg transition-all duration-200"
+              >
+                Sign In
+              </button>
             </div>
-          </div>
-
-          {/* Right Section - Empty for signup */}
-          <div className="flex items-center gap-2 sm:gap-4">
-            {/* Can add user info or actions here if needed */}
-          </div>
+          )}
         </div>
       </header>
 

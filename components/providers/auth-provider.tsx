@@ -157,6 +157,8 @@ const resetRedirectingRef = () => {
         if (!token || !user) {
           console.log('No token or user - clearing auth data');
           setIsAuthenticated(false);
+          // Clear compliance popup flag when user is not authenticated
+          localStorage.removeItem('compliance_popup_showing');
           clearAuthData();
           return;
         }
@@ -397,6 +399,8 @@ const resetRedirectingRef = () => {
           if (!newToken || !isTokenValid(newToken)) {
             console.log('Visibility change: refresh failed - clearing auth and redirecting');
             setIsAuthenticated(false);
+            // Clear compliance popup flag when authentication fails
+            localStorage.removeItem('compliance_popup_showing');
             clearAuthData();
             router.replace("/dnc/login");
           }
@@ -404,6 +408,8 @@ const resetRedirectingRef = () => {
           // Refresh failed, clear auth and redirect to login
           console.log('Visibility change: refresh failed - clearing auth and redirecting');
           setIsAuthenticated(false);
+          // Clear compliance popup flag when authentication fails
+          localStorage.removeItem('compliance_popup_showing');
           clearAuthData();
           router.replace("/dnc/login");
         }

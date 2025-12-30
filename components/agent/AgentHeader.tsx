@@ -25,6 +25,10 @@ export function AgentHeader({
 
   const handleLogout = async () => {
     setIsDropdownOpen(false);
+    
+    // Clear compliance popup flag first to prevent any popups during logout
+    localStorage.removeItem('compliance_popup_showing');
+    
     try {
       await authService.logout();
     } catch (error) {

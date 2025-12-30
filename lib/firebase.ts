@@ -53,18 +53,38 @@ export const requestNotificationPermission = async (): Promise<string | null> =>
       return null;
     }
 
-    // ✅ Register service worker explicitly
-    const registration = await navigator.serviceWorker.register(
-      '/firebase-messaging-sw.js'
-    );
+    // ✅ Register service worker explicitly with better error handling
+    let registration;
+    try {
+      registration = await navigator.serviceWorker.register(
+        '/firebase-messaging-sw.js'
+      );
+      console.log('[FCM] Service worker registered successfully');
+    } catch (error) {
+      console.error('[FCM] Service worker registration failed:', error);
+      // Continue without service worker for development
+      return null;
+    }
 
-    console.log('[FCM] Service worker registered');
-
-    // ✅ Get FCM token
-    const token = await getToken(messaging, {
-      vapidKey: "BMHCNZCCgqq5WP85b4znzCIPwW9n-E0GYrZwikSOydV04xnIRW3oS8189csupwCnzLAqPF0NWMK0GOdAAY0Hq9I",
-      serviceWorkerRegistration: registration
-    });
+    // ✅ Get FCM token with fallback
+    let token;
+    try {
+      token = await getToken(messaging, {
+        vapidKey: "BMHCNZCCgqq5WP85b4znzCIPwW9n-E0GYrZwikSOydV04xnIRW3oS8189csupwCnzLAqPF0NWMK0GOdAAY0Hq9I",
+        serviceWorkerRegistration: registration
+      });
+    } catch (error) {
+      console.error('[FCM] Failed to get token:', error);
+      // Try without service worker registration as fallback
+      try {
+        token = await getToken(messaging, {
+          vapidKey: "BMHCNZCCgqq5WP85b4znzCIPwW9n-E0GYrZwikSOydV04xnIRW3oS8189csupwCnzLAqPF0NWMK0GOdAAY0Hq9I"
+        });
+      } catch (fallbackError) {
+        console.error('[FCM] Fallback token generation failed:', fallbackError);
+        return null;
+      }
+    }
 
     if (!token) {
       console.warn('[FCM] Failed to get token');

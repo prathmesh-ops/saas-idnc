@@ -882,7 +882,7 @@ export default function MyEntriesPage() {
             value={statistics.total}
             icon={FileSpreadsheet}
             gradient="from-[#1F56A3] to-[#192B42]"
-            subtitle="All DNC entries"
+            subtitle="All IDNC entries"
           />
           <StatCard
             title="Active"
@@ -1846,7 +1846,7 @@ export default function MyEntriesPage() {
                       </div>
                       <div>
                         <h3 className="text-lg font-semibold text-foreground">Add New Entry</h3>
-                        <p className="text-xs text-muted-foreground">Create a new DNC registry entry</p>
+                        <p className="text-xs text-muted-foreground">Create a new IDNC registry entry</p>
                       </div>
                     </div>
                     <button
@@ -2019,7 +2019,7 @@ export default function MyEntriesPage() {
                     </div>
                     <div>
                       <h2 className="text-xl font-bold">Bulk Upload Entries</h2>
-                      <p className="text-sm text-muted-foreground">Upload a CSV file with DNC entries</p>
+                      <p className="text-sm text-muted-foreground">Upload a CSV file with IDNC entries</p>
                     </div>
                   </div>
                   <button

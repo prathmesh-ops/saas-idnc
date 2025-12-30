@@ -1267,7 +1267,7 @@ export default function VerifyPage() {
                                 <span
                                   className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
                                     result.in_idnc
-                                      ? "bg-blue-100 text-blue-700 border border-blue-200"
+                                      ? "bg-red-100 text-red-700 border border-red-200"
                                       : "bg-green-100 text-green-700 border border-green-200"
                                   }`}
                                 >
@@ -1276,7 +1276,7 @@ export default function VerifyPage() {
                                 <span
                                   className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
                                     result.in_national_dnc
-                                      ? "bg-purple-100 text-purple-700 border border-purple-200"
+                                      ? "bg-red-100 text-red-700 border border-red-200"
                                       : "bg-green-100 text-green-700 border border-green-200"
                                   }`}
                                 >
@@ -1419,14 +1419,7 @@ export default function VerifyPage() {
                                       </div>
                                     </div>
                                   )}
-                                <div>
-                                  <span className="font-medium text-gray-600 min-w-0 flex-shrink-0">
-                                    Status:
-                                  </span>
-                                  <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-purple-100 text-purple-700 border border-purple-200">
-                                    Registered in Federal DNC
-                                  </span>
-                                </div>
+                               
                               </div>
                             )}
 

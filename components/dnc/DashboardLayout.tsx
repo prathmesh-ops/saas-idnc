@@ -22,6 +22,9 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
   const handleLogout = async () => {
     if (loggingOut) return;
     
+    // Clear compliance popup flag first to prevent any popups during logout
+    localStorage.removeItem('compliance_popup_showing');
+    
     try {
       setLoggingOut(true);
       setIsDropdownOpen(false);
@@ -39,15 +42,15 @@ export function DashboardLayout({ children, sidebar, title, subtitle }: Dashboar
       
       // Show success message
       toast.success("Logged out successfully");
-      
-      // Redirect to login
-      router.replace("/dnc/login");
     } catch (error) {
       console.error("Logout error:", error);
       toast.error("Error during logout");
     } finally {
       setLoggingOut(false);
     }
+
+    // Redirect to login
+    router.replace("/dnc/login");
   };
 
   const handleProfile = () => {

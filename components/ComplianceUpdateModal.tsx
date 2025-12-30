@@ -1,96 +1,129 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { X, AlertTriangle, LogOut, Shield, RefreshCw } from 'lucide-react';
-import { toast } from 'react-toastify';
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { X, AlertTriangle, LogOut, Shield, RefreshCw } from "lucide-react";
+import { toast } from "react-toastify";
 
 interface ComplianceUpdateModalProps {
   isOpen: boolean;
   onClose: () => void;
   notificationData?: any;
   isSessionInvalidated?: boolean;
+  setShowComplianceModal?: any;
 }
 
 export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
   isOpen,
   onClose,
   notificationData,
-  isSessionInvalidated = false
+  setShowComplianceModal,
+  isSessionInvalidated = false,
 }) => {
   const router = useRouter();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  const handleAcceptCompliance = () => {
-    console.log('handleAcceptCompliance called');
-    
-    // Show toast notification
-    toast.info('Redirecting to terms acceptance...', {
-      position: 'top-right',
-      autoClose: 2000,
-    });
-    
-    // Close modal first, then navigate
-    setTimeout(() => {
-      console.log('Closing modal first');
-      onClose();
-      
-      // Force re-render to ensure modal closes
-      setTimeout(() => {
-        // Check if already on terms-acceptance page
-        if (window.location.pathname === '/dnc/agent/terms-acceptance') {
-          console.log('Already on terms-acceptance page, just closing modal');
-          // Just refresh the page to reload terms
-          window.location.reload();
-        } else {
-          console.log('Now redirecting to terms acceptance');
-          router.push('/dnc/agent/terms-acceptance');
+  // Add escape key handler
+  useEffect(() => {
+    const handleEscapeKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        console.log('Escape key pressed');
+        onClose();
+        if (setShowComplianceModal) {
+          setShowComplianceModal(false);
         }
-      }, 200);
-    }, 1000);
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener('keydown', handleEscapeKey);
+      return () => {
+        document.removeEventListener('keydown', handleEscapeKey);
+      };
+    }
+  }, [isOpen, onClose, setShowComplianceModal]);
+
+  const handleAcceptCompliance = () => {
+    // Prevent modal from reopening after redirect
+    localStorage.setItem("compliance_popup_suppressed", "true");
+
+    toast.info("Redirecting to terms acceptance...", {
+      autoClose: 1500,
+    });
+
+    // Close modal properly
+    onClose();
+    if (setShowComplianceModal) {
+      setShowComplianceModal(false);
+    }
+    
+    // Redirect after a short delay
+    setTimeout(() => {
+      if (window.location.pathname === "/dnc/agent/terms-acceptance") {
+        console.log("Already on terms-acceptance page, just closing modal");
+        // Just refresh the page to reload terms
+        window.location.reload();
+      } else {
+        console.log("Now redirecting to terms acceptance");
+        router.replace("/dnc/agent/terms-acceptance");
+      }
+    }, 200);
   };
 
   const handleLogin = () => {
     // Clear auth tokens
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
-    
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("refresh_token");
+
     // Show toast notification
-    toast.info('Redirecting to login page...', {
-      position: 'top-right',
+    toast.info("Redirecting to login page...", {
+      position: "top-right",
       autoClose: 2000,
     });
-    
+
+    // Close modal properly
+    onClose();
+    if (setShowComplianceModal) {
+      setShowComplianceModal(false);
+    }
+
     // Redirect to login
     setTimeout(() => {
-      router.push('/dnc/login');
-      onClose();
+      router.push("/dnc/login");
     }, 1000);
   };
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
-    
+
     try {
+      // Clear compliance popup flag first to prevent any popups during logout
+      localStorage.removeItem("compliance_popup_showing");
+
       // Clear auth tokens
-      localStorage.removeItem('access_token');
-      localStorage.removeItem('refresh_token');
-      localStorage.removeItem('fcmToken');
-      
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("refresh_token");
+      localStorage.removeItem("fcmToken");
+
       // Show success toast
-      toast.success('Logged out successfully', {
-        position: 'top-right',
+      toast.success("Logged out successfully", {
+        position: "top-right",
         autoClose: 2000,
       });
-      
+
+      // Close modal properly
+      onClose();
+      if (setShowComplianceModal) {
+        setShowComplianceModal(false);
+      }
+
       // Redirect to login
       setTimeout(() => {
-        router.push('/dnc/login');
-        onClose();
+        router.push("/dnc/login");
       }, 1000);
     } catch (error) {
-      toast.error('Error during logout', {
-        position: 'top-right',
+      toast.error("Error during logout", {
+        position: "top-right",
       });
     } finally {
       setIsLoggingOut(false);
@@ -103,22 +136,21 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
   };
 
   if (!isOpen) {
-    console.log('Modal not open, returning null');
+    console.log("Modal not open, returning null");
     return null;
   }
 
-  console.log('Modal rendering, isOpen:', isOpen);
-
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 relative animate-fadeIn">
-        {/* Close Button */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors"
-        >
-          <X className="w-5 h-5" />
-        </button>
+    <div 
+      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+    >
+      <div 
+        className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 relative animate-fadeIn"
+        onClick={(e) => {
+          // Prevent backdrop click handler from firing when clicking inside modal
+          e.stopPropagation();
+        }}
+      >
 
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">
@@ -126,7 +158,9 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
             <AlertTriangle className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-gray-900">Compliance Update</h3>
+            <h3 className="text-xl font-bold text-gray-900">
+              Compliance Update
+            </h3>
             <p className="text-sm text-gray-600">Action Required</p>
           </div>
         </div>
@@ -141,8 +175,8 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
                   Terms and conditions have been updated
                 </p>
                 <p className="text-sm text-gray-600">
-                  {notificationData?.notification?.body || 
-                   'Please review and accept the updated terms to continue using the service.'}
+                  {notificationData?.notification?.body ||
+                    "Please review and accept the updated terms to continue using the service."}
                 </p>
               </div>
             </div>
@@ -178,21 +212,22 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
             <Shield className="w-4 h-4" />
             Review Terms & Conditions
           </button>
-          
+
           <button
             onClick={handleLogout}
             disabled={isLoggingOut}
             className="w-full bg-gray-100 text-gray-700 py-3 px-4 rounded-lg font-medium hover:bg-gray-200 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <LogOut className="w-4 h-4" />
-            {isLoggingOut ? 'Logging out...' : 'Logout'}
+            {isLoggingOut ? "Logging out..." : "Logout"}
           </button>
         </div>
 
         {/* Footer */}
         <div className="mt-4 pt-4 border-t border-gray-100">
           <p className="text-xs text-gray-500 text-center">
-            This is a security measure to protect your account and ensure compliance
+            This is a security measure to protect your account and ensure
+            compliance
           </p>
         </div>
       </div>
@@ -208,7 +243,7 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
             transform: scale(1);
           }
         }
-        
+
         .animate-fadeIn {
           animation: fadeIn 0.2s ease-out;
         }

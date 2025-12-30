@@ -649,7 +649,7 @@ export default function AgentDashboard() {
                     Flagged Numbers
                   </p>
                   <p className="text-xs text-[#7A7B7B] mt-2">
-                    DNC registry matches
+                    IDNC registry matches
                   </p>
                 </div>
               </div>
@@ -996,7 +996,7 @@ export default function AgentDashboard() {
                       Add to IDNC
                     </p>
                     <p className="text-xs text-[#7A7B7B] group-hover:text-[#1F56A3] mt-1">
-                      Add new DNC entry
+                      Add new IDNC entry
                     </p>
                   </div>
                   <ChevronRight className="h-4 w-4 text-[#1F56A3] opacity-0 group-hover:opacity-100 transition-all duration-300" />

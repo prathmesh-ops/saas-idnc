@@ -60,6 +60,14 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
   const handleComplianceNotification = (payload: any, source: string) => {
     console.log(`Compliance notification from ${source}:`, payload,isAdminUser());
     
+    // Check if user is authenticated first
+    const token = localStorage.getItem('access_token');
+    const user = localStorage.getItem('user');
+    if (!token || !user) {
+      console.log('User not authenticated - blocking compliance notification');
+      return;
+    }
+    
     // Block ALL compliance features for admin users - CHECK FIRST
     if (isAdminUser()) {
       console.log('Admin user detected - blocking ALL compliance notifications');
@@ -238,6 +246,14 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
    */
   const checkComplianceUpdates = async () => {
     try {
+      // Check if user is authenticated first
+      const token = localStorage.getItem('access_token');
+      const user = localStorage.getItem('user');
+      if (!token || !user) {
+        console.log('User not authenticated - skipping compliance updates check');
+        return;
+      }
+      
       // Block notifications for admin users
       if (isAdminUser()) {
         console.log('Admin user detected - blocking compliance updates check');
@@ -374,13 +390,21 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
       {children}
       <ComplianceUpdateModal
         isOpen={showComplianceModal}
+        setShowComplianceModal={setShowComplianceModal}
         onClose={() => {
-          console.log('Modal onClose called');
+          console.log('Modal onClose called from parent');
+          console.log('Current showComplianceModal state:', showComplianceModal);
           setShowComplianceModal(false);
           setIsSessionInvalidated(false);
           // Clear flag to allow AuthProvider to work normally
           localStorage.removeItem('compliance_popup_showing');
-          console.log('Modal state cleared');
+          console.log('Modal state cleared in parent');
+          
+          // Force close after a delay to ensure it closes
+          setTimeout(() => {
+            setShowComplianceModal(false);
+            console.log('Force close applied in parent');
+          }, 50);
         }}
         notificationData={complianceNotificationData}
         isSessionInvalidated={isSessionInvalidated}

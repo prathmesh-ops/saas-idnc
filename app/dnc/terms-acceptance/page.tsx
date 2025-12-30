@@ -78,6 +78,9 @@ export default function TermsAcceptancePage() {
 
   // Handle logout
   const handleLogout = () => {
+    // Clear compliance popup flag first to prevent any popups during logout
+    localStorage.removeItem('compliance_popup_showing');
+    
     localStorage.clear();
     sessionStorage.clear();
     router.push("/dnc/login");

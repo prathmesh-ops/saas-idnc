@@ -68,7 +68,7 @@ export default function AddEntryPage() {
       phone_1: "",
       phone_2: "",
       address: "",
-      remarks: "Customer requested to be added to DNC list",
+      remarks: "Customer requested to be added to IDNC list",
       status: "active",
     },
   ]);
@@ -593,7 +593,7 @@ export default function AddEntryPage() {
               </div>
               <div>
                 <h1 className="text-2xl font-semibold text-gray-900">
-                  Add DNC Entry
+                  Add IDNC Entry
                 </h1>
                 <p className="text-sm text-gray-600 mt-1">
                   Register new phone numbers to the Internal DNC registry

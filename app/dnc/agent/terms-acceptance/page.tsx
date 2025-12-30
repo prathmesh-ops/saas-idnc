@@ -247,6 +247,7 @@ export default function TermsAcceptancePage() {
 
     // Clear session redirect flag since terms are now accepted
     sessionStorage.removeItem("terms_redirected");
+    localStorage.removeItem("compliance_popup_suppressed");
 
     // Redirect based on user role
     const userStr = localStorage.getItem("user");
