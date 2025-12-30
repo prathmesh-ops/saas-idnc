@@ -312,13 +312,13 @@ export default function AdminDashboardPage() {
             />
           </div>
           <div 
-            onClick={() => router.push('/dnc/admin/activity')} 
+            onClick={() => router.push('/dnc/admin/internal-dnc')} 
             className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-xl"
             tabIndex={0}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                router.push('/dnc/admin/activity');
+                router.push('/dnc/admin/internal-dnc');
               }
             }}
           >

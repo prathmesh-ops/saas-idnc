@@ -275,9 +275,8 @@ export const bulkImportAgents = (agents: any[]) => async (dispatch: any) => {
 // Fetch Activity Logs
 export const fetchActivityLogs = (filters?: {
   search?: string;
-  dateRange?: string;
-  agentFilter?: string;
-  statusFilter?: string;
+  startDate?: string;
+  endDate?: string;
   activityType?: string;
   page?: number;
   limit?: number;
@@ -288,9 +287,8 @@ export const fetchActivityLogs = (filters?: {
     // Build query parameters
     const params = new URLSearchParams();
     if (filters?.search) params.append('search', filters.search);
-    if (filters?.dateRange) params.append('dateRange', filters.dateRange);
-    if (filters?.agentFilter) params.append('agentFilter', filters.agentFilter);
-    if (filters?.statusFilter) params.append('statusFilter', filters.statusFilter);
+    if (filters?.startDate) params.append('startDate', filters.startDate);
+    if (filters?.endDate) params.append('endDate', filters.endDate);
     if (filters?.activityType) params.append('activityType', filters.activityType);
     if (filters?.page) params.append('page', filters.page.toString());
     if (filters?.limit) params.append('limit', filters.limit.toString());

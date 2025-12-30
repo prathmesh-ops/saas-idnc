@@ -144,6 +144,35 @@ export default function FedDncPage() {
       }
     } catch (error) {
       console.error("Failed to fetch statistics:", error);
+      // If API fails, calculate statistics from files data
+      if (files.length > 0) {
+        const calculatedStats = {
+          overview: {
+            totalFilesUploaded: files.length,
+            activeFiles: files.filter(f => f.status === 'active').length,
+            archivedFiles: files.filter(f => f.status === 'archived').length,
+            coldStorageFiles: files.filter(f => f.status === 'cold_storage').length,
+            failedFiles: files.filter(f => f.status === 'failed').length,
+            processingFiles: files.filter(f => f.status === 'processing').length,
+          },
+          currentCollection: currentDnc ? {
+            name: currentDnc.fileName,
+            totalRecords: currentDnc.totalRecords,
+            uploadedAt: currentDnc.uploadedAt,
+          } : null,
+          storageEstimate: {
+            mongodbMb: 0,
+            recordsInMemory: currentDnc?.totalRecords || 0,
+          },
+          recentUploads: files.slice(0, 5).map(f => ({
+            fileId: f.fileId,
+            fileName: f.fileName,
+            status: f.status,
+            uploadedAt: f.uploadedAt,
+          })),
+        };
+        setStatistics(calculatedStats);
+      }
     }
   };
 
@@ -194,9 +223,90 @@ export default function FedDncPage() {
     setSelectedFile(file);
   };
 
+  // File validation function
+  const validateFile = async (file: File): Promise<string[]> => {
+    const errors: string[] = [];
+    
+    // Check file type (should be text file)
+    const allowedTypes = ['text/plain', 'text/csv', 'application/csv'];
+    if (!allowedTypes.includes(file.type) && !file.name.match(/\.(txt|csv)$/i)) {
+      errors.push("Invalid file type. Only text (.txt) and CSV (.csv) files are allowed.");
+    }
+    
+    // Check file size (max 50MB)
+    const maxSize = 50 * 1024 * 1024; // 50MB in bytes
+    if (file.size > maxSize) {
+      errors.push("File too large. Maximum file size is 50MB.");
+    }
+    
+    // Check file size (min 1KB)
+    const minSize = 1024; // 1KB in bytes
+    if (file.size < minSize) {
+      errors.push("File too small. Minimum file size is 1KB.");
+    }
+    
+    // Validate file content (phone numbers)
+    try {
+      const text = await file.text();
+      const lines = text.split('\n').filter(line => line.trim());
+      
+      if (lines.length === 0) {
+        errors.push("File is empty or contains no valid data.");
+        return errors;
+      }
+      
+      let invalidPhoneCount = 0;
+      let validPhoneCount = 0;
+      const sampleInvalidPhones: string[] = [];
+      
+      lines.forEach((line, index) => {
+        const cleanLine = line.trim().replace(/[\s\-\(\)]/g, ''); // Remove spaces, dashes, parentheses
+        
+        // Skip empty lines
+        if (!cleanLine) return;
+        
+        // Validate phone number format
+        // Should be 10 digits (US format) or may include country code
+        if (!/^\d{10}$/.test(cleanLine) && !/^\d{11}$/.test(cleanLine) && !/^\d{12}$/.test(cleanLine)) {
+          invalidPhoneCount++;
+          if (sampleInvalidPhones.length < 5) {
+            sampleInvalidPhones.push(line.trim());
+          }
+        } else {
+          validPhoneCount++;
+        }
+      });
+      
+      // Report validation results
+      if (invalidPhoneCount > 0) {
+        const sampleText = sampleInvalidPhones.slice(0, 3).join(', ');
+        errors.push(`Found ${invalidPhoneCount} invalid phone number(s). Examples: "${sampleText}". Phone numbers should be 10 digits (US format).`);
+      }
+      
+      if (validPhoneCount === 0) {
+        errors.push("No valid phone numbers found. Each line should contain a 10-digit phone number.");
+      } else if (invalidPhoneCount > validPhoneCount * 0.1) {
+        // If more than 10% are invalid, show warning
+        errors.push(`High number of invalid phone numbers detected (${invalidPhoneCount} invalid out of ${lines.length} total). Please check your file format.`);
+      }
+      
+    } catch (readError) {
+      errors.push("Unable to read file content. Please ensure the file is a valid text file.");
+    }
+    
+    return errors;
+  };
+
   const handleUpload = async () => {
     if (!selectedFile) {
       toast.error("Please select a file to upload");
+      return;
+    }
+
+    // File validation
+    const validationErrors = await validateFile(selectedFile);
+    if (validationErrors.length > 0) {
+      validationErrors.forEach(error => toast.error(error));
       return;
     }
 

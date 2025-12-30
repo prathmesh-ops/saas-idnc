@@ -17,8 +17,8 @@ export interface GlobalFilterState {
   dateRange?: "today" | "7days" | "30days" | "90days" | "all";
   startDate?: string;
   endDate?: string;
-  agentFilter: string;
-  statusFilter: string;
+  agentFilter?: string;
+  statusFilter?: string;
   activityType?: string; // For activity types (create, update, delete, etc.)
 }
 

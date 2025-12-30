@@ -18,6 +18,7 @@ import {
   ChevronRight,
   TrendingUp,
   Users,
+  X,
   Calendar,
   BarChart3,
   Filter,
@@ -29,7 +30,6 @@ import {
   ArrowUp,
   ArrowDown,
   Eye,
-  X,
 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
@@ -225,10 +225,9 @@ export default function ActivityLogsPage() {
 
   const [globalFilters, setGlobalFilters] = useState<GlobalFilterState>({
     search: "",
-    dateRange: "7days",
-    agentFilter: "all",
-    statusFilter: "all", // This will be for activity status (success/failure)
-    activityType: "all", // This will be for activity types (create, update, delete, etc.)
+    startDate: "",
+    endDate: "",
+    activityType: "", // This will be for activity types (create, update, delete, etc.)
   });
 
   // Handle page limit change
@@ -251,13 +250,18 @@ export default function ActivityLogsPage() {
     const fetchLogs = () => {
       const filters = {
         search: globalFilters.search || undefined,
-        dateRange: globalFilters.dateRange || undefined,
+        startDate: globalFilters.startDate || undefined,
+        endDate: globalFilters.endDate || undefined,
         agentFilter:
-          globalFilters.agentFilter !== "all"
+          globalFilters.agentFilter && globalFilters.agentFilter !== "all"
             ? globalFilters.agentFilter
             : undefined,
+        statusFilter:
+          globalFilters.statusFilter && globalFilters.statusFilter !== "all"
+            ? globalFilters.statusFilter
+            : undefined,
         activityType:
-          globalFilters.activityType !== "all"
+          globalFilters.activityType && globalFilters.activityType !== "all"
             ? globalFilters.activityType
             : undefined, // For activity types (create, update, delete, etc.)
         page: 1, // Always reset to page 1 when filters change
@@ -468,18 +472,79 @@ export default function ActivityLogsPage() {
             <GlobalFilter
               filters={globalFilters}
               onFiltersChange={setGlobalFilters}
-              availableAgents={availableAgents}
               showActivityTypeFilter={true}
               showStatusFilter={false}
               activityTypeOptions={activityTypes}
               activityTypeFilterLabel="Activity Type"
-              statusOptions={[
-                { value: "all", label: "All Status" },
-                { value: "success", label: "Success" },
-                { value: "failure", label: "Failure" },
-              ]}
-              statusFilterLabel="Status"
             />
+
+            {/* Selected Filters Display */}
+            {(globalFilters.search || globalFilters.startDate || globalFilters.endDate || globalFilters.activityType) && (
+              <div className="bg-muted/30 border rounded-xl p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-sm font-semibold text-foreground">Active Filters</h4>
+                  <button
+                    onClick={() => setGlobalFilters({ search: "", startDate: "", endDate: "", activityType: "" })}
+                    className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Clear All
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {globalFilters.search && (
+                    <div className="inline-flex items-center gap-1 px-3 py-1 bg-primary/10 text-primary rounded-full text-sm">
+                      <Search className="w-3 h-3" />
+                      Search: {globalFilters.search}
+                      <button
+                        onClick={() => setGlobalFilters({ ...globalFilters, search: "" })}
+                        className="ml-1 hover:text-primary/80 transition-colors"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
+                  
+                  {globalFilters.startDate && (
+                    <div className="inline-flex items-center gap-1 px-3 py-1 bg-blue-500/10 text-blue-600 rounded-full text-sm">
+                      <Calendar className="w-3 h-3" />
+                      Start: {globalFilters.startDate}
+                      <button
+                        onClick={() => setGlobalFilters({ ...globalFilters, startDate: "" })}
+                        className="ml-1 hover:text-blue-500/80 transition-colors"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
+                  
+                  {globalFilters.endDate && (
+                    <div className="inline-flex items-center gap-1 px-3 py-1 bg-blue-500/10 text-blue-600 rounded-full text-sm">
+                      <Calendar className="w-3 h-3" />
+                      End: {globalFilters.endDate}
+                      <button
+                        onClick={() => setGlobalFilters({ ...globalFilters, endDate: "" })}
+                        className="ml-1 hover:text-blue-500/80 transition-colors"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
+                  
+                  {globalFilters.activityType && globalFilters.activityType !== "all" && (
+                    <div className="inline-flex items-center gap-1 px-3 py-1 bg-green-500/10 text-green-600 rounded-full text-sm">
+                      <Filter className="w-3 h-3" />
+                      Type: {activityTypes.find(t => t.value === globalFilters.activityType)?.label || globalFilters.activityType}
+                      <button
+                        onClick={() => setGlobalFilters({ ...globalFilters, activityType: "" })}
+                        className="ml-1 hover:text-green-500/80 transition-colors"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             <>
               {/* Summary Statistics - Using StatCard from dashboard with exact credentials */}
@@ -978,59 +1043,6 @@ export default function ActivityLogsPage() {
               </div>
 
 
-              {/* Active Filters Display */}
-              {globalFilters.search ||
-              globalFilters.dateRange !== "7days" ||
-              globalFilters.agentFilter !== "all" ||
-              globalFilters.statusFilter !== "all" ||
-              globalFilters.activityType !== "all" ? (
-                <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-medium text-blue-900">
-                      Active filters:
-                    </span>
-                    {globalFilters.search && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium">
-                        Search: "{globalFilters.search}"
-                      </span>
-                    )}
-                    {globalFilters.dateRange !== "7days" && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium">
-                        Date Range: {globalFilters.dateRange}
-                      </span>
-                    )}
-                    {globalFilters.agentFilter !== "all" && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium">
-                        Agent: {globalFilters.agentFilter}
-                      </span>
-                    )}
-                    {globalFilters.statusFilter !== "all" && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium">
-                        Status: {globalFilters.statusFilter}
-                      </span>
-                    )}
-                    {globalFilters.activityType !== "all" && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium">
-                        Activity Type: {globalFilters.activityType}
-                      </span>
-                    )}
-                    <button
-                      onClick={() =>
-                        setGlobalFilters({
-                          search: "",
-                          dateRange: "7days",
-                          agentFilter: "all",
-                          statusFilter: "all",
-                          activityType: "all",
-                        })
-                      }
-                      className="text-xs text-blue-600 hover:text-blue-800 font-medium"
-                    >
-                      Clear all
-                    </button>
-                  </div>
-                </div>
-              ) : null}
 
               {/* Activity Table */}
               <div className="bg-card border rounded-xl shadow-sm overflow-hidden">

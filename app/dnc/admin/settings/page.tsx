@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Shield, LogOut, Menu, Settings, Save, Globe, Plus, Trash2, Edit, Users, Mail, Building, Loader2 } from "lucide-react";
+import { Shield, LogOut, Menu, Settings, Save, Globe, Plus, Trash2, Edit, Users, Mail, Building, Loader2, X } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { toast } from "react-toastify";
@@ -75,6 +75,18 @@ console.log(newDomain,"newDomain")
     if (!newDomain.domain.trim()) {
       toast.error("Domain is required");
       return;
+    }
+
+    // Check for duplicate domain (only for new domains, not edits)
+    if (!editingDomain) {
+      const isDuplicate = whitelistDomains.some(
+        domain => domain.domain.toLowerCase() === newDomain.domain.trim().toLowerCase()
+      );
+      
+      if (isDuplicate) {
+        toast.error("This domain already exists. Please use a different domain name.");
+        return;
+      }
     }
 
     // Get organization ID with fallback
@@ -268,7 +280,11 @@ console.log(newDomain,"newDomain")
                       </div>
                     )}
                     <div className="mt-2 text-xs text-muted-foreground">
-                      <p>Last updated: {new Date(domain.createdAt).toLocaleDateString()}</p>
+                      <p>Last updated: {
+                        domain.updatedAt 
+                          ? new Date(domain.updatedAt).toLocaleDateString()
+                          : new Date(domain.createdAt).toLocaleDateString()
+                      }</p>
                     </div>
                   </div>
                 ))}
@@ -302,7 +318,7 @@ console.log(newDomain,"newDomain")
                 }}
                 className="p-2 hover:bg-muted rounded-lg transition-colors"
               >
-                <Shield className="w-5 h-5" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
@@ -321,14 +337,31 @@ console.log(newDomain,"newDomain")
 
               {/* Description Input */}
               <div>
-                <label className="block text-sm font-medium mb-2">Description</label>
+                <label className="block text-sm font-medium mb-2">
+                  Description 
+                  <span className="text-muted-foreground ml-2">
+                    ({newDomain.description.length}/250 characters)
+                  </span>
+                </label>
                 <textarea
                   value={newDomain.description}
-                  onChange={(e) => setNewDomain({ ...newDomain, description: e.target.value })}
-                  placeholder="Optional description for this domain"
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (value.length <= 250) {
+                      setNewDomain({ ...newDomain, description: value });
+                    } else {
+                      toast.error("Description cannot exceed 250 characters");
+                    }
+                  }}
+                  placeholder="Optional description for this domain (max 250 characters)"
                   rows={3}
                   className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary resize-none"
                 />
+                {newDomain.description.length > 200 && (
+                  <p className="text-xs text-amber-600 mt-1">
+                    {250 - newDomain.description.length} characters remaining
+                  </p>
+                )}
               </div>
 
               {/* Status Toggle */}

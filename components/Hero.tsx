@@ -65,7 +65,7 @@ const Hero = () => {
                 onChange={(e) => setEmail(e.target.value)}
                 className="flex-1 h-12 px-4 rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800"
               />
-              <Button className="h-12 px-8 bg-gray-900 hover:bg-gray-800 dark:bg-white dark:hover:bg-gray-100 dark:text-gray-900 text-white rounded-lg font-medium">
+              <Button className="h-12 px-8 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg font-medium transition-colors">
                 Get Started
               </Button>
             </div>
