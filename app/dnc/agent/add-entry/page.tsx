@@ -122,6 +122,14 @@ export default function AddEntryPage() {
         status: "active",
       },
     ]);
+    
+    // Auto scroll to top after adding new entry
+    setTimeout(() => {
+      window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+      });
+    }, 100);
   };
 
   const removeEntry = (index: number) => {
@@ -335,21 +343,63 @@ export default function AddEntryPage() {
         })
       );
 
-      // Step 2: Submit to Internal DNC
-      const response = await api.post("/dnc/entries", entries?.[0]);
-
-      if (response.success) {
-        // Step 3: Set comprehensive success data
+      // Step 2: Submit entries one by one with progress tracking
+      toast.info(`Processing ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}...`);
+      
+      let successCount = 0;
+      let failedEntries: Array<{ index: number; entry: any; error: string }> = [];
+      
+      // Process each entry individually
+      for (let i = 0; i < entries.length; i++) {
+        try {
+          const response = await api.post("/dnc/entries", entries[i]);
+          
+          if (response.success) {
+            successCount++;
+            // Update progress message
+            if (i < entries.length - 1) {
+              toast.info(`Processed ${i + 1}/${entries.length} entries...`);
+            }
+          } else {
+            failedEntries.push({
+              index: i + 1,
+              entry: entries[i],
+              error: response.message || "Unknown error"
+            });
+          }
+        } catch (error: any) {
+          failedEntries.push({
+            index: i + 1,
+            entry: entries[i],
+            error: error.response?.data?.message || error.message || "Failed to add entry"
+          });
+        }
+      }
+      
+      // Step 3: Handle results
+      if (successCount > 0) {
+        // Set comprehensive success data
         setFederalDncResults(federalDncChecks);
         setSuccess(true);
         
-        // Enhanced success message based on Federal DNC status
+        // Enhanced success message
         const federalDncCount = federalDncChecks.filter(check => check.inFederalDnc).length;
-        const message = federalDncCount > 0 
-          ? `Entry added to Internal DNC. Warning: ${federalDncCount} number(s) already exist in Federal DNC.`
-          : `Entry successfully added to Internal DNC and verified against Federal DNC.`;
+        let message = `${successCount} ${successCount === 1 ? 'entry' : 'entries'} successfully added to Internal DNC`;
+        
+        if (federalDncCount > 0) {
+          message += `. Warning: ${federalDncCount} number(s) already exist in Federal DNC.`;
+        } else {
+          message += ` and verified against Federal DNC.`;
+        }
         
         toast.success(message);
+        
+        // Show failed entries if any
+        if (failedEntries.length > 0) {
+          failedEntries.forEach(failed => {
+            toast.error(`Entry ${failed.index} (${failed.entry.phone_1}): ${failed.error}`);
+          });
+        }
         
         // Reset to single empty entry
         setEntries([
@@ -363,6 +413,13 @@ export default function AddEntryPage() {
             status: "active",
           },
         ]);
+      } else {
+        // All entries failed
+        const errorMessage = failedEntries.map(failed => 
+          `Entry ${failed.index}: ${failed.error}`
+        ).join('; ');
+        setError(errorMessage);
+        toast.error("All entries failed to add");
       }
     } catch (err: any) {
       const errorMessage =
@@ -650,7 +707,7 @@ export default function AddEntryPage() {
                               className="gap-2 bg-blue-600 hover:bg-blue-700 text-white"
                             >
                               <Shield className="h-3 w-3" />
-                              Verify this # in DNC
+                              Verify this in DNC
                             </Button>
                           </div>
                         ))}

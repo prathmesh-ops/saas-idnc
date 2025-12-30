@@ -93,6 +93,7 @@ export default function TermsAcceptancePage() {
       }
     });
     setAcceptedTermIds(alreadyAccepted);
+    setCurrentStep(0);
   }, [terms]);
   const [userInfo, setUserInfo] = useState({
     name: "User",
@@ -156,20 +157,22 @@ export default function TermsAcceptancePage() {
   // Fetch compliance status on mount
   useEffect(() => {
     dispatch(fetchUserComplianceStatus() as any);
-    
+
     // Check if redirected from FCM notification
-    const fromNotification = searchParams.get('from') === 'notification';
+    const fromNotification = searchParams.get("from") === "notification";
     if (fromNotification) {
-      toast.info('Terms have been updated. Please review and accept to continue.', {
-        position: 'top-right',
-        autoClose: 5000
-      });
+      toast.info(
+        "Terms have been updated. Please review and accept to continue.",
+        {
+          position: "top-right",
+          autoClose: 5000,
+        }
+      );
     }
   }, [dispatch, searchParams]);
 
   // Note: Redirect when user_accepted_all_terms is true is handled by AuthProvider
   // This page only handles the case when user needs to accept terms
-
 
   // Handle error message
   useEffect(() => {
@@ -179,7 +182,6 @@ export default function TermsAcceptancePage() {
   }, [error]);
 
   // Handle redirect when no pending terms
-
 
   // Toggle current step acceptance (local state only)
   const toggleCurrentStepAcceptance = () => {
@@ -217,7 +219,7 @@ export default function TermsAcceptancePage() {
       if (isLastStep) {
         handleSubmit();
       } else {
-        setCurrentStep(currentStep + 1);
+        setCurrentStep(1);
       }
     } catch (error: any) {
       console.error("Failed to accept term:", error);
@@ -240,7 +242,6 @@ export default function TermsAcceptancePage() {
 
   // Handle final submit - just redirect since terms are already accepted individually
   const handleSubmit = async () => {
-
     // Update localStorage to reflect terms acceptance
     localStorage.setItem("user_accepted_all_terms", "true");
     localStorage.setItem("pending_terms_count", "0");
@@ -605,9 +606,11 @@ export default function TermsAcceptancePage() {
                                       </span>
                                     </div>
                                     <div className="flex-1">
-                                      <span 
+                                      <span
                                         className="text-gray-700 font-semibold leading-relaxed group-hover:text-gray-900 transition-colors"
-                                        dangerouslySetInnerHTML={createMarkup(point)}
+                                        dangerouslySetInnerHTML={createMarkup(
+                                          point
+                                        )}
                                       />
                                     </div>
                                   </li>
