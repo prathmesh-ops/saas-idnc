@@ -55,7 +55,6 @@ export function complianceReducer(
         total: action.payload.total,
         page: action.payload.page,
         limit: action.payload.limit,
-        statistics: action.payload.statistics,
         loading: false,
         error: null,
       };
