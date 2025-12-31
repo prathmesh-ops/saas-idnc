@@ -33,12 +33,6 @@ export const complianceService = {
     total: number;
     page: number;
     limit: number;
-    statistics?: {
-      total_compliance: number;
-      active_compliance: number;
-      archived_compliance: number;
-      acceptance_rate: number;
-    };
   }> {
     const { page = 1, limit = 10 } = params || {};
     const response = await api.get(`/compliance`, {
@@ -47,11 +41,10 @@ export const complianceService = {
     });
     // Transform API response to match Redux expected format
     return {
-      items: response.data?.data || [],
-      total: response.data?.pagination?.total || 0,
-      page: response.data?.pagination?.page || page,
-      limit: response.data?.pagination?.limit || limit,
-      statistics: response.data?.statistics,
+      items: response.data || [],
+      total: response?.pagination?.total || 0,
+      page: response?.pagination?.page || page,
+      limit: response?.pagination?.limit || limit,
     };
   },
 

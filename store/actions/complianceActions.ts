@@ -104,12 +104,6 @@ interface FetchComplianceSuccessAction {
     total: number;
     page: number;
     limit: number;
-    statistics?: {
-      total_compliance: number;
-      active_compliance: number;
-      archived_compliance: number;
-      acceptance_rate: number;
-    };
   };
 }
 
@@ -249,12 +243,6 @@ export const fetchComplianceSuccess = (data: {
   total: number;
   page: number;
   limit: number;
-  statistics?: {
-    total_compliance: number;
-    active_compliance: number;
-    archived_compliance: number;
-    acceptance_rate: number;
-  };
 }): FetchComplianceSuccessAction => ({
   type: COMPLIANCE_ACTIONS.FETCH_COMPLIANCE_SUCCESS,
   payload: data,
