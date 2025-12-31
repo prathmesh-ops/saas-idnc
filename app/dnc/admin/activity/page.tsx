@@ -75,6 +75,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { logout } from "@/store/actions/authActions";
 
 interface ActivityLog {
   _id: string;
@@ -169,7 +170,7 @@ function StatCard({
           >
             <Icon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
           </div>
-          {change && (
+          {/* {change && (
             <div
               className={`flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-xs font-semibold ${
                 changePositive
@@ -184,7 +185,7 @@ function StatCard({
               )}
               {change}
             </div>
-          )}
+          )} */}
         </div>
         <div className="space-y-1">
           <h3 className="text-xs sm:text-sm font-medium text-muted-foreground">
@@ -370,6 +371,12 @@ export default function ActivityLogsPage() {
       verifications: item.verificationsDone || Math.floor((item.count || 0) * 0.3), // Estimate 30% verifications
       logins: item.logins || Math.floor((item.count || 0) * 0.3), // Estimate 30% logins
       total: item.count || 0,
+      logout:item?.logout || 0,
+      create: item?.create || 0,
+    update:item?.update || 0,
+    delete:item?.delete || 0,
+    verify:item?.verify || 0,
+    compliance:item?.compliance || 0,
     }));
     
     return mappedData;

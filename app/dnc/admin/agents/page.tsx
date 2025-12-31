@@ -150,7 +150,7 @@ export default function AgentManagementPage() {
   useEffect(() => {
     dispatch(fetchAdminStats());
   }, [dispatch]);
-
+console.log(agents,"agents")
   // Handlers
   const handleAddAgent = () => {
     setEditValues(emptyAgentValues);
@@ -250,7 +250,7 @@ export default function AgentManagementPage() {
         status: (agent.is_active ? "active" : "inactive") as
           | "active"
           | "inactive",
-        compliance_accepted: false, // API doesn't provide this yet
+        compliance_accepted: agent.compliance_completed, // API doesn't provide this yet
         created_at: agent.created_at,
         updated_at: agent.updated_at,
       }));
@@ -280,6 +280,17 @@ export default function AgentManagementPage() {
   const filteredAgents = useMemo(() => {
     return agents;
   }, [agents]);
+
+  // Check if any filters are active
+  const hasActiveFilters = useMemo(() => {
+    return !!(
+      globalFilters.search ||
+      globalFilters.startDate ||
+      globalFilters.endDate ||
+      (globalFilters.statusFilter && globalFilters.statusFilter !== "all") ||
+      (globalFilters.agentFilter && globalFilters.agentFilter !== "all")
+    );
+  }, [globalFilters]);
 
   const handleDeactivateAgent = (agent: Agent) => {
     setAgentToUpdate(agent);
@@ -750,7 +761,7 @@ export default function AgentManagementPage() {
               <div className="p-16 text-center">
                 <LoadingSpinner size="lg" message="Loading agents..." />
               </div>
-            ) : filteredAgents.length === 0 ? (
+            ) : filteredAgents.length === 0 && !hasActiveFilters ? (
               <div className="p-16 text-center">
                 <div className="w-20 h-20 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
                   <Users className="w-10 h-10 text-muted-foreground" />
@@ -767,6 +778,31 @@ export default function AgentManagementPage() {
                 >
                   <Plus className="w-5 h-5" />
                   Add Your First Agent
+                </button>
+              </div>
+            ) : filteredAgents.length === 0 && hasActiveFilters ? (
+              <div className="p-16 text-center">
+                <div className="w-20 h-20 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
+                  <Search className="w-10 h-10 text-muted-foreground" />
+                </div>
+                <h3 className="text-lg font-semibold text-foreground mb-2">
+                  No agents found
+                </h3>
+                <p className="text-sm text-muted-foreground mb-6">
+                  Try adjusting your filters or search terms
+                </p>
+                <button
+                  onClick={() => setGlobalFilters({
+                    search: "",
+                    startDate: "",
+                    endDate: "",
+                    agentFilter: "all",
+                    statusFilter: "all",
+                  })}
+                  className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground px-6 py-3 rounded-xl font-semibold hover:shadow-lg transition-all inline-flex items-center gap-2"
+                >
+                  <Filter className="w-5 h-5" />
+                  Clear Filters
                 </button>
               </div>
             ) : (
@@ -786,9 +822,9 @@ export default function AgentManagementPage() {
                       <th className="text-center p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
                         Entries
                       </th>
-                      <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
+                      {/* <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
                         Last Activity
-                      </th>
+                      </th> */}
                       <th className="text-center p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
                         Status
                       </th>
@@ -866,7 +902,7 @@ export default function AgentManagementPage() {
                             </span>
                           </button>
                         </td>
-                        <td className="p-4">
+                        {/* <td className="p-4">
                           <div className="flex items-center gap-2 text-sm text-muted-foreground">
                             <Clock className="w-3.5 h-3.5" />
                             <span>
@@ -876,7 +912,7 @@ export default function AgentManagementPage() {
                               )}
                             </span>
                           </div>
-                        </td>
+                        </td> */}
                         <td className="p-4 text-center">
                           <span
                             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm ${

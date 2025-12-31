@@ -149,26 +149,31 @@ export default function FedDncPage() {
         const calculatedStats = {
           overview: {
             totalFilesUploaded: files.length,
-            activeFiles: files.filter(f => f.status === 'active').length,
-            archivedFiles: files.filter(f => f.status === 'archived').length,
-            coldStorageFiles: files.filter(f => f.status === 'cold_storage').length,
-            failedFiles: files.filter(f => f.status === 'failed').length,
-            processingFiles: files.filter(f => f.status === 'processing').length,
+            activeFiles: files.filter((f) => f.status === "active").length,
+            archivedFiles: files.filter((f) => f.status === "archived").length,
+            coldStorageFiles: files.filter((f) => f.status === "cold_storage")
+              .length,
+            failedFiles: files.filter((f) => f.status === "failed").length,
+            processingFiles: files.filter((f) => f.status === "processing")
+              .length,
           },
-          currentCollection: currentDnc ? {
-            name: currentDnc.fileName,
-            totalRecords: currentDnc.totalRecords,
-            uploadedAt: currentDnc.uploadedAt,
-          } : null,
+          currentCollection: currentDnc
+            ? {
+                name: currentDnc.fileName,
+                totalRecords: currentDnc.totalRecords,
+                uploadedAt: currentDnc.uploadedAt,
+              }
+            : null,
           storageEstimate: {
             mongodbMb: 0,
             recordsInMemory: currentDnc?.totalRecords || 0,
           },
-          recentUploads: files.slice(0, 5).map(f => ({
+          recentUploads: files.slice(0, 5).map((f) => ({
             fileId: f.fileId,
             fileName: f.fileName,
             status: f.status,
             uploadedAt: f.uploadedAt,
+            isCurrent: f.isCurrent,
           })),
         };
         setStatistics(calculatedStats);
@@ -226,48 +231,57 @@ export default function FedDncPage() {
   // File validation function
   const validateFile = async (file: File): Promise<string[]> => {
     const errors: string[] = [];
-    
+
     // Check file type (should be text file)
-    const allowedTypes = ['text/plain', 'text/csv', 'application/csv'];
-    if (!allowedTypes.includes(file.type) && !file.name.match(/\.(txt|csv)$/i)) {
-      errors.push("Invalid file type. Only text (.txt) and CSV (.csv) files are allowed.");
+    const allowedTypes = ["text/plain", "text/csv", "application/csv"];
+    if (
+      !allowedTypes.includes(file.type) &&
+      !file.name.match(/\.(txt|csv)$/i)
+    ) {
+      errors.push(
+        "Invalid file type. Only text (.txt) and CSV (.csv) files are allowed."
+      );
     }
-    
+
     // Check file size (max 50MB)
     const maxSize = 50 * 1024 * 1024; // 50MB in bytes
     if (file.size > maxSize) {
       errors.push("File too large. Maximum file size is 50MB.");
     }
-    
+
     // Check file size (min 1KB)
-    const minSize = 1024; // 1KB in bytes
-    if (file.size < minSize) {
-      errors.push("File too small. Minimum file size is 1KB.");
-    }
-    
+    // const minSize = 1024; // 1KB in bytes
+    // if (file.size < minSize) {
+    //   errors.push("File too small. Minimum file size is 1KB.");
+    // }
+
     // Validate file content (phone numbers)
     try {
       const text = await file.text();
-      const lines = text.split('\n').filter(line => line.trim());
-      
+      const lines = text.split("\n").filter((line) => line.trim());
+
       if (lines.length === 0) {
         errors.push("File is empty or contains no valid data.");
         return errors;
       }
-      
+
       let invalidPhoneCount = 0;
       let validPhoneCount = 0;
       const sampleInvalidPhones: string[] = [];
-      
+
       lines.forEach((line, index) => {
-        const cleanLine = line.trim().replace(/[\s\-\(\)]/g, ''); // Remove spaces, dashes, parentheses
-        
+        const cleanLine = line.trim().replace(/[\s\-\(\)]/g, ""); // Remove spaces, dashes, parentheses
+
         // Skip empty lines
         if (!cleanLine) return;
-        
+
         // Validate phone number format
         // Should be 10 digits (US format) or may include country code
-        if (!/^\d{10}$/.test(cleanLine) && !/^\d{11}$/.test(cleanLine) && !/^\d{12}$/.test(cleanLine)) {
+        if (
+          !/^\d{10}$/.test(cleanLine) &&
+          !/^\d{11}$/.test(cleanLine) &&
+          !/^\d{12}$/.test(cleanLine)
+        ) {
           invalidPhoneCount++;
           if (sampleInvalidPhones.length < 5) {
             sampleInvalidPhones.push(line.trim());
@@ -276,24 +290,31 @@ export default function FedDncPage() {
           validPhoneCount++;
         }
       });
-      
+
       // Report validation results
       if (invalidPhoneCount > 0) {
-        const sampleText = sampleInvalidPhones.slice(0, 3).join(', ');
-        errors.push(`Found ${invalidPhoneCount} invalid phone number(s). Examples: "${sampleText}". Phone numbers should be 10 digits (US format).`);
+        const sampleText = sampleInvalidPhones.slice(0, 3).join(", ");
+        errors.push(
+          `Found ${invalidPhoneCount} invalid phone number(s). Examples: "${sampleText}". Phone numbers should be 10 digits (US format).`
+        );
       }
-      
+
       if (validPhoneCount === 0) {
-        errors.push("No valid phone numbers found. Each line should contain a 10-digit phone number.");
+        errors.push(
+          "No valid phone numbers found. Each line should contain a 10-digit phone number."
+        );
       } else if (invalidPhoneCount > validPhoneCount * 0.1) {
         // If more than 10% are invalid, show warning
-        errors.push(`High number of invalid phone numbers detected (${invalidPhoneCount} invalid out of ${lines.length} total). Please check your file format.`);
+        errors.push(
+          `High number of invalid phone numbers detected (${invalidPhoneCount} invalid out of ${lines.length} total). Please check your file format.`
+        );
       }
-      
     } catch (readError) {
-      errors.push("Unable to read file content. Please ensure the file is a valid text file.");
+      errors.push(
+        "Unable to read file content. Please ensure the file is a valid text file."
+      );
     }
-    
+
     return errors;
   };
 
@@ -306,7 +327,7 @@ export default function FedDncPage() {
     // File validation
     const validationErrors = await validateFile(selectedFile);
     if (validationErrors.length > 0) {
-      validationErrors.forEach(error => toast.error(error));
+      validationErrors.forEach((error) => toast.error(error));
       return;
     }
 
@@ -318,7 +339,7 @@ export default function FedDncPage() {
     try {
       // Calculate appropriate timeout based on file size (10 minutes for large files)
       const timeout = Math.max(600000, selectedFile.size * 0.01); // 10 minutes minimum, or 0.01ms per byte
-      
+
       const response = await api.post("/national-dnc/upload", formData, {
         headers: {
           "Content-Type": "multipart/form-data",
@@ -326,7 +347,9 @@ export default function FedDncPage() {
         timeout: timeout, // Override default timeout for file upload
         onUploadProgress: (progressEvent) => {
           if (progressEvent.total) {
-            const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+            const progress = Math.round(
+              (progressEvent.loaded * 100) / progressEvent.total
+            );
             setUploadProgress(progress);
           }
         },
@@ -346,17 +369,21 @@ export default function FedDncPage() {
       }
     } catch (error: any) {
       let errorMessage = "Upload failed";
-      
-      if (error.code === 'ECONNABORTED') {
-        errorMessage = "Upload timed out. The file may be too large or your connection is slow. Try again or contact support.";
+
+      if (error.code === "ECONNABORTED") {
+        errorMessage =
+          "Upload timed out. The file may be too large or your connection is slow. Try again or contact support.";
       } else if (error.response?.status === 413) {
-        errorMessage = "File too large. Please compress the file or split into smaller chunks.";
+        errorMessage =
+          "File too large. Please compress the file or split into smaller chunks.";
       } else if (error.response?.status === 503) {
-        errorMessage = "Server temporarily unavailable. Please try again in a few minutes.";
+        errorMessage =
+          "Server temporarily unavailable. Please try again in a few minutes.";
       } else {
-        errorMessage = error.response?.data?.message || error.message || "Upload failed";
+        errorMessage =
+          error.response?.data?.message || error.message || "Upload failed";
       }
-      
+
       toast.error(errorMessage);
     } finally {
       setUploading(false);
@@ -425,7 +452,6 @@ export default function FedDncPage() {
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString();
   };
-
   return (
     <>
       <Head>
@@ -471,8 +497,8 @@ export default function FedDncPage() {
               </Button>
             </div>
           </div>
- {/* Overview Stats */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Overview Stats */}
+          {/* <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                       <StatCard
                         title="Total Files Uploaded"
                         value={statistics?.overview?.totalFilesUploaded || 0}
@@ -501,7 +527,7 @@ export default function FedDncPage() {
                         gradient="from-yellow-500 to-yellow-600"
                         subtitle="Currently processing"
                       />
-                    </div>
+                    </div> */}
           {/* Tab Navigation */}
           <div className="bg-white border border-gray-200 rounded-xl shadow-sm">
             <div className="flex border-b border-gray-200">
@@ -614,14 +640,7 @@ export default function FedDncPage() {
                               {currentDnc.fileDetails.fileName}
                             </span>
                           </div>
-                          <div>
-                            <span className="font-medium text-gray-600">
-                              Uploaded By:
-                            </span>
-                            <span className="ml-2 text-gray-900">
-                              {currentDnc.fileDetails.uploadedBy}
-                            </span>
-                          </div>
+                         
                           <div>
                             <span className="font-medium text-gray-600">
                               Processing Time:
@@ -659,8 +678,6 @@ export default function FedDncPage() {
               <div className="space-y-6">
                 {statistics ? (
                   <>
-                   
-
                     {/* Recent Uploads */}
                     <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-6">
                       <h2 className="text-lg font-semibold text-gray-900 mb-4">
@@ -690,11 +707,11 @@ export default function FedDncPage() {
                               </div>
                               <span
                                 className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(
-                                  upload.status
+                                  upload.isCurrent ? "active" : upload.status.replace("_", " ") ==="failed" ? "failed" : ""
                                 )}`}
                               >
                                 <StatusIcon className="h-3 w-3 mr-1" />
-                                {upload.status.replace("_", " ").toUpperCase()}
+                                {upload.isCurrent ? "Current" : upload.status.replace("_", " ") ==="failed" ? "Failed" : "Archived"}
                               </span>
                             </div>
                           );
@@ -821,21 +838,21 @@ export default function FedDncPage() {
                                 Uploading file... {uploadProgress}%
                               </span>
                             </div>
-                            
+
                             {/* Progress Bar */}
                             <div className="w-full bg-blue-100 rounded-full h-2 overflow-hidden">
-                              <div 
+                              <div
                                 className="bg-blue-600 h-full rounded-full transition-all duration-300 ease-out"
                                 style={{ width: `${uploadProgress}%` }}
                               />
                             </div>
-                            
+
                             <div className="flex justify-between text-xs text-blue-700 mt-2">
                               <span>Upload in progress...</span>
                               <span>{uploadProgress}% complete</span>
                             </div>
                           </div>
-                          
+
                           <div className="text-center">
                             <p className="text-sm text-gray-600">
                               Please keep this tab open until upload completes
@@ -905,14 +922,14 @@ export default function FedDncPage() {
                             <div className="flex items-center gap-4">
                               <div
                                 className={`p-3 rounded-lg ${
-                                  file.status === "active"
+                                  file.isCurrent
                                     ? "bg-green-100"
                                     : "bg-gray-100"
                                 }`}
                               >
                                 <StatusIcon
                                   className={`h-6 w-6 ${
-                                    file.status === "active"
+                                    file.isCurrent 
                                       ? "text-green-600"
                                       : "text-gray-600"
                                   }`}
@@ -948,12 +965,11 @@ export default function FedDncPage() {
                             <div className="flex items-center gap-3">
                               <span
                                 className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(
-                                  file.status
+                                  file.isCurrent ? "active" :file.status.replace("_", " ")==="failed" ? "failed":""
                                 )}`}
                               >
                                 <StatusIcon className="h-3 w-3 mr-1" />
-                                {file.status.replace("_", " ").toUpperCase()}
-                                {file.isCurrent && " (CURRENT)"}
+                                {file.isCurrent ? " (CURRENT)" : file.status.replace("_", " ")==="failed" ? "Failed" :"Archived" }
                               </span>
 
                               <Button
@@ -1060,14 +1076,7 @@ export default function FedDncPage() {
                         {selectedFileDetails.totalRecords.toLocaleString()}
                       </span>
                     </div>
-                    <div>
-                      <span className="font-medium text-gray-600">
-                        Uploaded By:
-                      </span>
-                      <span className="ml-2 text-gray-900">
-                        {(typeof selectedFileDetails.uploadedBy === "object" ? selectedFileDetails.uploadedBy?.name : selectedFileDetails.uploadedBy)}
-                      </span>
-                    </div>
+                   
                     <div>
                       <span className="font-medium text-gray-600">
                         Uploaded At:
@@ -1108,10 +1117,3 @@ export default function FedDncPage() {
     </>
   );
 }
-
-
-
-
-
-
-

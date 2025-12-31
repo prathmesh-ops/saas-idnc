@@ -47,7 +47,7 @@ interface Statistics {
     percentChange: number;
     trend: 'up' | 'down' | 'stable';
   };
-  complianceRate: string;
+  complianceRate: any;
 }
 
 interface RecentActivity {
@@ -129,7 +129,7 @@ const initialState: AdminState = {
     totalAgents: { count: 0, percentChange: 0, trend: 'stable' },
     dncEntries: { count: 0, percentChange: 0, trend: 'stable', activeCount: 0, removedCount: 0 },
     activeToday: { count: 0, percentChange: 0, trend: 'stable' },
-    complianceRate: "0%",
+    complianceRate: {completedCount:0,percentage:0,rate:"",totalActiveAgents:0},
   },
   recentActivity: [],
   agentPerformance: [],

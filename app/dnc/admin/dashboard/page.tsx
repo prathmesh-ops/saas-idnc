@@ -62,14 +62,44 @@ export default function AdminDashboardPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   
-  // Fetch stats with filters
+  // Set initial date range to last 7 days and fetch stats
   useEffect(() => {
+    // Set initial date range to last 7 days
+    const today = new Date();
+    const sevenDaysAgo = new Date(today);
+    sevenDaysAgo.setDate(today.getDate() - 7);
+    
+    const formatDate = (date: Date) => {
+      return date.toISOString().split('T')[0];
+    };
+    
+    const initialStartDate = formatDate(sevenDaysAgo);
+    const initialEndDate = formatDate(today);
+    
+    setStartDate(initialStartDate);
+    setEndDate(initialEndDate);
+    setDateRange("7days"); // Set initial date range to match
+    
+    // Fetch stats with initial 7-day filter
     const filters = {
-      startDate,
-      endDate,
+      startDate: initialStartDate,
+      endDate: initialEndDate,
       search: searchQuery
     };
-    dispatch(fetchAdminStats(filters));
+    dispatch(fetchAdminStats());
+  }, [dispatch]);
+  
+  // Fetch stats when filters change (excluding initial load)
+  useEffect(() => {
+    // Only run if dates are already set (to avoid duplicate initial call)
+    if (startDate && endDate) {
+      const filters = {
+        startDate,
+        endDate,
+        search: searchQuery
+      };
+      dispatch(fetchAdminStats(filters));
+    }
   }, [dispatch, startDate, endDate, searchQuery]);
 
   const handleDateRangeChange = (value: string) => {
@@ -118,7 +148,7 @@ export default function AdminDashboardPage() {
       endDate,
       search: searchQuery
     };
-    dispatch(fetchAdminStats(filters));
+    dispatch(fetchAdminStats());
   };
 
   const handleResetFilters = () => {
@@ -191,7 +221,7 @@ export default function AdminDashboardPage() {
               </div> */}
 
               {/* Date Range */}
-              <Select value={dateRange} onValueChange={handleDateRangeChange}>
+              {/* <Select value={dateRange} onValueChange={handleDateRangeChange}>
                 <SelectTrigger className="w-[180px] bg-white">
                   <SelectValue placeholder="Select date range" />
                 </SelectTrigger>
@@ -201,7 +231,7 @@ export default function AdminDashboardPage() {
                   <SelectItem value="90days">Last 90 Days</SelectItem>
                   <SelectItem value="custom">Custom Range</SelectItem>
                 </SelectContent>
-              </Select>
+              </Select> */}
 
               {/* Refresh Button */}
               <button
@@ -344,7 +374,7 @@ export default function AdminDashboardPage() {
           >
             <StatCard
               title="Compliance Rate"
-              value={statistics?.complianceRate}
+              value={statistics?.complianceRate?.percentage}
               icon={Shield}
               gradient="from-[#BA2C2C] to-[#192B42]"
               subtitle="System compliance"
@@ -563,7 +593,7 @@ export default function AdminDashboardPage() {
   );
 }
 
-function StatCard({
+function  StatCard({
   title,
   value,
   icon: Icon,
@@ -593,7 +623,7 @@ function StatCard({
           <div className={`p-2 sm:p-3 bg-gradient-to-br ${gradient} rounded-lg sm:rounded-xl shadow-lg group-hover:scale-110 transition-transform duration-300`}>
             <Icon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
           </div>
-          {change && (
+          {/* {change && (
             <div className={`flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-xs font-semibold ${
               changePositive 
                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' 
@@ -602,7 +632,7 @@ function StatCard({
               {changePositive ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}
               {change}
             </div>
-          )}
+          )} */}
         </div>
         <div className="space-y-1">
           <h3 className="text-xs sm:text-sm font-medium text-muted-foreground">{title}</h3>
