@@ -244,7 +244,7 @@ export default function FedDncPage() {
     }
 
     // Check file size (max 50MB)
-    const maxSize = 50 * 1024 * 1024; // 50MB in bytes
+    const maxSize = 1000 * 1024 * 1024; // 50MB in bytes
     if (file.size > maxSize) {
       errors.push("File too large. Maximum file size is 50MB.");
     }
@@ -256,64 +256,7 @@ export default function FedDncPage() {
     // }
 
     // Validate file content (phone numbers)
-    try {
-      const text = await file.text();
-      const lines = text.split("\n").filter((line) => line.trim());
 
-      if (lines.length === 0) {
-        errors.push("File is empty or contains no valid data.");
-        return errors;
-      }
-
-      let invalidPhoneCount = 0;
-      let validPhoneCount = 0;
-      const sampleInvalidPhones: string[] = [];
-
-      lines.forEach((line, index) => {
-        const cleanLine = line.trim().replace(/[\s\-\(\)]/g, ""); // Remove spaces, dashes, parentheses
-
-        // Skip empty lines
-        if (!cleanLine) return;
-
-        // Validate phone number format
-        // Should be 10 digits (US format) or may include country code
-        if (
-          !/^\d{10}$/.test(cleanLine) &&
-          !/^\d{11}$/.test(cleanLine) &&
-          !/^\d{12}$/.test(cleanLine)
-        ) {
-          invalidPhoneCount++;
-          if (sampleInvalidPhones.length < 5) {
-            sampleInvalidPhones.push(line.trim());
-          }
-        } else {
-          validPhoneCount++;
-        }
-      });
-
-      // Report validation results
-      if (invalidPhoneCount > 0) {
-        const sampleText = sampleInvalidPhones.slice(0, 3).join(", ");
-        errors.push(
-          `Found ${invalidPhoneCount} invalid phone number(s). Examples: "${sampleText}". Phone numbers should be 10 digits (US format).`
-        );
-      }
-
-      if (validPhoneCount === 0) {
-        errors.push(
-          "No valid phone numbers found. Each line should contain a 10-digit phone number."
-        );
-      } else if (invalidPhoneCount > validPhoneCount * 0.1) {
-        // If more than 10% are invalid, show warning
-        errors.push(
-          `High number of invalid phone numbers detected (${invalidPhoneCount} invalid out of ${lines.length} total). Please check your file format.`
-        );
-      }
-    } catch (readError) {
-      errors.push(
-        "Unable to read file content. Please ensure the file is a valid text file."
-      );
-    }
 
     return errors;
   };

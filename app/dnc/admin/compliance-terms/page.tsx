@@ -224,14 +224,14 @@ export default function ComplianceManagementPage() {
 
   // Fetch acceptance logs on component mount and when logs tab is active
   useEffect(() => {
-    // fetchAcceptanceLogs();
-    fetchUserAcceptanceHistory();
+    fetchAcceptanceLogs();
+    // fetchUserAcceptanceHistory();
   }, []);
 
   useEffect(() => {
     if (activeTab === "logs") {
-      // fetchAcceptanceLogs();
-      fetchUserAcceptanceHistory();
+      fetchAcceptanceLogs();
+      // fetchUserAcceptanceHistory();
     } else if (activeTab === "history") {
       // dispatch(fetchVersionHistory() as any);
     }
@@ -432,8 +432,27 @@ export default function ComplianceManagementPage() {
     });
   }, [acceptanceLogs, searchTerm, logFilters]);
 
-  // Stats calculations
+  // Stats calculations - use Redux statistics if available, fallback to local calculation
   const stats = useMemo(() => {
+    // Use statistics from Redux if available
+    if (complianceState.statistics) {
+      return {
+        totalDocs: complianceState.statistics.total_compliance,
+        active: complianceState.statistics.active_compliance,
+        archived: complianceState.statistics.archived_compliance,
+        acceptanceRate: complianceState.statistics.acceptance_rate,
+        // Keep local calculations for logs
+        totalLogs: acceptanceLogs.length,
+        accepted: acceptanceLogs.filter((l) => l.status === "Accepted").length,
+        pending: acceptanceLogs.filter((l) => l.status === "Pending").length,
+        totalUserHistory: userAcceptanceHistory.length,
+        userAccepted: userAcceptanceHistory.filter((h) => h.status === "Accepted").length,
+        userPending: userAcceptanceHistory.filter((h) => h.status === "Pending").length,
+        userAcceptanceRate: userAcceptanceHistory.length > 0 ? Math.round((userAcceptanceHistory.filter((h) => h.status === "Accepted").length / userAcceptanceHistory.length) * 100) : 0,
+      };
+    }
+
+    // Fallback to local calculation
     const totalDocs = complianceTerms.length;
     const active = complianceTerms.filter((t) => t.status === "Active").length;
     const archived = complianceTerms.filter((t) => t.status === "Archived").length;
@@ -459,7 +478,7 @@ export default function ComplianceManagementPage() {
       userPending,
       userAcceptanceRate
     };
-  }, [complianceTerms, acceptanceLogs, userAcceptanceHistory]);
+  }, [complianceState.statistics, complianceTerms, acceptanceLogs, userAcceptanceHistory]);
 
   // Handlers
   const handleSort = (column: keyof ComplianceTerm) => {
@@ -577,7 +596,7 @@ export default function ComplianceManagementPage() {
     
     return Object.keys(errors).length === 0;
   };
-
+console.log(complianceTerms, acceptanceLogs, userAcceptanceHistory,"complianceState")
   const handleSave = async () => {
     if (!validateForm() || !editingCompliance) return;
 
