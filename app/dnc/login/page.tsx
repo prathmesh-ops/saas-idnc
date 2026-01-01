@@ -146,24 +146,24 @@ export default function LoginPage() {
       {/* Header */}
       <header className="relative z-10 bg-white/95 backdrop-blur-sm border-b border-white/20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-20">
+          <div className="flex justify-center items-center h-30">
             <div className="flex items-center">
               <Image
                 src="/logo.png"
                 alt="DNC Logo"
                 width={170}
                 height={90}
-                className="h-16 w-auto"
+                className="h-28 w-auto"
               />
             </div>
-            <nav className="flex items-center space-x-4">
+            {/* <nav className="flex items-center space-x-4">
               <button
                 onClick={() => router.push("/dnc/signup")}
                 className="px-4 py-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white text-sm font-medium rounded-lg transition-all duration-200"
               >
                 Sign Up
               </button>
-            </nav>
+            </nav> */}
           </div>
         </div>
       </header>
@@ -326,11 +326,11 @@ export default function LoginPage() {
                     </div>
                     <p className="text-white/70 leading-relaxed">{step.description}</p>
                   </div>
-                  {index < steps.length - 1 && (
+                  {/* {index < steps.length - 1 && (
                     <div className="flex-shrink-0 hidden lg:block">
                       <ArrowRight className="h-6 w-6 text-white/40" />
                     </div>
-                  )}
+                  )} */}
                 </div>
               ))}
             </div>
