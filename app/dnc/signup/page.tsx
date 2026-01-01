@@ -312,570 +312,373 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#1F56A3] via-[#192B42] to-[#0F172A] relative">
-      {/* Header */}
-      <header className="bg-white/95 backdrop-blur-sm border-b border-gray-200/50 shadow-sm z-20 flex-shrink-0 sticky top-0 transition-all duration-300 h-20">
+    <div className="min-h-screen bg-gradient-to-br from-[#1F56A3] via-[#192B42] to-[#0F172A] relative flex flex-col">
+      {/* Background Pattern */}
+      <div className="absolute inset-0 opacity-10">
         <div
-          className={`px-4 sm:px-6 h-full flex items-center ${
-            scrolled ? "justify-between" : "justify-center"
-          }`}
-        >
-          {/* Logo - Centered when not scrolled, Left when scrolled */}
-          <div
-            className={`flex items-center gap-3 sm:gap-4 ${
-              scrolled ? "" : "absolute left-1/2 transform -translate-x-1/2"
-            }`}
-          >
-            <div className="relative">
-              <div className="flex items-center gap-3">
-                <Image
-                  src="/logo.png"
-                  alt="DNC Logo"
-                  width={190}
-                  height={70}
-                  className="h-16 w-auto"
-                />
-              </div>
-            </div>
-          </div>
+          className="h-full w-full"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.1) 1px, transparent 1px)",
+            backgroundSize: "50px 50px",
+          }}
+        />
+      </div>
 
-          {/* Right Section - Only visible when scrolled */}
-          {scrolled && (
-            <div className="flex items-center gap-3">
+      {/* Header */}
+      <header className="relative z-10 bg-white/95 backdrop-blur-sm border-b border-white/20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-20">
+            <div className="flex items-center">
+              <Image
+                src="/logo.png"
+                alt="DNC Logo"
+                width={170}
+                height={90}
+                className="h-16 w-auto"
+              />
+            </div>
+            <nav className="flex items-center space-x-4">
               <button
                 onClick={() => router.push("/dnc/login")}
                 className="px-4 py-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white text-sm font-medium rounded-lg transition-all duration-200"
               >
                 Sign In
               </button>
-            </div>
-          )}
+            </nav>
+          </div>
         </div>
       </header>
 
-      {/* Enhanced Background Elements */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-[#1F56A3]/90 via-[#192B42]/80 to-[#0F172A]/70"></div>
-        <div className="absolute top-20 left-20 w-96 h-96 bg-gradient-to-r from-[#FFC20E]/20 to-[#1F56A3]/30 rounded-full blur-3xl animate-pulse"></div>
-        <div
-          className="absolute bottom-20 right-20 w-80 h-80 bg-gradient-to-r from-[#BA2C2C]/20 to-[#1F56A3]/30 rounded-full blur-3xl animate-pulse"
-          style={{ animationDuration: "8s" }}
-        ></div>
-        <div
-          className="absolute top-1/2 left-1/3 w-64 h-64 bg-gradient-to-r from-[#1F56A3]/20 to-[#FFC20E]/20 rounded-full blur-2xl animate-spin"
-          style={{ animationDuration: "20s" }}
-        ></div>
-        {/* Grid Pattern Overlay */}
-        <div className="absolute inset-0 opacity-30">
-          <div className="h-full w-full">
-            <div
-              className="absolute inset-0"
-              style={{
-                backgroundImage:
-                  "linear-gradient(rgba(255,255,255,.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.1) 1px, transparent 1px)",
-                backgroundSize: "50px 50px",
-              }}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content - Well-Structured Layout */}
-      <div className="relative z-10 min-h-screen flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-6xl">
-          {/* Header Section */}
-          <div className="text-center mb-12">
-            <h1 className="text-5xl font-bold leading-tight tracking-tight text-white text-center">
-              DNC Registry
-              <span className="block text-xl font-light text-white/80 mt-2">
-                Protect Your Business & Respect Consumer Privacy
-              </span>
-            </h1>
-          </div>
-
-          {/* Main Content Grid - Well Balanced */}
-          <div className="grid lg:grid-cols-2 gap-12 items-start">
-            {/* Create Your Account Section - Complete */}
-            <div className="bg-white/10 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/20 p-8 hover:bg-white/15 transition-all duration-500 hover:shadow-[0_20px_50px_-10px_rgba(31,86,163,0.3)]">
-              <div className="space-y-6">
-                <div className="text-center">
-                  <h2 className="text-2xl font-bold text-white mb-2 bg-gradient-to-r from-white to-white/80 bg-clip-text text-transparent">
-                    Create Your Account
-                  </h2>
-                  <div className="h-1 w-20 bg-gradient-to-r from-[#FFC20E] to-[#1F56A3] rounded-full mx-auto"></div>
-                </div>
-
-                {/* Success Message or Form */}
-                {signupSuccess ? (
-                  <div className="text-center space-y-6">
-                    <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-green-500/30 to-green-600/30 backdrop-blur-sm border border-green-400/30">
-                      <CheckCircle className="h-8 w-8 text-green-300" />
-                    </div>
-                    <h3 className="mb-2 text-2xl font-bold text-white">
-                      Account Created Successfully!
-                    </h3>
-                    <p className="mb-6 text-lg text-white/90 leading-relaxed">
-                      We've sent a confirmation email to{" "}
-                      <strong className="text-white">{formData.email}</strong>.
-                      Please check your inbox and click the verification link to
-                      activate your account.
-                    </p>
-                    <div className="space-y-6">
-                      <p className="text-base text-white/80">
-                        Didn't receive the email? Check your spam folder or
-                        <button
-                          onClick={handleResendEmail}
-                          disabled={resendLoading}
-                          className="text-green-300 hover:text-green-200 font-medium ml-1 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                          {resendLoading ? (
-                            <>
-                              <div className="inline-flex items-center">
-                                <div className="h-4 w-4 animate-spin rounded-full border-2 border-green-300 border-t-transparent mr-2"></div>
-                                sending...
-                              </div>
-                            </>
-                          ) : (
-                            "click here to resend"
-                          )}
-                        </button>
-                      </p>
-
-                      {/* Resend message */}
-                      {resendMessage && (
-                        <div
-                          className={`text-sm p-3 rounded-lg text-center ${
-                            resendSuccess
-                              ? "bg-green-500/20 border border-green-400/30 text-green-300"
-                              : "bg-red-500/20 border border-red-400/30 text-red-300"
-                          }`}
-                        >
-                          {resendMessage}
-                        </div>
-                      )}
-
-                      <Link
-                        href="/dnc/login"
-                        className="inline-flex items-center justify-center px-8 py-4 border border-transparent text-lg font-semibold rounded-xl text-white bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-[1.02]"
-                      >
-                        Go to Login
-                      </Link>
-                    </div>
-                  </div>
-                ) : (
-                  /* Signup Form */
-                  <form onSubmit={handleSignup} className="space-y-5">
-                    {/* Name Fields */}
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label
-                          htmlFor="firstName"
-                          className="block text-sm font-medium text-white/90 mb-2"
-                        >
-                          First Name
-                        </label>
-                        <div className="relative">
-                          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                            <User className="h-4 w-4 text-white/60" />
-                          </div>
-                          <input
-                            id="firstName"
-                            name="firstName"
-                            type="text"
-                            value={formData.firstName}
-                            onChange={(e) =>
-                              updateField("firstName", e.target.value)
-                            }
-                            className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-3 text-white placeholder-white/60 transition-all duration-300 focus:border-[#FFC20E]/50 focus:outline-none focus:ring-2 focus:ring-[#FFC20E]/20 hover:bg-white/20 hover:border-white/40 bg-white/15 backdrop-blur-sm text-sm ${
-                              fieldErrors.firstName
-                                ? "border-red-400/50 bg-red-500/10"
-                                : "border-white/30"
-                            }`}
-                            placeholder="John"
-                          />
-                        </div>
-                        {fieldErrors.firstName && (
-                          <p className="text-red-300 text-xs mt-1.5 flex items-center gap-1">
-                            <AlertCircle className="w-3.5 h-3.5" />
-                            {fieldErrors.firstName}
-                          </p>
-                        )}
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="lastName"
-                          className="block text-sm font-medium text-white/90 mb-2"
-                        >
-                          Last Name
-                        </label>
-                        <div className="relative">
-                          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                            <User className="h-4 w-4 text-white/60" />
-                          </div>
-                          <input
-                            id="lastName"
-                            name="lastName"
-                            type="text"
-                            value={formData.lastName}
-                            onChange={(e) =>
-                              updateField("lastName", e.target.value)
-                            }
-                            className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-3 text-white placeholder-white/60 transition-all duration-300 focus:border-[#FFC20E]/50 focus:outline-none focus:ring-2 focus:ring-[#FFC20E]/20 hover:bg-white/20 hover:border-white/40 bg-white/15 backdrop-blur-sm text-sm ${
-                              fieldErrors.lastName
-                                ? "border-red-400/50 bg-red-500/10"
-                                : "border-white/30"
-                            }`}
-                            placeholder="Doe"
-                          />
-                        </div>
-                        {fieldErrors.lastName && (
-                          <p className="text-red-300 text-xs mt-1.5 flex items-center gap-1">
-                            <AlertCircle className="w-3.5 h-3.5" />
-                            {fieldErrors.lastName}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Email Field */}
-                    <div>
-                      <label
-                        htmlFor="email"
-                        className="block text-sm font-medium text-white/90 mb-2"
-                      >
-                        Email Address
-                      </label>
-                      <div className="relative">
-                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                          <Mail className="h-4 w-4 text-white/60" />
-                        </div>
-                        <input
-                          ref={emailInputRef}
-                          id="email"
-                          name="email"
-                          type="email"
-                          value={formData.email}
-                          onChange={(e) => updateField("email", e.target.value)}
-                          className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-9 text-white placeholder-white/60 transition-all duration-300 focus:border-[#FFC20E]/50 focus:outline-none focus:ring-2 focus:ring-[#FFC20E]/20 hover:bg-white/20 hover:border-white/40 bg-white/15 backdrop-blur-sm text-sm ${
-                            fieldErrors.email || domainValidationError
-                              ? "border-red-400/50 bg-red-500/10"
-                              : "border-white/30"
-                          }`}
-                          placeholder="john@example.com"
-                        />
-                        {domainValidationLoading && (
-                          <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/50 border-t-transparent"></div>
-                          </div>
-                        )}
-                      </div>
-                      {fieldErrors.email && (
-                        <p className="text-red-300 text-xs mt-1.5 flex items-center gap-1">
-                          <AlertCircle className="w-3.5 h-3.5" />
-                          {fieldErrors.email}
-                        </p>
-                      )}
-                      {domainValidationError && !fieldErrors.email && (
-                        <p className="text-red-300 text-xs mt-1.5 flex items-center gap-1">
-                          <AlertCircle className="w-3.5 h-3.5" />
-                          {domainValidationError}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Phone Field */}
-                    <div>
-                      <label
-                        htmlFor="phone"
-                        className="block text-sm font-medium text-white/90 mb-2"
-                      >
-                        Phone Number
-                      </label>
-                      <div className="relative">
-                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                          <Phone className="h-4 w-4 text-white/60" />
-                        </div>
-                        <input
-                          id="phone"
-                          name="phone"
-                          type="tel"
-                          value={formData.phone}
-                          onChange={(e) => updateField("phone", e.target.value)}
-                          className={`block h-12 w-full appearance-none rounded-xl border pl-9 pr-3 text-white placeholder-white/60 transition-all duration-300 focus:border-[#FFC20E]/50 focus:outline-none focus:ring-2 focus:ring-[#FFC20E]/20 hover:bg-white/20 hover:border-white/40 bg-white/15 backdrop-blur-sm text-sm ${
-                            fieldErrors.phone
-                              ? "border-red-400/50 bg-red-500/10"
-                              : "border-white/30"
-                          }`}
-                          placeholder="+1234567890"
-                        />
-                      </div>
-                      {fieldErrors.phone && (
-                        <p className="text-red-300 text-xs mt-1.5 flex items-center gap-1">
-                          <AlertCircle className="w-3.5 h-3.5" />
-                          {fieldErrors.phone}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Error Message */}
-                    {error && (
-                      <div className="rounded-xl border border-red-400/30 bg-red-500/20 backdrop-blur-sm p-4">
-                        <div className="flex items-center">
-                          <AlertCircle className="h-5 w-5 text-red-300" />
-                          <p className="ml-3 text-sm text-white">{error}</p>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Submit Button */}
-                    <div>
-                      <button
-                        type="submit"
-                        disabled={loading}
-                        className="relative flex h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-[#FFC20E] to-[#1F56A3] px-4 font-semibold text-white shadow-lg transition-all duration-300 hover:from-[#FFC20E]/90 hover:to-[#1F56A3]/90 hover:shadow-[0_10px_25px_-5px_rgba(31,86,163,0.4)] focus:outline-none focus:ring-2 focus:ring-[#FFC20E]/50 disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02]"
-                      >
-                        {loading ? (
-                          <div className="flex items-center">
-                            <div className="h-5 w-5 animate-spin rounded-full border-2 border-slate-600 border-t-transparent"></div>
-                            <span className="ml-2">Creating Account...</span>
-                          </div>
-                        ) : (
-                          <div className="flex items-center">
-                            <span>Create Account</span>
-                            <ArrowRight className="ml-2 h-4 w-4" />
-                          </div>
-                        )}
-                      </button>
-                    </div>
-
-                    {/* Sign In Link */}
-                    <div className="text-center">
-                      <span className="text-sm text-white/70">
-                        Already have an account?{" "}
-                      </span>
-                      <Link
-                        href="/dnc/login"
-                        className="text-sm font-medium text-white hover:text-white/80"
-                      >
-                        Sign in
-                      </Link>
-                    </div>
-                  </form>
-                )}
-              </div>
-            </div>
-
-            {/* Key Compliance Information Section */}
-            <div className="space-y-8">
-              <div className="text-center">
-                <h3 className="text-3xl font-bold text-white mb-4 bg-gradient-to-r from-white to-white/80 bg-clip-text text-transparent">
-                  Key Compliance
-                </h3>
-                <div className="h-1 w-20 bg-gradient-to-r from-[#BA2C2C] to-[#FFC20E] rounded-full mx-auto"></div>
-              </div>
-              <div className="grid gap-4">
-                {[
-                  {
-                    icon: Shield,
-                    title: "TCPA Regulations",
-                    description:
-                      "Understanding Telephone Consumer Protection Act requirements and penalties for non-compliance",
-                    color: "from-[#1F56A3] to-[#192B42]",
-                  },
-                  {
-                    icon: FileCheck,
-                    title: "National DNC Registry",
-                    description:
-                      "How to properly maintain and scrub against the federal Do Not Call list",
-                    color: "from-[#FFC20E] to-[#1F56A3]",
-                  },
-                  {
-                    icon: Globe,
-                    title: "Internal DNC Management",
-                    description:
-                      "Managing and maintaining your organization's internal Do Not Call list for optimal compliance",
-                    color: "from-[#FFC20E] to-[#BA2C2C]",
-                  },
-                ].map((topic, idx) => (
-                  <div
-                    key={idx}
-                    className="flex gap-4 p-4 bg-white/10 backdrop-blur-sm rounded-xl border border-white/20 hover:bg-white/15 transition-all duration-300 hover:shadow-[0_10px_25px_-5px_rgba(31,86,163,0.2)] hover:scale-[1.02] hover:border-white/30"
-                    style={{ animationDelay: `${idx * 100}ms` }}
-                  >
-                    <div
-                      className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${topic.color} shadow-lg flex-shrink-0`}
-                    >
-                      <topic.icon
-                        className="h-6 w-6 text-white"
-                        strokeWidth={2}
-                      />
-                    </div>
-                    <div>
-                      <h4 className="font-semibold text-white mb-1">
-                        {topic.title}
-                      </h4>
-                      <p className="text-sm text-white/80">
-                        {topic.description}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-          <section
-            id="how-it-works"
-            className="py-14 mt-6 md:py-20 px-4 bg-white/10 backdrop-blur-sm rounded-xl border border-white/20"
-          >
-            <div className="max-w-6xl mx-auto">
-              <div className="text-center mb-10 md:mb-16">
-                <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-900/50 to-white/30 rounded-full mb-6">
-                  <div className="w-2 h-2 bg-[#1F56A3] rounded-full animate-pulse"></div>
-                  <span className="text-sm font-semibold text-white">
-                    GET STARTED
-                  </span>
-                </div>
-                <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold mb-3 md:mb-4 text-white">
-                  Simple Three-Step Process
-                </h2>
-                <p className="text-base md:text-lg text-white/60">
-                  Get started in minutes with our streamlined workflow
+      {/* Main Content */}
+      <main className="relative z-10 flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="grid lg:grid-cols-2 gap-12 items-center">
+          {/* Signup Form */}
+          <div className="max-w-lg mx-auto w-full">
+            <div className="bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 p-8">
+              <div className="text-center mb-8">
+                <h1 className="text-3xl font-bold text-slate-900 mb-2">
+                  Create Account
+                </h1>
+                <p className="text-sm text-slate-600">
+                  Join DNC compliance platform
                 </p>
               </div>
 
-              <div className="relative">
-                {/* Curved dashed arrow connecting the three tiles */}
-                <div className="pointer-events-none absolute left-0 right-0 -top-20 h-28 md:h-32 lg:h-36 hidden sm:block overflow-visible z-0">
-                  <svg
-                    viewBox="0 0 1200 180"
-                    className="w-full h-full"
-                    preserveAspectRatio="xMidYMid meet"
-                  >
-                    <defs>
-                      <marker
-                        id="arrowHead1"
-                        markerWidth="8"
-                        markerHeight="8"
-                        refX="6"
-                        refY="4"
-                        orient="auto"
+              {/* Success Message or Form */}
+              {signupSuccess ? (
+                <div className="text-center space-y-6">
+                  <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-green-500/30 to-green-600/30 backdrop-blur-sm border border-green-400/30">
+                    <CheckCircle className="h-8 w-8 text-green-600" />
+                  </div>
+                  <h3 className="mb-2 text-2xl font-bold text-slate-900">
+                    Account Created Successfully!
+                  </h3>
+                  <p className="mb-6 text-lg text-slate-600 leading-relaxed">
+                    We've sent a confirmation email to{" "}
+                    <strong className="text-slate-900">{formData.email}</strong>.
+                    Please check your inbox and click the verification link to
+                    activate your account.
+                  </p>
+                  <div className="space-y-6">
+                    <p className="text-base text-slate-600">
+                      Didn't receive the email? Check your spam folder or
+                      <button
+                        onClick={handleResendEmail}
+                        disabled={resendLoading}
+                        className="text-blue-600 hover:text-blue-700 font-medium ml-1 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        <polygon points="0 0, 8 4, 0 8" fill="#1F56A3" />
-                      </marker>
-                      <marker
-                        id="arrowHead2"
-                        markerWidth="8"
-                        markerHeight="8"
-                        refX="6"
-                        refY="4"
-                        orient="auto"
+                        {resendLoading ? (
+                          <>
+                            <div className="inline-flex items-center">
+                              <div className="h-4 w-4 animate-spin rounded-full border-2 border-blue-600 border-t-transparent mr-2"></div>
+                              sending...
+                            </div>
+                          </>
+                        ) : (
+                          "click here to resend"
+                        )}
+                      </button>
+                    </p>
+
+                    {/* Resend message */}
+                    {resendMessage && (
+                      <div
+                        className={`text-sm p-3 rounded-lg text-center ${
+                          resendSuccess
+                            ? "bg-green-50 border border-green-200 text-green-700"
+                            : "bg-red-50 border border-red-200 text-red-700"
+                        }`}
                       >
-                        <polygon points="0 0, 8 4, 0 8" fill="#1F56A3" />
-                      </marker>
-                    </defs>
-                    {/* First arrow: Step 1 to Step 2 - curves upward then down */}
-                    <path
-                      d="M 230 140 Q 360 50, 490 120"
-                      stroke="#1F56A3"
-                      strokeWidth="2.5"
-                      strokeDasharray="6 4"
-                      fill="none"
-                      strokeLinecap="round"
-                      markerEnd="url(#arrowHead1)"
-                    />
-                    {/* Second arrow: Step 2 to Step 3 - curves upward then down */}
-                    <path
-                      d="M 710 120 Q 840 50, 970 140"
-                      stroke="#1F56A3"
-                      strokeWidth="2.5"
-                      strokeDasharray="6 4"
-                      fill="none"
-                      strokeLinecap="round"
-                      markerEnd="url(#arrowHead2)"
-                    />
-                  </svg>
+                        {resendMessage}
+                      </div>
+                    )}
+
+                    <Link
+                      href="/dnc/login"
+                      className="inline-flex items-center justify-center px-8 py-4 border border-transparent text-lg font-semibold rounded-xl text-white bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-[1.02]"
+                    >
+                      Go to Login
+                    </Link>
+                  </div>
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 md:gap-12 lg:gap-16 items-start relative z-10">
-                  {/* Step 1 */}
-                  <div className="group flex flex-col items-center text-center transition-all duration-300">
-                    <div className="mb-5 flex items-center justify-center">
-                      <div className="relative rounded-3xl bg-white shadow-sm border border-[#1F56A3]/20 px-6 py-6 flex items-center justify-center transition-all duration-300 group-hover:shadow-lg group-hover:border-[#1F56A3]/40 group-hover:-translate-y-1">
-                        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-[#1F56A3] to-[#192B42] flex items-center justify-center transition-all duration-300 group-hover:scale-110">
-                          <FileCheck
-                            className="w-6 h-6 sm:w-7 sm:h-7 text-white"
-                            strokeWidth={2.5}
-                          />
+              ) : (
+                <form onSubmit={handleSignup} className="space-y-6">
+                  {/* Name Fields */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="firstName" className="block text-sm font-medium text-slate-700 mb-2">
+                        First Name
+                      </label>
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                          <User className="h-5 w-5 text-slate-400" />
                         </div>
+                        <input
+                          id="firstName"
+                          name="firstName"
+                          type="text"
+                          value={formData.firstName}
+                          onChange={(e) => updateField("firstName", e.target.value)}
+                          className={`block w-full pl-10 pr-3 py-3 border rounded-lg placeholder-slate-400 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent transition-all duration-200 hover:border-slate-400 ${
+                            fieldErrors.firstName
+                              ? "border-red-300 bg-red-50"
+                              : "border-slate-300"
+                          }`}
+                          placeholder="John"
+                        />
                       </div>
+                      {fieldErrors.firstName && (
+                        <p className="text-red-600 text-xs mt-1.5 flex items-center gap-1">
+                          <AlertCircle className="w-3.5 h-3.5" />
+                          {fieldErrors.firstName}
+                        </p>
+                      )}
                     </div>
-                    <h3 className="text-base sm:text-lg font-semibold mb-2.5 text-[#1F56A3] transition-colors duration-300 group-hover:text-white">
-                      Register Your Account
-                    </h3>
-                    <p className="text-[11px] sm:text-xs md:text-sm leading-relaxed text-white/40 max-w-xs transition-colors duration-300 group-hover:text-white/70">
-                      Create your secure account using your organization email
-                      address and complete the required TCPA acknowledgment to
-                      ensure compliance.
-                    </p>
+
+                    <div>
+                      <label htmlFor="lastName" className="block text-sm font-medium text-slate-700 mb-2">
+                        Last Name
+                      </label>
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                          <User className="h-5 w-5 text-slate-400" />
+                        </div>
+                        <input
+                          id="lastName"
+                          name="lastName"
+                          type="text"
+                          value={formData.lastName}
+                          onChange={(e) => updateField("lastName", e.target.value)}
+                          className={`block w-full pl-10 pr-3 py-3 border rounded-lg placeholder-slate-400 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent transition-all duration-200 hover:border-slate-400 ${
+                            fieldErrors.lastName
+                              ? "border-red-300 bg-red-50"
+                              : "border-slate-300"
+                          }`}
+                          placeholder="Doe"
+                        />
+                      </div>
+                      {fieldErrors.lastName && (
+                        <p className="text-red-600 text-xs mt-1.5 flex items-center gap-1">
+                          <AlertCircle className="w-3.5 h-3.5" />
+                          {fieldErrors.lastName}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
-                  {/* Step 2 */}
-                  <div className="group flex flex-col items-center text-center transition-all duration-300">
-                    <div className="mb-5 flex items-center justify-center">
-                      <div className="relative rounded-3xl bg-white shadow-sm border border-[#FFC20E]/20 px-6 py-6 flex items-center justify-center transition-all duration-300 group-hover:shadow-lg group-hover:border-[#FFC20E]/40 group-hover:-translate-y-1">
-                        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-[#FFC20E] to-[#1F56A3] flex items-center justify-center transition-all duration-300 group-hover:scale-110">
-                          <Globe
-                            className="w-6 h-6 sm:w-7 sm:h-7 text-white"
-                            strokeWidth={2.5}
-                          />
-                        </div>
+                  {/* Email Field */}
+                  <div>
+                    <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">
+                      Email Address
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <Mail className="h-5 w-5 text-slate-400" />
                       </div>
+                      <input
+                        ref={emailInputRef}
+                        id="email"
+                        name="email"
+                        type="email"
+                        value={formData.email}
+                        onChange={(e) => updateField("email", e.target.value)}
+                        className={`block w-full pl-10 pr-10 py-3 border rounded-lg placeholder-slate-400 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent transition-all duration-200 hover:border-slate-400 ${
+                          fieldErrors.email || domainValidationError
+                            ? "border-red-300 bg-red-50"
+                            : "border-slate-300"
+                        }`}
+                        placeholder="john@example.com"
+                      />
+                      {domainValidationLoading && (
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-400 border-t-transparent"></div>
+                        </div>
+                      )}
                     </div>
-                    <h3 className="text-base sm:text-lg font-semibold mb-2.5 text-[#FFC20E] transition-colors duration-300 group-hover:text-white">
-                      Add Numbers to IDNC
-                    </h3>
-                    <p className="text-[11px] sm:text-xs md:text-sm leading-relaxed text-white/40 max-w-xs transition-colors duration-300 group-hover:text-white/60">
-                      Register phone numbers individually or in bulk to your
-                      Internal DNC list, ensuring compliance and preventing
-                      unwanted communications.
-                    </p>
+                    {fieldErrors.email && (
+                      <p className="text-red-600 text-xs mt-1.5 flex items-center gap-1">
+                        <AlertCircle className="w-3.5 h-3.5" />
+                        {fieldErrors.email}
+                      </p>
+                    )}
+                    {domainValidationError && !fieldErrors.email && (
+                      <p className="text-red-600 text-xs mt-1.5 flex items-center gap-1">
+                        <AlertCircle className="w-3.5 h-3.5" />
+                        {domainValidationError}
+                      </p>
+                    )}
                   </div>
 
-                  {/* Step 3 */}
-                  <div className="group flex flex-col items-center text-center transition-all duration-300">
-                    <div className="mb-5 flex items-center justify-center">
-                      <div className="relative rounded-3xl bg-white shadow-sm border border-[#BA2C2C]/20 px-6 py-6 flex items-center justify-center transition-all duration-300 group-hover:shadow-lg group-hover:border-[#BA2C2C]/40 group-hover:-translate-y-1">
-                        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-[#BA2C2C] to-[#1F56A3] flex items-center justify-center transition-all duration-300 group-hover:scale-110">
-                          <Shield
-                            className="w-6 h-6 sm:w-7 sm:h-7 text-white"
-                            strokeWidth={2.5}
-                          />
-                        </div>
+                  {/* Phone Field */}
+                  <div>
+                    <label htmlFor="phone" className="block text-sm font-medium text-slate-700 mb-2">
+                      Phone Number
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <Phone className="h-5 w-5 text-slate-400" />
+                      </div>
+                      <input
+                        id="phone"
+                        name="phone"
+                        type="tel"
+                        value={formData.phone}
+                        onChange={(e) => updateField("phone", e.target.value)}
+                        className={`block w-full pl-10 pr-3 py-3 border rounded-lg placeholder-slate-400 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent transition-all duration-200 hover:border-slate-400 ${
+                          fieldErrors.phone
+                            ? "border-red-300 bg-red-50"
+                            : "border-slate-300"
+                        }`}
+                        placeholder="+1234567890"
+                      />
+                    </div>
+                    {fieldErrors.phone && (
+                      <p className="text-red-600 text-xs mt-1.5 flex items-center gap-1">
+                        <AlertCircle className="w-3.5 h-3.5" />
+                        {fieldErrors.phone}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Error Message */}
+                  {error && (
+                    <div className="rounded-lg border border-red-200 bg-red-50 p-4">
+                      <div className="flex items-center">
+                        <AlertCircle className="h-5 w-5 text-red-400" />
+                        <p className="ml-3 text-sm text-red-700">{error}</p>
                       </div>
                     </div>
-                    <h3 className="text-base sm:text-lg font-semibold mb-2.5 text-[#BA2C2C] transition-colors duration-300 group-hover:text-white">
-                      Verify & Monitor
-                    </h3>
-                    <p className="text-[11px] sm:text-xs md:text-sm leading-relaxed text-white/40 max-w-xs transition-colors duration-300 group-hover:text-white/50">
-                      Search any phone number instantly to verify registration
-                      status across both IDNC and National DNC databases with
-                      detailed reporting.
-                    </p>
+                  )}
+
+                  {/* Submit Button */}
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full flex items-center justify-center px-4 py-3 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1F56A3] disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 transform hover:scale-[1.02]"
+                  >
+                    {loading ? (
+                      <>
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2"></div>
+                        Creating Account...
+                      </>
+                    ) : (
+                      <>
+                        Create Account
+                        <ArrowRight className="ml-2 h-4 w-4" />
+                      </>
+                    )}
+                  </button>
+
+                  {/* Sign In Link */}
+                  <div className="text-center pt-4 border-t border-slate-200">
+                    <span className="text-sm text-slate-600">
+                      Already have an account?{" "}
+                    </span>
+                    <Link
+                      href="/dnc/login"
+                      className="text-sm font-medium text-[#1F56A3] hover:text-[#1F56A3]/80 transition-colors"
+                    >
+                      Sign in
+                    </Link>
                   </div>
+                </form>
+              )}
+            </div>
+          </div>
+
+          {/* 3-Step Process */}
+          <div className="lg:pl-12">
+            <div className="text-center mb-12">
+              <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full mb-6">
+                <div className="w-2 h-2 bg-[#FFC20E] rounded-full animate-pulse"></div>
+                <span className="text-sm font-semibold text-white">
+                  GET STARTED
+                </span>
+              </div>
+              <h2 className="text-4xl font-bold text-white mb-4">
+                Get Started in 3 Simple Steps
+              </h2>
+              <p className="text-lg text-white/80">
+                Complete compliance management made easy
+              </p>
+            </div>
+
+            <div className="space-y-6">
+              {steps.map((step, index) => (
+                <div key={index} className="flex items-start space-x-4 group">
+                  <div className="flex-shrink-0">
+                    <div className={`flex items-center justify-center w-14 h-14 rounded-xl bg-gradient-to-br ${step.color} text-white font-bold text-lg shadow-lg group-hover:shadow-xl transition-all duration-300 group-hover:scale-110`}>
+                      {index + 1}
+                    </div>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center mb-2">
+                      <step.icon className="h-6 w-6 text-[#FFC20E] mr-3" />
+                      <h3 className="text-xl font-semibold text-white">
+                        {step.title}
+                      </h3>
+                    </div>
+                    <p className="text-white/70 leading-relaxed">{step.description}</p>
+                  </div>
+                  {index < steps.length - 1 && (
+                    <div className="flex-shrink-0 hidden lg:block">
+                      <ArrowRight className="h-6 w-6 text-white/40" />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Agent Operations */}
+            <div className="mt-12 pt-8 border-t border-white/20">
+              <div className="flex items-center justify-center space-x-8">
+                <div className="flex items-center text-white/80">
+                  <Users className="h-5 w-5 text-blue-400 mr-2" />
+                  <span className="text-sm font-medium">Add to IDNC</span>
+                </div>
+                <div className="flex items-center text-white/80">
+                  <Search className="h-5 w-5 text-green-400 mr-2" />
+                  <span className="text-sm font-medium">Verify to Fed And IDNC</span>
+                </div>
+                <div className="flex items-center text-white/80">
+                  <Shield className="h-5 w-5 text-purple-400 mr-2" />
+                  <span className="text-sm font-medium">My Entries</span>
                 </div>
               </div>
             </div>
-          </section>
-
-          {/* Footer */}
-          <div className="text-center mt-12 pb-2">
-            <p className="text-xs text-white/60">
-              © {new Date().getFullYear()} WestUSA IDNC. All rights reserved.
-            </p>
           </div>
         </div>
-      </div>
+      </main>
+
+      {/* Footer */}
+      <footer className="relative z-10 bg-white/10 backdrop-blur-sm border-t border-white/20 mt-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="text-center text-sm text-white/80">
+            © {new Date().getFullYear()} WestUSA IDNC. All rights reserved.
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
