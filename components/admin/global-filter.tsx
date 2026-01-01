@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Search, Calendar, Users, Filter, AlertCircle, Activity } from "lucide-react";
+import { Search, Calendar, Users, Filter, AlertCircle, Activity, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,6 +33,8 @@ interface GlobalFilterProps {
   activityTypeOptions?: Array<{ value: string; label: string }>;
   statusFilterLabel?: string;
   activityTypeFilterLabel?: string;
+  autoFocus?: boolean;
+  hideHeader?: boolean;
 }
 
 export function GlobalFilter({
@@ -59,11 +61,24 @@ export function GlobalFilter({
   ],
   statusFilterLabel = "Status",
   activityTypeFilterLabel = "Activity Type",
+  autoFocus = true,
+  hideHeader = false,
 }: GlobalFilterProps) {
   const [dateError, setDateError] = useState<string>("");
 
   const handleSearchChange = (value: string) => {
+    // Enhanced search to handle phone numbers, emails, and names
     onFiltersChange({ ...filters, search: value });
+  };
+
+  // Enhanced search validation to allow phone numbers
+  const isValidSearchInput = (value: string) => {
+    // Allow letters, numbers, email format, phone numbers, and basic search characters
+    const phonePattern = /^[\d\s\-\(\)+]+$/;
+    const emailPattern = /^[\w\.-]+@[\w\.-]+\.[a-zA-Z]{2,}$/;
+    const namePattern = /^[a-zA-Z\s\-\.']+$/;
+    
+    return value === '' || phonePattern.test(value) || emailPattern.test(value) || namePattern.test(value) || /^[\w\s\-\.@]+$/.test(value);
   };
 
   const handleStartDateChange = (value: string) => {
@@ -122,24 +137,27 @@ export function GlobalFilter({
   return (
     <div className="bg-gradient-to-r from-muted/30 via-muted/20 to-transparent border rounded-2xl p-6 shadow-lg space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-blue-400/10 rounded-xl">
-            <Filter className="w-5 h-5 text-blue-400" />
+      {!hideHeader && (
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-blue-400/10 rounded-xl">
+              <Filter className="w-5 h-5 text-blue-400" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-lg text-foreground">Filters & Search</h3>
+              <p className="text-xs text-muted-foreground">Refine your results</p>
+            </div>
           </div>
-          <div>
-            <h3 className="font-semibold text-lg text-foreground">Filters & Search</h3>
-            <p className="text-xs text-muted-foreground">Refine your results</p>
-          </div>
+          <Button
+            size="sm"
+            onClick={handleReset}
+            className="text-muted-foreground border border-blue-400 bg-blue-400/10 hover:text-blue-400 hover:bg-blue-400/10 transition-all"
+          >
+            Reset
+            <X className="w-4 h-4 mr-1" />
+          </Button>
         </div>
-        <Button
-          size="sm"
-          onClick={handleReset}
-          className="text-muted-foreground border border-blue-400 bg-blue-400/10 hover:text-blue-400 hover:bg-blue-400/10 transition-all"
-        >
-          Reset All
-        </Button>
-      </div>
+      )}
 
       {/* Error Message */}
       {dateError && (
@@ -161,10 +179,10 @@ export function GlobalFilter({
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
             <Input
               type="text"
-              placeholder="Search..."
               value={filters.search}
               onChange={(e) => handleSearchChange(e.target.value)}
               className="pl-10 bg-background hover:border-primary/50 focus:border-primary transition-all"
+              autoFocus={autoFocus}
             />
           </div>
         </div>

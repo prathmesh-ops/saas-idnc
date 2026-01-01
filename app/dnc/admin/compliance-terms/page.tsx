@@ -8,7 +8,8 @@ import {
   Clock, AlertCircle, CheckCircle2, Edit, Archive, Trash2, 
   ExternalLink, Calendar, User, ChevronDown, ChevronUp,
   X, Save, FileText, Link as LinkIcon, ArrowUpDown, Download, Loader2, Filter,
-  Search, GripVertical, ArrowUpDown as ArrowUpDownIcon, Info
+  Search, GripVertical, ArrowUpDown as ArrowUpDownIcon, Info,
+  ChevronLeft, ChevronRight
 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
@@ -170,7 +171,11 @@ export default function ComplianceManagementPage() {
   const [complianceTerms, setComplianceTerms] = useState<ComplianceTerm[]>([]);
   const [versionHistory, setVersionHistory] = useState<ComplianceVersion[]>([]);
   const [acceptanceLogs, setAcceptanceLogs] = useState<ComplianceAcceptanceLog[]>([]);
-  const [userAcceptanceHistory, setUserAcceptanceHistory] = useState<ComplianceAcceptanceLog[]>([]);
+  
+  // Collapsible Agent Logs state
+  const [agentLogsCollapsed, setAgentLogsCollapsed] = useState(false);
+  const [userAcceptanceHistory, setUserAcceptanceHistory] = useState<any[]>([]);
+  const [activityLogs, setActivityLogs] = useState<any[]>([]);
   const [acceptanceHistoryPagination, setAcceptanceHistoryPagination] = useState({
     page: 1,
     limit: 20,
@@ -178,6 +183,9 @@ export default function ComplianceManagementPage() {
     totalPages: 0
   });
   const [isLoadingAcceptanceHistory, setIsLoadingAcceptanceHistory] = useState(false);
+  const [isLoadingActivityLogs, setIsLoadingActivityLogs] = useState(false);
+  const [selectedLog, setSelectedLog] = useState<any>(null);
+  const [logDetailsModalOpen, setLogDetailsModalOpen] = useState(false);
   
   // Ordering state
   const [isOrderingMode, setIsOrderingMode] = useState(false);
@@ -224,18 +232,27 @@ export default function ComplianceManagementPage() {
 
   // Fetch acceptance logs on component mount and when logs tab is active
   useEffect(() => {
-    fetchAcceptanceLogs();
-    // fetchUserAcceptanceHistory();
+    // fetchAcceptanceLogs();
+    fetchUserAcceptanceHistory(1, 20, logFilters);
+    fetchActivityLogs(); // Initialize activity logs on mount
   }, []);
 
   useEffect(() => {
     if (activeTab === "logs") {
-      fetchAcceptanceLogs();
-      // fetchUserAcceptanceHistory();
+      // fetchAcceptanceLogs();
+      fetchUserAcceptanceHistory(1, 20, logFilters);
+      fetchActivityLogs();
     } else if (activeTab === "history") {
       // dispatch(fetchVersionHistory() as any);
     }
   }, [activeTab, dispatch]);
+
+  // Update activity logs when user acceptance history changes
+  useEffect(() => {
+    if (userAcceptanceHistory.length > 0) {
+      fetchActivityLogs();
+    }
+  }, [userAcceptanceHistory]);
 
   // Auto-focus title input when add modal opens
   useEffect(() => {
@@ -259,63 +276,74 @@ export default function ComplianceManagementPage() {
   };
 
   // Fetch user acceptance history function
-  const fetchUserAcceptanceHistory = async (page: number = 1, limit: number = 20) => {
+  const fetchUserAcceptanceHistory = async (page: number = 1, limit: number = 20, filters?: any) => {
     try {
       setIsLoadingAcceptanceHistory(true);
       const { default: complianceService } = await import("@/services/complianceService");
-      const response = await complianceService.getUserAcceptanceHistory(page, limit);
-      setUserAcceptanceHistory(response.items || []);
-      setAcceptanceHistoryPagination({
-        page: response.page,
-        limit: response.limit,
-        total: response.total,
-        totalPages: response.totalPages
-      });
+      
+      // Build query parameters for API
+      const params: any = { page, limit };
+      
+      if (filters) {
+        if (filters.startDate) params.startDate = filters.startDate;
+        if (filters.endDate) params.endDate = filters.endDate;
+        if (searchTerm) params.search = searchTerm;
+      } else if (searchTerm) {
+        params.search = searchTerm;
+      }
+      
+      console.log('API Parameters being sent:', params);
+      
+      const response = await complianceService.getAcceptanceLogs(page, limit, params);
+      console.log(response,"response1")
+      
+      // Handle the new API response structure with pagination
+      const responseData = response.data || response;
+      const paginationData = response.pagination || {
+        page: page,
+        limit: limit,
+        total: 0,
+        totalPages: 1
+      };
+      
+      console.log('API Response:', response);
+      console.log('Response Data:', responseData);
+      console.log('Pagination Data:', paginationData);
+      
+      // Map the API response to our expected format
+      const mappedData = Array.isArray(responseData) ? responseData.map((item: any) => ({
+        id: item.acceptance_id,
+        agentName: item.user?.full_name || item.user?.first_name || 'Unknown',
+        email: item.user?.email || '',
+        complianceId: item.compliance?.id || '',
+        complianceType: item.compliance?.type || '',
+        version: item.acceptance?.version_accepted || '',
+        acceptedOn: item.acceptance?.accepted_at || '',
+        ipAddress: item.acceptance?.ip_address || '',
+        status: "Accepted" // All items from this API are accepted
+      })) : [];
+      
+      console.log('Mapped Data:', mappedData);
+      
+      setUserAcceptanceHistory(mappedData);
+      const newPagination = {
+        page: paginationData.page || page,
+        limit: paginationData.limit || limit,
+        total: paginationData.total || mappedData.length,
+        totalPages: paginationData.totalPages || Math.ceil(mappedData.length / limit)
+      };
+      
+      console.log('Setting pagination:', newPagination);
+      setAcceptanceHistoryPagination(newPagination);
     } catch (error: any) {
       console.error("Failed to fetch user acceptance history:", error);
       // Fallback to mock data if API fails
-      const mockData: ComplianceAcceptanceLog[] = [
-        {
-          id: "1",
-          agentName: "John Doe",
-          email: "john.doe@example.com",
-          complianceId: "tcpa-2024",
-          complianceType: "TCPA",
-          version: "2.1",
-          acceptedOn: new Date(Date.now() - 86400000).toISOString(),
-          ipAddress: "192.168.1.100",
-          status: "Accepted"
-        },
-        {
-          id: "2", 
-          agentName: "Jane Smith",
-          email: "jane.smith@example.com",
-          complianceId: "national-dnc-2024",
-          complianceType: "National DNC",
-          version: "1.5",
-          acceptedOn: new Date(Date.now() - 172800000).toISOString(),
-          ipAddress: "192.168.1.101",
-          status: "Accepted"
-        },
-        {
-          id: "3",
-          agentName: "Mike Johnson",
-          email: "mike.johnson@example.com",
-          complianceId: "internal-dnc-2024",
-          complianceType: "Internal DNC",
-          version: "1.2",
-          acceptedOn: new Date(Date.now() - 259200000).toISOString(),
-          ipAddress: "192.168.1.102",
-          status: "Pending"
-        }
-      ];
-      
-      setUserAcceptanceHistory(mockData);
+      setUserAcceptanceHistory([]);
       setAcceptanceHistoryPagination({
         page: 1,
         limit: 20,
-        total: mockData.length,
-        totalPages: 1
+        total: 0,
+        totalPages: 0
       });
       
       toast.warning("Using demo data. Unable to connect to compliance service.");
@@ -326,14 +354,125 @@ export default function ComplianceManagementPage() {
 
   // Handle pagination for acceptance history
   const handleAcceptanceHistoryPageChange = (newPage: number) => {
-    fetchUserAcceptanceHistory(newPage, acceptanceHistoryPagination.limit);
+    fetchUserAcceptanceHistory(newPage, acceptanceHistoryPagination.limit, logFilters);
+  };
+
+  // Handle filter changes
+  const handleFilterChange = (filterType: string, value: string) => {
+    const newFilters = { ...logFilters, [filterType]: value };
+    setLogFilters(newFilters);
+    // Reset to first page when filters change
+    fetchUserAcceptanceHistory(1, acceptanceHistoryPagination.limit, newFilters);
+  };
+
+  // Handle search
+  const handleSearch = (value: string) => {
+    setSearchTerm(value);
+    // Reset to first page when search changes
+    fetchUserAcceptanceHistory(1, acceptanceHistoryPagination.limit, { ...logFilters });
+  };
+
+  // Reset filters
+  const resetFilters = () => {
+    const resetFiltersData = {
+      dateRange: "",
+      startDate: "",
+      endDate: "",
+      statusFilter: "all",
+      complianceTypeFilter: "all",
+    };
+    setLogFilters(resetFiltersData);
+    setSearchTerm("");
+    fetchUserAcceptanceHistory(1, acceptanceHistoryPagination.limit, resetFiltersData);
+  };
+console.log(userAcceptanceHistory,"userAcceptanceHistory")
+  // Fetch activity logs function
+  const fetchActivityLogs = async () => {
+    try {
+      setIsLoadingActivityLogs(true);
+      console.log('Fetching activity logs, userAcceptanceHistory length:', userAcceptanceHistory.length);
+      
+      let mockActivityLogs: any[] = [];
+      
+      // For now, we'll simulate activity logs with user acceptance history
+      // In a real implementation, this would call a different API endpoint
+      if (userAcceptanceHistory.length > 0) {
+        mockActivityLogs = userAcceptanceHistory.map(log => ({
+          id: log.id,
+          action: log.status === 'Accepted' ? 'Compliance Accepted' : 'Compliance Pending',
+          user: log.agentName,
+          email: log.email,
+          complianceType: log.complianceType,
+          version: log.version,
+          timestamp: log.acceptedOn,
+          ipAddress: log.ipAddress,
+          details: `${log.complianceType} v${log.version} ${log.status.toLowerCase()}`
+        }));
+      } else {
+        // Fallback mock data for demonstration
+        mockActivityLogs = [
+          {
+            id: 'activity-1',
+            action: 'Compliance Accepted',
+            user: 'John Doe',
+            email: 'john.doe@example.com',
+            complianceType: 'TCPA',
+            version: '2.1',
+            timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), // 2 hours ago
+            ipAddress: '192.168.1.100',
+            details: 'TCPA v2.1 accepted'
+          },
+          {
+            id: 'activity-2',
+            action: 'Compliance Pending',
+            user: 'Jane Smith',
+            email: 'jane.smith@example.com',
+            complianceType: 'National DNC',
+            version: '1.5',
+            timestamp: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(), // 6 hours ago
+            ipAddress: '192.168.1.101',
+            details: 'National DNC v1.5 pending'
+          },
+          {
+            id: 'activity-3',
+            action: 'Compliance Accepted',
+            user: 'Mike Johnson',
+            email: 'mike.johnson@example.com',
+            complianceType: 'Internal DNC',
+            version: '1.2',
+            timestamp: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(), // 12 hours ago
+            ipAddress: '192.168.1.102',
+            details: 'Internal DNC v1.2 accepted'
+          },
+          {
+            id: 'activity-4',
+            action: 'Compliance Accepted',
+            user: 'Sarah Wilson',
+            email: 'sarah.wilson@example.com',
+            complianceType: 'TCPA',
+            version: '2.1',
+            timestamp: new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString(), // 48 hours ago
+            ipAddress: '192.168.1.103',
+            details: 'TCPA v2.1 accepted'
+          }
+        ];
+      }
+      
+      console.log('Generated activity logs:', mockActivityLogs);
+      setActivityLogs(mockActivityLogs);
+    } catch (error: any) {
+      console.error("Failed to fetch activity logs:", error);
+      toast.error(error.message || "Failed to fetch activity logs");
+    } finally {
+      setIsLoadingActivityLogs(false);
+    }
   };
 
   // Update local state when Redux state changes
   useEffect(() => {
-    if (reduxComplianceTerms && reduxComplianceTerms.length > 0) {
+    if (reduxComplianceTerms && reduxComplianceTerms?.data?.length > 0) {
       // Map Redux compliance terms to local format
-      const mappedTerms: ComplianceTerm[] = reduxComplianceTerms.map((term: any) => ({
+      const mappedTerms: ComplianceTerm[] = reduxComplianceTerms?.data?.map((term: any) => ({
         id: term.id,
         title: term.title,
         type: term.compliance_type as "TCPA" | "National DNC" | "Internal DNC" | "Other",
@@ -354,7 +493,7 @@ export default function ComplianceManagementPage() {
       // dispatch(fetchVersionHistory() as any);
     }
   }, [reduxComplianceTerms, dispatch]);
-
+console.log(reduxComplianceTerms,"reduxComplianceTerms")
   // Update version history when Redux state changes
   useEffect(() => {
     if (reduxVersionHistory && reduxVersionHistory.length > 0) {
@@ -399,48 +538,20 @@ export default function ComplianceManagementPage() {
     return filtered;
   }, [complianceTerms, searchTerm, sortColumn, sortDirection]);
 
-  // Filtered agent acceptance logs
-  const filteredAcceptanceLogs = useMemo(() => {
-    return acceptanceLogs.filter((log) => {
-      // Search filter
-      const matchesSearch = searchTerm === "" || 
-        log.agentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        log.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        log.complianceType.toLowerCase().includes(searchTerm.toLowerCase());
-      
-      // Status filter
-      const matchesStatus = logFilters.statusFilter === "all" || log.status === logFilters.statusFilter;
-      
-      // Compliance type filter
-      const matchesType = logFilters.complianceTypeFilter === "all" || log.complianceType === logFilters.complianceTypeFilter;
-      
-      // Date filters
-      let matchesDate = true;
-      if (logFilters.startDate) {
-        const logDate = new Date(log.acceptedOn);
-        const startDate = new Date(logFilters.startDate);
-        matchesDate = logDate >= startDate;
-      }
-      if (logFilters.endDate) {
-        const logDate = new Date(log.acceptedOn);
-        const endDate = new Date(logFilters.endDate);
-        endDate.setHours(23, 59, 59, 999); // Include end date
-        matchesDate = matchesDate && logDate <= endDate;
-      }
-      
-      return matchesSearch && matchesStatus && matchesType && matchesDate;
-    });
-  }, [acceptanceLogs, searchTerm, logFilters]);
+
 
   // Stats calculations - use Redux statistics if available, fallback to local calculation
   const stats = useMemo(() => {
+    console.log('Calculating stats, activityLogs length:', activityLogs.length);
+    console.log('Pagination state:', acceptanceHistoryPagination);
+    
     // Use statistics from Redux if available
-    if (complianceState.statistics) {
-      return {
-        totalDocs: complianceState.statistics.total_compliance,
-        active: complianceState.statistics.active_compliance,
-        archived: complianceState.statistics.archived_compliance,
-        acceptanceRate: complianceState.statistics.acceptance_rate,
+    if (reduxComplianceTerms.statistics) {
+      const calculatedStats = {
+        totalDocs: reduxComplianceTerms.statistics.total_compliance,
+        active: reduxComplianceTerms.statistics.active_compliance,
+        archived: reduxComplianceTerms.statistics.archived_compliance,
+        acceptanceRate: reduxComplianceTerms.statistics.acceptance_rate,
         // Keep local calculations for logs
         totalLogs: acceptanceLogs.length,
         accepted: acceptanceLogs.filter((l) => l.status === "Accepted").length,
@@ -449,7 +560,23 @@ export default function ComplianceManagementPage() {
         userAccepted: userAcceptanceHistory.filter((h) => h.status === "Accepted").length,
         userPending: userAcceptanceHistory.filter((h) => h.status === "Pending").length,
         userAcceptanceRate: userAcceptanceHistory.length > 0 ? Math.round((userAcceptanceHistory.filter((h) => h.status === "Accepted").length / userAcceptanceHistory.length) * 100) : 0,
+        // Activity logs stats
+        totalActivities: activityLogs.length,
+        recentActivities: activityLogs.filter(log => {
+          const logDate = new Date(log.timestamp);
+          const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+          return logDate >= twentyFourHoursAgo;
+        }).length,
+        acceptedActivities: activityLogs.filter(log => log.action === 'Compliance Accepted').length,
+        pendingActivities: activityLogs.filter(log => log.action === 'Compliance Pending').length,
+        // Pagination stats
+        currentPage: acceptanceHistoryPagination.page,
+        totalPages: acceptanceHistoryPagination.totalPages,
+        totalRecords: acceptanceHistoryPagination.total,
+        recordsPerPage: acceptanceHistoryPagination.limit,
       };
+      console.log('Calculated stats with Redux:', calculatedStats);
+      return calculatedStats;
     }
 
     // Fallback to local calculation
@@ -459,13 +586,25 @@ export default function ComplianceManagementPage() {
     const totalLogs = acceptanceLogs.length;
     const accepted = acceptanceLogs.filter((l) => l.status === "Accepted").length;
     const pending = acceptanceLogs.filter((l) => l.status === "Pending").length;
-    const acceptanceRate = totalLogs > 0 ? Math.round((accepted / totalLogs) * 100) : 0;
+    
+    // Calculate acceptance rate based on user acceptance history (more accurate)
     const totalUserHistory = userAcceptanceHistory.length;
     const userAccepted = userAcceptanceHistory.filter((h) => h.status === "Accepted").length;
     const userPending = userAcceptanceHistory.filter((h) => h.status === "Pending").length;
-    const userAcceptanceRate = totalUserHistory > 0 ? Math.round((userAccepted / totalUserHistory) * 100) : 0;
+    const acceptanceRate = totalUserHistory > 0 ? Math.round((userAccepted / totalUserHistory) * 100) : 
+                          (totalLogs > 0 ? Math.round((accepted / totalLogs) * 100) : 0);
+    
+    // Activity logs stats
+    const totalActivities = activityLogs.length;
+    const recentActivities = activityLogs.filter(log => {
+      const logDate = new Date(log.timestamp);
+      const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      return logDate >= twentyFourHoursAgo;
+    }).length;
+    const acceptedActivities = activityLogs.filter(log => log.action === 'Compliance Accepted').length;
+    const pendingActivities = activityLogs.filter(log => log.action === 'Compliance Pending').length;
 
-    return { 
+    const calculatedStats = { 
       totalDocs, 
       active, 
       archived, 
@@ -476,9 +615,20 @@ export default function ComplianceManagementPage() {
       totalUserHistory,
       userAccepted,
       userPending,
-      userAcceptanceRate
+      totalActivities,
+      recentActivities,
+      acceptedActivities,
+      pendingActivities,
+      // Pagination stats
+      currentPage: acceptanceHistoryPagination.page,
+      totalPages: acceptanceHistoryPagination.totalPages,
+      totalRecords: acceptanceHistoryPagination.total,
+      recordsPerPage: acceptanceHistoryPagination.limit,
     };
-  }, [complianceState.statistics, complianceTerms, acceptanceLogs, userAcceptanceHistory]);
+    console.log('Calculated stats locally:', calculatedStats);
+    console.log('Total Records value:', calculatedStats.totalRecords);
+    return calculatedStats;
+  }, [complianceState.statistics, complianceTerms, acceptanceLogs, userAcceptanceHistory, activityLogs, acceptanceHistoryPagination]);
 
   // Handlers
   const handleSort = (column: keyof ComplianceTerm) => {
@@ -812,8 +962,10 @@ return (
               </div>
             )}
 
+
+
             {/* Statistics Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
               <StatCard
                 title="Total Documents"
                 value={stats.totalDocs}
@@ -838,6 +990,13 @@ return (
                 icon={Shield}
                 gradient="from-[#FFC20E] to-[#1F56A3]"
               />
+              <StatCard
+                title="Total Records"
+                value={stats.totalRecords}
+                icon={Users}
+                gradient="from-[#10B981] to-[#059669]"
+              />
+              
             </div>
 
             {/* Tabs */}
@@ -1100,7 +1259,6 @@ return (
                                         onClick={() => handleArchive(term.id)}
                                         className="p-2 hover:bg-[#FFC20E]/10 dark:hover:bg-[#FFC20E]/30 rounded-lg transition-all duration-200 group/btn"
                                         title="Archive"
-                                        disabled={true}
                                       >
                                         <Archive className="w-4 h-4 text-orange-600 group-hover/btn:scale-110 transition-transform" />
                                       </button>
@@ -1220,7 +1378,7 @@ return (
                       </div>
                       <div className="flex items-center gap-4">
                         <p className="text-sm text-muted-foreground">
-                          {acceptanceHistoryPagination.total} total records
+                          Page {acceptanceHistoryPagination.page} of {acceptanceHistoryPagination.totalPages} • {acceptanceHistoryPagination.total} total records
                         </p>
                         <button
                           onClick={handleExport}
@@ -1233,247 +1391,341 @@ return (
                     </div>
 
                     {/* Loading Indicator */}
-                    {isLoadingAcceptanceHistory && (
+                    {(isLoadingAcceptanceHistory || isLoadingActivityLogs) && (
                       <div className="bg-[#1F56A3]/10 border border-[#1F56A3]/30 text-[#1F56A3] px-4 py-3 rounded-xl flex items-center gap-2">
                         <Loader2 className="w-5 h-5 animate-spin" />
-                        <span>Loading acceptance history...</span>
+                        <span>{isLoadingAcceptanceHistory ? "Loading acceptance history..." : "Loading activity logs..."}</span>
                       </div>
                     )}
 
-                    {/* Filters for Acceptance History */}
-                    <div className="bg-gradient-to-r from-muted/30 via-muted/20 to-transparent border rounded-2xl p-6 shadow-lg space-y-4">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-blue-400/10 rounded-xl">
-                          <Filter className="w-5 h-5 text-blue-400" />
+                    {/* Collapsible Filters for Acceptance History */}
+                    <div className="bg-card border rounded-2xl shadow-sm">
+                      {/* Filter Header */}
+                      <button
+                        onClick={() => setAgentLogsCollapsed(!agentLogsCollapsed)}
+                        className="w-full flex items-center justify-between p-4 sm:p-6 hover:bg-muted/50 transition-colors rounded-t-2xl focus:outline-none"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 bg-gradient-to-br from-primary/20 to-primary/10 rounded-xl">
+                            <Filter className="w-5 h-5 text-primary" />
+                          </div>
+                          <div className="text-left">
+                            <h3 className="text-lg font-semibold text-foreground">Filter History</h3>
+                            <p className="text-xs text-muted-foreground">
+                              {Object.entries(logFilters).filter(([key, value]) => value).length > 0 || searchTerm
+                                ? `${Object.entries(logFilters).filter(([key, value]) => value).length + (searchTerm ? 1 : 0)} filters active` 
+                                : "No filters applied"
+                              }
+                            </p>
+                          </div>
                         </div>
-                        <div>
-                          <h3 className="font-semibold text-lg text-foreground">Filter History</h3>
-                          <p className="text-xs text-muted-foreground">Refine acceptance records</p>
+                        <div className="flex items-center gap-2">
+                          {(Object.entries(logFilters).filter(([key, value]) => value).length > 0 || searchTerm) && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                resetFilters();
+                              }}
+                              className="text-xs text-muted-foreground hover:text-foreground px-2 py-1 rounded-md border border-border hover:bg-muted transition-colors"
+                            >
+                              Clear All
+                            </button>
+                          )}
+                          <div className="p-1 rounded-md hover:bg-muted transition-colors">
+                            {agentLogsCollapsed ? (
+                              <ChevronDown className="w-5 h-5 text-muted-foreground" />
+                            ) : (
+                              <ChevronUp className="w-5 h-5 text-muted-foreground" />
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                      
+                      {/* Filter Content */}
+                      <div className={`transition-all duration-300 ease-in-out ${
+                        agentLogsCollapsed ? 'max-h-0 overflow-hidden' : 'max-h-[1000px] overflow-visible'
+                      }`}>
+                        <div className="px-4 sm:px-6 pb-4 sm:pb-6 bg-gradient-to-r from-muted/30 via-muted/20 to-transparent">
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            {/* Search */}
+                            <div className="space-y-2">
+                              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                                <Search className="w-3.5 h-3.5" />
+                                Search
+                              </label>
+                              <Input
+                                type="text"
+                                placeholder="Search by agent name or email..."
+                                value={searchTerm}
+                                onChange={(e) => handleSearch(e.target.value)}
+                                className="w-full"
+                              />
+                            </div>
+                            <div className="space-y-2">
+                              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                                <Calendar className="w-3.5 h-3.5" />
+                                Start Date
+                              </label>
+                              <input
+                                type="date"
+                                value={logFilters.startDate || ""}
+                                onChange={(e) => handleFilterChange('startDate', e.target.value)}
+                                max={new Date().toISOString().split("T")[0]}
+                                className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 transition-all"
+                              />
+                            </div>
+
+                            {/* End Date */}
+                            <div className="space-y-2">
+                              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                                <Calendar className="w-3.5 h-3.5" />
+                                End Date
+                              </label>
+                              <input
+                                type="date"
+                                value={logFilters.endDate || ""}
+                                onChange={(e) => handleFilterChange('endDate', e.target.value)}
+                                max={new Date().toISOString().split("T")[0]}
+                                className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 transition-all"
+                              />
+                            </div>
+                          </div>
+
+                          {/* <div className="flex justify-end mt-4">
+                            <button
+                              onClick={resetFilters}
+                              className="text-muted-foreground border border-blue-400 bg-blue-400/10 hover:text-blue-400 hover:bg-blue-400/10 transition-all px-4 py-2 rounded-lg text-sm"
+                            >
+                              Reset Filters
+                            </button>
+                          </div> */}
                         </div>
                       </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                        {/* Status Filter */}
-                        <div className="space-y-2">
-                          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                            <Users className="w-3.5 h-3.5" />
-                            Status
-                          </label>
-                          <select
-                            value={logFilters.statusFilter}
-                            onChange={(e) => setLogFilters(prev => ({ ...prev, statusFilter: e.target.value }))}
-                            className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 transition-all"
-                          >
-                            <option value="all">All Status</option>
-                            <option value="Accepted">Accepted</option>
-                            <option value="Pending">Pending</option>
-                          </select>
-                        </div>
-
-                        {/* Compliance Type Filter */}
-                        <div className="space-y-2">
-                          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                            <FileText className="w-3.5 h-3.5" />
-                            Compliance Type
-                          </label>
-                          <select
-                            value={logFilters.complianceTypeFilter}
-                            onChange={(e) => setLogFilters(prev => ({ ...prev, complianceTypeFilter: e.target.value }))}
-                            className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 transition-all"
-                          >
-                            <option value="all">All Types</option>
-                            <option value="TCPA">TCPA</option>
-                            <option value="National DNC">National DNC</option>
-                            <option value="Internal DNC">Internal DNC</option>
-                            <option value="Other">Other</option>
-                          </select>
-                        </div>
-
-                        {/* Start Date */}
-                        <div className="space-y-2">
-                          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                            <Calendar className="w-3.5 h-3.5" />
-                            Start Date
-                          </label>
-                          <input
-                            type="date"
-                            value={logFilters.startDate || ""}
-                            onChange={(e) => setLogFilters(prev => ({ ...prev, startDate: e.target.value }))}
-                            max={new Date().toISOString().split("T")[0]}
-                            className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 transition-all"
-                          />
-                        </div>
-
-                        {/* End Date */}
-                        <div className="space-y-2">
-                          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                            <Calendar className="w-3.5 h-3.5" />
-                            End Date
-                          </label>
-                          <input
-                            type="date"
-                            value={logFilters.endDate || ""}
-                            onChange={(e) => setLogFilters(prev => ({ ...prev, endDate: e.target.value }))}
-                            max={new Date().toISOString().split("T")[0]}
-                            className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 transition-all"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="flex justify-end">
-                        <button
-                          onClick={() => setLogFilters({
-                            dateRange: "",
-                            startDate: "",
-                            endDate: "",
-                            statusFilter: "all",
-                            complianceTypeFilter: "all",
-                          })}
-                          className="text-muted-foreground border border-blue-400 bg-blue-400/10 hover:text-blue-400 hover:bg-blue-400/10 transition-all px-4 py-2 rounded-lg text-sm"
-                        >
-                          Reset Filters
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="relative flex-1 max-w-md">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                      <Input
-                        type="text"
-                        placeholder="Search by agent name or email..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="pl-10"
-                      />
                     </div>
 
                     <div className="overflow-x-auto">
-                      <table className="w-full">
-                        <thead>
-                          <tr className="bg-gradient-to-r from-muted to-muted/50 border-b">
-                            <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Agent</th>
-                            <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Compliance</th>
-                            <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Version</th>
-                            <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Accepted On</th>
-                            <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">IP Address</th>
-                            <th className="text-center p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Status</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {userAcceptanceHistory.length > 0 ? (
-                            userAcceptanceHistory.map((log) => (
-                            <tr key={log.id} className="border-b last:border-0 hover:bg-primary/5 transition-all duration-200">
-                              <td className="p-4">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-10 h-10 bg-gradient-to-br from-primary/20 to-primary/10 rounded-full flex items-center justify-center font-semibold text-primary">
-                                    {log.agentName.split(' ').map(n => n[0]).join('').toUpperCase()}
-                                  </div>
-                                  <div>
-                                    <p className="font-semibold text-foreground">{log.agentName}</p>
-                                    <p className="text-xs text-muted-foreground">{log.email}</p>
-                                  </div>
-                                </div>
-                              </td>
-                              <td className="p-4">
-                                <div className="flex items-center gap-2">
-                                  <Shield className="w-4 h-4 text-primary" />
-                                  <span className="text-sm font-medium">{log.complianceType}</span>
-                                </div>
-                              </td>
-                              <td className="p-4">
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
-                                  v{log.version}
-                                </span>
-                              </td>
-                              <td className="p-4">
-                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                  <Clock className="w-3.5 h-3.5" />
-                                  <span>{formatDistanceToNow(new Date(log.acceptedOn), { addSuffix: true })}</span>
-                                </div>
-                                <p className="text-xs text-muted-foreground mt-0.5">{new Date(log.acceptedOn).toLocaleDateString()}</p>
-                              </td>
-                              <td className="p-4">
-                                <span className="text-sm font-mono text-muted-foreground">{log.ipAddress}</span>
-                              </td>
-                              <td className="p-4 text-center">
-                                <span
-                                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 capitalize rounded-full text-xs font-semibold shadow-sm ${
-                                    log.status === "Accepted"
-                                      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
-                                      : "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
-                                  }`}
-                                >
-                                  <div className={`w-1.5 h-1.5 rounded-full ${
-                                    log.status === "Accepted" ? "bg-emerald-500" : "bg-orange-500"
-                                  }`}></div>
-                                  {log.status}
-                                </span>
-                              </td>
+                      <div className="bg-card border rounded-2xl shadow-sm overflow-hidden">
+                        <table className="w-full">
+                          <thead>
+                            <tr className="bg-gradient-to-r from-primary/5 via-primary/2 to-muted/30 border-b border-border">
+                              <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Agent</th>
+                              <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Compliance</th>
+                              <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Version</th>
+                              <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Accepted On</th>
+                              <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">IP Address</th>
+                              <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Status</th>
+                              <th className="text-center p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Actions</th>
                             </tr>
-                          ))) : (
-                            <tr>
-                              <td colSpan={6} className="p-12">
-                                <div className="text-center py-12">
-                                  <div className="w-20 h-20 bg-gradient-to-br from-slate-100 to-slate-50 rounded-full flex items-center justify-center mx-auto mb-6">
-                                    <Users className="w-10 h-10 text-slate-400" />
+                          </thead>
+                          <tbody>
+                            {userAcceptanceHistory.length > 0 ? (
+                              userAcceptanceHistory.map((log:any, index:number) => (
+                              <tr key={log.id} className="border-b border-border/50 last:border-b-0 hover:bg-primary/3 transition-all duration-200 group">
+                                <td className="p-4">
+                                  <div className="flex items-center gap-3">
+                                    <div className="relative">
+                                      <div className="w-12 h-12 bg-gradient-to-br from-primary/20 to-primary/10 rounded-full flex items-center justify-center font-semibold text-primary shadow-sm border border-primary/10">
+                                        {log.agentName.split(' ').map((n:any) => n[0]).join('').toUpperCase()}
+                                      </div>
+                                      <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-background"></div>
+                                    </div>
+                                    <div className="flex-1">
+                                      <p className="font-semibold text-foreground text-sm">{log.agentName}</p>
+                                      <p className="text-xs text-muted-foreground font-medium">{log.email}</p>
+                                    </div>
                                   </div>
-                                  <h3 className="text-lg font-semibold text-slate-900 mb-2">No Agent Acceptance History</h3>
-                                  <p className="text-slate-600 mb-6 max-w-md mx-auto">
-                                    No agent acceptance records found. Agents will appear here once they accept or interact with compliance terms.
-                                  </p>
-                                  <div className="flex items-center justify-center gap-2 text-sm text-slate-500">
-                                    <Info className="w-4 h-4" />
-                                    <span>Acceptance history will be populated as agents use the compliance system</span>
+                                </td>
+                                <td className="p-4">
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 bg-gradient-to-br from-blue-500/10 to-blue-600/5 rounded-xl flex items-center justify-center border border-blue-500/20">
+                                      <Shield className="w-5 h-5 text-blue-600" />
+                                    </div>
+                                    <div>
+                                      <span className="text-sm font-semibold text-foreground">{log.complianceType}</span>
+                                      <div className="text-xs text-muted-foreground mt-0.5">Compliance</div>
+                                    </div>
                                   </div>
-                                </div>
-                              </td>
-                            </tr>
-                          )}
-                        </tbody>
-                      </table>
+                                </td>
+                                <td className="p-4">
+                                  <div className="flex items-center gap-2">
+                                    <div className="px-3 py-1.5 bg-gradient-to-r from-violet-500/10 to-purple-500/5 rounded-lg border border-violet-500/20">
+                                      <span className="text-sm font-bold text-violet-700 dark:text-violet-400">v{log.version}</span>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="p-4">
+                                  <div className="space-y-1">
+                                    <div className="flex items-center gap-2">
+                                      <Calendar className="w-4 h-4 text-muted-foreground" />
+                                      <span className="text-sm font-semibold text-foreground">
+                                        {new Date(log.acceptedOn).toLocaleDateString('en-US', { 
+                                          month: 'short', 
+                                          day: 'numeric', 
+                                          year: 'numeric' 
+                                        })}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      <Clock className="w-3.5 h-3.5 text-muted-foreground" />
+                                      <span className="text-xs text-muted-foreground font-medium">
+                                        {new Date(log.acceptedOn).toLocaleTimeString('en-US', { 
+                                          hour: '2-digit', 
+                                          minute: '2-digit' 
+                                        })}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="p-4">
+                                  <div className="flex items-center gap-2">
+                                    <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
+                                    <span className="text-sm font-mono text-foreground font-medium">{log.ipAddress}</span>
+                                  </div>
+                                </td>
+                                <td className="p-4">
+                                  <div className="flex items-center gap-2">
+                                    <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
+                                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-gradient-to-r from-emerald-500/10 to-green-500/5 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                                      {log.status}
+                                    </span>
+                                  </div>
+                                </td>
+                                <td className="p-4">
+                                  <div className="flex items-center justify-center">
+                                    <button
+                                      onClick={() => {
+                                        setSelectedLog(log);
+                                        setLogDetailsModalOpen(true);
+                                      }}
+                                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-primary/10 to-primary/5 text-primary hover:from-primary hover:to-primary hover:text-primary-foreground border border-primary/20 hover:border-primary transition-all duration-200 shadow-sm hover:shadow-md group"
+                                    >
+                                      <Eye className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                                      View Details
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                              ))
+                            ) : (
+                              <tr>
+                                <td colSpan={7} className="p-12 text-center">
+                                  <div className="flex flex-col items-center gap-6">
+                                    <div className="w-20 h-20 bg-gradient-to-br from-muted/30 to-muted/10 rounded-2xl flex items-center justify-center border border-border/50">
+                                      <Users className="w-10 h-10 text-muted-foreground" />
+                                    </div>
+                                    <div className="space-y-2">
+                                      <h3 className="text-xl font-bold text-foreground">No Acceptance History Found</h3>
+                                      <p className="text-muted-foreground max-w-md mx-auto">
+                                        No agent acceptance records match your current filters. Try adjusting your search criteria or date range.
+                                      </p>
+                                    </div>
+                                    <button
+                                      onClick={resetFilters}
+                                      className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary to-primary/90 text-primary-foreground rounded-xl font-semibold hover:shadow-lg transition-all"
+                                    >
+                                      <Filter className="w-4 h-4" />
+                                      Clear Filters
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
 
-                    {/* Pagination */}
+                    {/* Pagination Controls */}
                     {acceptanceHistoryPagination.totalPages > 1 && (
-                      <div className="flex items-center justify-between">
-                        <div className="text-sm text-muted-foreground">
-                          Showing {((acceptanceHistoryPagination.page - 1) * acceptanceHistoryPagination.limit) + 1} to{' '}
-                          {Math.min(acceptanceHistoryPagination.page * acceptanceHistoryPagination.limit, acceptanceHistoryPagination.total)} of{' '}
-                          {acceptanceHistoryPagination.total} records
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => handleAcceptanceHistoryPageChange(acceptanceHistoryPagination.page - 1)}
-                            disabled={acceptanceHistoryPagination.page === 1}
-                            className="px-3 py-2 border rounded-lg hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                          >
-                            Previous
-                          </button>
-                          <div className="flex items-center gap-1">
-                            {Array.from({ length: acceptanceHistoryPagination.totalPages }, (_, i) => i + 1).map(page => (
-                              <button
-                                key={page}
-                                onClick={() => handleAcceptanceHistoryPageChange(page)}
-                                className={`px-3 py-2 rounded-lg transition-colors ${
-                                  page === acceptanceHistoryPagination.page
-                                    ? "bg-primary text-primary-foreground"
-                                    : "hover:bg-muted"
-                                }`}
-                              >
-                                {page}
-                              </button>
-                            ))}
+                      <div className="p-5 border-t bg-gradient-to-r from-muted/30 to-muted/50">
+                        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                          <div className="text-sm text-muted-foreground font-medium">
+                            Page{" "}
+                            <span className="text-foreground font-semibold">
+                              {acceptanceHistoryPagination.page}
+                            </span>{" "}
+                            of{" "}
+                            <span className="text-foreground font-semibold">
+                              {acceptanceHistoryPagination.totalPages}
+                            </span>
                           </div>
-                          <button
-                            onClick={() => handleAcceptanceHistoryPageChange(acceptanceHistoryPagination.page + 1)}
-                            disabled={acceptanceHistoryPagination.page === acceptanceHistoryPagination.totalPages}
-                            className="px-3 py-2 border rounded-lg hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                          >
-                            Next
-                          </button>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => handleAcceptanceHistoryPageChange(1)}
+                              disabled={acceptanceHistoryPagination.page === 1}
+                              className="px-3 py-2 border rounded-lg font-medium hover:bg-muted transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                            >
+                              First
+                            </button>
+                            <button
+                              onClick={() =>
+                                handleAcceptanceHistoryPageChange(
+                                  Math.max(1, acceptanceHistoryPagination.page - 1)
+                                )
+                              }
+                              disabled={acceptanceHistoryPagination.page === 1}
+                              className="px-4 py-2 border rounded-lg font-semibold hover:bg-muted hover:border-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                            >
+                              <ChevronLeft className="w-4 h-4" />
+                              Previous
+                            </button>
+
+                            {/* Page numbers */}
+                            <div className="hidden sm:flex items-center gap-1">
+                              {Array.from(
+                                { length: Math.min(5, acceptanceHistoryPagination.totalPages) },
+                                (_, i) => {
+                                  let pageNum;
+                                  if (acceptanceHistoryPagination.totalPages <= 5) {
+                                    pageNum = i + 1;
+                                  } else if (acceptanceHistoryPagination.page <= 3) {
+                                    pageNum = i + 1;
+                                  } else if (acceptanceHistoryPagination.page >= acceptanceHistoryPagination.totalPages - 2) {
+                                    pageNum = acceptanceHistoryPagination.totalPages - 4 + i;
+                                  } else {
+                                    pageNum = acceptanceHistoryPagination.page - 2 + i;
+                                  }
+                                  return (
+                                    <button
+                                      key={pageNum}
+                                      onClick={() => handleAcceptanceHistoryPageChange(pageNum)}
+                                      className={`w-10 h-10 rounded-lg font-semibold transition-all ${
+                                        acceptanceHistoryPagination.page === pageNum
+                                          ? "bg-primary text-primary-foreground shadow-md"
+                                          : "hover:bg-muted border"
+                                      }`}
+                                    >
+                                      {pageNum}
+                                    </button>
+                                  );
+                                }
+                              )}
+                            </div>
+
+                            <button
+                              onClick={() =>
+                                handleAcceptanceHistoryPageChange(
+                                  Math.min(acceptanceHistoryPagination.totalPages, acceptanceHistoryPagination.page + 1)
+                                )
+                              }
+                              disabled={acceptanceHistoryPagination.page === acceptanceHistoryPagination.totalPages}
+                              className="px-4 py-2 border rounded-lg font-semibold hover:bg-muted hover:border-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                            >
+                              Next
+                              <ChevronRight className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleAcceptanceHistoryPageChange(acceptanceHistoryPagination.totalPages)}
+                              disabled={acceptanceHistoryPagination.page === acceptanceHistoryPagination.totalPages}
+                              className="px-3 py-2 border rounded-lg font-medium hover:bg-muted transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                            >
+                              Last
+                            </button>
+                          </div>
                         </div>
                       </div>
                     )}
+
                   </div>
                   
                 )}
@@ -1592,6 +1844,135 @@ return (
               >
                 <Edit className="w-4 h-4" />
                 Edit
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Log Details Modal */}
+      {logDetailsModalOpen && selectedLog && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-card border rounded-2xl p-6 max-w-2xl w-full shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between mb-6">
+              <div>
+                <h3 className="text-2xl font-bold text-foreground flex items-center gap-3">
+                  <Eye className="w-7 h-7 text-primary" />
+                  Acceptance Log Details
+                </h3>
+                <p className="text-sm text-muted-foreground mt-1">Detailed information about this compliance acceptance</p>
+              </div>
+              <button
+                onClick={() => {
+                  setLogDetailsModalOpen(false);
+                  setSelectedLog(null);
+                }}
+                className="p-2 hover:bg-muted rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-6">
+              {/* Agent Information */}
+              <div className="bg-muted/30 rounded-xl p-4">
+                <h4 className="font-semibold text-foreground mb-3 flex items-center gap-2">
+                  <Users className="w-5 h-5 text-primary" />
+                  Agent Information
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Name</p>
+                    <p className="font-semibold text-foreground">{selectedLog.agentName}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Email</p>
+                    <p className="font-semibold text-foreground">{selectedLog.email}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Compliance Information */}
+              <div className="bg-muted/30 rounded-xl p-4">
+                <h4 className="font-semibold text-foreground mb-3 flex items-center gap-2">
+                  <Shield className="w-5 h-5 text-primary" />
+                  Compliance Information
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Compliance Type</p>
+                    <p className="font-semibold text-foreground">{selectedLog.complianceType}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Version Accepted</p>
+                    <p className="font-semibold text-foreground font-mono">{selectedLog.version}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Acceptance Details */}
+              <div className="bg-muted/30 rounded-xl p-4">
+                <h4 className="font-semibold text-foreground mb-3 flex items-center gap-2">
+                  <CheckCircle2 className="w-5 h-5 text-primary" />
+                  Acceptance Details
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Accepted On</p>
+                    <p className="font-semibold text-foreground">
+                      {new Date(selectedLog.acceptedOn).toLocaleDateString()} at {new Date(selectedLog.acceptedOn).toLocaleTimeString()}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">IP Address</p>
+                    <p className="font-semibold text-foreground font-mono">{selectedLog.ipAddress}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Status</p>
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500">
+                      <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full"></div>
+                      {selectedLog.status}
+                    </span>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Acceptance ID</p>
+                    <p className="font-semibold text-foreground font-mono">{selectedLog.id}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Timestamp Information */}
+              <div className="bg-muted/30 rounded-xl p-4">
+                <h4 className="font-semibold text-foreground mb-3 flex items-center gap-2">
+                  <Clock className="w-5 h-5 text-primary" />
+                  Timestamp Information
+                </h4>
+                <div className="space-y-2">
+                  <div className="flex justify-between">
+                    <span className="text-sm text-muted-foreground">Full Date & Time:</span>
+                    <span className="text-sm font-mono text-foreground">
+                      {new Date(selectedLog.acceptedOn).toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sm text-muted-foreground">Relative Time:</span>
+                    <span className="text-sm text-foreground">
+                      {formatDistanceToNow(new Date(selectedLog.acceptedOn), { addSuffix: true })}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 mt-6 pt-6 border-t">
+              <button
+                onClick={() => {
+                  setLogDetailsModalOpen(false);
+                  setSelectedLog(null);
+                }}
+                className="px-6 py-2 border rounded-xl font-semibold hover:bg-muted transition-colors"
+              >
+                Close
               </button>
             </div>
           </div>

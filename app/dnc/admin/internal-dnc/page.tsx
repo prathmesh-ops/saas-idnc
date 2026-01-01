@@ -25,6 +25,9 @@ import {
   Power,
   Upload,
   Activity,
+  ChevronDown,
+  ChevronUp,
+  Filter,
 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
@@ -124,6 +127,9 @@ export default function InternalDNCPage() {
   const [showResults, setShowResults] = useState(false);
 
   const [aiInsightsOpen, setAiInsightsOpen] = useState(false);
+  
+  // Collapsible Filters state
+  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
   const [globalFilters, setGlobalFilters] = useState<GlobalFilterState>({
     search: "",
     dateRange: "7days",
@@ -871,16 +877,74 @@ export default function InternalDNCPage() {
             />
           </div>
 
-          <GlobalFilter
-            filters={globalFilters}
-            onFiltersChange={(filters)=>{setGlobalFilters(filters);setCurrentPage(1);}}
-            availableAgents={agents}
-            statusOptions={[
-              { value: "all", label: "All Status" },
-              { value: "active", label: "Active" },
-              { value: "deactive", label: "Deactivate" },
-            ]}
-          />
+          {/* Collapsible Global Filter */}
+          <div className="bg-card border rounded-2xl shadow-sm">
+            {/* Filter Header */}
+            <button
+              onClick={() => setFiltersCollapsed(!filtersCollapsed)}
+              className="w-full flex items-center justify-between p-4 sm:p-6 hover:bg-muted/50 transition-colors rounded-t-2xl focus:outline-none"
+            >
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-gradient-to-br from-primary/20 to-primary/10 rounded-xl">
+                  <Filter className="w-5 h-5 text-primary" />
+                </div>
+                <div className="text-left">
+                  <h3 className="text-lg font-semibold text-foreground">Filters & Search</h3>
+                  <p className="text-xs text-muted-foreground">
+                    {Object.entries(globalFilters).filter(([key, value]) => value && value !== "all").length > 0 
+                      ? `${Object.entries(globalFilters).filter(([key, value]) => value && value !== "all").length} filters active` 
+                      : "No filters applied"
+                    }
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {Object.entries(globalFilters).filter(([key, value]) => value && value !== "all").length > 0 && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setGlobalFilters({
+                        search: "",
+                        dateRange: "7days",
+                        agentFilter: "all",
+                        statusFilter: "all",
+                      });
+                    }}
+                    className="text-xs text-muted-foreground hover:text-foreground px-2 py-1 rounded-md border border-border hover:bg-muted transition-colors"
+                  >
+                    Clear All
+                  </button>
+                )}
+                <div className="p-1 rounded-md hover:bg-muted transition-colors">
+                  {filtersCollapsed ? (
+                    <ChevronDown className="w-5 h-5 text-muted-foreground" />
+                  ) : (
+                    <ChevronUp className="w-5 h-5 text-muted-foreground" />
+                  )}
+                </div>
+              </div>
+            </button>
+            
+            {/* Filter Content */}
+            <div className={`transition-all duration-300 ease-in-out ${
+              filtersCollapsed ? 'max-h-0 overflow-hidden' : 'max-h-[1000px] overflow-visible'
+            }`}>
+              <div className="px-4 sm:px-6 pb-4 sm:pb-6" tabIndex={-1}>
+                <GlobalFilter
+                  filters={globalFilters}
+                  onFiltersChange={(filters)=>{setGlobalFilters(filters);setCurrentPage(1);}}
+                  availableAgents={agents}
+                  statusOptions={[
+                    { value: "all", label: "All Status" },
+                    { value: "active", label: "Active" },
+                    { value: "deactive", label: "Deactivate" },
+                  ]}
+                  autoFocus={false}
+                  hideHeader={true}
+                />
+              </div>
+            </div>
+          </div>
 
           <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border rounded-2xl p-6 shadow-sm">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -892,7 +956,7 @@ export default function InternalDNCPage() {
                   IDNC Registry Entries
                 </h2>
                 <p className="text-sm text-muted-foreground ml-14">
-                  {totalEntries} total entries in registry
+                  {totalEntries} total entries in internal registry
                 </p>
               </div>
               <div className="flex gap-3">

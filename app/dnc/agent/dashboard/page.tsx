@@ -532,7 +532,7 @@ export default function AgentDashboard() {
         {statsLoading ? (
           <StatsSkeleton />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 lg:gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-6">
             <div
               onClick={() => handleCardClick("entries")}
               className="group cursor-pointer transform transition-all duration-300 hover:scale-105 hover:-translate-y-1"
@@ -547,20 +547,7 @@ export default function AgentDashboard() {
                     <div className="p-3 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl shadow-lg group-hover:shadow-xl group-hover:scale-110 transition-all duration-300">
                       <Plus className="w-6 h-6 text-white" />
                     </div>
-                    <div
-                      className={`flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full ${
-                        stats.entriesChangePercent >= 0
-                          ? "bg-[#1F56A3]/10 text-[#1F56A3]"
-                          : "bg-[#BA2C2C]/10 text-[#BA2C2C]"
-                      }`}
-                    >
-                      {stats.entriesChangePercent >= 0 ? (
-                        <TrendingUp className="w-3 h-3" />
-                      ) : (
-                        <TrendingUp className="w-3 h-3 rotate-180" />
-                      )}
-                      {Math.abs(stats.entriesChangePercent)}%
-                    </div>
+                    
                   </div>
                   <h3 className="text-2xl lg:text-3xl font-bold text-[#192B42] mb-1">
                     {stats.totalEntriesAdded.toLocaleString()}
@@ -587,20 +574,6 @@ export default function AgentDashboard() {
                     <div className="p-3 bg-gradient-to-br from-[#FFC20E] to-[#1F56A3] rounded-xl shadow-lg group-hover:shadow-xl group-hover:scale-110 transition-all duration-300">
                       <Search className="w-6 h-6 text-white" />
                     </div>
-                    <div
-                      className={`flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full ${
-                        stats.verifiedChangePercent >= 0
-                          ? "bg-[#FFC20E]/10 text-[#FFC20E]"
-                          : "bg-[#BA2C2C]/10 text-[#BA2C2C]"
-                      }`}
-                    >
-                      {stats.verifiedChangePercent >= 0 ? (
-                        <TrendingUp className="w-3 h-3" />
-                      ) : (
-                        <TrendingUp className="w-3 h-3 rotate-180" />
-                      )}
-                      {Math.abs(stats.verifiedChangePercent)}%
-                    </div>
                   </div>
                   <h3 className="text-2xl lg:text-3xl font-bold text-[#192B42] mb-1">
                     {stats.numbersVerified.toLocaleString()}
@@ -612,49 +585,6 @@ export default function AgentDashboard() {
                 </div>
               </div>
             </div>
-
-            <div
-              onClick={() => handleCardClick("flagged")}
-              className="group cursor-pointer transform transition-all duration-300 hover:scale-105 hover:-translate-y-1"
-              title="Count of numbers found in any DNC registry"
-            >
-              <div className="relative overflow-hidden bg-gradient-to-br from-[#BA2C2C]/10 to-white border border-[#BA2C2C]/20 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
-                {/* Decorative gradient overlay */}
-                <div className="absolute inset-0 bg-gradient-to-br from-[#BA2C2C]/5 to-[#1F56A3]/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl" />
-
-                <div className="relative z-10">
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="p-3 bg-gradient-to-br from-[#BA2C2C] to-[#1F56A3] rounded-xl shadow-lg group-hover:shadow-xl group-hover:scale-110 transition-all duration-300">
-                      <Shield className="w-6 h-6 text-white" />
-                    </div>
-                    <div
-                      className={`flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full ${
-                        stats.flaggedChangePercent >= 0
-                          ? "bg-[#BA2C2C]/10 text-[#BA2C2C]"
-                          : "bg-[#1F56A3]/10 text-[#1F56A3]"
-                      }`}
-                    >
-                      {stats.flaggedChangePercent >= 0 ? (
-                        <TrendingUp className="w-3 h-3" />
-                      ) : (
-                        <TrendingUp className="w-3 h-3 rotate-180" />
-                      )}
-                      {Math.abs(stats.flaggedChangePercent)}%
-                    </div>
-                  </div>
-                  <h3 className="text-2xl lg:text-3xl font-bold text-[#192B42] mb-1">
-                    {stats.totalEntriesAdded.toLocaleString()}
-                  </h3>
-                  <p className="text-sm font-medium text-[#BA2C2C]">
-                    Flagged Numbers
-                  </p>
-                  <p className="text-xs text-[#7A7B7B] mt-2">
-                    IDNC registry matches
-                  </p>
-                </div>
-              </div>
-            </div>
-
             <div
               onClick={() => handleCardClick("recent")}
               className="group cursor-pointer transform transition-all duration-300 hover:scale-105 hover:-translate-y-1"
@@ -669,20 +599,7 @@ export default function AgentDashboard() {
                     <div className="p-3 bg-gradient-to-br from-[#7A7B7B] to-[#1F56A3] rounded-xl shadow-lg group-hover:shadow-xl group-hover:scale-110 transition-all duration-300">
                       <Clock className="w-6 h-6 text-white" />
                     </div>
-                    <div
-                      className={`flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full ${
-                        stats.recentChangePercent >= 0
-                          ? "bg-[#7A7B7B]/10 text-[#7A7B7B]"
-                          : "bg-red-100 text-red-700 dark:bg-red-800/30 dark:text-red-300"
-                      }`}
-                    >
-                      {stats.recentChangePercent >= 0 ? (
-                        <TrendingUp className="w-3 h-3" />
-                      ) : (
-                        <TrendingUp className="w-3 h-3 rotate-180" />
-                      )}
-                      {Math.abs(stats.recentChangePercent)}%
-                    </div>
+                   
                   </div>
                   <h3 className="text-2xl lg:text-3xl font-bold text-[#192B42] mb-1">
                     {stats.recentVerifications.toLocaleString()}
@@ -709,20 +626,7 @@ export default function AgentDashboard() {
                     <div className="p-3 bg-gradient-to-br from-[#1F56A3] to-[#FFC20E] rounded-xl shadow-lg group-hover:shadow-xl group-hover:scale-110 transition-all duration-300">
                       <CheckCircle className="w-6 h-6 text-white" />
                     </div>
-                    <div
-                      className={`flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full ${
-                        stats.activeChangePercent >= 0
-                          ? "bg-[#1F56A3]/10 text-[#1F56A3]"
-                          : "bg-red-100 text-red-700 dark:bg-red-800/30 dark:text-red-300"
-                      }`}
-                    >
-                      {stats.activeChangePercent >= 0 ? (
-                        <TrendingUp className="w-3 h-3" />
-                      ) : (
-                        <TrendingUp className="w-3 h-3 rotate-180" />
-                      )}
-                      {Math.abs(stats.activeChangePercent)}%
-                    </div>
+                    
                   </div>
                   <h3 className="text-2xl lg:text-3xl font-bold text-[#192B42] mb-1">
                     {stats.totalActiveEntries.toLocaleString()}

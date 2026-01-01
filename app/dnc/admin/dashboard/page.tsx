@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Shield, LogOut, Menu, Users, FileText, Activity, TrendingUp, BarChart3, LineChart as LineChartIcon, PieChart, ArrowUp, ArrowDown, Clock, CheckCircle2, XCircle, AlertCircle, ArrowRight, Search, Calendar, RotateCcw } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
@@ -89,6 +89,48 @@ export default function AdminDashboardPage() {
     dispatch(fetchAdminStats());
   }, [dispatch]);
   
+  // Auto-refresh recent activity
+console.log(agentActivityData,"agentActivityData")
+
+  // Process agent activity data for chart
+  const processedAgentActivityData = useMemo(() => {
+    console.log('Agent activity data:', agentActivityData);
+    
+    // Handle different data structures
+    if (!agentActivityData) {
+      console.log('No agent activity data');
+      return [];
+    }
+    
+    // If it's already an array (old format), return as-is
+    if (Array.isArray(agentActivityData)) {
+      console.log('Agent activity data is array, using as-is');
+      return agentActivityData;
+    }
+    
+    // If it's an object with weeks and datasets (new format)
+    const activityData = agentActivityData as any;
+    if (activityData.weeks && activityData.datasets) {
+      console.log('Processing new format with weeks and datasets');
+      return activityData.weeks.map((week: any, index: number) => {
+        const dataPoint: any = { 
+          week: week.label,
+          startDate: week.startDate,
+          endDate: week.endDate
+        };
+        
+        activityData.datasets.forEach((dataset: any) => {
+          dataPoint[dataset.label] = dataset.data[index];
+        });
+        
+        return dataPoint;
+      });
+    }
+    
+    console.log('Unknown data format, returning empty array');
+    return [];
+  }, [agentActivityData]);
+
   // Fetch stats when filters change (excluding initial load)
   useEffect(() => {
     // Only run if dates are already set (to avoid duplicate initial call)
@@ -442,17 +484,52 @@ export default function AdminDashboardPage() {
               </div>
             </div>
             <ResponsiveContainer width="100%" height={240} minHeight={200}>
-              <BarChart data={agentActivityData}>
+              <BarChart data={processedAgentActivityData}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                 <XAxis dataKey="week" className="text-xs" tick={{ fill: 'currentColor', className: 'fill-muted-foreground' }} />
                 <YAxis className="text-xs" tick={{ fill: 'currentColor', className: 'fill-muted-foreground' }} />
                 <Tooltip
                   contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
                   labelStyle={{ color: 'hsl(var(--foreground))' }}
+                  content={({ active, label, payload }) => {
+                    if (active && payload && payload.length) {
+                      const dataPoint = payload[0].payload;
+                      console.log('Custom tooltip dataPoint:', dataPoint);
+                      
+                      return (
+                        <div className="p-2 bg-white">
+                          <p className="font-semibold text-foreground mb-2">{label}</p>
+                          {dataPoint && dataPoint.startDate && dataPoint.endDate ? (
+                            <p className="text-xs text-muted-foreground">
+                              {new Date(dataPoint.startDate).toLocaleDateString('en-US', { 
+                                month: 'short', 
+                                day: 'numeric', 
+                                year: 'numeric' 
+                              })} - {new Date(dataPoint.endDate).toLocaleDateString('en-US', { 
+                                month: 'short', 
+                                day: 'numeric', 
+                                year: 'numeric' 
+                              })}
+                            </p>
+                          ) : (
+                            <p className="text-xs text-muted-foreground">No date range available</p>
+                          )}
+                          <div className="mt-2 space-y-1">
+                            {payload.map((entry: any, index: number) => (
+                              <p key={index} className="text-xs" style={{ color: entry.color }}>
+                                {entry.name}: {entry.value}
+                              </p>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
                 />
                 <Legend />
-                {agentActivityData?.length > 0 && Object.keys(agentActivityData[0])
-                  .filter(key => key !== 'week')
+                {processedAgentActivityData?.length > 0 && Object.keys(processedAgentActivityData[0])
+                  .filter(key => key !== 'week' && key !== 'startDate' && key !== 'endDate')
                   .map((agentKey, index) => {
                     const colors = ['#1F56A3', '#FFC20E', '#192B42', '#BA2C2C', '#7A7B7B'];
                     return (
@@ -466,6 +543,18 @@ export default function AdminDashboardPage() {
                   })
                 }
               </BarChart>
+              
+              {/* Fallback message if no data */}
+              {processedAgentActivityData?.length === 0 && (
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="text-center">
+                    <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-3">
+                      <BarChart3 className="w-6 h-6 text-muted-foreground" />
+                    </div>
+                    <p className="text-sm text-muted-foreground">No agent activity data available</p>
+                  </div>
+                </div>
+              )}
             </ResponsiveContainer>
           </div>
         </div>
@@ -542,8 +631,8 @@ export default function AdminDashboardPage() {
         )}
 
         {/* Recent Activity */}
-        <div className="mt-8 bg-card border rounded-2xl p-6 shadow-lg">
-          <div className="flex items-center justify-between mb-6">
+        <div className="mt-8 bg-card border rounded-2xl p-4 sm:p-6 shadow-lg">
+          <div className="flex items-center justify-between mb-4 sm:mb-6">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-gradient-to-br from-[#FFC20E]/20 to-[#BA2C2C]/20 rounded-xl">
                 <Clock className="w-5 h-5 text-[#FFC20E]" />
@@ -553,40 +642,52 @@ export default function AdminDashboardPage() {
                 <p className="text-xs text-muted-foreground">Live system activity feed</p>
               </div>
             </div>
-            <button 
-              onClick={() => router.push('/dnc/admin/activity')}
-              className="text-xs text-primary hover:text-primary/80 font-medium transition-colors cursor-pointer flex items-center gap-1 hover:gap-2 transition-all focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded px-2 py-1"
-              tabIndex={0}
-            >
-              View All <ArrowRight className="w-3 h-3" />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => dispatch(fetchAdminStats())}
+                className="inline-flex items-center gap-2 px-3 py-2 bg-gradient-to-r from-primary/10 to-primary/5 text-primary hover:from-primary hover:to-primary hover:text-primary-foreground border border-primary/20 hover:border-primary transition-all duration-200 rounded-lg text-xs font-semibold shadow-sm hover:shadow-md"
+                disabled={loading}
+              >
+                <RotateCcw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+              <button 
+                onClick={() => router.push('/dnc/admin/activity')}
+                className="text-xs text-primary hover:text-primary/80 font-medium transition-colors cursor-pointer flex items-center gap-1 hover:gap-2 transition-all focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded px-2 py-1"
+                tabIndex={0}
+              >
+                View All <ArrowRight className="w-3 h-3" />
+              </button>
+            </div>
           </div>
-          {loading ? (
-            <div className="text-center py-12">
-              <LoadingSpinner size="md" message="Loading activity..." />
-            </div>
-          ) : recentActivity?.length === 0 ? (
-            <div className="text-center py-12">
-              <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-3">
-                <Activity className="w-8 h-8 text-muted-foreground" />
+          <div className="min-h-[200px] max-h-[400px] overflow-y-auto">
+            {loading ? (
+              <div className="text-center py-8">
+                <LoadingSpinner size="md" message="Loading activity..." />
               </div>
-              <p className="text-muted-foreground">No recent activity</p>
-            </div>
-          ) : (
-            <div className="space-y-1">
-              {recentActivity?.map((activity: any, index: number) => (
-                <ActivityListItem
-                  key={index}
-                  user={activity.userName}
-                  action={activity.message}
-                  time={formatTimestamp(activity.timestamp)}
-                  type={activity.type}
-                  module={activity.module}
-                  source={activity.source}
-                />
-              ))}
-            </div>
-          )}
+            ) : recentActivity?.length === 0 ? (
+              <div className="text-center py-8">
+                <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-3">
+                  <Activity className="w-6 h-6 text-muted-foreground" />
+                </div>
+                <p className="text-sm text-muted-foreground">No recent activity</p>
+              </div>
+            ) : (
+              <div className="space-y-1">
+                {recentActivity?.map((activity: any, index: number) => (
+                  <ActivityListItem
+                    key={index}
+                    user={activity.userName}
+                    action={activity.message}
+                    time={formatTimestamp(activity.timestamp)}
+                    type={activity.type}
+                    module={activity.module}
+                    source={activity.source}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </DashboardLayout>

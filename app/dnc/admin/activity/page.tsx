@@ -28,6 +28,8 @@ import {
   Database,
   Globe,
   ArrowUp,
+  ChevronDown,
+  ChevronUp,
   ArrowDown,
   Eye,
 } from "lucide-react";
@@ -223,6 +225,9 @@ export default function ActivityLogsPage() {
   const [pageLimit, setPageLimit] = useState(10);
   const [selectedActivity, setSelectedActivity] = useState<ActivityLog | null>(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
+
+  // Collapsible Filters state
+  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
 
   const [globalFilters, setGlobalFilters] = useState<GlobalFilterState>({
     search: "",
@@ -476,14 +481,67 @@ export default function ActivityLogsPage() {
       >
         <main className="flex-1 overflow-y-auto">
           <div className=" space-y-6">
-            <GlobalFilter
-              filters={globalFilters}
-              onFiltersChange={setGlobalFilters}
-              showActivityTypeFilter={true}
-              showStatusFilter={false}
-              activityTypeOptions={activityTypes}
-              activityTypeFilterLabel="Activity Type"
-            />
+            {/* Collapsible Global Filter */}
+            <div className="bg-card border rounded-2xl shadow-sm">
+              {/* Filter Header */}
+              <button
+                onClick={() => setFiltersCollapsed(!filtersCollapsed)}
+                className="w-full flex items-center justify-between p-4 sm:p-6 hover:bg-muted/50 transition-colors rounded-t-2xl focus:outline-none"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-gradient-to-br from-primary/20 to-primary/10 rounded-xl">
+                    <Filter className="w-5 h-5 text-primary" />
+                  </div>
+                  <div className="text-left">
+                    <h3 className="text-lg font-semibold text-foreground">Filters & Search</h3>
+                    <p className="text-xs text-muted-foreground">
+                      {Object.entries(globalFilters).filter(([key, value]) => value && value !== "all").length > 0 
+                        ? `${Object.entries(globalFilters).filter(([key, value]) => value && value !== "all").length} filters active` 
+                        : "No filters applied"
+                      }
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  {Object.entries(globalFilters).filter(([key, value]) => value && value !== "all").length > 0 && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setGlobalFilters({ search: "", startDate: "", endDate: "", activityType: "" });
+                      }}
+                      className="text-xs text-muted-foreground hover:text-foreground px-2 py-1 rounded-md border border-border hover:bg-muted transition-colors"
+                    >
+                      Clear All
+                    </button>
+                  )}
+                  <div className="p-1 rounded-md hover:bg-muted transition-colors">
+                    {filtersCollapsed ? (
+                      <ChevronDown className="w-5 h-5 text-muted-foreground" />
+                    ) : (
+                      <ChevronUp className="w-5 h-5 text-muted-foreground" />
+                    )}
+                  </div>
+                </div>
+              </button>
+              
+              {/* Filter Content */}
+              <div className={`transition-all duration-300 ease-in-out ${
+                filtersCollapsed ? 'max-h-0 overflow-hidden' : 'max-h-[1000px] overflow-visible'
+              }`}>
+                <div className="px-4 sm:px-6 pb-4 sm:pb-6" tabIndex={-1}>
+                  <GlobalFilter
+                    filters={globalFilters}
+                    onFiltersChange={setGlobalFilters}
+                    showActivityTypeFilter={true}
+                    showStatusFilter={false}
+                    activityTypeOptions={activityTypes}
+                    activityTypeFilterLabel="Activity Type"
+                    autoFocus={false}
+                    hideHeader={true}
+                  />
+                </div>
+              </div>
+            </div>
 
             {/* Selected Filters Display */}
             {(globalFilters.search || globalFilters.startDate || globalFilters.endDate || globalFilters.activityType) && (

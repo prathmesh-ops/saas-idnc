@@ -6,7 +6,7 @@ import {
 } from "../actions/complianceActions";
 
 export interface ComplianceState {
-  items: ComplianceTerm[];
+  items: any;
   selectedCompliance: ComplianceTerm | null;
   versionHistory: ComplianceVersion[];
   total: number;
@@ -128,7 +128,7 @@ export function complianceReducer(
     case COMPLIANCE_ACTIONS.UPDATE_COMPLIANCE_SUCCESS:
       return {
         ...state,
-        items: state.items.map((item) =>
+        items: state.items.map((item:any) =>
           item.id === action.payload.id ? action.payload : item
         ),
         selectedCompliance:
@@ -160,7 +160,7 @@ export function complianceReducer(
     case COMPLIANCE_ACTIONS.DELETE_COMPLIANCE_SUCCESS:
       return {
         ...state,
-        items: state.items.filter((item) => item.id !== action.payload),
+        items: state.items.filter((item:any) => item.id !== action.payload),
         total: state.total - 1,
         selectedCompliance:
           state.selectedCompliance?.id === action.payload
@@ -214,7 +214,7 @@ export function complianceReducer(
     case COMPLIANCE_ACTIONS.PUBLISH_COMPLIANCE_SUCCESS:
       return {
         ...state,
-        items: state.items.map((item) =>
+        items: state.items.map((item:any) =>
           item.id === action.payload.id ? action.payload : item
         ),
         selectedCompliance:

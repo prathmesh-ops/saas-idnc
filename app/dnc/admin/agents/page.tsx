@@ -28,6 +28,8 @@ import {
   FileSpreadsheet,
   X,
   XCircle,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
@@ -114,6 +116,9 @@ export default function AgentManagementPage() {
   // AI Insights state
   const [aiInsightsOpen, setAiInsightsOpen] = useState(false);
 
+  // Collapsible Filters state
+  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
+
   // Bulk Import state
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
@@ -135,18 +140,44 @@ export default function AgentManagementPage() {
   } | null>(null);
   const dispatch = useAppDispatch();
   const [loadingModal, setLoadingModal] = useState(false);
-  // Filter state
-  const [globalFilters, setGlobalFilters] = useState<GlobalFilterState>({
-    search: "",
-    startDate: "",
-    endDate: "",
-    agentFilter: "all",
-    statusFilter: "all",
+  // Filter state - Initialize from URL params or defaults
+  const [globalFilters, setGlobalFilters] = useState<GlobalFilterState>(() => {
+    // Try to restore filters from URL params
+    const search = searchParams.get('search') || "";
+    const startDate = searchParams.get('startDate') || "";
+    const endDate = searchParams.get('endDate') || "";
+    const agentFilter = searchParams.get('agentFilter') || "all";
+    const statusFilter = searchParams.get('statusFilter') || "all";
+    
+    return {
+      search,
+      startDate,
+      endDate,
+      agentFilter,
+      statusFilter,
+    };
   });
 
   useEffect(() => {
     fetchAgents();
   }, [currentPage, pageLimit, globalFilters]);
+  
+  // Update URL when filters change
+  useEffect(() => {
+    const params = new URLSearchParams();
+    
+    // Only add non-default filter values to URL
+    if (globalFilters.search) params.set('search', globalFilters.search);
+    if (globalFilters.startDate) params.set('startDate', globalFilters.startDate);
+    if (globalFilters.endDate) params.set('endDate', globalFilters.endDate);
+    if (globalFilters.agentFilter && globalFilters.agentFilter !== 'all') params.set('agentFilter', globalFilters.agentFilter);
+    if (globalFilters.statusFilter && globalFilters.statusFilter !== 'all') params.set('statusFilter', globalFilters.statusFilter);
+    
+    // Update URL without causing page reload
+    const newUrl = params.toString() ? `${window.location.pathname}?${params.toString()}` : window.location.pathname;
+    window.history.replaceState({}, '', newUrl);
+  }, [globalFilters]);
+  
   useEffect(() => {
     dispatch(fetchAdminStats());
   }, [dispatch]);
@@ -674,7 +705,7 @@ console.log(agents,"agents")
               iconColor="text-[#FFC20E]"
             />
             <StatCard
-              title="Active Today"
+              title="Active Agents Today"
               value={statistics.activeToday.count}
               icon={Clock}
               gradient="from-[#192B42] to-[#1F56A3]"
@@ -683,16 +714,76 @@ console.log(agents,"agents")
             />
           </div>
 
-          {/* Global Filter */}
-          <GlobalFilter
-            filters={globalFilters}
-            onFiltersChange={setGlobalFilters}
-            availableAgents={agents.map((a) => ({
-              id: a.id,
-              name: a.agent_name,
-            }))}
-            showAgentFilter={false}
-          />
+          {/* Collapsible Global Filter */}
+          <div className="bg-card border rounded-2xl shadow-sm">
+            {/* Filter Header */}
+            <button
+              onClick={() => setFiltersCollapsed(!filtersCollapsed)}
+              className="w-full flex items-center justify-between p-4 sm:p-6 hover:bg-muted/50 transition-colors rounded-t-2xl focus:outline-none"
+            >
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-gradient-to-br from-primary/20 to-primary/10 rounded-xl">
+                  <Filter className="w-5 h-5 text-primary" />
+                </div>
+                <div className="text-left">
+                  <h3 className="text-lg font-semibold text-foreground">Filters & Search</h3>
+                  <p className="text-xs text-muted-foreground">
+                    {hasActiveFilters 
+                      ? `${Object.entries(globalFilters).filter(([key, value]) => value && value !== "all").length} filters active` 
+                      : "No filters applied"
+                    }
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {hasActiveFilters && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setGlobalFilters({
+                        search: "",
+                        startDate: "",
+                        endDate: "",
+                        agentFilter: "all",
+                        statusFilter: "all",
+                      });
+                      // Clear URL parameters
+                      window.history.replaceState({}, '', window.location.pathname);
+                    }}
+                    className="text-xs text-muted-foreground hover:text-foreground px-2 py-1 rounded-md border border-border hover:bg-muted transition-colors"
+                  >
+                    Clear All
+                  </button>
+                )}
+                <div className="p-1 rounded-md hover:bg-muted transition-colors">
+                  {filtersCollapsed ? (
+                    <ChevronDown className="w-5 h-5 text-muted-foreground" />
+                  ) : (
+                    <ChevronUp className="w-5 h-5 text-muted-foreground" />
+                  )}
+                </div>
+              </div>
+            </button>
+            
+            {/* Filter Content */}
+            <div className={`transition-all duration-300 ease-in-out ${
+              filtersCollapsed ? 'max-h-0 overflow-hidden' : 'max-h-[1000px] overflow-visible'
+            }`}>
+              <div className="px-4 sm:px-6 pb-4 sm:pb-6" tabIndex={-1}>
+                <GlobalFilter
+                  filters={globalFilters}
+                  onFiltersChange={setGlobalFilters}
+                  availableAgents={agents.map((a) => ({
+                    id: a.id,
+                    name: a.agent_name,
+                  }))}
+                  showAgentFilter={false}
+                  autoFocus={false}
+                  hideHeader={true}
+                />
+              </div>
+            </div>
+          </div>
 
           {/* Header Actions */}
           <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border rounded-2xl p-6 shadow-sm">
@@ -792,13 +883,17 @@ console.log(agents,"agents")
                   Try adjusting your filters or search terms
                 </p>
                 <button
-                  onClick={() => setGlobalFilters({
-                    search: "",
-                    startDate: "",
-                    endDate: "",
-                    agentFilter: "all",
-                    statusFilter: "all",
-                  })}
+                  onClick={() => {
+                    setGlobalFilters({
+                      search: "",
+                      startDate: "",
+                      endDate: "",
+                      agentFilter: "all",
+                      statusFilter: "all",
+                    });
+                    // Clear URL parameters
+                    window.history.replaceState({}, '', window.location.pathname);
+                  }}
                   className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground px-6 py-3 rounded-xl font-semibold hover:shadow-lg transition-all inline-flex items-center gap-2"
                 >
                   <Filter className="w-5 h-5" />

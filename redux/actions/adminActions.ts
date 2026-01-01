@@ -42,9 +42,11 @@ export const fetchAdminStats = (filters?: { startDate?: string; endDate?: string
     if (filters?.endDate) params.append('endDate', filters.endDate);
     if (filters?.search) params.append('search', filters.search);
 
-    const url = params.toString() 
-      ? `/organizations/dashboard/admin?${params.toString()}`
-      : "/organizations/dashboard/admin";
+    const url = 
+    // params.toString() 
+      // ? `/organizations/dashboard/admin?${params.toString()}`
+      // :
+       "/organizations/dashboard/admin";
 
     const response = await api.get(url);
     if (response.success && response.data) {
@@ -62,19 +64,41 @@ export const fetchAdminStats = (filters?: { startDate?: string; endDate?: string
         }));
       }
 
-      // Process agent activity chart data
-      if (response.data.charts?.agentActivity) {
-        const { labels, datasets } = response.data.charts.agentActivity;
-        agentActivityData = labels.map((label: string, index: number) => {
-          const dataPoint: any = { week: label };
-          datasets.forEach((dataset: any) => {
-            // Use agent name as key, sanitize for object key
-            const key = dataset.label.replace(/\s+/g, '_');
-            dataPoint[key] = dataset.data[index] || 0;
-          });
-          return dataPoint;
-        });
+    // Process agent activity chart data
+const agentActivityChart = response?.data?.charts?.agentActivity;
+
+if (agentActivityChart) {
+  const {
+    labels = [],
+    datasets = [],
+    weeks = [],
+  } = agentActivityChart;
+
+  agentActivityData = labels.map((label: string, index: number) => {
+    const weekInfo = weeks[index] || {};
+
+    const dataPoint: Record<string, any> = {
+      week: label,
+      startDate: weekInfo.startDate ?? null,
+      endDate: weekInfo.endDate ?? null,
+    };
+
+    datasets.forEach((dataset: any) => {
+      // Sanitize agent name for object key
+      const key = dataset?.label
+        ?.trim()
+        .replace(/\s+/g, '_')
+        .toLowerCase();
+
+      if (key) {
+        dataPoint[key] = dataset?.data?.[index] ?? 0;
       }
+    });
+
+    return dataPoint;
+  });
+}
+
 
       dispatch({
         type: FETCH_ADMIN_STATS_SUCCESS,

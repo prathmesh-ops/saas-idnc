@@ -118,6 +118,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [authTrigger, setAuthTrigger] = useState(0);
 
   const redirectingRef = useRef(false);
+  const intendedUrlRef = useRef<string | null>(null);
 
 // Reset redirectingRef after a delay to prevent getting stuck
 const resetRedirectingRef = () => {
@@ -132,10 +133,16 @@ const resetRedirectingRef = () => {
       setIsChecking(true); // Set checking state while re-authenticating
       setAuthTrigger(prev => prev + 1);
     };
+    
+    // Store intended URL when user navigates to a protected route
+    if (!isPublicRoute(pathname) && pathname !== "/dnc/login") {
+      intendedUrlRef.current = pathname;
+    }
+    
     return () => {
       delete (window as any).triggerAuthCheck;
     };
-  }, []);
+  }, [pathname]);
 
   /* ---------- AUTH CHECK ---------- */
 
@@ -268,6 +275,19 @@ const resetRedirectingRef = () => {
       return;
     }
 
+    /* User is authenticated and on a valid protected route - stay there */
+    if (
+      isAuthenticated &&
+      !isPublicRoute(pathname) &&
+      !isTermsAcceptanceRoute(pathname) &&
+      !needsTermsAcceptance() &&
+      pathname !== "/dnc/login"
+    ) {
+      // User is authenticated and on a valid protected route, don't redirect
+      console.log("User is authenticated on protected route, staying:", pathname);
+      return;
+    }
+
     /* Agent on dashboard but needs terms acceptance */
     if (
       isAuthenticated &&
@@ -299,7 +319,7 @@ const resetRedirectingRef = () => {
       }
     }
 
-    /* On terms page but already accepted → redirect to dashboard */
+    /* On terms page but already accepted → redirect to intended URL or dashboard */
     else if (isAuthenticated && isTermsAcceptanceRoute(pathname)) {
       const accepted = localStorage.getItem("user_accepted_all_terms");
       const user = localStorage.getItem("user");
@@ -311,9 +331,15 @@ const resetRedirectingRef = () => {
           const role = user ? JSON.parse(user)?.role_code : null;
           console.log(accepted,accepted === "true",role,"accepted")
           
-          // This is /dnc/agent/terms-acceptance - only agents should be here
-          // If admin somehow gets here, redirect them to admin dashboard
-          if (role === "agent" || role === "Agent") {
+          // Check if there's an intended URL to redirect to
+          const intendedUrl = intendedUrlRef.current;
+          
+          if (intendedUrl && intendedUrl !== "/dnc/login" && !isTermsAcceptanceRoute(intendedUrl)) {
+            // Redirect to intended URL
+            console.log("Redirecting to intended URL from terms:", intendedUrl);
+            router.replace(intendedUrl);
+            intendedUrlRef.current = null; // Clear after use
+          } else if (role === "agent" || role === "Agent") {
             router.replace("/dnc/agent/dashboard");
           } else {
             // Admin should not be on agent terms page - redirect to admin dashboard
@@ -349,6 +375,9 @@ const resetRedirectingRef = () => {
 
         redirectingRef.current = true;
 
+        // Check if there's an intended URL to redirect to
+        const intendedUrl = intendedUrlRef.current;
+        
         if (needsTermsAcceptance()) {
           console.log("needsTermsAcceptance")
           if(role === "agent" || role === "Agent") {
@@ -356,6 +385,11 @@ const resetRedirectingRef = () => {
           } else {
             router.replace("/dnc/admin/dashboard");
           }
+        } else if (intendedUrl && intendedUrl !== "/dnc/login") {
+          // Redirect to intended URL
+          console.log("Redirecting to intended URL:", intendedUrl);
+          router.replace(intendedUrl);
+          intendedUrlRef.current = null; // Clear after use
         } else if (role === "agent" || role === "Agent") {
           router.replace("/dnc/agent/dashboard");
         } else {

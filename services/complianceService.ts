@@ -41,7 +41,7 @@ export const complianceService = {
     });
     // Transform API response to match Redux expected format
     return {
-      items: response.data || [],
+      items: response || [],
       total: response?.pagination?.total || 0,
       page: response?.pagination?.page || page,
       limit: response?.pagination?.limit || limit,
@@ -162,37 +162,31 @@ export const complianceService = {
   async getAcceptanceLogs(
     page: number = 1,
     limit: number = 50,
-    filters?: {
+    params?: {
       status?: string;
       complianceType?: string;
       startDate?: string;
       endDate?: string;
       search?: string;
     }
-  ): Promise<{
-    items: ComplianceAcceptanceLog[];
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  }> {
+  ): Promise<any> {
     try {
-      const params: any = { page, limit };
+      const queryParams: any = { page, limit };
 
-      if (filters) {
-        if (filters.status && filters.status !== 'all') params.status = filters.status;
-        if (filters.complianceType && filters.complianceType !== 'all') params.complianceType = filters.complianceType;
-        if (filters.startDate) params.startDate = filters.startDate;
-        if (filters.endDate) params.endDate = filters.endDate;
-        if (filters.search) params.search = filters.search;
+      if (params) {
+        if (params.status && params.status !== 'all') queryParams.status = params.status;
+        if (params.complianceType && params.complianceType !== 'all') queryParams.complianceType = params.complianceType;
+        if (params.startDate) queryParams.startDate = params.startDate;
+        if (params.endDate) queryParams.endDate = params.endDate;
+        if (params.search) queryParams.search = params.search;
       }
 
       const response = await api.get('/compliance/acceptance-logs', {
         headers: getAuthHeaders(),
-        params,
+        params: queryParams,
       });
 
-      return response.data;
+      return response;
     } catch (error: any) {
       throw new Error(error.response?.data?.message || 'Failed to fetch acceptance logs');
     }
