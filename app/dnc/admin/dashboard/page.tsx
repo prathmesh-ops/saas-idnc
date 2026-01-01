@@ -653,7 +653,7 @@ console.log(agentActivityData,"agentActivityData")
               </button>
               <button 
                 onClick={() => router.push('/dnc/admin/activity')}
-                className="text-xs text-primary hover:text-primary/80 font-medium transition-colors cursor-pointer flex items-center gap-1 hover:gap-2 transition-all focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded px-2 py-1"
+                className="text-xs text-primary hover:text-primary/80 font-medium transition-colors cursor-pointer flex items-center gap-1 rounded px-2 py-1"
                 tabIndex={0}
               >
                 View All <ArrowRight className="w-3 h-3" />

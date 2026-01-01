@@ -113,7 +113,7 @@ export default function ComplianceCreatePage() {
     } else {
       // Check for duplicate title within the same compliance type
       const duplicateTitle = existingComplianceTerms.find(
-        term => term.compliance_type === formData.type && 
+        (term:any) => term.compliance_type === formData.type && 
         term.title.toLowerCase() === formData.title.trim().toLowerCase()
       );
       if (duplicateTitle) {
