@@ -125,18 +125,6 @@ export default function MyEntriesPage() {
   // Collapsible Filters state
   const [filtersCollapsed, setFiltersCollapsed] = useState(false);
 
-  // Authentication check
-  useEffect(() => {
-    const checkAuthentication = () => {
-      const hasAcceptedTerms =
-        sessionStorage.getItem("user_accepted_all_terms") === "true";
-      if (!hasAcceptedTerms) {
-        router.push("/dnc/agent/terms-acceptance");
-      }
-    };
-    
-    checkAuthentication();
-  }, [router]);
 
   useEffect(() => {
     // Reset to page 1 when filters change (but not when only page changes)

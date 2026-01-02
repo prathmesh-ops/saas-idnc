@@ -707,7 +707,7 @@ export default function AgentDashboard() {
                 <div className="flex gap-4 justify-center">
                   <Button
                     onClick={() => handleQuickAction("verify")}
-                    className="gap-3 px-6 py-3 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
+                    className="gap-3 !px-6 h-18 !py-3 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
                   >
                     <div className="p-2 bg-white/20 rounded-lg">
                       <Search className="h-5 w-5 text-white" />
@@ -720,13 +720,13 @@ export default function AgentDashboard() {
                   <Button
                     onClick={() => handleQuickAction("add")}
                     variant="outline"
-                    className="gap-3 px-6 py-3 border-[#FFC20E]/30 text-[#FFC20E] hover:bg-[#FFC20E]/10 hover:border-[#FFC20E]/50 rounded-xl transition-all duration-300"
+                    className="gap-3 !px-6 h-18 !py-3 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
                   >
-                    <div className="p-2 bg-[#FFC20E]/10 rounded-lg">
-                      <Plus className="h-5 w-5 text-[#FFC20E]" />
+                    <div className="p-2 bg-white/10 rounded-lg">
+                      <Plus className="h-5 w-5 text-white" />
                     </div>
                     <div className="text-left">
-                      <p className="font-semibold text-[#FFC20E]">Add Entry</p>
+                      <p className="font-semibold">Add Entry</p>
                       <p className="text-xs opacity-90">Create new DNC entry</p>
                     </div>
                   </Button>
