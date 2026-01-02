@@ -25,7 +25,9 @@ export async function middleware(request: NextRequest) {
     domain === "localhost" ||
     domain.startsWith("localhost:") ||
     domain === "westusa" ||
-    domain.startsWith("westusa.");
+    domain.startsWith("westusa.") ||
+    domain === "idnc-staging.westusadnc.com" ||
+    domain.startsWith("idnc-staging.");
 
   /* ---------------- SUPER ADMIN ---------------- */
   if (isSuperAdminDomain) {
@@ -65,6 +67,8 @@ export async function middleware(request: NextRequest) {
       subdomain = "dev";
     } else if (domain === "westusa" || domain.startsWith("westusa.")) {
       subdomain = "westusa";
+    } else if (domain === "idnc-staging.westusadnc.com" || domain.startsWith("idnc-staging.")) {
+      subdomain = "staging";
     } else {
       subdomain = domain.split(".")[0];
     }
