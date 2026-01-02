@@ -858,7 +858,7 @@ export default function AdminDashboardPage() {
                           </div>
                         </td>
                         <td className="p-4">
-                          <span className="text-sm text-muted-foreground capitalize">
+                          <span className="text-sm text-muted-foreground uppercase">
                             {activity.module
                               ?.replace(/_/g, " ")
                               .replace(/\b\w/g, (char: string) => char.toUpperCase()) || "System"}
