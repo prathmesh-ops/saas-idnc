@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Search, Filter, RotateCcw, Download, Eye, Edit, Trash2, FileSpreadsheet, Calendar, TrendingUp, X, CheckCircle, Power, Phone, User, Clock, ChevronLeft, ChevronRight, SlidersHorizontal, Save, AlertCircle, Upload } from "lucide-react";
+import { Plus, Search, Filter, RotateCcw, Download, Eye, Edit, Trash2, FileSpreadsheet, Calendar, TrendingUp, X, CheckCircle, Power, Phone, User, Clock, ChevronLeft, ChevronRight, SlidersHorizontal, Save, AlertCircle, Upload, ChevronDown, ChevronUp } from "lucide-react";
 import { AgentLayout } from "@/components/agent/AgentLayout";
 import { StatCard } from "@/components/admin/stat-card";
 import { Button } from "@/components/ui/button";
@@ -50,6 +50,7 @@ export default function MyEntriesPage() {
   const [endDate, setEndDate] = useState("");
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [toggleStatusId, setToggleStatusId] = useState<string | null>(null);
+  const [isTogglingStatus, setIsTogglingStatus] = useState(false);
   const [viewEntry, setViewEntry] = useState<DNCEntry | null>(null);
   const [editEntry, setEditEntry] = useState<DNCEntry | null>(null);
   const [editFormData, setEditFormData] = useState({
@@ -120,6 +121,9 @@ export default function MyEntriesPage() {
     duplicateEntries: any[];
   } | null>(null);
   const [showResults, setShowResults] = useState(false);
+
+  // Collapsible Filters state
+  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
 
   useEffect(() => {
     // Reset to page 1 when filters change (but not when only page changes)
@@ -304,12 +308,14 @@ export default function MyEntriesPage() {
   };
 
   const handleToggleStatus = async () => {
-    if (!toggleStatusId) return;
+    if (!toggleStatusId || isTogglingStatus) return;
 
     const entry = entries.find(e => e.id === toggleStatusId);
     if (!entry) return;
 
     const newStatus = entry.status === "active" ? "inactive" : "active";
+    
+    setIsTogglingStatus(true);
 
     try {
       await api.patch(`/dnc/entries/${toggleStatusId}`, { status: newStatus });
@@ -337,6 +343,8 @@ export default function MyEntriesPage() {
         const errorMessage = error.response?.data?.message || "Failed to update status. Please try again.";
         toast.error(errorMessage);
       }
+    } finally {
+      setIsTogglingStatus(false);
     }
   };
 
@@ -644,7 +652,8 @@ export default function MyEntriesPage() {
     setAddEntryLoading(true);
     try {
       await api.post("/dnc/entries", newEntry);
-      toast.success("Entry added successfully");
+      
+      // Only show success message after API call completes
       setAddEntryDrawerOpen(false);
       setNewEntry({
         consumer_first_name: "",
@@ -655,6 +664,9 @@ export default function MyEntriesPage() {
         remarks: ""
       });
       setAddEntryErrors({});
+      
+      // Show success message after state is updated
+      toast.success("Entry added successfully");
       fetchEntries(); // Refresh the list
     } catch (error: any) {
       console.error("Failed to add entry:", error);
@@ -942,7 +954,7 @@ export default function MyEntriesPage() {
         </div>
 
         {/* Global Filters - Enhanced to match admin styling */}
-        <div className="bg-gradient-to-r from-muted/30 via-muted/20 to-transparent border rounded-2xl p-6 shadow-lg space-y-4">
+        <div className="bg-gradient-to-r from-muted/30 via-muted/20 to-transparent border rounded-2xl shadow-lg space-y-4">
           {/* Header */}
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-3">
@@ -954,107 +966,118 @@ export default function MyEntriesPage() {
                 <p className="text-xs text-muted-foreground">Refine your results</p>
               </div>
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleReset}
-              className="text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all"
-            >
-              Reset All
-            </Button>
-          </div>
-
-          {/* Filters */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Search */}
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                <Search className="w-3.5 h-3.5" />
-                Search
-              </label>
-              <div className="relative group">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                <input
-                  type="text"
-                  placeholder="Search entries..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 focus:border-primary transition-all"
-                />
-              </div>
-            </div>
-
-            {/* Status Filter */}
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                <Filter className="w-3.5 h-3.5" />
-                Status
-              </label>
-              <div className="relative group">
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 focus:border-primary transition-all appearance-none bg-[url('data:image/svg+xml,%3csvg xmlns=\\'http://www.w3.org/2000/svg\\' fill=\\'none\\' viewBox=\\'0 0 20 20\\'%3e%3cpath stroke=\\'%236b7280\\' stroke-linecap=\\'round\\' stroke-linejoin=\\'round\\' stroke-width=\\'1.5\\' d=\\'M6 8l4 4 4-4\\'/%3e%3c/svg%3e')] bg-no-repeat bg-right pr-10"
-                >
-                  <option value="">All Status</option>
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Start Date */}
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5" />
-                Start Date
-              </label>
-              <div className="relative group">
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  max={new Date().toISOString().split("T")[0]}
-                  className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 focus:border-primary transition-all"
-                />
-              </div>
-            </div>
-
-            {/* End Date */}
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5" />
-                End Date
-              </label>
-              <div className="relative group">
-                <input
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  max={new Date().toISOString().split("T")[0]}
-                  min={startDate || ""}
-                  className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 focus:border-primary transition-all"
-                />
-              </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setFiltersCollapsed(!filtersCollapsed)}
+                className="text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all"
+              >
+                {filtersCollapsed ? (
+                  <ChevronDown className="w-4 h-4" />
+                ) : (
+                  <ChevronUp className="w-4 h-4" />
+                )}
+                {filtersCollapsed ? 'Show' : 'Hide'}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleReset}
+                className="text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all"
+              >
+                Reset All
+              </Button>
             </div>
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex gap-3 pt-2">
-            <Button onClick={handleExport} variant="outline" size="sm" className="gap-2 bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200 hover:text-emerald-600 text-emerald-700 hover:shadow-md transition-all">
-              <Download className="h-4 w-4" />
-              Export CSV
-            </Button>
-            <Button 
-              onClick={() => setIsDrawerOpen(true)} 
-              variant="outline" 
-              size="sm" 
-              className="gap-2 bg-gradient-to-r from-blue-50 to-indigo-50 hover:bg-gray-50 hover:text-blue-600 border-blue-200 text-blue-700 hover:shadow-md transition-all"
-            >
-              <SlidersHorizontal className="h-4 w-4" />
-              Advanced Filters
-            </Button>
-          </div>
+          {/* Collapsible Filters */}
+          {!filtersCollapsed && (
+            <div className="space-y-4 animate-in slide-in-from-top-2 duration-200">
+              {/* Filters */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {/* Search */}
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <Search className="w-3.5 h-3.5" />
+                    Search
+                  </label>
+                  <div className="relative group">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                    <input
+                      type="text"
+                      placeholder="Search entries..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 focus:border-primary transition-all"
+                    />
+                  </div>
+                </div>
+
+                {/* Status Filter */}
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <Filter className="w-3.5 h-3.5" />
+                    Status
+                  </label>
+                  <div className="relative group">
+                    <select
+                      value={statusFilter}
+                      onChange={(e) => setStatusFilter(e.target.value)}
+                      className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 focus:border-primary transition-all appearance-none bg-[url('data:image/svg+xml,%3csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 20 20\'%3e%3cpath stroke=\'%236b7280\' stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'1.5\' d=\'M6 8l4 4 4-4\'/%3e%3c/svg%3e')] bg-no-repeat bg-right pr-10"
+                    >
+                      <option value="">All Status</option>
+                      <option value="active">Active</option>
+                      <option value="inactive">Inactive</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Start Date */}
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5" />
+                    Start Date
+                  </label>
+                  <div className="relative group">
+                    <input
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                      max={new Date().toISOString().split("T")[0]}
+                      className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 focus:border-primary transition-all"
+                    />
+                  </div>
+                </div>
+
+                {/* End Date */}
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5" />
+                    End Date
+                  </label>
+                  <div className="relative group">
+                    <input
+                      type="date"
+                      value={endDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                      max={new Date().toISOString().split("T")[0]}
+                      min={startDate || ""}
+                      className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 focus:border-primary transition-all"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-3 pt-2">
+                <Button onClick={handleExport} variant="outline" size="sm" className="gap-2 bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200 hover:text-emerald-600 text-emerald-700 hover:shadow-md transition-all">
+                  <Download className="h-4 w-4" />
+                  Export CSV
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Entries Table - Modern Design */}
@@ -1378,15 +1401,25 @@ export default function MyEntriesPage() {
                 </Button>
                 <Button
                   onClick={handleToggleStatus}
+                  disabled={isTogglingStatus}
                   className={
                     entries.find(e => e.id === toggleStatusId)?.status === "active"
-                      ? "bg-yellow-600 hover:bg-yellow-700 text-white"
-                      : "bg-green-600 hover:bg-green-700 text-white"
+                      ? "bg-yellow-600 hover:bg-yellow-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                      : "bg-green-600 hover:bg-green-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
                   }
                 >
-                  {entries.find(e => e.id === toggleStatusId)?.status === "active" 
-                    ? "Deactivate" 
-                    : "Activate"}
+                  {isTogglingStatus ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2" />
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      {entries.find(e => e.id === toggleStatusId)?.status === "active" 
+                        ? "Deactivate" 
+                        : "Activate"}
+                    </>
+                  )}
                 </Button>
               </div>
             </div>

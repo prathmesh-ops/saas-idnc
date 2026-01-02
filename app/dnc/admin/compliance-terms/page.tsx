@@ -204,8 +204,6 @@ export default function ComplianceManagementPage() {
     dateRange: "",
     startDate: "",
     endDate: "",
-    statusFilter: "all",
-    complianceTypeFilter: "all",
   });
   
   // Modal states

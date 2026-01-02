@@ -282,8 +282,14 @@ console.log(newDomain,"newDomain")
                     <div className="mt-2 text-xs text-muted-foreground">
                       <p>Last updated: {
                         domain.updatedAt 
-                          ? new Date(domain.updatedAt).toLocaleDateString()
-                          : new Date(domain.createdAt).toLocaleDateString()
+                          ? (() => {
+                              const date = new Date(domain.updatedAt);
+                              return isNaN(date.getTime()) ? 'Invalid Date' : date.toLocaleDateString();
+                            })()
+                          : (() => {
+                              const date = new Date(domain.createdAt);
+                              return isNaN(date.getTime()) ? 'Invalid Date' : date.toLocaleDateString();
+                            })()
                       }</p>
                     </div>
                   </div>

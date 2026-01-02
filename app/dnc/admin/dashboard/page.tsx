@@ -80,38 +80,49 @@ export default function AdminDashboardPage() {
     setEndDate(initialEndDate);
     setDateRange("7days"); // Set initial date range to match
     
-    // Fetch stats with initial 7-day filter
-    const filters = {
-      startDate: initialStartDate,
-      endDate: initialEndDate,
-      search: searchQuery
-    };
-    dispatch(fetchAdminStats());
+    // Fetch stats with initial 7-day filter - optimize by debouncing
+    const debounceTimer = setTimeout(() => {
+      const filters = {
+        startDate: initialStartDate,
+        endDate: initialEndDate,
+        search: searchQuery
+      };
+      dispatch(fetchAdminStats(filters));
+    }, 300);
+    
+    return () => clearTimeout(debounceTimer);
   }, [dispatch]);
   
-  // Auto-refresh recent activity
-console.log(agentActivityData,"agentActivityData")
+  // Auto-refresh for Recent Activity - optimize to reduce frequency
+  useEffect(() => {
+    const interval = setInterval(() => {
+      // Only refresh recent activity, not full stats
+      dispatch(fetchAdminStats());
+    }, 60000); // Refresh every 60 seconds instead of 30
 
-  // Process agent activity data for chart
+    return () => clearInterval(interval);
+  }, [dispatch]);
+  
+  // Auto-refresh recent activity - remove console log
+
+
+  // Process agent activity data for chart - memoize for performance
   const processedAgentActivityData = useMemo(() => {
-    console.log('Agent activity data:', agentActivityData);
+    if (!agentActivityData) return [];
     
     // Handle different data structures
-    if (!agentActivityData) {
-      console.log('No agent activity data');
-      return [];
-    }
-    
-    // If it's already an array (old format), return as-is
     if (Array.isArray(agentActivityData)) {
-      console.log('Agent activity data is array, using as-is');
       return agentActivityData;
     }
     
     // If it's an object with weeks and datasets (new format)
     const activityData = agentActivityData as any;
     if (activityData.weeks && activityData.datasets) {
-      console.log('Processing new format with weeks and datasets');
+      // Sort datasets by agent name alphabetically
+      const sortedDatasets = [...activityData.datasets].sort((a: any, b: any) => 
+        a.label.localeCompare(b.label)
+      );
+      
       return activityData.weeks.map((week: any, index: number) => {
         const dataPoint: any = { 
           week: week.label,
@@ -119,7 +130,7 @@ console.log(agentActivityData,"agentActivityData")
           endDate: week.endDate
         };
         
-        activityData.datasets.forEach((dataset: any) => {
+        sortedDatasets.forEach((dataset: any) => {
           dataPoint[dataset.label] = dataset.data[index];
         });
         
@@ -127,20 +138,23 @@ console.log(agentActivityData,"agentActivityData")
       });
     }
     
-    console.log('Unknown data format, returning empty array');
     return [];
   }, [agentActivityData]);
 
-  // Fetch stats when filters change (excluding initial load)
+  // Fetch stats when filters change (excluding initial load) - add debouncing
   useEffect(() => {
     // Only run if dates are already set (to avoid duplicate initial call)
     if (startDate && endDate) {
-      const filters = {
-        startDate,
-        endDate,
-        search: searchQuery
-      };
-      dispatch(fetchAdminStats(filters));
+      const debounceTimer = setTimeout(() => {
+        const filters = {
+          startDate,
+          endDate,
+          search: searchQuery
+        };
+        dispatch(fetchAdminStats(filters));
+      }, 500); // 500ms debounce
+      
+      return () => clearTimeout(debounceTimer);
     }
   }, [dispatch, startDate, endDate, searchQuery]);
 
@@ -395,13 +409,13 @@ console.log(agentActivityData,"agentActivityData")
             }}
           >
             <StatCard
-              title="Active Today"
+              title="Active Agents Today"
               value={statistics?.activeToday.count}
               icon={Activity}
               gradient="from-[#FFC20E] to-[#1F56A3]"
               change={statistics?.activeToday.percentChange > 0 ? `+${statistics?.activeToday.percentChange}%` : `${statistics?.activeToday.percentChange}%`}
               changePositive={statistics?.activeToday.trend === 'up'}
-              subtitle="Currently online"
+              subtitle="Currently active agents"
             />
           </div>
           <div 
@@ -416,7 +430,7 @@ console.log(agentActivityData,"agentActivityData")
           >
             <StatCard
               title="Compliance Rate"
-              value={statistics?.complianceRate?.percentage}
+              value={`${statistics?.complianceRate?.percentage || 0}%`}
               icon={Shield}
               gradient="from-[#BA2C2C] to-[#192B42]"
               subtitle="System compliance"
@@ -479,8 +493,8 @@ console.log(agentActivityData,"agentActivityData")
                 <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5 text-[#FFC20E]" />
               </div>
               <div>
-                <h3 className="text-base sm:text-lg font-semibold text-foreground">Agent Activity</h3>
-                <p className="text-xs text-muted-foreground">Weekly engagement metrics</p>
+                <h3 className="text-base sm:text-lg font-semibold text-foreground">Top 5 Agent Performance</h3>
+                <p className="text-xs text-muted-foreground">Weekly entries added by top performers</p>
               </div>
             </div>
             <ResponsiveContainer width="100%" height={240} minHeight={200}>
@@ -632,7 +646,7 @@ console.log(agentActivityData,"agentActivityData")
 
         {/* Recent Activity */}
         <div className="mt-8 bg-card border rounded-2xl p-4 sm:p-6 shadow-lg">
-          <div className="flex items-center justify-between mb-4 sm:mb-6">
+          <div className="flex items-center justify-between mb-3 sm:mb-4">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-gradient-to-br from-[#FFC20E]/20 to-[#BA2C2C]/20 rounded-xl">
                 <Clock className="w-5 h-5 text-[#FFC20E]" />
@@ -660,15 +674,15 @@ console.log(agentActivityData,"agentActivityData")
               </button>
             </div>
           </div>
-          <div className="min-h-[200px] max-h-[400px] overflow-y-auto">
+          <div className="min-h-[150px] max-h-[300px] overflow-y-auto">
             {loading ? (
-              <div className="text-center py-8">
+              <div className="text-center py-4">
                 <LoadingSpinner size="md" message="Loading activity..." />
               </div>
             ) : recentActivity?.length === 0 ? (
-              <div className="text-center py-8">
-                <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-3">
-                  <Activity className="w-6 h-6 text-muted-foreground" />
+              <div className="text-center py-4">
+                <div className="w-10 h-10 bg-muted rounded-full flex items-center justify-center mx-auto mb-2">
+                  <Activity className="w-5 h-5 text-muted-foreground" />
                 </div>
                 <p className="text-sm text-muted-foreground">No recent activity</p>
               </div>

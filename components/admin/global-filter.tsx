@@ -73,12 +73,21 @@ export function GlobalFilter({
 
   // Enhanced search validation to allow phone numbers
   const isValidSearchInput = (value: string) => {
-    // Allow letters, numbers, email format, phone numbers, and basic search characters
+    // Allow letters, numbers, email format, phone numbers (with or without formatting), and basic search characters
     const phonePattern = /^[\d\s\-\(\)+]+$/;
     const emailPattern = /^[\w\.-]+@[\w\.-]+\.[a-zA-Z]{2,}$/;
     const namePattern = /^[a-zA-Z\s\-\.']+$/;
+    const generalPattern = /^[\w\s\-\.@]+$/;
     
-    return value === '' || phonePattern.test(value) || emailPattern.test(value) || namePattern.test(value) || /^[\w\s\-\.@]+$/.test(value);
+    // For phone numbers, also accept plain digits (without hyphens)
+    const plainDigitsPattern = /^[\d]+$/;
+    
+    return value === '' || 
+           phonePattern.test(value) || 
+           plainDigitsPattern.test(value) || 
+           emailPattern.test(value) || 
+           namePattern.test(value) || 
+           generalPattern.test(value);
   };
 
   const handleStartDateChange = (value: string) => {
@@ -198,7 +207,7 @@ export function GlobalFilter({
               type="date"
               value={filters.startDate || ""}
               onChange={(e) => handleStartDateChange(e.target.value)}
-              max={new Date().toISOString().split("T")[0] && filters.endDate}
+              max={new Date().toISOString().split("T")[0]}
               placeholder="Start Date"
               className="bg-background hover:border-primary/50 focus:border-primary transition-all"
             />

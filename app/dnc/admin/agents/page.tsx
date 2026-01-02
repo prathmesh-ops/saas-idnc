@@ -785,6 +785,26 @@ console.log(agents,"agents")
             </div>
           </div>
 
+          {/* Action Buttons - Moved to Top */}
+          <div className="flex justify-end mb-6">
+            <div className="flex gap-3">
+              <button
+                onClick={() => setBulkImportOpen(true)}
+                className="bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
+              >
+                <Upload className="w-5 h-5 group-hover:-translate-y-1 transition-transform duration-300" />
+                Bulk Import
+              </button>
+              <button
+                onClick={handleAddAgent}
+                className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
+              >
+                <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
+                Add New Agent
+              </button>
+            </div>
+          </div>
+
           {/* Header Actions */}
           <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border rounded-2xl p-6 shadow-sm">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -796,25 +816,9 @@ console.log(agents,"agents")
                   All Agents
                 </h2>
                 <p className="text-sm text-muted-foreground ml-14">
-                  {filteredAgents.length} agents displayed • Total:{" "}
+                  {filteredAgents.length} agents displayed • Total: {" "}
                   {totalAgents}
                 </p>
-              </div>
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setBulkImportOpen(true)}
-                  className="bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
-                >
-                  <Upload className="w-5 h-5 group-hover:-translate-y-1 transition-transform duration-300" />
-                  Bulk Import
-                </button>
-                <button
-                  onClick={handleAddAgent}
-                  className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
-                >
-                  <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
-                  Add New Agent
-                </button>
               </div>
             </div>
           </div>
@@ -906,9 +910,6 @@ console.log(agents,"agents")
                   <thead>
                     <tr className="bg-gradient-to-r from-muted to-muted/50 border-b">
                       <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
-                        Agent ID
-                      </th>
-                      <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
                         Name
                       </th>
                       <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
@@ -937,13 +938,6 @@ console.log(agents,"agents")
                         key={agent.id}
                         className="border-b last:border-0 hover:bg-primary/5 transition-all duration-200 group"
                       >
-                        <td className="p-4">
-                          <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-lg flex items-center justify-center text-white font-bold text-xs shadow-sm">
-                              {agent.agent_id.toString()}
-                            </div>
-                          </div>
-                        </td>
                         <td className="p-4">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 bg-gradient-to-br from-primary/20 to-primary/10 rounded-full flex items-center justify-center font-semibold text-primary">
@@ -985,17 +979,11 @@ console.log(agents,"agents")
                           </div>
                         </td>
                         <td className="p-4 text-center">
-                          <button
-                            onClick={() =>
-                              router.push(`/dnc/admin/agents/${agent.id}`)
-                            }
-                            className="inline-flex items-center justify-center w-12 h-12 bg-gradient-to-br from-[#1F56A3]/10 to-[#FFC20E]/10 rounded-xl hover:from-[#1F56A3]/20 hover:to-[#FFC20E]/20 transition-all cursor-pointer group"
-                            title="View agent details and entries"
-                          >
-                            <span className="font-bold text-lg text-foreground group-hover:scale-110 transition-transform">
+                          <div className="inline-flex items-center justify-center w-12 h-12 bg-gradient-to-br from-[#1F56A3]/10 to-[#FFC20E]/10 rounded-xl">
+                            <span className="font-bold text-lg text-foreground">
                               {agent.dnc_count}
                             </span>
-                          </button>
+                          </div>
                         </td>
                         {/* <td className="p-4">
                           <div className="flex items-center gap-2 text-sm text-muted-foreground">

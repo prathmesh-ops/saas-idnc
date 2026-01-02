@@ -102,7 +102,6 @@ export default function AgentDashboard() {
   );
   const [complianceBanner, setComplianceBanner] =
     useState<ComplianceBanner | null>(null);
-  const [dateFilter, setDateFilter] = useState("7days");
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -123,7 +122,7 @@ export default function AgentDashboard() {
         console.error("Error parsing user data:", error);
       }
     }
-  }, [dateFilter, currentPage]);
+  }, [currentPage]); // Remove dateFilter dependency
 
   // Reset current page when search query changes
   useEffect(() => {
@@ -191,7 +190,7 @@ export default function AgentDashboard() {
     try {
       // Fetch dashboard summary
       const summaryResponse = await api.get(
-        `/dnc/agent/dashboard/summary?dateRange=${dateFilter}`
+        `/dnc/agent/dashboard/summary`
       );
       if (summaryResponse.data) {
         setStats(summaryResponse.data);
@@ -423,111 +422,7 @@ export default function AgentDashboard() {
           </div>
         )}
 
-        {/* Filters & Search */}
-        <div className="bg-gradient-to-br from-white to-[#F8FAFC] border border-[#1F56A3]/20 rounded-2xl p-6 shadow-lg space-y-4">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-gradient-to-br from-[#1F56A3]/10 to-[#192B42]/10 rounded-xl">
-                <Filter className="w-5 h-5 text-[#1F56A3]" />
-              </div>
-              <div>
-                <h3 className="font-semibold text-lg text-[#192B42]">
-                  Filters
-                </h3>
-                <p className="text-xs text-[#7A7B7B]">Filter dashboard data</p>
-              </div>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setDateFilter("7days");
-                setSearchQuery("");
-              }}
-              className="text-[#7A7B7B] hover:text-[#1F56A3] hover:bg-[#1F56A3]/10 transition-all"
-            >
-              <RotateCcw className="h-4 w-4 mr-2" />
-              Reset
-            </Button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-            {/* Date Range Filter */}
-            <div className="col-span-2">
-              <label className="text-xs font-semibold text-[#1F56A3] uppercase tracking-wider flex items-center gap-1.5 mb-2">
-                <Calendar className="w-3.5 h-3.5 text-[#1F56A3]" />
-                Date Range
-              </label>
-              <Select value={dateFilter} onValueChange={setDateFilter}>
-                <SelectTrigger className="w-full border-[#1F56A3]/30 hover:border-[#1F56A3]/50 focus:ring-[#1F56A3] focus:border-[#1F56A3] bg-white transition-all">
-                  <SelectValue placeholder="Select date range" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="7days">Last 7 Days</SelectItem>
-                  <SelectItem value="30days">Last 30 Days</SelectItem>
-                  <SelectItem value="90days">Last 90 Days</SelectItem>
-                  {/* <SelectItem value="custom">Custom Range</SelectItem> */}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Search */}
-            <div className="col-span-2">
-              <label className="text-xs font-semibold text-[#1F56A3] uppercase tracking-wider flex items-center gap-1.5 mb-2">
-                <Search className="w-3.5 h-3.5 text-[#1F56A3]" />
-                Search Activities
-              </label>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#7A7B7B]" />
-                <input
-                  type="text"
-                  placeholder="Search by name or phone..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyPress={handleSearchKeyPress}
-                  className="w-full pl-10 pr-20 h-[36px] py-2 border border-[#1F56A3]/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1F56A3] bg-white hover:border-[#1F56A3]/50 transition-all"
-                />
-                <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                  {searchQuery && (
-                    <button
-                      onClick={handleClearSearch}
-                      className="p-1.5 text-[#7A7B7B] hover:text-[#BA2C2C] hover:bg-[#BA2C2C]/10 rounded transition-all"
-                      title="Clear search"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                  {searchQuery && (
-                    <button
-                      onClick={handleSearch}
-                      className="px-3 py-1.5 bg-[#1F56A3] text-white rounded-full hover:bg-[#1F56A3]/80 text-xs font-medium transition-all"
-                      title="Search"
-                    >
-                      Search
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Export */}
-            <div>
-              <label className="text-xs font-semibold text-[#1F56A3] uppercase tracking-wider flex items-center gap-1.5 mb-2">
-                <Download className="w-3.5 h-3.5 text-[#1F56A3]" />
-                Export
-              </label>
-              <Button
-                onClick={() => toast.warn("This feature will be coming soon")}
-                variant="outline"
-                className="w-full gap-2 border-[#1F56A3]/30 text-[#1F56A3] hover:bg-[#1F56A3]/10 hover:text-blue-800 hover:border-[#1F56A3]/50"
-              >
-                <Download className="h-4 w-4" />
-                Export Data
-              </Button>
-            </div>
-          </div>
-        </div>
-
+     
         {/* Dashboard Summary Cards */}
         {statsLoading ? (
           <StatsSkeleton />
@@ -880,7 +775,7 @@ export default function AgentDashboard() {
                     <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#FFC20E] transition-colors">
                       Verify Number
                     </p>
-                    <p className="text-xs text-[#7A7B7B] group-hover:text-[#FFC20E] mt-1">
+                    <p className="text-xs text-[#7A7B7B] group-hover:text-[#FFC20E]/80 mt-1">
                       Check against DNC registries
                     </p>
                   </div>
@@ -899,7 +794,7 @@ export default function AgentDashboard() {
                     <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#1F56A3] transition-colors">
                       Add to IDNC
                     </p>
-                    <p className="text-xs text-[#7A7B7B] group-hover:text-[#1F56A3] mt-1">
+                    <p className="text-xs text-[#7A7B7B] group-hover:text-[#1F56A3]/80 mt-1">
                       Add new IDNC entry
                     </p>
                   </div>
@@ -918,7 +813,7 @@ export default function AgentDashboard() {
                     <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#BA2C2C] transition-colors">
                       Bulk Upload
                     </p>
-                    <p className="text-xs text-[#7A7B7B] group-hover:text-[#BA2C2C] mt-1">
+                    <p className="text-xs text-[#7A7B7B] group-hover:text-[#BA2C2C]/80 mt-1">
                       Upload CSV file
                     </p>
                   </div>
@@ -934,10 +829,10 @@ export default function AgentDashboard() {
                     <FileText className="h-5 w-5 text-white" />
                   </div>
                   <div className="text-left flex-1">
-                    <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#7A7B7B] transition-colors">
+                    <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#1F56A3] transition-colors">
                       My Entries
                     </p>
-                    <p className="text-xs text-[#7A7B7B] group-hover:text-[#7A7B7B] mt-1">
+                    <p className="text-xs text-[#7A7B7B] group-hover:text-[#1F56A3]/80 mt-1">
                       View all entries
                     </p>
                   </div>
