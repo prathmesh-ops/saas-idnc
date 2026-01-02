@@ -41,6 +41,8 @@ export default function AddEntryPage() {
   const [federalDncResults, setFederalDncResults] = useState<Array<{
     phone: string;
     inFederalDnc: boolean;
+    inInternalDnc: boolean;
+    internalDncEntry: any;
     federalDncInfo: any;
     error?: boolean;
   }>>([]);
@@ -322,7 +324,7 @@ export default function AddEntryPage() {
     }
 
     try {
-      // Step 1: Check Federal DNC status first
+      // Step 1: Check DNC status (both Federal and Internal)
       const federalDncChecks = await Promise.all(
         entries.map(async (entry) => {
           try {
@@ -330,12 +332,16 @@ export default function AddEntryPage() {
             return {
               phone: entry.phone_1,
               inFederalDnc: response.data.isInNationalDnc,
+              inInternalDnc: response.data.isInInternalDnc,
+              internalDncEntry: response.data.internalDncEntry,
               federalDncInfo: response.data.nationalDncInfo
             };
           } catch (error) {
             return {
               phone: entry.phone_1,
               inFederalDnc: false,
+              inInternalDnc: false,
+              internalDncEntry: null,
               federalDncInfo: null,
               error: true
             };
@@ -680,35 +686,77 @@ export default function AddEntryPage() {
                     Entry Successfully Added
                   </h3>
                   
-                  {/* Federal DNC Status Summary */}
+                  {/* DNC Verification Status Summary */}
                   <div className="space-y-4">
                     <div className="bg-white rounded-lg p-4 border border-green-200">
-                      <h4 className="font-semibold text-gray-900 mb-3">Federal DNC Verification Status</h4>
+                      <h4 className="font-semibold text-gray-900 mb-3">DNC Verification Status</h4>
                       <div className="space-y-2">
                         {federalDncResults.map((result, index) => (
-                          <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                            <div className="flex items-center gap-3">
+                          <div key={index} className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                            <div className="flex items-center justify-between mb-3">
                               <span className="text-sm font-medium text-gray-900">{result.phone}</span>
-                              {result.inFederalDnc ? (
-                                <div className="flex items-center gap-2">
-                                  <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-                                  <span className="text-sm text-red-600 font-medium">In Federal DNC</span>
-                                </div>
-                              ) : (
-                                <div className="flex items-center gap-2">
-                                  <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                                  <span className="text-sm text-green-600 font-medium">Clear in Federal DNC</span>
-                                </div>
-                              )}
+                              <div className="flex items-center gap-2">
+                                {result.inInternalDnc ? (
+                                  <div className="flex items-center gap-2">
+                                    <div className="w-3 h-3 bg-orange-500 rounded-full"></div>
+                                    <span className="text-sm text-orange-600 font-medium">In Internal DNC</span>
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center gap-2">
+                                    <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                                    <span className="text-sm text-green-600 font-medium">Not in Internal DNC</span>
+                                  </div>
+                                )}
+                                {result.inFederalDnc ? (
+                                  <div className="flex items-center gap-2">
+                                    <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                                    <span className="text-sm text-red-600 font-medium">In Federal DNC</span>
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center gap-2">
+                                    <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                                    <span className="text-sm text-green-600 font-medium">Not in Federal DNC</span>
+                                  </div>
+                                )}
+                              </div>
                             </div>
-                            <Button
-                              size="sm"
-                              onClick={() => router.push(`/dnc/agent/verify?number=${result.phone}`)}
-                              className="gap-2 bg-blue-600 hover:bg-blue-700 text-white"
-                            >
-                              <Shield className="h-3 w-3" />
-                              Verify this in DNC
-                            </Button>
+                            
+                            {/* Internal DNC Entry Details */}
+                            {result.inInternalDnc && result.internalDncEntry && (
+                              <div className="mt-3 p-3 bg-orange-50 rounded-lg border border-orange-200">
+                                <h5 className="text-sm font-semibold text-orange-800 mb-2">Internal DNC Entry Details:</h5>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                                  <div>
+                                    <span className="font-medium text-gray-600">Name:</span>
+                                    <span className="ml-2 text-gray-900">
+                                      {result.internalDncEntry.consumer_first_name} {result.internalDncEntry.consumer_last_name}
+                                    </span>
+                                  </div>
+                                  <div>
+                                    <span className="font-medium text-gray-600">Status:</span>
+                                    <span className="ml-2 text-gray-900 capitalize">{result.internalDncEntry.status}</span>
+                                  </div>
+                                  <div>
+                                    <span className="font-medium text-gray-600">Created:</span>
+                                    <span className="ml-2 text-gray-900">
+                                      {new Date(result.internalDncEntry.created_at).toLocaleDateString()}
+                                    </span>
+                                  </div>
+                                  {result.internalDncEntry.address && (
+                                    <div className="md:col-span-2">
+                                      <span className="font-medium text-gray-600">Address:</span>
+                                      <span className="ml-2 text-gray-900">{result.internalDncEntry.address}</span>
+                                    </div>
+                                  )}
+                                  {result.internalDncEntry.remarks && (
+                                    <div className="md:col-span-2">
+                                      <span className="font-medium text-gray-600">Remarks:</span>
+                                      <span className="ml-2 text-gray-900">{result.internalDncEntry.remarks}</span>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            )}
                           </div>
                         ))}
                       </div>
