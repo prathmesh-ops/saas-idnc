@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { PageLoader } from "@/components/ui/page-loader";
 import { toast } from "react-toastify";
+import { getApiEndpoint } from "@/lib/config";
 
 interface AuthProviderProps {
   children: React.ReactNode;
@@ -79,7 +80,7 @@ const refreshAccessToken = async (): Promise<boolean> => {
       return false;
     }
 
-    const response = await fetch("https://api-idnc.onpointsoft.com/api/v1/auth/refresh", {
+    const response = await fetch(getApiEndpoint("/api/v1/auth/refresh"), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

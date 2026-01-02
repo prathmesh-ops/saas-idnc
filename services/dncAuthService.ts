@@ -1,4 +1,5 @@
 import api from './api';
+import { getApiEndpoint } from '../lib/config';
 
 export interface LoginRequest {
   email: string;
@@ -66,7 +67,7 @@ class DNCAuthService {
   async register(data: RegisterRequest): Promise<LoginResponse> {
     try {
       // Use external API endpoint for agent signup
-      const response = await fetch('https://api-idnc.onpointsoft.com/api/v1/public/agents/signup', {
+      const response = await fetch(getApiEndpoint('/api/v1/public/agents/signup'), {
         method: 'POST',
         headers: {
           'accept': '*/*',

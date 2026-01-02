@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useSelector, useDispatch } from "react-redux";
+import { getApiEndpoint } from "@/lib/config";
 import { 
   Shield, FileCheck, Plus, Eye, History, Users, 
   Clock, AlertCircle, CheckCircle2, Edit, Archive, Trash2, 
@@ -878,7 +879,7 @@ console.log(complianceTerms, acceptanceLogs, userAcceptanceHistory,"complianceSt
         order_no: index + 1
       }));
 
-      const response = await fetch('https://api-idnc.onpointsoft.com/api/v1/compliance/ordering', {
+      const response = await fetch(getApiEndpoint('/api/v1/compliance/ordering'), {
         method: 'PUT',
         headers: {
           'accept': '*/*',

@@ -1,10 +1,9 @@
 import axios, { AxiosInstance, AxiosError } from "axios";
 import { handleApiError } from "./apiErrorHandler";
+import { getApiBaseUrl } from "../lib/config";
 
 // API Base URL
-export const API_BASE_URL = "https://api-idnc.onpointsoft.com";
-
-// export const API_BASE_URL = "http://localhost:3000";
+export const API_BASE_URL = getApiBaseUrl();
 
 // Create axios instance
 const apiClient: AxiosInstance = axios.create({

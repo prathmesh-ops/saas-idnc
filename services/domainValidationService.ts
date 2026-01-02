@@ -1,4 +1,5 @@
 import api from './api';
+import { getApiEndpoint } from '../lib/config';
 
 interface WhitelistDomain {
   id: string;
@@ -143,7 +144,7 @@ class DomainValidationService {
    */
   async resendVerificationEmail(email: string): Promise<{ success: boolean; message: string }> {
     try {
-      const response = await fetch('https://api-idnc.onpointsoft.com/api/v1/auth/resend-verification', {
+      const response = await fetch(getApiEndpoint('/api/v1/auth/resend-verification'), {
         method: 'POST',
         headers: {
           'accept': '*/*',

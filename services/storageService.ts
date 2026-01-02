@@ -1,6 +1,7 @@
 import axios from 'axios';
+import { getApiBaseUrl } from '../lib/config';
 
-const API_BASE_URL = 'https://api-idnc.onpointsoft.com/api/v1';
+const API_BASE_URL = `${getApiBaseUrl()}/api/v1`;
 
 interface PresignedUrlResponse {
   presignedUrl: string;
