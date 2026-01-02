@@ -184,12 +184,12 @@ export default function AdminDashboardPage() {
   
   // Auto-refresh for Recent Activity - optimize to reduce frequency
   useEffect(() => {
-    const interval = setInterval(() => {
+    // const interval = setInterval(() => {
       // Only refresh recent activity, not full stats
       dispatch(fetchAdminStats());
-    }, 60000); // Refresh every 60 seconds instead of 30
+    // }, 60000); // Refresh every 60 seconds instead of 30
 
-    return () => clearInterval(interval);
+    // return () => clearInterval(interval);
   }, [dispatch]);
   
   // Auto-refresh recent activity - remove console log
@@ -347,7 +347,7 @@ export default function AdminDashboardPage() {
                 Admin Overview
               </h2>
               <p className="text-sm sm:text-base text-muted-foreground">
-                Manage agents, DNC entries, and compliance for West USA
+                Manage agents, IDNC entries, and compliance for West USA
               </p>
             </div>
             
@@ -477,13 +477,13 @@ export default function AdminDashboardPage() {
             }}
           >
             <StatCard
-              title="DNC Entries"
+              title="IDNC Entries"
               value={statistics?.dncEntries.count}
               icon={FileText}
               gradient="from-[#1F56A3] to-[#192B42]"
               change={statistics?.dncEntries.percentChange > 0 ? `+${statistics?.dncEntries.percentChange}%` : `${statistics?.dncEntries.percentChange}%`}
               changePositive={statistics?.dncEntries.trend === 'up'}
-              subtitle={`${statistics?.dncEntries.activeCount} active • ${statistics?.dncEntries.removedCount} removed`}
+              subtitle={`${statistics?.dncEntries.activeCount} active • ${statistics?.dncEntries.count -statistics?.dncEntries.activeCount} inactive`}
             />
           </div>
           <div 
@@ -498,13 +498,13 @@ export default function AdminDashboardPage() {
             }}
           >
             <StatCard
-              title="Active Agents Today"
+              title="Today's Active Agents"
               value={statistics?.activeToday.count}
               icon={Activity}
               gradient="from-[#FFC20E] to-[#1F56A3]"
               change={statistics?.activeToday.percentChange > 0 ? `+${statistics?.activeToday.percentChange}%` : `${statistics?.activeToday.percentChange}%`}
               changePositive={statistics?.activeToday.trend === 'up'}
-              subtitle="Currently active agents"
+              subtitle="Active agents"
             />
           </div>
           <div 
