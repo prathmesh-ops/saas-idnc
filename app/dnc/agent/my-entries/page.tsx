@@ -939,14 +939,14 @@ export default function MyEntriesPage() {
             subtitle="Last 24 hours"
           />
           <StatCard
-            title="This Week Added Entries"
+            title="This Week Entries"
             value={statistics.thisWeek}
             icon={Calendar}
             gradient="from-[#1F56A3] to-[#FFC20E]"
             subtitle="Added this week"
           />
           <StatCard
-            title="This Month Added Entries"
+            title="This Month Entries"
             value={statistics.thisMonth}
             icon={TrendingUp}
             gradient="from-[#192B42] to-[#1F56A3]"

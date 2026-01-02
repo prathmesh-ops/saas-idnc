@@ -291,17 +291,17 @@ export default function FedDncPage() {
       "7175553456"
     ];
 
-    // Create content with comma-separated phone numbers
-    const content = samplePhoneNumbers.join(',');
+    // Create content with one phone number per line (TXT format)
+    const content = samplePhoneNumbers.join('\n');
 
     // Create blob
-    const blob = new Blob([content], { type: 'text/csv' });
+    const blob = new Blob([content], { type: 'text/plain' });
     
     // Create download link
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'federal_dnc_sample.csv';
+    link.download = 'federal_dnc_sample.txt';
     
     // Trigger download
     document.body.appendChild(link);
@@ -749,8 +749,8 @@ export default function FedDncPage() {
                           File Requirements:
                         </p>
                         <ul className="text-xs text-blue-700 mt-1 space-y-1">
-                          <li>• Plain text file (.txt format) or CSV (.csv format)</li>
-                          <li>• One phone number per line OR comma-separated phone numbers</li>
+                          <li>• Plain text file (.txt format) only</li>
+                          <li>• One phone number per line</li>
                           <li>• 10-digit US phone numbers only</li>
                           <li>• Maximum file size: 100MB</li>
                           <li>• No headers or extra formatting</li>
