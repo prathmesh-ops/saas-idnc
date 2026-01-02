@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { Shield, LogOut, Menu, Users, FileText, Activity, TrendingUp, BarChart3, LineChart as LineChartIcon, PieChart, ArrowUp, ArrowDown, Clock, CheckCircle2, XCircle, AlertCircle, ArrowRight, Search, Calendar, RotateCcw } from "lucide-react";
+import { Shield, LogOut, Menu, Users, FileText, Activity, TrendingUp, BarChart3, LineChart as LineChartIcon, PieChart, ArrowUp, ArrowDown, Clock, CheckCircle2, XCircle, AlertCircle, ArrowRight, Search, Calendar, RotateCcw, Database, Settings, UserPlus, UserMinus, Edit3, Trash2 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { useBranding } from "../../BrandingContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
@@ -11,6 +11,7 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDashboardStats, useAppDispatch } from "@/redux/hooks/useRedux";
 import { fetchAdminStats } from "@/redux/actions/adminActions";
+import { formatDistanceToNow } from "date-fns";
 import {
   LineChart,
   Line,
@@ -37,6 +38,94 @@ interface RecentActivity {
   timestamp: string;
   source: string;
 }
+
+// Helper function to get activity styling for table
+const getActivityStyleForType = (type?: string) => {
+  switch (type) {
+    case "login":
+      return { 
+        icon: CheckCircle2, 
+        bgColor: "bg-[#1F56A3]",
+        iconColor: "text-white",
+        badgeColor: "bg-blue-100 text-blue-800"
+      };
+    case "create":
+    case "bulk_create":
+      return { 
+        icon: CheckCircle2, 
+        bgColor: "bg-[#1F56A3]",
+        iconColor: "text-white",
+        badgeColor: "bg-blue-100 text-blue-800"
+      };
+    case "update":
+    case "edit":
+      return { 
+        icon: Edit3, 
+        bgColor: "bg-[#FFC20E]",
+        iconColor: "text-white",
+        badgeColor: "bg-amber-100 text-amber-800"
+      };
+    case "delete":
+    case "remove":
+      return { 
+        icon: Trash2, 
+        bgColor: "bg-[#BA2C2C]",
+        iconColor: "text-white",
+        badgeColor: "bg-red-100 text-red-800"
+      };
+    case "activate":
+    case "enable":
+      return { 
+        icon: CheckCircle2, 
+        bgColor: "bg-[#1F56A3]",
+        iconColor: "text-white",
+        badgeColor: "bg-blue-100 text-blue-800"
+      };
+    case "deactivate":
+    case "disable":
+      return { 
+        icon: AlertCircle, 
+        bgColor: "bg-[#FFC20E]",
+        iconColor: "text-white",
+        badgeColor: "bg-amber-100 text-amber-800"
+      };
+    case "upload":
+      return { 
+        icon: Database, 
+        bgColor: "bg-[#1F56A3]",
+        iconColor: "text-white",
+        badgeColor: "bg-blue-100 text-blue-800"
+      };
+    case "settings":
+      return { 
+        icon: Settings, 
+        bgColor: "bg-[#1F56A3]",
+        iconColor: "text-white",
+        badgeColor: "bg-blue-100 text-blue-800"
+      };
+    case "user_add":
+      return { 
+        icon: UserPlus, 
+        bgColor: "bg-[#1F56A3]",
+        iconColor: "text-white",
+        badgeColor: "bg-blue-100 text-blue-800"
+      };
+    case "user_remove":
+      return { 
+        icon: UserMinus, 
+        bgColor: "bg-[#BA2C2C]",
+        iconColor: "text-white",
+        badgeColor: "bg-red-100 text-red-800"
+      };
+    default:
+      return { 
+        icon: Activity, 
+        bgColor: "bg-[#1F56A3]",
+        iconColor: "text-white",
+        badgeColor: "bg-blue-100 text-blue-800"
+      };
+  }
+};
 
 export default function AdminDashboardPage() {
   const router = useRouter();
@@ -645,8 +734,8 @@ export default function AdminDashboardPage() {
         )}
 
         {/* Recent Activity */}
-        <div className="mt-8 bg-card border rounded-2xl p-4 sm:p-6 shadow-lg">
-          <div className="flex items-center justify-between mb-3 sm:mb-4">
+        <div className="mt-8 bg-card border rounded-2xl shadow-lg overflow-hidden">
+          <div className="flex items-center justify-between p-4 sm:p-6 border-b bg-gradient-to-r from-muted/30 to-muted/50">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-gradient-to-br from-[#FFC20E]/20 to-[#BA2C2C]/20 rounded-xl">
                 <Clock className="w-5 h-5 text-[#FFC20E]" />
@@ -674,32 +763,119 @@ export default function AdminDashboardPage() {
               </button>
             </div>
           </div>
-          <div className="min-h-[150px] max-h-[300px] overflow-y-auto">
+          
+          <div className="overflow-x-auto">
             {loading ? (
-              <div className="text-center py-4">
+              <div className="text-center py-8">
                 <LoadingSpinner size="md" message="Loading activity..." />
               </div>
             ) : recentActivity?.length === 0 ? (
-              <div className="text-center py-4">
-                <div className="w-10 h-10 bg-muted rounded-full flex items-center justify-center mx-auto mb-2">
-                  <Activity className="w-5 h-5 text-muted-foreground" />
+              <div className="text-center py-8">
+                <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-3">
+                  <Activity className="w-6 h-6 text-muted-foreground" />
                 </div>
                 <p className="text-sm text-muted-foreground">No recent activity</p>
               </div>
             ) : (
-              <div className="space-y-1">
-                {recentActivity?.map((activity: any, index: number) => (
-                  <ActivityListItem
-                    key={index}
-                    user={activity.userName}
-                    action={activity.message}
-                    time={formatTimestamp(activity.timestamp)}
-                    type={activity.type}
-                    module={activity.module}
-                    source={activity.source}
-                  />
-                ))}
-              </div>
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-gradient-to-r from-muted to-muted/50 border-b">
+                    <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
+                      Time
+                    </th>
+                    <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
+                      User
+                    </th>
+                    <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
+                      Activity
+                    </th>
+                    <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
+                      Module
+                    </th>
+                    <th className="text-center p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
+                      Type
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentActivity?.map((activity: any, index: number) => {
+                    const style = getActivityStyleForType(activity.type);
+                    const IconComponent = style.icon;
+                    const timestamp = new Date(activity.timestamp);
+                    
+                    return (
+                      <tr
+                        key={index}
+                        className="border-b last:border-0 hover:bg-primary/5 transition-all duration-200 group"
+                      >
+                        <td className="p-4">
+                          <div className="space-y-1">
+                            <div className="text-xs font-mono text-muted-foreground">
+                              {formatTimestamp(activity.timestamp)}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {formatDistanceToNow(timestamp, {
+                                addSuffix: true,
+                              })}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-gradient-to-br from-primary/20 to-primary/10 rounded-full flex items-center justify-center font-semibold text-primary">
+                              {activity.userName
+                                ? activity.userName
+                                  .split(" ")
+                                  .map((n: string) => n[0])
+                                  .join("")
+                                  .toUpperCase()
+                                  .slice(0, 2)
+                                : "SY"}
+                            </div>
+                            <div>
+                              <div className="font-semibold text-foreground">
+                                {activity.userName || "System"}
+                              </div>
+                              <div className="text-xs text-muted-foreground">
+                                {activity.source || "System"}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          <div className="flex items-center gap-3">
+                            <div
+                              className={`w-8 h-8 ${style.bgColor} rounded-lg flex items-center justify-center flex-shrink-0`}
+                            >
+                              <IconComponent className={`w-4 h-4 ${style.iconColor}`} />
+                            </div>
+                            <div
+                              className="text-sm text-foreground max-w-xs line-clamp-2"
+                              title={activity.message}
+                            >
+                              {activity.message}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          <span className="text-sm text-muted-foreground capitalize">
+                            {activity.module
+                              ?.replace(/_/g, " ")
+                              .replace(/\b\w/g, (char: string) => char.toUpperCase()) || "System"}
+                          </span>
+                        </td>
+                        <td className="p-4 text-center">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium capitalize ${style.badgeColor}`}
+                          >
+                            {activity.type || "unknown"}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             )}
           </div>
         </div>

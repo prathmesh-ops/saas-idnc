@@ -1243,7 +1243,7 @@ export default function ActivityLogsPage() {
                                       <Icon className="w-4 h-4" />
                                     </div>
                                     <div
-                                      className="text-sm text-foreground max-w-xs truncate"
+                                      className="text-sm text-foreground max-w-xs line-clamp-2"
                                       title={activity.description}
                                     >
                                       {activity.description}
@@ -1471,7 +1471,7 @@ export default function ActivityLogsPage() {
                 <div className="flex items-center gap-4">
                   <div className={`relative w-12 h-12 ${getActivityColor(selectedActivity.activityType)} rounded-2xl flex items-center justify-center shadow-lg transform hover:scale-105 transition-transform duration-200`}>
                     <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent rounded-2xl" />
-                    {React.createElement(getActivityIcon(selectedActivity.activityType), { className: "w-6 h-6 text-white relative z-10" })}
+                    {React.createElement(getActivityIcon(selectedActivity.activityType), { className: "w-6 h-6 relative z-10" })}
                   </div>
                   <div>
                     <h2 className="text-2xl font-bold bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">
@@ -1482,7 +1482,11 @@ export default function ActivityLogsPage() {
                         {selectedActivity.activityType}
                       </span>
                       <span className="text-slate-500 text-sm">•</span>
-                      <span className="text-slate-600 text-sm capitalize">{selectedActivity.module}</span>
+                      <span className="text-slate-600 text-sm uppercase">
+                        {selectedActivity.module
+                          ?.replace(/_/g, " ")
+                          .replace(/\b\w/g, (char) => char.toUpperCase())}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -1646,23 +1650,7 @@ export default function ActivityLogsPage() {
                       </span>
                     </div>
                   </div>
-                  {selectedActivity.expiresAt && (
-                    <div className="space-y-2">
-                      <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Expires At</label>
-                      <div className="flex items-center gap-3 p-3 bg-gradient-to-r from-slate-50 to-white border border-slate-200 rounded-lg">
-                        <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0" />
-                        <span className="text-sm font-medium text-amber-700">
-                          {new Date(selectedActivity.expiresAt).toLocaleString("en-US", {
-                            year: "numeric",
-                            month: "short",
-                            day: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </span>
-                      </div>
-                    </div>
-                  )}
+                
                 </div>
               </div>
 
@@ -1685,14 +1673,6 @@ export default function ActivityLogsPage() {
                     <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">IP Address</label>
                     <div className="p-3 bg-gradient-to-r from-slate-50 to-white border border-slate-200 rounded-lg">
                       <p className="text-sm font-medium text-slate-700">{selectedActivity.ipAddress || "Not available"}</p>
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2 space-y-2">
-                    <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">User Agent</label>
-                    <div className="p-3 bg-gradient-to-r from-slate-50 to-white border border-slate-200 rounded-lg max-h-32 overflow-y-auto">
-                      <p className="text-xs font-mono text-slate-600 break-all leading-relaxed">
-                        {selectedActivity.userAgent || "Not available"}
-                      </p>
                     </div>
                   </div>
                 </div>

@@ -132,9 +132,6 @@ export default function InternalDNCPage() {
   const [filtersCollapsed, setFiltersCollapsed] = useState(false);
   const [globalFilters, setGlobalFilters] = useState<GlobalFilterState>({
     search: "",
-    dateRange: "7days",
-    agentFilter: "all",
-    statusFilter: "all",
   });
 
   const [agents, setAgents] = useState<Array<{ id: string; name: string }>>([]);
@@ -836,7 +833,7 @@ export default function InternalDNCPage() {
               iconColor="text-[#1F56A3]"
             />
             <StatCard
-              title="Active"
+              title="Active Entries"
               value={stats.active}
               icon={CheckCircle}
               gradient="from-[#1F56A3] to-[#192B42]"
@@ -844,7 +841,7 @@ export default function InternalDNCPage() {
               iconColor="text-[#1F56A3]"
             />
             <StatCard
-              title="In-Active"
+              title="Inactive Entries"
               value={stats.removed}
               icon={XCircle}
               gradient="from-[#BA2C2C] to-[#192B42]"
@@ -852,7 +849,7 @@ export default function InternalDNCPage() {
               iconColor="text-[#BA2C2C]"
             />
             <StatCard
-              title="Added Today"
+              title="Today's Added Entries"
               value={stats.recentAdditions}
               icon={TrendingUp}
               gradient="from-[#FFC20E] to-[#1F56A3]"
@@ -860,7 +857,7 @@ export default function InternalDNCPage() {
               iconColor="text-[#FFC20E]"
             />
             <StatCard
-              title="This Week"
+              title="This Week Added Entries"
               value={stats.thisWeekCount}
               icon={Calendar}
               gradient="from-[#1F56A3] to-[#FFC20E]"
@@ -868,7 +865,7 @@ export default function InternalDNCPage() {
               iconColor="text-[#1F56A3]"
             />
             <StatCard
-              title="This Month"
+              title="This Month Added Entries"
               value={stats.thisMonthCount}
               icon={Calendar}
               gradient="from-[#192B42] to-[#1F56A3]"

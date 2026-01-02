@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Shield, LogOut, Menu, Settings, Save, Globe, Plus, Trash2, Edit, Users, Mail, Building, Loader2, X } from "lucide-react";
+import { Shield, LogOut, Menu, Settings, Save, Globe, Plus, Trash2, Edit, Users, Mail, Building, Loader2, X, Power } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { toast } from "react-toastify";
@@ -13,8 +13,8 @@ interface WhitelistDomain {
   id: string;
   domain: string;
   status: "active" | "inactive";
-  createdAt: string;
-  updatedAt?: string;
+  created_at: string;
+  updated_at?: string;
   description?: string;
 }
 
@@ -66,6 +66,14 @@ export default function SettingsPage() {
     description: "",
     status: "active" as "active" | "inactive",
   });
+  
+  // Confirmation modal states
+  const [confirmAction, setConfirmAction] = useState<{
+    type: "deactivate" | "delete";
+    domainId: string;
+    domainName: string;
+    currentStatus?: "active" | "inactive";
+  } | null>(null);
 console.log(newDomain,"newDomain")
 
   // Whitelist Domain Management Functions
@@ -142,42 +150,59 @@ console.log(newDomain,"newDomain")
   };
 
   const handleDeleteDomain = async (id: string) => {
-    // Get organization ID with fallback
-    const organizationId = user?.organization_id || "41"; // Fallback to 41 for testing
+    // Find the domain to get its name for the confirmation
+    const domain = whitelistDomains.find(d => d.id === id);
+    if (!domain) return;
     
-    if (!organizationId) {
-      toast.error("Organization ID not found. Please log in again.");
-      return;
-    }
-    
-    try {
-      const { default: whitelistDomainService } = await import("@/services/whitelistDomainService");
-      await whitelistDomainService.delete(parseInt(organizationId), id);
-      toast.success("Domain deleted successfully!");
-      loadWhitelistDomains(); // Reload the list
-    } catch (error: any) {
-      console.error("Delete domain error:", error);
-      toast.error(error.message || "Failed to delete domain");
-    }
+    setConfirmAction({
+      type: "delete",
+      domainId: id,
+      domainName: domain.domain
+    });
   };
 
   const handleToggleDomainStatus = async (id: string, currentStatus: "active" | "inactive") => {
-    // Get organization ID with fallback
-    const organizationId = user?.organization_id || "41"; // Fallback to 41 for testing
+    // Find the domain to get its name for the confirmation
+    const domain = whitelistDomains.find(d => d.id === id);
+    if (!domain) return;
+    
+    setConfirmAction({
+      type: "deactivate",
+      domainId: id,
+      domainName: domain.domain,
+      currentStatus
+    });
+  };
+
+  const handleConfirmAction = async () => {
+    if (!confirmAction) return;
+    
+    const { type, domainId, currentStatus } = confirmAction;
+    const organizationId = user?.organization_id || "41";
     
     if (!organizationId) {
       toast.error("Organization ID not found. Please log in again.");
+      setConfirmAction(null);
       return;
     }
     
     try {
       const { default: whitelistDomainService } = await import("@/services/whitelistDomainService");
-      await whitelistDomainService.toggleStatus(parseInt(organizationId), id, currentStatus);
-      toast.success(`Domain ${currentStatus === "active" ? "deactivated" : "activated"} successfully!`);
+      
+      if (type === "delete") {
+        await whitelistDomainService.delete(parseInt(organizationId), domainId);
+        toast.success("Domain deleted successfully!");
+      } else if (type === "deactivate") {
+        await whitelistDomainService.toggleStatus(parseInt(organizationId), domainId, currentStatus!);
+        toast.success(`Domain ${currentStatus === "active" ? "deactivated" : "activated"} successfully!`);
+      }
+      
       loadWhitelistDomains(); // Reload the list
     } catch (error: any) {
-      console.error("Toggle domain status error:", error);
-      toast.error(error.message || "Failed to toggle domain status");
+      console.error(`${type} domain error:`, error);
+      toast.error(error.message || `Failed to ${type} domain`);
+    } finally {
+      setConfirmAction(null);
     }
   };
 
@@ -238,7 +263,7 @@ console.log(newDomain,"newDomain")
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <Globe className="w-5 h-5 text-primary" />
-                        <div>
+                        <div className="flex gap-4">
                           <h4 className="font-semibold text-foreground">{domain.domain}</h4>
                           <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                             domain.status === "active" 
@@ -252,23 +277,33 @@ console.log(newDomain,"newDomain")
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => handleToggleDomainStatus(domain.id, domain.status)}
-                          className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
+                          className={`group relative px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
                             domain.status === "active"
-                              ? "bg-yellow-100 text-yellow-800 hover:bg-yellow-200"
-                              : "bg-green-100 text-green-800 hover:bg-green-200"
+                              ? "bg-gradient-to-r from-amber-50 to-orange-50 text-amber-700 border border-amber-200 hover:from-amber-100 hover:to-orange-100 hover:shadow-md hover:scale-[1.02]"
+                              : "bg-gradient-to-r from-emerald-50 to-green-50 text-emerald-700 border border-emerald-200 hover:from-emerald-100 hover:to-green-100 hover:shadow-md hover:scale-[1.02]"
                           }`}
                         >
-                          {domain.status === "active" ? "Deactivate" : "Activate"}
+                          {domain.status === "active" ? (
+                            <>
+                              <Power className="w-4 h-4" />
+                              Deactivate
+                            </>
+                          ) : (
+                            <>
+                              <Power className="w-4 h-4" />
+                              Activate
+                            </>
+                          )}
                         </button>
                         <button
                           onClick={() => handleEditDomain(domain)}
-                          className="p-2 bg-blue-100 text-blue-800 rounded-lg hover:bg-blue-200 transition-colors"
+                          className="group relative p-2.5 bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 rounded-xl border border-blue-200 hover:from-blue-100 hover:to-indigo-100 hover:shadow-md hover:scale-[1.02] transition-all duration-200"
                         >
                           <Edit className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => handleDeleteDomain(domain.id)}
-                          className="p-2 bg-red-100 text-red-800 rounded-lg hover:bg-red-200 transition-colors"
+                          className="group relative p-2.5 bg-gradient-to-r from-red-50 to-rose-50 text-red-700 rounded-xl border border-red-200 hover:from-red-100 hover:to-rose-100 hover:shadow-md hover:scale-[1.02] transition-all duration-200"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -281,13 +316,13 @@ console.log(newDomain,"newDomain")
                     )}
                     <div className="mt-2 text-xs text-muted-foreground">
                       <p>Last updated: {
-                        domain.updatedAt 
+                        domain.updated_at 
                           ? (() => {
-                              const date = new Date(domain.updatedAt);
+                              const date = new Date(domain.updated_at);
                               return isNaN(date.getTime()) ? 'Invalid Date' : date.toLocaleDateString();
                             })()
                           : (() => {
-                              const date = new Date(domain.createdAt);
+                              const date = new Date(domain.created_at);
                               return isNaN(date.getTime()) ? 'Invalid Date' : date.toLocaleDateString();
                             })()
                       }</p>
@@ -405,6 +440,74 @@ console.log(newDomain,"newDomain")
                   {editingDomain ? "Update Domain" : "Add Domain"}
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Modal */}
+      {confirmAction && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-card border rounded-2xl p-6 w-full max-w-md shadow-2xl">
+            <div className="flex items-center gap-4 mb-6">
+              <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
+                confirmAction.type === "delete" 
+                  ? "bg-gradient-to-br from-red-100 to-rose-100" 
+                  : confirmAction.currentStatus === "active"
+                  ? "bg-gradient-to-br from-amber-100 to-orange-100"
+                  : "bg-gradient-to-br from-emerald-100 to-green-100"
+              }`}>
+                {confirmAction.type === "delete" ? (
+                  <Trash2 className="w-6 h-6 text-red-600" />
+                ) : (
+                  <Power className={`w-6 h-6 ${
+                    confirmAction.currentStatus === "active" ? "text-amber-600" : "text-emerald-600"
+                  }`} />
+                )}
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-foreground">
+                  {confirmAction.type === "delete" 
+                    ? "Delete Domain" 
+                    : confirmAction.currentStatus === "active" 
+                    ? "Deactivate Domain" 
+                    : "Activate Domain"
+                  }
+                </h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {confirmAction.type === "delete" 
+                    ? "This action cannot be undone. The domain will be permanently removed."
+                    : `This will ${confirmAction.currentStatus === "active" ? "deactivate" : "activate"} the domain access.`
+                  }
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-muted/50 rounded-lg p-4 mb-6">
+              <p className="text-sm font-medium text-foreground">Domain:</p>
+              <p className="text-lg font-semibold text-primary mt-1">{confirmAction.domainName}</p>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => setConfirmAction(null)}
+                className="flex-1 px-4 py-3 border border-border rounded-xl font-medium hover:bg-muted transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmAction}
+                className={`flex-1 px-4 py-3 rounded-xl font-medium text-white transition-all duration-200 ${
+                  confirmAction.type === "delete"
+                    ? "bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 hover:shadow-lg"
+                    : confirmAction.currentStatus === "active"
+                    ? "bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 hover:shadow-lg"
+                    : "bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 hover:shadow-lg"
+                }`}
+              >
+                {confirmAction.type === "delete" ? "Delete Domain" : 
+                 confirmAction.currentStatus === "active" ? "Deactivate" : "Activate"}
+              </button>
             </div>
           </div>
         </div>

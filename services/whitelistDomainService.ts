@@ -13,8 +13,8 @@ interface WhitelistDomain {
   id: string;
   domain: string;
   status: "active" | "inactive";
-  createdAt: string;
-  updatedAt?: string;
+  created_at: string;
+  updated_at?: string;
   description?: string;
 }
 

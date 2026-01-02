@@ -261,6 +261,57 @@ export default function FedDncPage() {
     return errors;
   };
 
+  // Generate and download sample file
+  const downloadSampleFile = () => {
+    // Sample phone numbers (10-digit US numbers)
+    const samplePhoneNumbers = [
+      "2125551234",
+      "3125555678", 
+      "4155559012",
+      "6465553456",
+      "7185557890",
+      "9175552345",
+      "3475556789",
+      "9295550123",
+      "5165554567",
+      "7325558901",
+      "9085552345",
+      "9735556789",
+      "2015550123",
+      "6095553456",
+      "8565557890",
+      "2155552345",
+      "2675556789",
+      "4845550123",
+      "6105553456",
+      "7245557890",
+      "4125552345",
+      "5705556789",
+      "8145550123",
+      "7175553456"
+    ];
+
+    // Create content with comma-separated phone numbers
+    const content = samplePhoneNumbers.join(',');
+
+    // Create blob
+    const blob = new Blob([content], { type: 'text/csv' });
+    
+    // Create download link
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'federal_dnc_sample.csv';
+    
+    // Trigger download
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+    
+    toast.success("Sample file downloaded successfully!");
+  };
+
   const handleUpload = async () => {
     if (!selectedFile) {
       toast.error("Please select a file to upload");
@@ -566,7 +617,7 @@ export default function FedDncPage() {
                         <h3 className="text-sm font-semibold text-gray-700 mb-2">
                           File Details
                         </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
                           <div>
                             <span className="font-medium text-gray-600">
                               File ID:
@@ -698,12 +749,23 @@ export default function FedDncPage() {
                           File Requirements:
                         </p>
                         <ul className="text-xs text-blue-700 mt-1 space-y-1">
-                          <li>• Plain text file (.txt format)</li>
-                          <li>• One phone number per line</li>
+                          <li>• Plain text file (.txt format) or CSV (.csv format)</li>
+                          <li>• One phone number per line OR comma-separated phone numbers</li>
                           <li>• 10-digit US phone numbers only</li>
                           <li>• Maximum file size: 100MB</li>
                           <li>• No headers or extra formatting</li>
                         </ul>
+                        <div className="mt-3 pt-3 border-t border-blue-200">
+                          <Button
+                            onClick={downloadSampleFile}
+                            variant="outline"
+                            size="sm"
+                            className="gap-2 text-blue-700 border-blue-300 hover:bg-blue-700"
+                          >
+                            <Download className="h-4 w-4" />
+                            Download Sample File
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   </div>

@@ -45,7 +45,7 @@ export default function MyEntriesPage() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [agentFilter, setAgentFilter] = useState("All Agents");
-  const [statusFilter, setStatusFilter] = useState("All Status");
+  const [statusFilter, setStatusFilter] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -124,6 +124,19 @@ export default function MyEntriesPage() {
 
   // Collapsible Filters state
   const [filtersCollapsed, setFiltersCollapsed] = useState(false);
+
+  // Authentication check
+  useEffect(() => {
+    const checkAuthentication = () => {
+      const hasAcceptedTerms =
+        sessionStorage.getItem("user_accepted_all_terms") === "true";
+      if (!hasAcceptedTerms) {
+        router.push("/dnc/agent/terms-acceptance");
+      }
+    };
+    
+    checkAuthentication();
+  }, [router]);
 
   useEffect(() => {
     // Reset to page 1 when filters change (but not when only page changes)
@@ -917,35 +930,35 @@ export default function MyEntriesPage() {
             subtitle="All IDNC entries"
           />
           <StatCard
-            title="Active"
+            title="Active Entries"
             value={statistics.active}
             icon={CheckCircle}
             gradient="from-[#1F56A3] to-[#192B42]"
             subtitle="Currently active"
           />
           <StatCard
-            title="Removed"
+            title="Removed Entries"
             value={statistics.removed}
             icon={X}
             gradient="from-[#BA2C2C] to-[#192B42]"
             subtitle="Deactivated"
           />
           <StatCard
-            title="Recent"
+            title="Recent Entries"
             value={statistics.recentAdditions}
             icon={TrendingUp}
             gradient="from-[#FFC20E] to-[#1F56A3]"
             subtitle="Last 24 hours"
           />
           <StatCard
-            title="This Week"
+            title="This Week Added Entries"
             value={statistics.thisWeek}
             icon={Calendar}
             gradient="from-[#1F56A3] to-[#FFC20E]"
             subtitle="Added this week"
           />
           <StatCard
-            title="This Month"
+            title="This Month Added Entries"
             value={statistics.thisMonth}
             icon={TrendingUp}
             gradient="from-[#192B42] to-[#1F56A3]"
@@ -954,46 +967,53 @@ export default function MyEntriesPage() {
         </div>
 
         {/* Global Filters - Enhanced to match admin styling */}
-        <div className="bg-gradient-to-r from-muted/30 via-muted/20 to-transparent border rounded-2xl shadow-lg space-y-4">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-2">
+        <div className="bg-gradient-to-r from-muted/30 via-muted/20 to-transparent border rounded-2xl shadow-lg">
+          {/* Collapsible Header Button */}
+          <button
+            onClick={() => setFiltersCollapsed(!filtersCollapsed)}
+            className="w-full flex items-center justify-between p-4 sm:p-6 hover:bg-muted/50 transition-colors rounded-t-2xl focus:outline-none"
+          >
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary/10 rounded-xl">
+              <div className="p-2 bg-gradient-to-br from-primary/20 to-primary/10 rounded-xl">
                 <Filter className="w-5 h-5 text-primary" />
               </div>
-              <div>
-                <h3 className="font-semibold text-lg text-foreground">Filters & Search</h3>
-                <p className="text-xs text-muted-foreground">Refine your results</p>
+              <div className="text-left">
+                <h3 className="text-lg font-semibold text-foreground">Filters & Search</h3>
+                <p className="text-xs text-muted-foreground">
+                  {searchQuery || statusFilter || startDate || endDate
+                    ? `${[searchQuery, statusFilter, startDate, endDate].filter(Boolean).length} filters active` 
+                    : "No filters applied"
+                  }
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setFiltersCollapsed(!filtersCollapsed)}
-                className="text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all"
-              >
+              {(searchQuery || statusFilter || startDate || endDate) && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleReset();
+                  }}
+                  className="text-xs text-muted-foreground hover:text-foreground px-2 py-1 rounded-md border border-border hover:bg-muted transition-colors"
+                >
+                  Clear All
+                </button>
+              )}
+              <div className="p-1 rounded-md hover:bg-muted transition-colors">
                 {filtersCollapsed ? (
-                  <ChevronDown className="w-4 h-4" />
+                  <ChevronDown className="w-5 h-5 text-muted-foreground" />
                 ) : (
-                  <ChevronUp className="w-4 h-4" />
+                  <ChevronUp className="w-5 h-5 text-muted-foreground" />
                 )}
-                {filtersCollapsed ? 'Show' : 'Hide'}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleReset}
-                className="text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all"
-              >
-                Reset All
-              </Button>
+              </div>
             </div>
-          </div>
-
-          {/* Collapsible Filters */}
-          {!filtersCollapsed && (
-            <div className="space-y-4 animate-in slide-in-from-top-2 duration-200">
+          </button>
+          
+          {/* Filter Content */}
+          <div className={`transition-all duration-300 ease-in-out ${
+            filtersCollapsed ? 'max-h-0 overflow-hidden' : 'max-h-[1000px] overflow-visible'
+          }`}>
+            <div className="px-4 sm:px-6 pb-4 sm:pb-6" tabIndex={-1}>
               {/* Filters */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Search */}
@@ -1006,7 +1026,6 @@ export default function MyEntriesPage() {
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
                     <input
                       type="text"
-                      placeholder="Search entries..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       className="w-full pl-10 pr-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 focus:border-primary transition-all"
@@ -1070,14 +1089,24 @@ export default function MyEntriesPage() {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex gap-3 pt-2">
+              <div className="flex gap-3 pt-4">
                 <Button onClick={handleExport} variant="outline" size="sm" className="gap-2 bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200 hover:text-emerald-600 text-emerald-700 hover:shadow-md transition-all">
                   <Download className="h-4 w-4" />
                   Export CSV
                 </Button>
+                {/* // To be enhanced */}
+                {/* <Button 
+                  onClick={() => setIsDrawerOpen(true)} 
+                  variant="outline" 
+                  size="sm" 
+                  className="gap-2 bg-gradient-to-r from-blue-50 to-indigo-50 hover:bg-gray-50 hover:text-blue-600 border-blue-200 text-blue-700 hover:shadow-md transition-all"
+                >
+                  <SlidersHorizontal className="h-4 w-4" />
+                  Advanced Filters
+                </Button> */}
               </div>
             </div>
-          )}
+          </div>
         </div>
 
         {/* Entries Table - Modern Design */}
