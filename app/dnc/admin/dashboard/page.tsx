@@ -305,7 +305,7 @@ export default function AdminDashboardPage() {
     setStartDate("");
     setEndDate("");
   };
-
+console.log(statistics,"statistics")
   const formatTimestamp = (timestamp: string) => {
     const date = new Date(timestamp);
     const now = new Date();
@@ -460,7 +460,7 @@ export default function AdminDashboardPage() {
           >
             <StatCard
               title="Total Agents"
-              value={statistics?.totalAgents.count}
+              value={statistics?.totalAgents.activeCount}
               icon={Users}
               gradient="from-[#1F56A3] to-[#192B42]"
               change={statistics?.totalAgents.percentChange > 0 ? `+${statistics?.totalAgents.percentChange}%` : `${statistics?.totalAgents.percentChange}%`}

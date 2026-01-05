@@ -34,6 +34,7 @@ interface Statistics {
     count: number;
     percentChange: number;
     trend: 'up' | 'down' | 'stable';
+    activeCount?:any;
   };
   dncEntries: {
     count: number;
