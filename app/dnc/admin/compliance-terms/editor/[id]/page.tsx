@@ -121,7 +121,7 @@ console.log(complianceTerms,"complianceTerms")
 console.log(complianceTerms,"complianceTerms")
   // Load existing compliance term if editing
   useEffect(() => {
-    if (isEdit && params.id && complianceTerms.data.length >0 ) {
+    if (isEdit && params.id && complianceTerms?.data && complianceTerms.data.length > 0) {
       //@ts-ignore
       const existingTerm = complianceTerms.data.find(
         (term: any) => term.id === params.id

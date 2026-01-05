@@ -100,7 +100,8 @@ interface FetchComplianceRequestAction {
 interface FetchComplianceSuccessAction {
   type: typeof COMPLIANCE_ACTIONS.FETCH_COMPLIANCE_SUCCESS;
   payload: {
-    items: ComplianceTerm[];
+    data?: ComplianceTerm[];
+    items?: ComplianceTerm[];
     total: number;
     page: number;
     limit: number;

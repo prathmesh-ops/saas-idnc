@@ -75,8 +75,8 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
       {/* Logo Header */}
       <div className="p-4 sm:p-6 border-b border-white/10">
         <div className="flex flex-col items-center gap-3">
-          <div className="p-2 sm:p-3 bg-gradient-to-br from-white/10 to-white/5 rounded-2xl backdrop-blur-sm">
-            <WestUSALogo size="lg" variant="dark" />
+          <div className="p-2 sm:p-3 bg-gradient-to-br from-white to-white rounded-2xl backdrop-blur-sm">
+            <WestUSALogo size="lg" variant="light" />
           </div>
           <div className="text-xs text-white/80 font-semibold tracking-wider">ADMIN PORTAL</div>
         </div>

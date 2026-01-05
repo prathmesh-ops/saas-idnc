@@ -51,10 +51,10 @@ export function complianceReducer(
     case COMPLIANCE_ACTIONS.FETCH_COMPLIANCE_SUCCESS:
       return {
         ...state,
-        items: action.payload.items,
-        total: action.payload.total,
-        page: action.payload.page,
-        limit: action.payload.limit,
+        items: action.payload.data || action.payload.items || [],
+        total: action.payload.total || 0,
+        page: action.payload.page || 1,
+        limit: action.payload.limit || 10,
         loading: false,
         error: null,
       };
@@ -128,9 +128,11 @@ export function complianceReducer(
     case COMPLIANCE_ACTIONS.UPDATE_COMPLIANCE_SUCCESS:
       return {
         ...state,
-        items: state.items.map((item:any) =>
-          item.id === action.payload.id ? action.payload : item
-        ),
+        items: Array.isArray(state.items) 
+          ? state.items.map((item:any) =>
+              item.id === action.payload.id ? action.payload : item
+            )
+          : [],
         selectedCompliance:
           state.selectedCompliance?.id === action.payload.id
             ? action.payload
@@ -160,7 +162,9 @@ export function complianceReducer(
     case COMPLIANCE_ACTIONS.DELETE_COMPLIANCE_SUCCESS:
       return {
         ...state,
-        items: state.items.filter((item:any) => item.id !== action.payload),
+        items: Array.isArray(state.items) 
+          ? state.items.filter((item:any) => item.id !== action.payload)
+          : [],
         total: state.total - 1,
         selectedCompliance:
           state.selectedCompliance?.id === action.payload
