@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Search, Filter, RotateCcw, Download, Eye, Edit, Trash2, FileSpreadsheet, Calendar, TrendingUp, X, CheckCircle, Power, Phone, User, Clock, ChevronLeft, ChevronRight, SlidersHorizontal, Save, AlertCircle, Upload, ChevronDown, ChevronUp } from "lucide-react";
 import { AgentLayout } from "@/components/agent/AgentLayout";
@@ -62,6 +62,14 @@ export default function MyEntriesPage() {
     remarks: ""
   });
   const [editFieldErrors, setEditFieldErrors] = useState<Record<string, string>>({});
+  
+  // Refs for auto-focus on error fields
+  const firstNameRef = useRef<HTMLInputElement>(null);
+  const lastNameRef = useRef<HTMLInputElement>(null);
+  const phone1Ref = useRef<HTMLInputElement>(null);
+  const phone2Ref = useRef<HTMLInputElement>(null);
+  const addressRef = useRef<HTMLInputElement>(null);
+  const remarksRef = useRef<HTMLTextAreaElement>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
@@ -138,6 +146,29 @@ export default function MyEntriesPage() {
   useEffect(() => {
     fetchEntries();
   }, [currentPage]);
+
+  // Auto-focus on first field with error
+  useEffect(() => {
+    const errorFields = Object.keys(editFieldErrors);
+    if (errorFields.length > 0) {
+      const fieldToFocus = errorFields[0];
+      const refMap: Record<string, React.RefObject<HTMLInputElement | HTMLTextAreaElement>> = {
+        consumer_first_name: firstNameRef,
+        consumer_last_name: lastNameRef,
+        phone_1: phone1Ref,
+        phone_2: phone2Ref,
+        address: addressRef,
+        remarks: remarksRef
+      };
+      
+      const ref = refMap[fieldToFocus];
+      if (ref && ref.current) {
+        setTimeout(() => {
+          ref.current?.focus();
+        }, 100); // Small delay to ensure the drawer is rendered
+      }
+    }
+  }, [editFieldErrors]);
 
   const fetchEntries = async () => {
     setLoading(true);
@@ -1488,7 +1519,7 @@ export default function MyEntriesPage() {
                       <Edit className="h-6 w-6 text-emerald-600" />
                     </div>
                     <div>
-                      <h2 className="text-2xl font-bold text-foreground">Edit Entry</h2>
+                      <h2 className="text-2xl font-bold text-foreground">Edit IDNC Entry</h2>
                       <p className="text-sm text-muted-foreground mt-0.5">Update entry information</p>
                     </div>
                   </div>
@@ -1519,6 +1550,7 @@ export default function MyEntriesPage() {
                         First Name <span className="text-red-500">*</span>
                       </label>
                       <input
+                        ref={firstNameRef}
                         type="text"
                         value={editFormData.consumer_first_name}
                         onChange={(e) => updateEditField('consumer_first_name', e.target.value)}
@@ -1538,9 +1570,10 @@ export default function MyEntriesPage() {
                     <div className="group/input">
                       <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
                         <User className="h-4 w-4 text-emerald-600" />
-                        Last Name <span className="text-red-500">*</span>
+                        Last Name
                       </label>
                       <input
+                        ref={lastNameRef}
                         type="text"
                         value={editFormData.consumer_last_name}
                         onChange={(e) => updateEditField('consumer_last_name', e.target.value)}
@@ -1567,6 +1600,7 @@ export default function MyEntriesPage() {
                         Phone Number 1 <span className="text-red-500">*</span>
                       </label>
                       <input
+                        ref={phone1Ref}
                         type="tel"
                         value={editFormData.phone_1}
                         onChange={(e) => handleEditPhoneChange('phone_1', e.target.value)}
@@ -1591,6 +1625,7 @@ export default function MyEntriesPage() {
                         Phone Number 2
                       </label>
                       <input
+                        ref={phone2Ref}
                         type="tel"
                         value={editFormData.phone_2}
                         onChange={(e) => handleEditPhoneChange('phone_2', e.target.value)}
@@ -1618,6 +1653,7 @@ export default function MyEntriesPage() {
                       Address
                     </label>
                     <input
+                      ref={addressRef}
                       type="text"
                       value={editFormData.address}
                       onChange={(e) => updateEditField('address', e.target.value)}
@@ -1643,6 +1679,7 @@ export default function MyEntriesPage() {
                       Remarks
                     </label>
                     <textarea
+                      ref={remarksRef}
                       value={editFormData.remarks}
                       onChange={(e) => updateEditField('remarks', e.target.value)}
                       placeholder="Add any additional notes or remarks"
@@ -1915,7 +1952,7 @@ export default function MyEntriesPage() {
                         <Plus className="h-5 w-5 text-primary" />
                       </div>
                       <div>
-                        <h3 className="text-lg font-semibold text-foreground">Add New Entry</h3>
+                        <h3 className="text-lg font-semibold text-foreground">Add New IDNC Entry</h3>
                         <p className="text-xs text-muted-foreground">Create a new IDNC registry entry</p>
                       </div>
                     </div>

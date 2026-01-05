@@ -54,7 +54,7 @@ export function InternalDNCSidebar({
 }: InternalDNCSidebarProps) {
   const [formValues, setFormValues] = useState<InternalDNCFormValues>(values);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  
+
   // Refs for auto-focus
   const firstNameRef = useRef<HTMLInputElement>(null);
   const lastNameRef = useRef<HTMLInputElement>(null);
@@ -68,7 +68,7 @@ export function InternalDNCSidebar({
     setFormValues(values);
     setErrors({}); // Reset errors when form values change
   }, [values, open]);
-console.log(formValues,"formValues")
+  console.log(formValues, "formValues");
   useEffect(() => {
     if (open) {
       document.body.style.overflow = "hidden";
@@ -92,68 +92,58 @@ console.log(formValues,"formValues")
       phone2Ref,
       addressRef,
       remarksRef,
-      agentRef
+      agentRef,
     };
 
     // First Name validation
     if (!formValues.consumer_first_name?.trim()) {
       newErrors.consumer_first_name = "First name is required";
-      if (!firstErrorField) firstErrorField = 'firstNameRef';
+      if (!firstErrorField) firstErrorField = "firstNameRef";
     } else if (!/^[a-zA-Z\s]+$/.test(formValues.consumer_first_name?.trim())) {
-      newErrors.consumer_first_name = "First name can only contain letters and spaces";
-      if (!firstErrorField) firstErrorField = 'firstNameRef';
+      newErrors.consumer_first_name =
+        "First name can only contain letters and spaces";
+      if (!firstErrorField) firstErrorField = "firstNameRef";
     } else if (formValues.consumer_first_name?.trim().length < 2) {
-      newErrors.consumer_first_name = "First name must be at least 2 characters";
-      if (!firstErrorField) firstErrorField = 'firstNameRef';
-    }
-
-    // Last Name validation
-    if (!formValues.consumer_last_name?.trim()) {
-      newErrors.consumer_last_name = "Last name is required";
-      if (!firstErrorField) firstErrorField = 'lastNameRef';
-    } else if (!/^[a-zA-Z\s]+$/.test(formValues.consumer_last_name?.trim())) {
-      newErrors.consumer_last_name = "Last name can only contain letters and spaces";
-      if (!firstErrorField) firstErrorField = 'lastNameRef';
-    } else if (formValues.consumer_last_name?.trim().length < 2) {
-      newErrors.consumer_last_name = "Last name must be at least 2 characters";
-      if (!firstErrorField) firstErrorField = 'lastNameRef';
+      newErrors.consumer_first_name =
+        "First name must be at least 2 characters";
+      if (!firstErrorField) firstErrorField = "firstNameRef";
     }
 
     // Phone 1 validation
-    const phone1Digits = formValues.phone_1?.replace(/\D/g, '');
+    const phone1Digits = formValues.phone_1?.replace(/\D/g, "");
     if (!phone1Digits) {
       newErrors.phone_1 = "Phone number 1 is required";
-      if (!firstErrorField) firstErrorField = 'phone1Ref';
+      if (!firstErrorField) firstErrorField = "phone1Ref";
     } else if (!/^\d{3}-\d{3}-\d{4}$/.test(formValues.phone_1)) {
       newErrors.phone_1 = "Phone number must be in xxx-xxx-xxxx format";
-      if (!firstErrorField) firstErrorField = 'phone1Ref';
+      if (!firstErrorField) firstErrorField = "phone1Ref";
     } else if (phone1Digits.length !== 10) {
       newErrors.phone_1 = "Phone number must be exactly 10 digits";
-      if (!firstErrorField) firstErrorField = 'phone1Ref';
+      if (!firstErrorField) firstErrorField = "phone1Ref";
     }
 
     // Phone 2 validation (optional but if provided, must be in xxx-xxx-xxxx format)
     if (formValues.phone_2) {
-      const phone2Digits = formValues.phone_2?.replace(/\D/g, '');
+      const phone2Digits = formValues.phone_2?.replace(/\D/g, "");
       if (!/^\d{3}-\d{3}-\d{4}$/.test(formValues.phone_2)) {
         newErrors.phone_2 = "Phone number must be in xxx-xxx-xxxx format";
-        if (!firstErrorField) firstErrorField = 'phone2Ref';
+        if (!firstErrorField) firstErrorField = "phone2Ref";
       } else if (phone2Digits.length !== 10) {
         newErrors.phone_2 = "Phone number must be exactly 10 digits";
-        if (!firstErrorField) firstErrorField = 'phone2Ref';
+        if (!firstErrorField) firstErrorField = "phone2Ref";
       }
     }
 
-    // Remarks validation
-    if (!formValues.remarks?.trim()) {
-      newErrors.remarks = "Remarks are required";
-      if (!firstErrorField) firstErrorField = 'remarksRef';
-    }
+    // // Remarks validation
+    // if (!formValues.remarks?.trim()) {
+    //   newErrors.remarks = "Remarks are required";
+    //   if (!firstErrorField) firstErrorField = 'remarksRef';
+    // }
 
     // Agent validation
     if (!formValues.created_by_name?.trim()) {
       newErrors.created_by_name = "Agent selection is required";
-      if (!firstErrorField) firstErrorField = 'agentRef';
+      if (!firstErrorField) firstErrorField = "agentRef";
     }
 
     setErrors(newErrors);
@@ -192,14 +182,14 @@ console.log(formValues,"formValues")
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-2xl font-bold text-white">
-                {mode === "add" && "Add DNC Entry"}
-                {mode === "edit" && "Edit DNC Entry"}
-                {mode === "view" && "DNC Entry Details"}
+                {mode === "add" && "Add IDNC Entry"}
+                {mode === "edit" && "Edit IDNC Entry"}
+                {mode === "view" && "IDNC Entry Details"}
               </h2>
               <p className="text-sm text-white/80 mt-1">
                 {mode === "add" && "Register a new phone number"}
-                {mode === "edit" && "Update DNC entry information"}
-                {mode === "view" && "View DNC entry information"}
+                {mode === "edit" && "Update IDNC entry information"}
+                {mode === "view" && "View IDNC entry information"}
               </p>
             </div>
             <button
@@ -227,7 +217,7 @@ console.log(formValues,"formValues")
               value={formValues.consumer_first_name}
               onChange={(e) => {
                 // Only allow letters and spaces
-                const value = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                const value = e.target.value.replace(/[^a-zA-Z\s]/g, "");
                 setFormValues({
                   ...formValues,
                   consumer_first_name: value,
@@ -250,7 +240,7 @@ console.log(formValues,"formValues")
             <label className="block text-sm font-medium mb-2">
               <div className="flex items-center gap-2">
                 <User className="w-4 h-4 text-muted-foreground" />
-                <span>Consumer Last Name *</span>
+                <span>Consumer Last Name</span>
               </div>
             </label>
             <Input
@@ -258,7 +248,7 @@ console.log(formValues,"formValues")
               value={formValues.consumer_last_name}
               onChange={(e) => {
                 // Only allow letters and spaces
-                const value = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                const value = e.target.value.replace(/[^a-zA-Z\s]/g, "");
                 setFormValues({
                   ...formValues,
                   consumer_last_name: value,
@@ -289,11 +279,16 @@ console.log(formValues,"formValues")
               value={formValues.phone_1}
               onChange={(e) => {
                 // Format phone number as xxx-xxx-xxxx
-                let value = e.target.value.replace(/\D/g, ''); // Remove all non-digits
+                let value = e.target.value.replace(/\D/g, ""); // Remove all non-digits
                 if (value.length >= 6) {
-                  value = value.slice(0, 3) + '-' + value.slice(3, 6) + '-' + value.slice(6, 10);
+                  value =
+                    value.slice(0, 3) +
+                    "-" +
+                    value.slice(3, 6) +
+                    "-" +
+                    value.slice(6, 10);
                 } else if (value.length >= 3) {
-                  value = value.slice(0, 3) + '-' + value.slice(3, 6);
+                  value = value.slice(0, 3) + "-" + value.slice(3, 6);
                 }
                 setFormValues({ ...formValues, phone_1: value });
               }}
@@ -319,11 +314,16 @@ console.log(formValues,"formValues")
               value={formValues.phone_2}
               onChange={(e) => {
                 // Format phone number as xxx-xxx-xxxx
-                let value = e.target.value.replace(/\D/g, ''); // Remove all non-digits
+                let value = e.target.value.replace(/\D/g, ""); // Remove all non-digits
                 if (value.length >= 6) {
-                  value = value.slice(0, 3) + '-' + value.slice(3, 6) + '-' + value.slice(6, 10);
+                  value =
+                    value.slice(0, 3) +
+                    "-" +
+                    value.slice(3, 6) +
+                    "-" +
+                    value.slice(6, 10);
                 } else if (value.length >= 3) {
-                  value = value.slice(0, 3) + '-' + value.slice(3, 6);
+                  value = value.slice(0, 3) + "-" + value.slice(3, 6);
                 }
                 setFormValues({ ...formValues, phone_2: value });
               }}
@@ -374,7 +374,9 @@ console.log(formValues,"formValues")
               placeholder="Enter remarks"
               disabled={isReadOnly}
               rows={3}
-              className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background resize-none ${errors.remarks ? "border-red-500" : ""}`}
+              className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background resize-none ${
+                errors.remarks ? "border-red-500" : ""
+              }`}
               ref={remarksRef}
             />
             {errors.remarks && (
@@ -383,40 +385,42 @@ console.log(formValues,"formValues")
           </div>
 
           {/* Added By */}
-        {mode !== "edit" &&  <div>
-            <label className="block text-sm font-medium mb-2">
-              <div className="flex items-center gap-2">
-                <UserCheck className="w-4 h-4 text-muted-foreground" />
-                <span>Added By *</span>
-              </div>
-            </label>
-            <select
-              value={formValues.created_by_name}
-              onChange={(e) =>
-                setFormValues({
-                  ...formValues,
-                  created_by_name: e.target.value,
-                })
-              }
-              disabled={isReadOnly}
-              className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background ${
-                errors.created_by_name ? "border-red-500" : ""
-              }`}
-              ref={agentRef}
-            >
-              <option value="">Select agent</option>
-              {availableAgents.map((agent) => (
-                <option key={agent.id} value={agent.name}>
-                  {agent.name}
-                </option>
-              ))}
-            </select>
-            {errors.created_by_name && (
-              <p className="text-sm text-red-500 mt-1">
-                {errors.created_by_name}
-              </p>
-            )}
-          </div>}
+          {mode !== "edit" && (
+            <div>
+              <label className="block text-sm font-medium mb-2">
+                <div className="flex items-center gap-2">
+                  <UserCheck className="w-4 h-4 text-muted-foreground" />
+                  <span>Added By *</span>
+                </div>
+              </label>
+              <select
+                value={formValues.created_by_name}
+                onChange={(e) =>
+                  setFormValues({
+                    ...formValues,
+                    created_by_name: e.target.value,
+                  })
+                }
+                disabled={isReadOnly}
+                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background ${
+                  errors.created_by_name ? "border-red-500" : ""
+                }`}
+                ref={agentRef}
+              >
+                <option value="">Select agent</option>
+                {availableAgents.map((agent) => (
+                  <option key={agent.id} value={agent.name}>
+                    {agent.name}
+                  </option>
+                ))}
+              </select>
+              {errors.created_by_name && (
+                <p className="text-sm text-red-500 mt-1">
+                  {errors.created_by_name}
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Status */}
           <div>

@@ -29,6 +29,14 @@ const menuItems = [
     href: "/dnc/agent/dashboard",
   },
   {
+    id: "verify",
+    label: "Verify DNC",
+    icon: Shield,
+    gradient: "from-[#1F56A3] to-[#192B42]",
+    iconBg: "bg-gradient-to-br from-[#192B42]/20 to-[#1F56A3]/20",
+    href: "/dnc/agent/verify",
+  },
+  {
     id: "add",
     label: "Add Entry",
     icon: Plus,
@@ -43,14 +51,6 @@ const menuItems = [
     gradient: "from-[#1F56A3] to-[#192B42]",
     iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#BA2C2C]/20",
     href: "/dnc/agent/my-entries",
-  },
-  {
-    id: "verify",
-    label: "Verify DNC",
-    icon: Shield,
-    gradient: "from-[#1F56A3] to-[#192B42]",
-    iconBg: "bg-gradient-to-br from-[#192B42]/20 to-[#1F56A3]/20",
-    href: "/dnc/agent/verify",
   },
     {
     id: "profile",

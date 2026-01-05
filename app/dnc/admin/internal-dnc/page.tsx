@@ -1,7 +1,7 @@
 //@ts-nocheck
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   Plus,
@@ -125,7 +125,6 @@ export default function InternalDNCPage() {
     duplicateEntries: any[];
   } | null>(null);
   const [showResults, setShowResults] = useState(false);
-
   const [aiInsightsOpen, setAiInsightsOpen] = useState(false);
   
   // Collapsible Filters state
@@ -133,8 +132,32 @@ export default function InternalDNCPage() {
   const [globalFilters, setGlobalFilters] = useState<GlobalFilterState>({
     search: "",
   });
-
   const [agents, setAgents] = useState<Array<{ id: string; name: string }>>([]);
+  
+  // Refs for auto-focus on error fields in manual entry
+  const fieldRefs = useRef<Record<number, Record<string, HTMLInputElement | HTMLTextAreaElement | null>>>({});
+  
+  // Auto-focus on first field with error in manual entry
+  useEffect(() => {
+    const errorEntries = Object.keys(addEntryErrors);
+    if (errorEntries.length > 0) {
+      // Find the first entry with errors
+      const firstEntryIndex = parseInt(errorEntries[0]);
+      const entryErrors = addEntryErrors[firstEntryIndex];
+      
+      if (entryErrors) {
+        // Find the first field with an error in this entry
+        const firstErrorField = Object.keys(entryErrors)[0];
+        
+        const element = fieldRefs.current[firstEntryIndex]?.[firstErrorField as keyof typeof fieldRefs.current[0]];
+        if (element) {
+          setTimeout(() => {
+            element.focus();
+          }, 100); // Small delay to ensure the drawer is rendered
+        }
+      }
+    }
+  }, [addEntryErrors]);
 
   useEffect(() => {
     fetchAgents();
@@ -333,7 +356,7 @@ export default function InternalDNCPage() {
     const updated = [...addEntries];
     
     // Apply validation and formatting
-    if (field === 'consumer_first_name' || field === 'consumer_last_name') {
+    if (field === 'consumer_first_name') {
       // Remove special characters, allow only letters and spaces
       updated[index][field] = value.replace(/[^a-zA-Z\s]/g, '');
     } else if (field === 'phone_1' || field === 'phone_2') {
@@ -374,12 +397,6 @@ export default function InternalDNCPage() {
       errors.consumer_first_name = 'Invalid first name';
     }
     
-    // Validate last name
-    if (!entry.consumer_last_name.trim()) {
-      errors.consumer_last_name = 'Last name is required';
-    } else if (!/^[a-zA-Z\s]+$/.test(entry.consumer_last_name)) {
-      errors.consumer_last_name = 'Invalid last name';
-    }
     
     // Validate phone 1
     if (!entry.phone_1.trim()) {
@@ -492,7 +509,7 @@ export default function InternalDNCPage() {
       const headers = lines[0].toLowerCase().split(",");
       
       // Check for required headers
-      const requiredHeaders = ['consumer_first_name', 'consumer_last_name', 'phone_1'];
+      const requiredHeaders = ['consumer_first_name', 'phone_1'];
       const hasRequiredHeaders = requiredHeaders.some(header => 
         headers.some(h => h.includes(header))
       );
@@ -543,11 +560,11 @@ export default function InternalDNCPage() {
           rowErrors.push(firstNameValidation.error!);
         }
         
-        // Validate last name
-        const lastNameValidation = validateName(entry.consumer_last_name, "Last name");
-        if (!lastNameValidation.valid) {
-          rowErrors.push(lastNameValidation.error!);
-        }
+        // // Validate last name
+        // const lastNameValidation = validateName(entry.consumer_last_name, "Last name");
+        // if (!lastNameValidation.valid) {
+        //   rowErrors.push(lastNameValidation.error!);
+        // }
         
         // Validate phone 1
         const phone1Validation = validateAndFormatPhone(entry.phone_1);
@@ -578,7 +595,7 @@ export default function InternalDNCPage() {
           parsed.push(entry);
         }
       }
-      
+      console.log(invalidEntries, "invalidEntries");
       // Show validation results
       if (invalidEntries.length > 0) {
         const errorSummary = invalidEntries.slice(0, 5).map(
@@ -644,7 +661,7 @@ export default function InternalDNCPage() {
   };
 
   const downloadSample = () => {
-    const csvContent = "consumer_first_name,consumer_last_name,phone_1,phone_2,address,remarks\nJohn,Doe,+12345678790,+10987654321,123 Main St New York NY,Customer requested DNC\nJane,Smith,+11122334455,,456 Oak Ave Los Angeles CA,Do not contact";
+    const csvContent = "consumer_first_name,consumer_last_name,phone_1,phone_2,address,remarks\nJohn,Doe,3456787901,0987654321,123 Main St New York NY,Customer requested DNC\nJane,Smith,1112233445,,456 Oak Ave Los Angeles CA,Do not contact";
     const blob = new Blob([csvContent], { type: "text/csv" });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -1476,7 +1493,7 @@ export default function InternalDNCPage() {
                     <Plus className="h-6 w-6 text-primary" />
                   </div>
                   <div>
-                    <h2 className="text-2xl font-bold text-foreground">Add DNC Entries</h2>
+                    <h2 className="text-2xl font-bold text-foreground">Add IDNC Entries</h2>
                     <p className="text-sm text-muted-foreground mt-0.5">Register phone numbers to the Internal DNC registry</p>
                   </div>
                 </div>
@@ -1558,6 +1575,12 @@ export default function InternalDNCPage() {
                           First Name <span className="text-red-500">*</span>
                         </label>
                         <input
+                          ref={(el) => {
+                            if (!fieldRefs.current[index]) {
+                              fieldRefs.current[index] = {} as any;
+                            }
+                            fieldRefs.current[index].consumer_first_name = el;
+                          }}
                           type="text"
                           value={entry.consumer_first_name}
                           onChange={(e) => updateEntry(index, "consumer_first_name", e.target.value)}
@@ -1578,25 +1601,23 @@ export default function InternalDNCPage() {
                       <div className="group/input">
                         <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
                           <User className="h-4 w-4 text-primary" />
-                          Last Name <span className="text-red-500">*</span>
+                          Last Name
                         </label>
                         <input
+                          ref={(el) => {
+                            if (!fieldRefs.current[index]) {
+                              fieldRefs.current[index] = {} as any;
+                            }
+                            fieldRefs.current[index].consumer_last_name = el;
+                          }}
                           type="text"
                           value={entry.consumer_last_name}
                           onChange={(e) => updateEntry(index, "consumer_last_name", e.target.value)}
                           placeholder="Doe"
                           className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md ${
-                            addEntryErrors[index]?.consumer_last_name
-                              ? 'border-red-400 bg-red-50/50 focus:ring-red-500 focus:border-red-500'
-                              : 'border-border focus:ring-primary focus:border-primary'
+                           'border-border focus:ring-primary focus:border-primary'
                           }`}
                         />
-                        {addEntryErrors[index]?.consumer_last_name && (
-                          <p className="text-red-500 text-sm mt-1.5 flex items-center gap-1.5">
-                            <AlertCircle className="h-4 w-4" />
-                            {addEntryErrors[index].consumer_last_name}
-                          </p>
-                        )}
                       </div>
                     </div>
 
@@ -1608,6 +1629,12 @@ export default function InternalDNCPage() {
                           Phone Number 1 <span className="text-red-500">*</span>
                         </label>
                         <input
+                          ref={(el) => {
+                            if (!fieldRefs.current[index]) {
+                              fieldRefs.current[index] = {} as any;
+                            }
+                            fieldRefs.current[index].phone_1 = el;
+                          }}
                           type="tel"
                           value={entry.phone_1}
                           onChange={(e) => updateEntry(index, "phone_1", e.target.value)}
@@ -1631,6 +1658,12 @@ export default function InternalDNCPage() {
                           Phone Number 2
                         </label>
                         <input
+                          ref={(el) => {
+                            if (!fieldRefs.current[index]) {
+                              fieldRefs.current[index] = {} as any;
+                            }
+                            fieldRefs.current[index].phone_2 = el;
+                          }}
                           type="tel"
                           value={entry.phone_2}
                           onChange={(e) => updateEntry(index, "phone_2", e.target.value)}
@@ -1658,6 +1691,12 @@ export default function InternalDNCPage() {
                           Address
                         </label>
                         <input
+                          ref={(el) => {
+                            if (!fieldRefs.current[index]) {
+                              fieldRefs.current[index] = {} as any;
+                            }
+                            fieldRefs.current[index].address = el;
+                          }}
                           type="text"
                           value={entry.address}
                           onChange={(e) => updateEntry(index, "address", e.target.value)}
@@ -1671,6 +1710,12 @@ export default function InternalDNCPage() {
                           Remarks
                         </label>
                         <textarea
+                          ref={(el) => {
+                            if (!fieldRefs.current[index]) {
+                              fieldRefs.current[index] = {} as any;
+                            }
+                            fieldRefs.current[index].remarks = el;
+                          }}
                           value={entry.remarks}
                           onChange={(e) => updateEntry(index, "remarks", e.target.value)}
                           placeholder="Additional notes..."
@@ -1731,7 +1776,7 @@ export default function InternalDNCPage() {
                           <p>Your CSV file should contain the following columns:</p>
                           <ul className="list-disc list-inside space-y-1 ml-2">
                             <li><strong>consumer_first_name</strong> (required)</li>
-                            <li><strong>consumer_last_name</strong> (required)</li>
+                            <li><strong>consumer_last_name</strong> (optional)</li>
                             <li><strong>phone_1</strong> (required)</li>
                             <li><strong>phone_2</strong> (optional)</li>
                             <li><strong>address</strong> (optional)</li>
