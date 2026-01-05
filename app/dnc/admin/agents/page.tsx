@@ -117,7 +117,7 @@ export default function AgentManagementPage() {
   const [aiInsightsOpen, setAiInsightsOpen] = useState(false);
 
   // Collapsible Filters state
-  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
+  const [filtersCollapsed, setFiltersCollapsed] = useState(true);
 
   // Bulk Import state
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
@@ -777,7 +777,7 @@ console.log(agents,"agents")
                     id: a.id,
                     name: a.agent_name,
                   }))}
-                  showAgentFilter={false}
+                  showAgentFilter={true}
                   autoFocus={false}
                   hideHeader={true}
                 />

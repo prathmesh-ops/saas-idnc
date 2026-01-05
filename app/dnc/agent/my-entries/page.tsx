@@ -123,7 +123,7 @@ export default function MyEntriesPage() {
   const [showResults, setShowResults] = useState(false);
 
   // Collapsible Filters state
-  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
+  const [filtersCollapsed, setFiltersCollapsed] = useState(true);
 
 
   useEffect(() => {

@@ -43,7 +43,7 @@ export function GlobalFilter({
   availableAgents = [],
   showAgentFilter = true,
   showStatusFilter = true,
-  showActivityTypeFilter = false,
+  showActivityTypeFilter = true,
   statusOptions = [
     { value: "all", label: "All Status" },
     { value: "active", label: "Active" },
@@ -234,7 +234,7 @@ export function GlobalFilter({
         </div>
 
         {/* Agent Filter */}
-        {/* {showAgentFilter && (
+        {showAgentFilter && (
           <div className="space-y-2">
             <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5" />
@@ -260,7 +260,7 @@ export function GlobalFilter({
               </Select>
             </div>
           </div>
-        )} */}
+        )}
 
         {/* Status Filter */}
         {showStatusFilter && (

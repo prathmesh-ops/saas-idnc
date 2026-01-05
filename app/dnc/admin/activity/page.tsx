@@ -227,7 +227,7 @@ export default function ActivityLogsPage() {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
 
   // Collapsible Filters state
-  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
+  const [filtersCollapsed, setFiltersCollapsed] = useState(true);
 
   const [globalFilters, setGlobalFilters] = useState<GlobalFilterState>({
     search: "",
@@ -533,7 +533,7 @@ export default function ActivityLogsPage() {
                     filters={globalFilters}
                     onFiltersChange={setGlobalFilters}
                     showActivityTypeFilter={true}
-                    showStatusFilter={false}
+                    showStatusFilter={true}
                     activityTypeOptions={activityTypes}
                     activityTypeFilterLabel="Activity Type"
                     autoFocus={false}

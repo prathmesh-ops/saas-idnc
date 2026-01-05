@@ -336,7 +336,7 @@ export default function AgentManagementPage() {
               filters={globalFilters}
               onFiltersChange={setGlobalFilters}
               availableAgents={agents.map((a) => ({ id: a.id, name: a.agent_name }))}
-              showAgentFilter={false}
+              showAgentFilter={true}
             />
 
             {/* Header Actions */}

@@ -207,10 +207,13 @@ export default function AdminDashboardPage() {
     // If it's an object with weeks and datasets (new format)
     const activityData = agentActivityData as any;
     if (activityData.weeks && activityData.datasets) {
-      // Sort datasets by agent name alphabetically
+      // Sort datasets by agent name alphabetically and capitalize names
       const sortedDatasets = [...activityData.datasets].sort((a: any, b: any) => 
         a.label.localeCompare(b.label)
-      );
+      ).map((dataset: any) => ({
+        ...dataset,
+        label: dataset.label?.charAt(0)?.toUpperCase() + dataset.label?.slice(1)?.toLowerCase()
+      }));
       
       return activityData.weeks.map((week: any, index: number) => {
         const dataPoint: any = { 
@@ -699,7 +702,7 @@ export default function AdminDashboardPage() {
                     <tr key={agent.agentId} className="border-b last:border-0 hover:bg-muted/20 transition-colors">
                       <td className="p-3">
                         <div>
-                          <p className="text-sm font-medium text-foreground">{agent.agentName}</p>
+                          <p className="text-sm font-medium text-foreground">{agent.agentName?.charAt(0)?.toUpperCase() + agent.agentName?.slice(1)?.toLowerCase()}</p>
                           <p className="text-xs text-muted-foreground">{agent.email}</p>
                         </div>
                       </td>
