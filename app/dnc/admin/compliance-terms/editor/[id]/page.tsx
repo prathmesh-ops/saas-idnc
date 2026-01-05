@@ -94,7 +94,13 @@ export default function ComplianceEditorPage() {
     referenceUrl: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
-
+// Fetch compliance terms if not loaded
+console.log(complianceTerms,"complianceTerms")
+  useEffect(() => {
+  
+      dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
+    
+  }, []);
   // Fetch version history for the compliance term
   const fetchVersionHistory = useCallback(async (complianceId: string) => {
     setLoadingVersions(true);
@@ -112,11 +118,12 @@ export default function ComplianceEditorPage() {
       setLoadingVersions(false);
     }
   }, []);
-
+console.log(complianceTerms,"complianceTerms")
   // Load existing compliance term if editing
   useEffect(() => {
-    if (isEdit && params.id) {
-      const existingTerm = complianceTerms.find(
+    if (isEdit && params.id && complianceTerms.data.length >0 ) {
+      //@ts-ignore
+      const existingTerm = complianceTerms.data.find(
         (term: any) => term.id === params.id
       );
       if (existingTerm) {
@@ -132,14 +139,9 @@ export default function ComplianceEditorPage() {
         fetchVersionHistory(existingTerm.id);
       }
     }
-  }, [isEdit, params.id, complianceTerms, fetchVersionHistory]);
+  }, [isEdit, params.id, complianceTerms]);
 
-  // Fetch compliance terms if not loaded
-  useEffect(() => {
-    if (complianceTerms.length === 0) {
-      dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
-    }
-  }, [dispatch, complianceTerms.length]);
+  
 
   // Handle success/error messages
   useEffect(() => {

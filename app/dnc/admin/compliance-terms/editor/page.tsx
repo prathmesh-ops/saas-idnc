@@ -98,7 +98,7 @@ export default function ComplianceCreatePage() {
       dispatch(clearComplianceMessages());
     }
   }, [successMessage, error, dispatch]);
-
+console.log(existingComplianceTerms,"existingComplianceTerms")
   const validateForm = useCallback(() => {
     const newErrors: Record<string, string> = {};
 
@@ -112,7 +112,7 @@ export default function ComplianceCreatePage() {
       newErrors.title = "Enter Valid Compliance Title";
     } else {
       // Check for duplicate title within the same compliance type
-      const duplicateTitle = existingComplianceTerms.find(
+      const duplicateTitle = existingComplianceTerms?.data.find(
         (term:any) => term.compliance_type === formData.type && 
         term.title.toLowerCase() === formData.title.trim().toLowerCase()
       );
