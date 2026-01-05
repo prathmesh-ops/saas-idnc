@@ -552,13 +552,6 @@ export default function TermsAcceptancePage() {
                           </span>
                         </div>
                       </div>
-                      <div className="flex items-center justify-center gap-2 text-gray-600 mt-4">
-                        <Calendar className="w-4 h-4 text-gray-400" />
-                        <span className="text-sm font-medium">
-                          Effective Date:{" "}
-                          {formatDate(currentTerm.effective_date)}
-                        </span>
-                      </div>
                     </div>
 
                     {/* Term Description */}
