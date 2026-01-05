@@ -533,16 +533,15 @@ export default function ActivityLogsPage() {
                     filters={globalFilters}
                     onFiltersChange={setGlobalFilters}
                     showActivityTypeFilter={true}
-                    showStatusFilter={true}
+                    showStatusFilter={false}
                     activityTypeOptions={activityTypes}
                     activityTypeFilterLabel="Activity Type"
                     autoFocus={false}
                     hideHeader={true}
+                    showAgentFilter={false}
                   />
                 </div>
               </div>
-            </div>
-
             {/* Selected Filters Display */}
             {(globalFilters.search || globalFilters.startDate || globalFilters.endDate || globalFilters.activityType) && (
               <div className="bg-muted/30 border rounded-xl p-4">
@@ -610,6 +609,8 @@ export default function ActivityLogsPage() {
                 </div>
               </div>
             )}
+            </div>
+
 
             <>
               {/* Summary Statistics - Using StatCard from dashboard with exact credentials */}
