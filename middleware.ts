@@ -1,18 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-const validDNCRoutes = [
-  "/dnc",
-  "/dnc/dashboard",
-  "/dnc/login",
-  "/dnc/signup",
-  "/dnc/my-entries",
-  "/dnc/add-entry",
-  "/dnc/admin/dashboard",
-  "/dnc/agent/dashboard",
-  // "/dnc/verify",
-];
-
 export async function middleware(request: NextRequest) {
   const hostname = request.headers.get("host") || "";
   const domain = hostname.split(":")[0]; // remove port
@@ -126,18 +114,8 @@ export async function middleware(request: NextRequest) {
       return response;
     }
 
-    /* Unknown /dnc/* → /dnc */
+    /* All /dnc/* routes - allow them through */
     if (url.pathname.startsWith("/dnc")) {
-      const isValid = validDNCRoutes.some(
-        route =>
-          url.pathname === route ||
-          url.pathname.startsWith(route + "/")
-      );
-
-      if (!isValid) {
-        return NextResponse.redirect(new URL("/dnc", request.url));
-      }
-
       const response = NextResponse.next();
       response.cookies.set("tenant_id", `dnc_${subdomain}`, {
         httpOnly: false,

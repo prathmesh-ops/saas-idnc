@@ -153,7 +153,6 @@ const resetRedirectingRef = () => {
         // Check if compliance popup is showing - don't clear auth data if it is
         const isCompliancePopupShowing = localStorage.getItem('compliance_popup_showing') === 'true';
         if (isCompliancePopupShowing) {
-          console.log('Compliance popup is showing - skipping auth check');
           setIsAuthenticated(true); // Keep user authenticated
           setIsChecking(false);
           return;
@@ -163,16 +162,13 @@ const resetRedirectingRef = () => {
         const user = localStorage.getItem("user");
 
         if (!token || !user) {
-          console.log('No token or user - clearing auth data');
           setIsAuthenticated(false);
-          // Clear compliance popup flag when user is not authenticated
           localStorage.removeItem('compliance_popup_showing');
           clearAuthData();
           return;
         }
 
         if (!isTokenValid(token)) {
-          console.log('Token invalid - attempting refresh');
           // Try to refresh the token
           const refreshSuccess = await refreshAccessToken();
           if (refreshSuccess) {
@@ -182,13 +178,11 @@ const resetRedirectingRef = () => {
               setIsAuthenticated(true);
               sessionStorage.setItem("was_authenticated", "true");
             } else {
-              console.log('Refresh failed - clearing auth data');
               setIsAuthenticated(false);
               clearAuthData();
             }
           } else {
             // Refresh failed, session expired
-            console.log('Refresh failed - clearing auth data');
             setIsAuthenticated(false);
             clearAuthData();
             const wasAuthenticated = sessionStorage.getItem("was_authenticated");
@@ -198,12 +192,10 @@ const resetRedirectingRef = () => {
             return;
           }
         } else {
-          console.log('Token valid - setting authenticated');
           setIsAuthenticated(true);
           sessionStorage.setItem("was_authenticated", "true");
         }
       } catch (error) {
-        console.log('checkAuth error:', error);
         setIsAuthenticated(false);
         clearAuthData();
       } finally {
@@ -218,16 +210,6 @@ const resetRedirectingRef = () => {
   /* ---------- REDIRECTION LOGIC ---------- */
 
   useEffect(() => {
-    console.log("Auth provider redirect check:", { 
-      isChecking, 
-      isAuthenticated, 
-      pathname, 
-      isPublicRoute: isPublicRoute(pathname),
-      isTermsAcceptanceRoute: isTermsAcceptanceRoute(pathname),
-      needsTerms: needsTermsAcceptance(),
-      redirectingRef: redirectingRef.current
-    });
-
     // Immediate check for agent dashboard terms acceptance - bypass redirectingRef
     if (
       isAuthenticated &&
@@ -237,10 +219,8 @@ const resetRedirectingRef = () => {
     ) {
       const user = localStorage.getItem("user");
       const role:any = user ? JSON.parse(user)?.role_code : null;
-      console.log("IMMEDIATE AGENT TERMS CHECK:", { role, userAcceptedAllTerms: localStorage.getItem("user_accepted_all_terms") });
       
       if(role==="agent" || role==="Agent"){
-        console.log("IMMEDIATE REDIRECT TO TERMS ACCEPTANCE");
         window.location.href = "/dnc/agent/terms-acceptance";
         return;
       }
@@ -265,9 +245,7 @@ const resetRedirectingRef = () => {
       redirectingRef.current = true;
        const user = localStorage.getItem("user");
       const role:any = user ? JSON.parse(user)?.role_code : null;
-      const accepted = localStorage.getItem("user_accepted_all_terms");
-      const pending = localStorage.getItem("pending_terms_count");
-      console.log("Redirecting to terms acceptance:", { role, accepted, pending, needsTerms: needsTermsAcceptance() });
+      
       if(role==="agent" || role==="Agent"){
         router.replace("/dnc/agent/terms-acceptance");
       return;
@@ -285,7 +263,6 @@ const resetRedirectingRef = () => {
       pathname !== "/dnc/login"
     ) {
       // User is authenticated and on a valid protected route, don't redirect
-      console.log("User is authenticated on protected route, staying:", pathname);
       return;
     }
 
@@ -295,28 +272,16 @@ const resetRedirectingRef = () => {
       pathname === "/dnc/agent/dashboard" &&
       needsTermsAcceptance()
     ) {
-      console.log("AGENT DASHBOARD TERMS CHECK:", {
-        isAuthenticated,
-        pathname,
-        needsTerms: needsTermsAcceptance(),
-        redirectingRef: redirectingRef.current,
-        userAcceptedAllTerms: localStorage.getItem("user_accepted_all_terms"),
-        pendingTerms: localStorage.getItem("pending_terms_count")
-      });
-      
       if (!redirectingRef.current) {
         redirectingRef.current = true;
         const user = localStorage.getItem("user");
         const role:any = user ? JSON.parse(user)?.role_code : null;
-        console.log("Agent on dashboard but needs terms - redirecting:", { role });
+        
         if(role==="agent" || role==="Agent"){
-          console.log("EXECUTING redirect to terms acceptance");
           router.replace("/dnc/agent/terms-acceptance");
           resetRedirectingRef();
         }
         return;
-      } else {
-        console.log("REDIRECT BLOCKED - redirectingRef is true");
       }
     }
 
@@ -330,14 +295,12 @@ const resetRedirectingRef = () => {
         redirectingRef.current = true;
         try {
           const role = user ? JSON.parse(user)?.role_code : null;
-          console.log(accepted,accepted === "true",role,"accepted")
           
           // Check if there's an intended URL to redirect to
           const intendedUrl = intendedUrlRef.current;
           
           if (intendedUrl && intendedUrl !== "/dnc/login" && !isTermsAcceptanceRoute(intendedUrl)) {
             // Redirect to intended URL
-            console.log("Redirecting to intended URL from terms:", intendedUrl);
             router.replace(intendedUrl);
             intendedUrlRef.current = null; // Clear after use
           } else if (role === "agent" || role === "Agent") {
@@ -380,7 +343,6 @@ const resetRedirectingRef = () => {
         const intendedUrl = intendedUrlRef.current;
         
         if (needsTermsAcceptance()) {
-          console.log("needsTermsAcceptance")
           if(role === "agent" || role === "Agent") {
             router.replace("/dnc/agent/terms-acceptance");
           } else {
@@ -388,7 +350,6 @@ const resetRedirectingRef = () => {
           }
         } else if (intendedUrl && intendedUrl !== "/dnc/login") {
           // Redirect to intended URL
-          console.log("Redirecting to intended URL:", intendedUrl);
           router.replace(intendedUrl);
           intendedUrlRef.current = null; // Clear after use
         } else if (role === "agent" || role === "Agent") {
@@ -414,36 +375,25 @@ const resetRedirectingRef = () => {
       // Check if compliance popup is showing - don't redirect if it is
       const isCompliancePopupShowing = localStorage.getItem('compliance_popup_showing') === 'true';
       if (isCompliancePopupShowing) {
-        console.log('Compliance popup is showing - skipping auth redirect');
         return;
       }
 
       const token = localStorage.getItem("access_token");
-      console.log('visibility change debug:', { 
-        hasToken: !!token, 
-        tokenValid: token ? isTokenValid(token) : 'no token',
-        compliancePopup: isCompliancePopupShowing 
-      });
       
       if (!token || !isTokenValid(token)) {
-        console.log('Visibility change: token invalid - attempting refresh');
         // Try to refresh token first
         const refreshSuccess = await refreshAccessToken();
         if (refreshSuccess) {
           const newToken = localStorage.getItem("access_token");
           if (!newToken || !isTokenValid(newToken)) {
-            console.log('Visibility change: refresh failed - clearing auth and redirecting');
             setIsAuthenticated(false);
-            // Clear compliance popup flag when authentication fails
             localStorage.removeItem('compliance_popup_showing');
             clearAuthData();
             router.replace("/dnc/login");
           }
         } else {
           // Refresh failed, clear auth and redirect to login
-          console.log('Visibility change: refresh failed - clearing auth and redirecting');
           setIsAuthenticated(false);
-          // Clear compliance popup flag when authentication fails
           localStorage.removeItem('compliance_popup_showing');
           clearAuthData();
           router.replace("/dnc/login");
