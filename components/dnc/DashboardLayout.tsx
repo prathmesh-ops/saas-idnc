@@ -45,7 +45,7 @@ export function DashboardLayout({
 
   const handleProfile = () => {
     setIsDropdownOpen(false);
-    router.push("/dnc/profile");
+    router.push("/dnc/admin/profile");
   };
 
   const getUserInfo = () => {

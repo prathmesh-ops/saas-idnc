@@ -955,6 +955,8 @@ export default function InternalDNCPage() {
                   ]}
                   autoFocus={false}
                   hideHeader={true}
+                  showActivityTypeFilter={false}
+                  showAgentFilter={false}
                 />
               </div>
             </div>
@@ -1241,7 +1243,7 @@ export default function InternalDNCPage() {
       {/* View Entry Modal - Enhanced UI */}
       {viewEntry && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-          <div className="bg-gradient-to-br from-white to-[#F8F9FA] h-[90vh] overflow-y-auto border border-[#1F56A3]/20 rounded-3xl max-w-2xl w-full p-8 shadow-2xl animate-in zoom-in-95 duration-200">
+          <div className="bg-gradient-to-br from-white to-[#F8F9FA] h-[90vh] overflow-y-auto [scrollbar-width:none] border border-[#1F56A3]/20 rounded-3xl max-w-2xl w-full p-8 shadow-2xl animate-in zoom-in-95 duration-200">
             {/* Enhanced Header */}
             <div className="flex items-center justify-between mb-8 pb-6 border-b border-[#1F56A3]/20">
               <div className="flex items-center gap-4">

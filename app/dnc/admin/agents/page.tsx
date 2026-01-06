@@ -665,6 +665,25 @@ console.log(agents,"agents")
         subtitle="Manage agents and permissions"
         sidebar={<AdminSidebar activeView={activeView} />}
       >
+         {/* Action Buttons - Moved to Top */}
+          <div className="flex justify-end mb-6">
+            <div className="flex gap-3">
+              <button
+                onClick={() => setBulkImportOpen(true)}
+                className="bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
+              >
+                <Upload className="w-5 h-5 group-hover:-translate-y-1 transition-transform duration-300" />
+                Bulk Import
+              </button>
+              <button
+                onClick={handleAddAgent}
+                className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
+              >
+                <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
+                Add New Agent
+              </button>
+            </div>
+          </div>
         <div className=" space-y-6">
           {/* Statistics Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
@@ -777,33 +796,16 @@ console.log(agents,"agents")
                     id: a.id,
                     name: a.agent_name,
                   }))}
-                  showAgentFilter={true}
+                  showAgentFilter={false}
                   autoFocus={false}
                   hideHeader={true}
+                  showActivityTypeFilter={false}
                 />
               </div>
             </div>
           </div>
 
-          {/* Action Buttons - Moved to Top */}
-          <div className="flex justify-end mb-6">
-            <div className="flex gap-3">
-              <button
-                onClick={() => setBulkImportOpen(true)}
-                className="bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
-              >
-                <Upload className="w-5 h-5 group-hover:-translate-y-1 transition-transform duration-300" />
-                Bulk Import
-              </button>
-              <button
-                onClick={handleAddAgent}
-                className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
-              >
-                <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
-                Add New Agent
-              </button>
-            </div>
-          </div>
+         
 
           {/* Header Actions */}
           <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border rounded-2xl p-6 shadow-sm">

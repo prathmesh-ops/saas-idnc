@@ -1139,7 +1139,7 @@ return (
                                 {!isOrderingMode && <ArrowUpDown className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />}
                               </div>
                             </th>
-                            <th 
+                            {/* <th 
                               onClick={() => !isOrderingMode && handleSort("effectiveDate")}
                               className={`text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground ${!isOrderingMode ? 'cursor-pointer hover:text-foreground transition-colors group' : ''}`}
                             >
@@ -1147,7 +1147,7 @@ return (
                                 <span>Effective Date</span>
                                 {!isOrderingMode && <ArrowUpDown className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />}
                               </div>
-                            </th>
+                            </th> */}
                             <th 
                               onClick={() => !isOrderingMode && handleSort("lastUpdated")}
                               className={`text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground ${!isOrderingMode ? 'cursor-pointer hover:text-foreground transition-colors group' : ''}`}
@@ -1207,15 +1207,15 @@ return (
                               </td>
                               <td className="p-4">
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#1F56A3]/10 text-[#1F56A3] dark:bg-[#1F56A3]/30 dark:text-[#1F56A3]">
-                                  v{term.version}
+                                  {term.version}
                                 </span>
                               </td>
-                              <td className="p-4">
+                              {/* <td className="p-4">
                                 <div className="flex items-center gap-2 text-sm">
                                   <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
                                   <span>{new Date(term.effectiveDate).toLocaleDateString()}</span>
                                 </div>
-                              </td>
+                              </td> */}
                               <td className="p-4">
                                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                   <Clock className="w-3.5 h-3.5" />

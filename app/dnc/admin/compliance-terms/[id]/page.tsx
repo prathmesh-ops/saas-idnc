@@ -54,6 +54,8 @@ const compareVersions = (a: string, b: string): number => {
 
 import { ComplianceTerm, ComplianceVersion } from "@/store/actions/complianceActions";
 import { AdminSidebar } from "@/components/admin-sidebar";
+import { PageLoader } from "@/components/ui/page-loader";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 export default function ComplianceDetailsPage() {
   const params = useParams();
@@ -225,7 +227,7 @@ export default function ComplianceDetailsPage() {
         sidebar={<AdminSidebar activeView="compliance" />}
       >
         <div className="flex items-center justify-center h-64">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+           <LoadingSpinner size="xl" message={"Loading Complaince Details"} />
         </div>
       </DashboardLayout>
     );
@@ -294,10 +296,10 @@ export default function ComplianceDetailsPage() {
                 {compliance.status}
               </span>
               
-              <div className="flex items-center gap-1 text-sm text-muted-foreground">
+              {/* <div className="flex items-center gap-1 text-sm text-muted-foreground">
                 <Calendar className="w-4 h-4" />
                 Effective: {new Date(compliance.effective_date).toLocaleDateString()}
-              </div>
+              </div> */}
             </div>
           </div>
 

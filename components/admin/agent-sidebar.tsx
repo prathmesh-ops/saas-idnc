@@ -88,6 +88,8 @@ export function AgentSidebar({
     const trimmedName = formValues.agent_name.trim();
     if (!trimmedName) {
       newErrors.agent_name = "Agent name is required";
+    } else if (!/^[a-zA-Z\s]+$/.test(trimmedName)) {
+      newErrors.agent_name = "Agent name should contain only letters and spaces";
     }
 
     // Email validation
@@ -192,7 +194,9 @@ export function AgentSidebar({
               type="text"
               value={formValues.agent_name}
               onChange={(e) => {
-                setFormValues({ ...formValues, agent_name: e.target.value });
+                // Only allow letters and spaces
+                const value = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                setFormValues({ ...formValues, agent_name: value });
                 // Clear name error when user starts typing
                 if (errors.agent_name) {
                   setErrors({ ...errors, agent_name: '' });
