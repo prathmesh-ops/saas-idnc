@@ -11,6 +11,7 @@ import {
   Database,
 } from "lucide-react";
 import { WestUSALogo } from "@/components/ui/WestUSALogo";
+import { usePermissions } from "@/contexts/PermissionContext";
 
 interface AgentSidebarProps {
   activeView: string;
@@ -27,6 +28,7 @@ const menuItems = [
     gradient: "from-[#1F56A3] to-[#192B42]",
     iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#192B42]/20",
     href: "/dnc/agent/dashboard",
+    requiredPermission: { module: "dnc_dashboard", permission: "view" },
   },
   {
     id: "verify",
@@ -35,6 +37,7 @@ const menuItems = [
     gradient: "from-[#1F56A3] to-[#192B42]",
     iconBg: "bg-gradient-to-br from-[#192B42]/20 to-[#1F56A3]/20",
     href: "/dnc/agent/verify",
+    requiredPermission: { module: "dnc_verification", permission: "verify" },
   },
   {
     id: "add",
@@ -43,6 +46,7 @@ const menuItems = [
     gradient: "from-[#1F56A3] to-[#192B42]",
     iconBg: "bg-gradient-to-br from-[#FFC20E]/20 to-[#1F56A3]/20",
     href: "/dnc/agent/add-entry",
+    requiredPermission: { module: "dnc_entries", permission: "create" },
   },
   {
     id: "my-entries",
@@ -51,14 +55,16 @@ const menuItems = [
     gradient: "from-[#1F56A3] to-[#192B42]",
     iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#BA2C2C]/20",
     href: "/dnc/agent/my-entries",
+    requiredPermission: { module: "dnc_entries", permission: "view_own_only" },
   },
-    {
+  {
     id: "profile",
     label: "My Profile",
     icon: User,
     gradient: "from-[#1F56A3] to-[#192B42]",
     iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#FFC20E]/20",
     href: "/dnc/agent/profile",
+    requiredPermission: { module: "dnc_agents", permission: "view_own_profile" },
   },
   {
     id: "settings",
@@ -67,6 +73,7 @@ const menuItems = [
     gradient: "from-[#1F56A3] to-[#192B42]",
     iconBg: "bg-gradient-to-br from-[#7A7B7B]/20 to-[#444444]/20",
     href: "/dnc/agent/settings",
+    requiredPermission: null, // Settings always accessible
   },
 ];
 
@@ -77,6 +84,16 @@ export function AgentSidebar({
   onCloseMobile 
 }: AgentSidebarProps) {
   const router = useRouter();
+  const { hasPermission } = usePermissions();
+
+  // Filter menu items based on permissions
+  const accessibleMenuItems = menuItems.filter((item) => {
+    if (!item.requiredPermission) return true; // Always accessible
+    return hasPermission(
+      item.requiredPermission.module,
+      item.requiredPermission.permission
+    );
+  });
 
   const handleNavigation = (href: string, viewId: string) => {
     router.push(href);
@@ -107,7 +124,12 @@ export function AgentSidebar({
 
       {/* Navigation Menu */}
       <nav className="px-3 space-y-2 flex-1">
-        {menuItems.map((item) => {
+        {accessibleMenuItems.length === 0 ? (
+          <div className="px-4 py-6 text-center">
+            <p className="text-white/60 text-sm">No menu items available. Please contact your administrator to grant permissions.</p>
+          </div>
+        ) : (
+          accessibleMenuItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeView === item.id;
           
@@ -154,7 +176,8 @@ export function AgentSidebar({
               )}
             </button>
           );
-        })}
+        })
+        )}
       </nav>
 
       {/* Bottom Section */}

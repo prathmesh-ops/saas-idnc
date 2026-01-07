@@ -23,6 +23,7 @@ import { toast } from "react-toastify";
 import Head from "next/head";
 import { generateVerificationPageSchema } from "@/lib/jsonld";
 import * as XLSX from "xlsx";
+import { usePermissions } from "@/contexts/PermissionContext";
 
 interface VerificationResult {
   phone_number: string;
@@ -53,6 +54,7 @@ interface VerificationResult {
 export default function VerifyPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { hasPermission } = usePermissions();
 
   const [activeView, setActiveView] = useState("verify");
   const [phoneNumbers, setPhoneNumbers] = useState<string[]>([""]);
@@ -885,13 +887,13 @@ export default function VerifyPage() {
                 </div>
               </div>
 
-              <Button
+            {hasPermission("dnc_verification", "bulk_verify") &&  <Button
                 onClick={() => setShowBulkUpload(true)}
                 className="gap-2 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white px-5 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
               >
                 <Upload className="h-4 w-4" />
                 Bulk Verify
-              </Button>
+              </Button>}
             </div>
           </div>
 
