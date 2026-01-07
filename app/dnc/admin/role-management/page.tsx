@@ -2,26 +2,52 @@
 
 import { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
-import { UserPlus, Shield, Settings, Trash2, Edit, Plus } from 'lucide-react';
+import { UserPlus, Shield, Settings, Trash2, Edit, Plus, Search, ChevronLeft, ChevronRight, MoreVertical, Eye, EyeOff } from 'lucide-react';
 import { DashboardLayout } from '@/components/dnc/DashboardLayout';
 import { AdminSidebar } from '@/components/admin-sidebar';
 import { Button } from '@/components/ui/button';
 import permissionService from '@/services/permissionService';
-import { Role, PermissionModule } from '@/types/permissions';
+import subAdminService from '@/services/subAdminService';
+import { Role, PermissionModule, SubAdmin, SubAdminListParams } from '@/types/permissions';
 import Link from 'next/link';
 
 export default function RoleManagementPage() {
   const [roles, setRoles] = useState<Role[]>([]);
   const [modules, setModules] = useState<PermissionModule[]>([]);
+  const [subAdmins, setSubAdmins] = useState<SubAdmin[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
+  
+  // Pagination and filtering state
+  const [pagination, setPagination] = useState({
+    current_page: 1,
+    total_pages: 1,
+    total_items: 0,
+    items_per_page: 10,
+    has_next: false,
+    has_prev: false,
+  });
+  const [filters, setFilters] = useState<SubAdminListParams>({
+    page: 1,
+    limit: 10,
+    search: '',
+    status: undefined,
+    sort_by: 'created_at',
+    sort_order: 'desc',
+  });
+  const [searchTerm, setSearchTerm] = useState('');
+  const [activeTab, setActiveTab] = useState<'roles' | 'subadmins'>('subadmins');
 
   useEffect(() => {
-    loadData();
-  }, []);
+    if (activeTab === 'roles') {
+      loadRoles();
+    } else {
+      loadSubAdmins();
+    }
+  }, [activeTab, filters]);
 
-  const loadData = async () => {
+  const loadRoles = async () => {
     try {
       setLoading(true);
       const [rolesRes, modulesRes] = await Promise.all([
@@ -38,8 +64,85 @@ export default function RoleManagementPage() {
     }
   };
 
+  const loadSubAdmins = async () => {
+    try {
+      setLoading(true);
+      const response = await subAdminService.getSubAdmins(filters);
+      setSubAdmins(response.data);
+      setPagination(response.pagination);
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to load sub-admins');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleManagePermissions = (role: Role) => {
     window.location.href = `/dnc/admin/role-management/permissions/${role.id}`;
+  };
+
+  const handleSearch = (value: string) => {
+    setSearchTerm(value);
+    setFilters(prev => ({ ...prev, search: value, page: 1 }));
+  };
+
+  const handlePageChange = (page: number) => {
+    setFilters(prev => ({ ...prev, page }));
+  };
+
+  const handleStatusFilter = (status: 'active' | 'inactive' | 'suspended' | undefined) => {
+    setFilters(prev => ({ ...prev, status, page: 1 }));
+  };
+
+  const handleSort = (sortBy: 'created_at' | 'last_name' | 'email') => {
+    setFilters(prev => ({
+      ...prev,
+      sort_by: sortBy,
+      sort_order: prev.sort_by === sortBy && prev.sort_order === 'desc' ? 'asc' : 'desc',
+      page: 1,
+    }));
+  };
+
+  const handleToggleStatus = async (id: number, currentStatus: string) => {
+    try {
+      const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
+      await subAdminService.toggleSubAdminStatus(id, newStatus);
+      toast.success(`Sub-admin status updated to ${newStatus}`);
+      loadSubAdmins();
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to update status');
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!confirm('Are you sure you want to delete this sub-admin? This action cannot be undone.')) {
+      return;
+    }
+    
+    try {
+      await subAdminService.deleteSubAdmin(id);
+      toast.success('Sub-admin deleted successfully');
+      loadSubAdmins();
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to delete sub-admin');
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'active': return 'bg-green-100 text-green-800';
+      case 'inactive': return 'bg-gray-100 text-gray-800';
+      case 'suspended': return 'bg-red-100 text-red-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
   };
 
   if (loading) {
@@ -66,130 +169,417 @@ export default function RoleManagementPage() {
       sidebar={<AdminSidebar activeView="role-management" />}
     >
       <div className="max-w-7xl mx-auto space-y-6">
+        {/* Tabs */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200">
+          <div className="border-b border-gray-200">
+            <nav className="flex -mb-px">
+              <button
+                onClick={() => setActiveTab('subadmins')}
+                className={`py-4 px-6 border-b-2 font-medium text-sm transition-colors ${
+                  activeTab === 'subadmins'
+                    ? 'border-[#1F56A3] text-[#1F56A3]'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                Sub-Admins
+              </button>
+              <button
+                onClick={() => setActiveTab('roles')}
+                className={`py-4 px-6 border-b-2 font-medium text-sm transition-colors ${
+                  activeTab === 'roles'
+                    ? 'border-[#1F56A3] text-[#1F56A3]'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                Roles & Permissions
+              </button>
+            </nav>
+          </div>
+        </div>
+
         {/* Header Actions */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-2xl font-bold text-gray-900">Role Management</h2>
-              <p className="text-gray-600 mt-1">Create sub-admins and configure role permissions</p>
+              <h2 className="text-2xl font-bold text-gray-900">
+                {activeTab === 'subadmins' ? 'Sub-Admin Management' : 'Role Management'}
+              </h2>
+              <p className="text-gray-600 mt-1">
+                {activeTab === 'subadmins' 
+                  ? 'Manage sub-admin accounts and permissions' 
+                  : 'Create sub-admins and configure role permissions'}
+              </p>
             </div>
             
-            <Link href="/dnc/admin/role-management/add-subadmin">
-              <Button className="flex items-center gap-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42]">
-                <UserPlus className="h-4 w-4" />
-                Add Sub-Admin
-              </Button>
-            </Link>
+            {activeTab === 'subadmins' ? (
+              <Link href="/dnc/admin/role-management/add-subadmin">
+                <Button className="flex items-center gap-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42]">
+                  <UserPlus className="h-4 w-4" />
+                  Add Sub-Admin
+                </Button>
+              </Link>
+            ) : null}
           </div>
         </div>
 
-        {/* Roles Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {roles.map((role) => (
-            <div 
-              key={role.id} 
-              className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow"
-            >
-              {/* Role Header */}
-              <div className="bg-gradient-to-r from-[#1F56A3] to-[#192B42] p-6 text-white">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-3 bg-white/20 rounded-xl backdrop-blur-sm">
-                      <Shield className="h-6 w-6" />
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-bold">{role.role_name}</h3>
-                      <p className="text-sm text-white/80 mt-1">{role.description}</p>
-                    </div>
+        {/* Content based on active tab */}
+        {activeTab === 'subadmins' ? (
+          <>
+            {/* Filters and Search */}
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+              <div className="flex flex-col sm:flex-row gap-4">
+                {/* Search */}
+                <div className="flex-1">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <input
+                      type="text"
+                      placeholder="Search by name, email..."
+                      value={searchTerm}
+                      onChange={(e) => handleSearch(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent"
+                    />
                   </div>
                 </div>
+                
+                {/* Status Filter */}
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handleStatusFilter(undefined)}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                      !filters.status
+                        ? 'bg-[#1F56A3] text-white'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    All
+                  </button>
+                  <button
+                    onClick={() => handleStatusFilter('active')}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                      filters.status === 'active'
+                        ? 'bg-green-100 text-green-800'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    Active
+                  </button>
+                  <button
+                    onClick={() => handleStatusFilter('inactive')}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                      filters.status === 'inactive'
+                        ? 'bg-gray-100 text-gray-800'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    Inactive
+                  </button>
+                  <button
+                    onClick={() => handleStatusFilter('suspended')}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                      filters.status === 'suspended'
+                        ? 'bg-red-100 text-red-800'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    Suspended
+                  </button>
+                </div>
               </div>
+            </div>
 
-              {/* Role Info */}
-              <div className="p-6">
-                <div className="space-y-4">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Role Code</p>
-                    <p className="text-gray-900 font-mono text-sm mt-1">{role.role_code}</p>
+            {/* Sub-Admins Table */}
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+              {loading ? (
+                <div className="flex items-center justify-center h-96">
+                  <div className="text-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#1F56A3] mx-auto mb-4"></div>
+                    <p className="text-gray-600">Loading sub-admins...</p>
+                  </div>
+                </div>
+              ) : subAdmins.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-96 text-center">
+                  <div className="p-4 bg-gray-100 rounded-full mb-4">
+                    <UserPlus className="h-8 w-8 text-gray-400" />
+                  </div>
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">
+                    {filters.search || filters.status ? 'No sub-admins found' : 'No sub-admins yet'}
+                  </h3>
+                  <p className="text-gray-600 mb-6">
+                    {filters.search || filters.status
+                      ? 'Try adjusting your search or filters'
+                      : 'Get started by adding your first sub-admin'}
+                  </p>
+                  {!filters.search && !filters.status && (
+                    <Link href="/dnc/admin/role-management/add-subadmin">
+                      <Button className="flex items-center gap-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42]">
+                        <UserPlus className="h-4 w-4" />
+                        Add Your First Sub-Admin
+                      </Button>
+                    </Link>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Sub-Admin
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Role
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Status
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
+                              onClick={() => handleSort('created_at')}>
+                            <div className="flex items-center gap-1">
+                              Created
+                              {filters.sort_by === 'created_at' && (
+                                <span className="text-[#1F56A3]">
+                                  {filters.sort_order === 'asc' ? '↑' : '↓'}
+                                </span>
+                              )}
+                            </div>
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Last Login
+                          </th>
+                          <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Actions
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {subAdmins.map((subAdmin) => (
+                          <tr key={subAdmin.id} className="hover:bg-gray-50">
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <div>
+                                <div className="text-sm font-medium text-gray-900">
+                                  {subAdmin.first_name} {subAdmin.last_name}
+                                </div>
+                                <div className="text-sm text-gray-500">{subAdmin.email}</div>
+                                {subAdmin.phone && (
+                                  <div className="text-xs text-gray-400">{subAdmin.phone}</div>
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <div className="text-sm text-gray-900">{subAdmin.role_name}</div>
+                              <div className="text-xs text-gray-500 font-mono">{subAdmin.role_code}</div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(subAdmin.status)}`}>
+                                {subAdmin.status}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                              {formatDate(subAdmin.created_at)}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                              {subAdmin.last_login ? formatDate(subAdmin.last_login) : 'Never'}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                              <div className="flex items-center justify-end gap-2">
+                                <button
+                                  onClick={() => handleToggleStatus(subAdmin.id, subAdmin.status)}
+                                  className={`p-2 rounded-lg transition-colors ${
+                                    subAdmin.status === 'active'
+                                      ? 'text-yellow-600 hover:bg-yellow-50'
+                                      : 'text-green-600 hover:bg-green-50'
+                                  }`}
+                                  title={subAdmin.status === 'active' ? 'Deactivate' : 'Activate'}
+                                >
+                                  {subAdmin.status === 'active' ? (
+                                    <EyeOff className="h-4 w-4" />
+                                  ) : (
+                                    <Eye className="h-4 w-4" />
+                                  )}
+                                </button>
+                                <Link href={`/dnc/admin/role-management/edit-subadmin/${subAdmin.id}`}>
+                                  <button
+                                    className="p-2 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors"
+                                    title="Edit"
+                                  >
+                                    <Edit className="h-4 w-4" />
+                                  </button>
+                                </Link>
+                                <button
+                                  onClick={() => handleDelete(subAdmin.id)}
+                                  className="p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors"
+                                  title="Delete"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
 
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Permission Management</p>
-                    <p className="text-gray-900 text-sm mt-1">
-                      {role.can_manage_permissions ? (
-                        <span className="inline-flex items-center gap-1 text-green-600">
-                          <span className="w-2 h-2 bg-green-600 rounded-full"></span>
-                          Configurable
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-gray-600">
-                          <span className="w-2 h-2 bg-gray-400 rounded-full"></span>
-                          Fixed
-                        </span>
-                      )}
-                    </p>
-                  </div>
-
-                  {/* Actions */}
-                  {role.can_manage_permissions && (
-                    <div className="pt-4 border-t border-gray-200">
-                      <div className="flex gap-3">
-                        <Button
-                          onClick={() => handleManagePermissions(role)}
-                          variant="outline"
-                          className="flex-1 flex items-center justify-center gap-2"
+                  {/* Pagination */}
+                  {pagination.total_pages > 1 && (
+                    <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+                      <div className="text-sm text-gray-700">
+                        Showing {((pagination.current_page - 1) * pagination.items_per_page) + 1} to{' '}
+                        {Math.min(pagination.current_page * pagination.items_per_page, pagination.total_items)} of{' '}
+                        {pagination.total_items} results
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handlePageChange(pagination.current_page - 1)}
+                          disabled={!pagination.has_prev}
+                          className="p-2 rounded-lg border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 transition-colors"
                         >
-                          <Settings className="h-4 w-4" />
-                          Manage Permissions
-                        </Button>
+                          <ChevronLeft className="h-4 w-4" />
+                        </button>
                         
-                        <Link 
-                          href={`/dnc/admin/role-management/users/${role.id}`}
-                          className="flex-1"
+                        <div className="flex items-center gap-1">
+                          {Array.from({ length: pagination.total_pages }, (_, i) => i + 1).map((page) => (
+                            <button
+                              key={page}
+                              onClick={() => handlePageChange(page)}
+                              className={`px-3 py-1 rounded-lg text-sm transition-colors ${
+                                page === pagination.current_page
+                                  ? 'bg-[#1F56A3] text-white'
+                                  : 'text-gray-700 hover:bg-gray-100'
+                              }`}
+                            >
+                              {page}
+                            </button>
+                          ))}
+                        </div>
+                        
+                        <button
+                          onClick={() => handlePageChange(pagination.current_page + 1)}
+                          disabled={!pagination.has_next}
+                          className="p-2 rounded-lg border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 transition-colors"
                         >
-                          <Button variant="outline" className="w-full flex items-center justify-center gap-2">
-                            <UserPlus className="h-4 w-4" />
-                            View Users
-                          </Button>
-                        </Link>
+                          <ChevronRight className="h-4 w-4" />
+                        </button>
                       </div>
                     </div>
                   )}
+                </>
+              )}
+            </div>
+          </>
+        ) : (
+          /* Roles Grid */
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {roles.map((role) => (
+              <div 
+                key={role.id} 
+                className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow"
+              >
+                {/* Role Header */}
+                <div className="bg-gradient-to-r from-[#1F56A3] to-[#192B42] p-6 text-white">
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="p-3 bg-white/20 rounded-xl backdrop-blur-sm">
+                        <Shield className="h-6 w-6" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-bold">{role.role_name}</h3>
+                        <p className="text-sm text-white/80 mt-1">{role.description}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Role Info */}
+                <div className="p-6">
+                  <div className="space-y-4">
+                    <div>
+                      <p className="text-sm font-medium text-gray-600">Role Code</p>
+                      <p className="text-gray-900 font-mono text-sm mt-1">{role.role_code}</p>
+                    </div>
+
+                    <div>
+                      <p className="text-sm font-medium text-gray-600">Permission Management</p>
+                      <p className="text-gray-900 text-sm mt-1">
+                        {role.can_manage_permissions ? (
+                          <span className="inline-flex items-center gap-1 text-green-600">
+                            <span className="w-2 h-2 bg-green-600 rounded-full"></span>
+                            Configurable
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-gray-600">
+                            <span className="w-2 h-2 bg-gray-400 rounded-full"></span>
+                            Fixed
+                          </span>
+                        )}
+                      </p>
+                    </div>
+
+                    {/* Actions */}
+                    {role.can_manage_permissions && (
+                      <div className="pt-4 border-t border-gray-200">
+                        <div className="flex gap-3">
+                          <Button
+                            onClick={() => handleManagePermissions(role)}
+                            variant="outline"
+                            className="flex-1 flex items-center justify-center gap-2"
+                          >
+                            <Settings className="h-4 w-4" />
+                            Manage Permissions
+                          </Button>
+                          
+                          <Link 
+                            href={`/dnc/admin/role-management/users/${role.id}`}
+                            className="flex-1"
+                          >
+                            <Button variant="outline" className="w-full flex items-center justify-center gap-2">
+                              <UserPlus className="h-4 w-4" />
+                              View Users
+                            </Button>
+                          </Link>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
 
-        {/* Info Card */}
-        <div className="bg-blue-50 border border-blue-200 rounded-xl p-6">
-          <div className="flex items-start gap-4">
-            <div className="p-3 bg-blue-100 rounded-xl">
-              <Shield className="h-6 w-6 text-blue-600" />
-            </div>
-            <div>
-              <h3 className="font-semibold text-gray-900 mb-2">About Role Management</h3>
-              <ul className="space-y-2 text-sm text-gray-700">
-                <li className="flex items-start gap-2">
-                  <span className="text-blue-600 mt-1">•</span>
-                  <span><strong>Organization Sub-Admin:</strong> Can be customized with specific permissions for your organization</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-blue-600 mt-1">•</span>
-                  <span><strong>Agent:</strong> Limited access role with customizable permissions per agent</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-blue-600 mt-1">•</span>
-                  <span><strong>Permission Inheritance:</strong> New users inherit default role permissions, but can be customized individually</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-blue-600 mt-1">•</span>
-                  <span><strong>Manage Permissions:</strong> Configure default permissions for each role that new users will receive</span>
-                </li>
-              </ul>
+        {/* Info Card - Only show on roles tab */}
+        {activeTab === 'roles' && (
+          <div className="bg-blue-50 border border-blue-200 rounded-xl p-6">
+            <div className="flex items-start gap-4">
+              <div className="p-3 bg-blue-100 rounded-xl">
+                <Shield className="h-6 w-6 text-blue-600" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-gray-900 mb-2">About Role Management</h3>
+                <ul className="space-y-2 text-sm text-gray-700">
+                  <li className="flex items-start gap-2">
+                    <span className="text-blue-600 mt-1">•</span>
+                    <span><strong>Organization Sub-Admin:</strong> Can be customized with specific permissions for your organization</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-blue-600 mt-1">•</span>
+                    <span><strong>Agent:</strong> Limited access role with customizable permissions per agent</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-blue-600 mt-1">•</span>
+                    <span><strong>Permission Inheritance:</strong> New users inherit default role permissions, but can be customized individually</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-blue-600 mt-1">•</span>
+                    <span><strong>Manage Permissions:</strong> Configure default permissions for each role that new users will receive</span>
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </DashboardLayout>
   );

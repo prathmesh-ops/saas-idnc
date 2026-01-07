@@ -72,27 +72,34 @@ export default function AddSubAdminPage() {
     e.preventDefault();
 
     if (!validateForm()) {
-      toast.error('Please fix the form errors');
       return;
     }
 
     try {
       setLoading(true);
 
-      // Create sub-admin with role_id 4 (organization_subadmin)
-      const response = await api.post('/users/create-subadmin', {
-        first_name: formData.first_name,
-        last_name: formData.last_name,
+      // Create sub-admin using the API endpoint
+      const response = await api.post('/users/sub-admin', {
+        firstName: formData.first_name,
+        lastName: formData.last_name,
         email: formData.email,
         phone: formData.phone,
         password: formData.password,
-        role_id: 4, // Organization Sub-Admin
       });
 
       toast.success('Sub-admin created successfully!');
       router.push('/dnc/admin/role-management');
     } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Failed to create sub-admin');
+      // Handle specific error cases
+      if (error.response?.status === 400) {
+        toast.error(error.response?.data?.message || 'Invalid request data');
+      } else if (error.response?.status === 403) {
+        toast.error('Insufficient permissions to create sub-admin');
+      } else if (error.response?.status === 409) {
+        toast.error('Email already exists');
+      } else {
+        toast.error(error.response?.data?.message || 'Failed to create sub-admin');
+      }
     } finally {
       setLoading(false);
     }
