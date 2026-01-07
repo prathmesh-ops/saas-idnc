@@ -30,6 +30,7 @@ import {
   XCircle,
   ChevronDown,
   ChevronUp,
+  Settings,
 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
@@ -1049,6 +1050,13 @@ console.log(agents,"agents")
                               title="Edit Agent"
                             >
                               <Edit className="w-4 h-4 text-emerald-600 group-hover/btn:scale-110 transition-transform" />
+                            </button>
+                            <button
+                              onClick={() => router.push(`/dnc/admin/permissions/manage/${agent.id}`)}
+                              className="p-2 hover:bg-purple-100 dark:hover:bg-purple-900/30 rounded-lg transition-all duration-200 group/btn"
+                              title="Manage Permissions"
+                            >
+                              <Settings className="w-4 h-4 text-purple-600 group-hover/btn:scale-110 transition-transform" />
                             </button>
                             {(agent.status || "active") === "active" ? (
                               <button

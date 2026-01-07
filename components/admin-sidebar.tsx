@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { LayoutDashboard, Users, Shield, Activity, FileCheck, Settings, Database } from "lucide-react";
+import { LayoutDashboard, Users, Shield, Activity, FileCheck, Settings, Database, UserCog } from "lucide-react";
 import { WestUSALogo } from "@/components/ui/WestUSALogo";
 
 interface AdminSidebarProps {
@@ -19,6 +19,14 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
       gradient: "from-[#1F56A3] to-[#192B42]",
       iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#192B42]/20",
       href: "/dnc/admin/dashboard"
+    },
+    {
+      id: "role-management",
+      label: "Role Management",
+      icon: UserCog,
+      gradient: "from-[#1F56A3] to-[#192B42]",
+      iconBg: "bg-gradient-to-br from-[#BA2C2C]/20 to-[#1F56A3]/20",
+      href: "/dnc/admin/role-management"
     },
     {
       id: "agents",

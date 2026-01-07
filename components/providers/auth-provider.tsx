@@ -5,6 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { PageLoader } from "@/components/ui/page-loader";
 import { toast } from "react-toastify";
 import { getApiEndpoint } from "@/lib/config";
+import { PermissionProvider } from "@/contexts/PermissionContext";
 
 interface AuthProviderProps {
   children: React.ReactNode;
@@ -416,5 +417,9 @@ const resetRedirectingRef = () => {
     return <PageLoader message="Redirecting to login..." />;
   }
 
-  return <>{children}</>;
+  return (
+    <PermissionProvider>
+      {children}
+    </PermissionProvider>
+  );
 }

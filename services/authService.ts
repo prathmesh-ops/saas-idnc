@@ -75,6 +75,7 @@ class AuthService {
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
     localStorage.removeItem("user");
+    localStorage.removeItem("user_permissions");
     localStorage.removeItem("remember_me");
     localStorage.removeItem("user_accepted_all_terms");
     localStorage.removeItem("pending_terms_count");

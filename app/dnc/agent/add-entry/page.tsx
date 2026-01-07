@@ -20,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import api from "@/services/api";
 import { toast } from "react-toastify";
+import { usePermissions } from "@/contexts/PermissionContext";
 
 interface EntryForm {
   consumer_first_name: string;
@@ -34,6 +35,7 @@ interface EntryForm {
 export default function AddEntryPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { hasPermission } = usePermissions();
   
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -664,13 +666,13 @@ export default function AddEntryPage() {
               </div>
             </div>
             
-            <Button
+           { hasPermission("dnc_entries","bulk_import") && <Button
               onClick={() => setShowBulkUpload(true)}
               className="gap-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white px-5 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
             >
               <Upload className="h-4 w-4" />
               Bulk Upload
-            </Button>
+            </Button>}
           </div>
         </div>
 
