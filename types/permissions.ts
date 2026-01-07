@@ -39,6 +39,11 @@ export interface User {
   created_at: string;
   updated_at: string;
   last_login?: string;
+  role_id?: number;
+  organization_id?: string;
+  is_active?: boolean;
+  is_verified?: boolean;
+  organization_name?: string;
 }
 
 export interface SubAdmin extends User {
@@ -48,12 +53,12 @@ export interface SubAdmin extends User {
 export interface PaginatedSubAdminsResponse {
   data: SubAdmin[];
   pagination: {
-    current_page: number;
-    total_pages: number;
-    total_items: number;
-    items_per_page: number;
-    has_next: boolean;
-    has_prev: boolean;
+    currentPage: number;
+    totalPages: number;
+    totalItems: number;
+    itemsPerPage: number;
+    hasNext: boolean;
+    hasPrev: boolean;
   };
 }
 
