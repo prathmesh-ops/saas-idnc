@@ -81,31 +81,6 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
     await fetchPermissions();
   };
 
-  // Listen for permission changes from other tabs
-  useEffect(() => {
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'user_permissions') {
-        // Permissions updated in another tab, refresh
-        fetchPermissions();
-      }
-    };
-
-    window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
-  }, []);
-
-  // Check for permission updates periodically (every 5 minutes)
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const token = localStorage.getItem('access_token');
-      if (token) {
-        fetchPermissions();
-      }
-    }, 5 * 60 * 1000); // 5 minutes
-
-    return () => clearInterval(interval);
-  }, []);
-
   return (
     <PermissionContext.Provider
       value={{
