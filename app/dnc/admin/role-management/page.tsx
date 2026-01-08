@@ -223,6 +223,7 @@ export default function RoleManagementPage() {
       default: return 'bg-gray-100 text-gray-800';
     }
   };
+const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -384,7 +385,7 @@ export default function RoleManagementPage() {
                     <p className="text-gray-600">Loading sub-admins...</p>
                   </div>
                 </div>
-              ) : subAdmins?.length === 0 ? (
+              ) : safeSubAdmins?.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-96 text-center">
                   <div className="p-4 bg-gray-100 rounded-full mb-4">
                     <UserPlus className="h-8 w-8 text-gray-400" />
@@ -438,7 +439,7 @@ export default function RoleManagementPage() {
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
-                        {subAdmins?.map((subAdmin) => (
+                        {safeSubAdmins?.map((subAdmin) => (
                           <tr key={subAdmin.id} className="hover:bg-gray-50">
                             <td className="px-6 py-4 whitespace-nowrap">
                               <div>
