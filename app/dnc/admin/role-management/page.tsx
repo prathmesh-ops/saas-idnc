@@ -377,9 +377,6 @@ export default function RoleManagementPage() {
                             Organization
                           </th>
                           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Role
-                          </th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                             Status
                           </th>
                           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
@@ -410,7 +407,17 @@ export default function RoleManagementPage() {
                                 {subAdmin.phone && (
                                   <div className="text-xs text-gray-400">{subAdmin.phone}</div>
                                 )}
-                                <div className="flex items-center gap-2 mt-1">
+                                
+                              </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <div className="text-sm text-gray-900">{subAdmin.organization_name || 'N/A'}</div>
+                              {subAdmin.organization_id && (
+                                <div className="text-xs text-gray-500 font-mono">ID: {subAdmin.organization_id}</div>
+                              )}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <div className="flex items-center gap-2 mt-1">
                                   {subAdmin.is_verified && (
                                     <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
                                       Verified
@@ -424,39 +431,19 @@ export default function RoleManagementPage() {
                                     </span>
                                   )}
                                 </div>
-                              </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm text-gray-900">{subAdmin.organization_name || 'N/A'}</div>
-                              {subAdmin.organization_id && (
-                                <div className="text-xs text-gray-500 font-mono">ID: {subAdmin.organization_id}</div>
-                              )}
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm text-gray-900">{subAdmin.role_name}</div>
-                              <div className="text-xs text-gray-500 font-mono">{subAdmin.role_code}</div>
-                              {subAdmin.role_id && (
-                                <div className="text-xs text-gray-400">Role ID: {subAdmin.role_id}</div>
-                              )}
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(subAdmin.status)}`}>
-                                {subAdmin.status}
-                              </span>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                               {formatDate(subAdmin.created_at)}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                               <div className="flex items-center justify-end gap-2">
-                                <Link href={`/dnc/admin/sub-admin-permissions/manage/${subAdmin.id}`}>
-                                  <button
-                                    className="p-2 rounded-lg text-purple-600 hover:bg-purple-50 transition-colors"
-                                    title="Manage Permissions"
-                                  >
-                                    <Key className="h-4 w-4" />
-                                  </button>
-                                </Link>
+                                <Link 
+  href={`/dnc/admin/sub-admin-permissions/manage/${subAdmin.id}`}
+  className="p-2 rounded-lg text-purple-600 hover:bg-purple-50 transition-colors"
+  title="Manage Permissions"
+>
+  <Key className="h-4 w-4" />
+</Link>
                                 <button
                                   onClick={() => handleOpenSidebar(subAdmin, 'view')}
                                   className="p-2 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors"
