@@ -117,10 +117,6 @@ export default function RoleManagementPage() {
     const { currentPage, totalPages } = pagination;
     const maxVisiblePages = 5;
     
-    if (totalPages <= maxVisiblePages) {
-      return Array.from({ length: totalPages }, (_, i) => i + 1);
-    }
-    
     const pages = [];
     const halfVisible = Math.floor(maxVisiblePages / 2);
     
