@@ -385,7 +385,7 @@ const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
                     <p className="text-gray-600">Loading sub-admins...</p>
                   </div>
                 </div>
-              ) : safeSubAdmins?.length === 0 ? (
+              ) : safeSubAdmins && safeSubAdmins?.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-96 text-center">
                   <div className="p-4 bg-gray-100 rounded-full mb-4">
                     <UserPlus className="h-8 w-8 text-gray-400" />
