@@ -33,7 +33,7 @@ export function hasRoutePermission(pathname: string, permissions: UserPermission
     return false;
   }
   
-  return modulePermissions.includes(routePermission.action);
+  return modulePermissions[routePermission.action] === true;
 }
 
 // Get the default redirect route for a user based on their permissions
