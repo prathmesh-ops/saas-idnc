@@ -650,17 +650,7 @@ console.log(statistics,"statistics")
                 }
               </BarChart>
               
-              {/* Fallback message if no data */}
-              {processedAgentActivityData?.length === 0 && (
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="text-center">
-                    <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-3">
-                      <BarChart3 className="w-6 h-6 text-muted-foreground" />
-                    </div>
-                    <p className="text-sm text-muted-foreground">No agent activity data available</p>
-                  </div>
-                </div>
-              )}
+             
             </ResponsiveContainer>
           </div>
         </div>

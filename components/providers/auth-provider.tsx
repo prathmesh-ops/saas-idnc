@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { PageLoader } from "@/components/ui/page-loader";
 import { toast } from "react-toastify";
-import { getApiEndpoint } from "@/lib/config";
+import api from "@/services/api";
 import { PermissionProvider } from "@/contexts/PermissionContext";
 
 interface AuthProviderProps {
@@ -81,20 +81,7 @@ const refreshAccessToken = async (): Promise<boolean> => {
       return false;
     }
 
-    const response = await fetch(getApiEndpoint("/api/v1/auth/refresh"), {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      "Authorization": `Bearer ${refreshToken}`
-      },
-      body: JSON.stringify({ refresh_token: refreshToken })
-    });
-
-    if (!response.ok) {
-      throw new Error("Session expired");
-    }
-
-    const data = await response.json();
+    const data = await api.post<any>("/auth/refresh", { refresh_token: refreshToken });
     
     // Update tokens in localStorage
     localStorage.setItem("access_token", data.access_token);

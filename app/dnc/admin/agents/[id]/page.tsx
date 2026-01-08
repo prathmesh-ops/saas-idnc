@@ -202,7 +202,7 @@ export default function AgentDetailsPage() {
       toast.error(error);
     }
   }, [error]);
-
+console.log(dncEntries,"dncEntries")
   // Debug logging
   useEffect(() => {
     console.log("Agent Data:", agentData);
@@ -442,7 +442,7 @@ export default function AgentDetailsPage() {
                   {agent.first_name?.charAt(0)}{agent.last_name?.charAt(0)}
                 </div>
                 <div>
-                  <h1 className="text-2xl font-bold mb-2">{fullName}</h1>
+                  <h1 className="text-2xl font-bold mb-2 text-white">{fullName}</h1>
                   <div className="flex items-center gap-3">
                     <span className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium ${
                       agent.is_active ? "bg-white/20 text-white" : "bg-white/20 text-white"
@@ -542,19 +542,9 @@ export default function AgentDetailsPage() {
                     <FileText className="w-4 h-4" />
                     Total Entries
                   </label>
-                  <p className="text-2xl font-bold text-[#1F56A3]">{stats.stats?.totalEntries || 0}</p>
+                  <p className="text-2xl font-bold text-[#1F56A3]">{stats?.totalEntries || 0}</p>
                 </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-1">
-                    <Clock className="w-4 h-4" />
-                    Last Activity
-                  </label>
-                  <p className="text-sm font-medium">
-                    {stats.stats?.lastActivity
-                      ? formatDistanceToNow(new Date(stats.stats.lastActivity), { addSuffix: true })
-                      : "No activity"}
-                  </p>
-                </div>
+                
               </div>
             </div>
           </div>
@@ -596,9 +586,9 @@ export default function AgentDetailsPage() {
               {activeTab === "activity" && (
                 <div className="space-y-4">
                   <h3 className="text-lg font-semibold mb-4">Activity Logs</h3>
-                  {stats?.recentActivityLogs?.length > 0 ? (
+                  {activityLogs?.length > 0 ? (
                     <div className="space-y-3">
-                      {stats?.recentActivityLogs?.map((log:any) => (
+                      {activityLogs?.map((log:any) => (
                         <div key={log._id} className="bg-muted/30 rounded-lg p-4 hover:bg-muted/50 transition-colors">
                           <div className="flex items-start justify-between">
                             <div className="flex-1">
@@ -639,7 +629,7 @@ export default function AgentDetailsPage() {
               {activeTab === "entries" && (
                 <div className="space-y-4">
                   <h3 className="text-lg font-semibold mb-4">Recent DNC Entries</h3>
-                  {stats?.recentIdncEntries?.length > 0 ? (
+                  {dncEntries?.length > 0 ? (
                     <div className="overflow-x-auto">
                       <table className="w-full">
                         <thead>
@@ -651,7 +641,7 @@ export default function AgentDetailsPage() {
                           </tr>
                         </thead>
                         <tbody>
-                          {stats?.recentIdncEntries?.map((entry:any) => (
+                          {dncEntries?.map((entry:any) => (
                             <tr key={entry.id} className="border-b hover:bg-muted/30">
                               <td className="py-3 px-4">
                                 <div className="font-medium">

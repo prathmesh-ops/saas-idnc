@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
-import { UserPlus, Shield, Settings, Trash2, Edit, Plus, Search, ChevronLeft, ChevronRight, MoreVertical, Eye, EyeOff } from 'lucide-react';
+import { UserPlus, Shield, Settings, Trash2, Edit, Plus, Search, ChevronLeft, ChevronRight, MoreVertical, Eye, EyeOff, Key } from 'lucide-react';
 import { DashboardLayout } from '@/components/dnc/DashboardLayout';
 import { AdminSidebar } from '@/components/admin-sidebar';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,8 @@ import permissionService from '@/services/permissionService';
 import subAdminService from '@/services/subAdminService';
 import { Role, PermissionModule, SubAdmin, SubAdminListParams } from '@/types/permissions';
 import Link from 'next/link';
+import RightSidebar from '@/components/admin/RightSidebar';
+import DeleteConfirmModal from '@/components/admin/DeleteConfirmModal';
 
 export default function RoleManagementPage() {
   const [roles, setRoles] = useState<Role[]>([]);
@@ -19,14 +21,20 @@ export default function RoleManagementPage() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   
+  // Modal and Sidebar states
+  const [selectedSubAdmin, setSelectedSubAdmin] = useState<SubAdmin | null>(null);
+  const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [sidebarMode, setSidebarMode] = useState<'view' | 'edit'>('view');
+  
   // Pagination and filtering state
   const [pagination, setPagination] = useState({
-    current_page: 1,
-    total_pages: 1,
-    total_items: 0,
-    items_per_page: 10,
-    has_next: false,
-    has_prev: false,
+    currentPage: 1,
+    totalPages: 1,
+    totalItems: 0,
+    itemsPerPage: 10,
+    hasNext: false,
+    hasPrev: false,
   });
   const [filters, setFilters] = useState<SubAdminListParams>({
     page: 1,
@@ -68,10 +76,20 @@ export default function RoleManagementPage() {
     try {
       setLoading(true);
       const response = await subAdminService.getSubAdmins(filters);
-      setSubAdmins(response.data);
-      setPagination(response.pagination);
+      console.log('Sub-admins response:', response);
+      setSubAdmins(response?.data || []);
+      setPagination(response?.pagination || {
+        currentPage: 1,
+        totalPages: 1,
+        totalItems: 0,
+        itemsPerPage: 10,
+        hasNext: false,
+        hasPrev: false,
+      });
     } catch (error: any) {
+      console.error('Load sub-admins error:', error);
       toast.error(error.message || 'Failed to load sub-admins');
+      setSubAdmins([]);
     } finally {
       setLoading(false);
     }
@@ -92,6 +110,48 @@ export default function RoleManagementPage() {
 
   const handleStatusFilter = (status: 'active' | 'inactive' | 'suspended' | undefined) => {
     setFilters(prev => ({ ...prev, status, page: 1 }));
+  };
+
+  // Smart pagination logic
+  const getVisiblePages = () => {
+    const { currentPage, totalPages } = pagination;
+    
+    // Guard against invalid pagination values
+    if (!totalPages || totalPages < 1 || !currentPage || currentPage < 1) {
+      return [];
+    }
+    
+    const maxVisiblePages = 5;
+    
+    const pages = [];
+    const halfVisible = Math.floor(maxVisiblePages / 2);
+    
+    if (currentPage <= halfVisible + 1) {
+      // Show first pages + ellipsis + last page
+      for (let i = 1; i <= maxVisiblePages - 1; i++) {
+        pages.push(i);
+      }
+      pages.push('...');
+      pages.push(totalPages);
+    } else if (currentPage >= totalPages - halfVisible) {
+      // Show first page + ellipsis + last pages
+      pages.push(1);
+      pages.push('...');
+      for (let i = totalPages - maxVisiblePages + 2; i <= totalPages; i++) {
+        pages.push(i);
+      }
+    } else {
+      // Show first page + ellipsis + current pages + ellipsis + last page
+      pages.push(1);
+      pages.push('...');
+      for (let i = currentPage - 1; i <= currentPage + 1; i++) {
+        pages.push(i);
+      }
+      pages.push('...');
+      pages.push(totalPages);
+    }
+    
+    return pages;
   };
 
   const handleSort = (sortBy: 'created_at' | 'last_name' | 'email') => {
@@ -128,6 +188,33 @@ export default function RoleManagementPage() {
     }
   };
 
+  // Modal and Sidebar handlers
+  const handleOpenSidebar = (subAdmin: SubAdmin, mode: 'view' | 'edit' = 'view') => {
+    setSelectedSubAdmin(subAdmin);
+    setSidebarMode(mode);
+    setIsRightSidebarOpen(true);
+  };
+
+  const handleCloseSidebar = () => {
+    setIsRightSidebarOpen(false);
+    setSelectedSubAdmin(null);
+    setSidebarMode('view');
+  };
+
+  const handleOpenDeleteModal = (subAdmin: SubAdmin) => {
+    setSelectedSubAdmin(subAdmin);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleCloseDeleteModal = () => {
+    setIsDeleteModalOpen(false);
+    setSelectedSubAdmin(null);
+  };
+
+  const handleSidebarDelete = (subAdmin: SubAdmin) => {
+    handleOpenDeleteModal(subAdmin);
+  };
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'active': return 'bg-green-100 text-green-800';
@@ -136,6 +223,7 @@ export default function RoleManagementPage() {
       default: return 'bg-gray-100 text-gray-800';
     }
   };
+const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -297,7 +385,7 @@ export default function RoleManagementPage() {
                     <p className="text-gray-600">Loading sub-admins...</p>
                   </div>
                 </div>
-              ) : subAdmins.length === 0 ? (
+              ) : safeSubAdmins && safeSubAdmins?.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-96 text-center">
                   <div className="p-4 bg-gray-100 rounded-full mb-4">
                     <UserPlus className="h-8 w-8 text-gray-400" />
@@ -329,7 +417,7 @@ export default function RoleManagementPage() {
                             Sub-Admin
                           </th>
                           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Role
+                            Organization
                           </th>
                           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                             Status
@@ -345,16 +433,13 @@ export default function RoleManagementPage() {
                               )}
                             </div>
                           </th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Last Login
-                          </th>
                           <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                             Actions
                           </th>
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
-                        {subAdmins.map((subAdmin) => (
+                        {safeSubAdmins?.map((subAdmin) => (
                           <tr key={subAdmin.id} className="hover:bg-gray-50">
                             <td className="px-6 py-4 whitespace-nowrap">
                               <div>
@@ -365,26 +450,58 @@ export default function RoleManagementPage() {
                                 {subAdmin.phone && (
                                   <div className="text-xs text-gray-400">{subAdmin.phone}</div>
                                 )}
+                                
                               </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm text-gray-900">{subAdmin.role_name}</div>
-                              <div className="text-xs text-gray-500 font-mono">{subAdmin.role_code}</div>
+                              <div className="text-sm text-gray-900">{subAdmin.organization_name || 'N/A'}</div>
+                              {subAdmin.organization_id && (
+                                <div className="text-xs text-gray-500 font-mono">ID: {subAdmin.organization_id}</div>
+                              )}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
-                              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(subAdmin.status)}`}>
-                                {subAdmin.status}
-                              </span>
+                              <div className="flex items-center gap-2 mt-1">
+                                  {subAdmin.is_verified && (
+                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                                      Verified
+                                    </span>
+                                  )}
+                                  {subAdmin.is_active !== undefined && (
+                                    <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium ${
+                                      subAdmin.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                                    }`}>
+                                      {subAdmin.is_active ? 'Active' : 'Inactive'}
+                                    </span>
+                                  )}
+                                </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                               {formatDate(subAdmin.created_at)}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                              {subAdmin.last_login ? formatDate(subAdmin.last_login) : 'Never'}
-                            </td>
                             <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                               <div className="flex items-center justify-end gap-2">
+                                <Link 
+  href={`/dnc/admin/sub-admin-permissions/manage/${subAdmin.id}`}
+  className="p-2 rounded-lg text-purple-600 hover:bg-purple-50 transition-colors"
+  title="Manage Permissions"
+>
+  <Key className="h-4 w-4" />
+</Link>
                                 <button
+                                  onClick={() => handleOpenSidebar(subAdmin, 'view')}
+                                  className="p-2 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors"
+                                  title="View Details"
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </button>
+                                <button
+                                  onClick={() => handleOpenSidebar(subAdmin, 'edit')}
+                                  className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
+                                  title="Edit"
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </button>
+                                {/* <button
                                   onClick={() => handleToggleStatus(subAdmin.id, subAdmin.status)}
                                   className={`p-2 rounded-lg transition-colors ${
                                     subAdmin.status === 'active'
@@ -398,22 +515,14 @@ export default function RoleManagementPage() {
                                   ) : (
                                     <Eye className="h-4 w-4" />
                                   )}
-                                </button>
-                                <Link href={`/dnc/admin/role-management/edit-subadmin/${subAdmin.id}`}>
-                                  <button
-                                    className="p-2 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors"
-                                    title="Edit"
-                                  >
-                                    <Edit className="h-4 w-4" />
-                                  </button>
-                                </Link>
-                                <button
-                                  onClick={() => handleDelete(subAdmin.id)}
+                                </button> */}
+                                {/* <button
+                                  onClick={() => handleOpenDeleteModal(subAdmin)}
                                   className="p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors"
                                   title="Delete"
                                 >
                                   <Trash2 className="h-4 w-4" />
-                                </button>
+                                </button> */}
                               </div>
                             </td>
                           </tr>
@@ -423,41 +532,46 @@ export default function RoleManagementPage() {
                   </div>
 
                   {/* Pagination */}
-                  {pagination.total_pages > 1 && (
+                  {pagination.totalPages > 1 && (
                     <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
                       <div className="text-sm text-gray-700">
-                        Showing {((pagination.current_page - 1) * pagination.items_per_page) + 1} to{' '}
-                        {Math.min(pagination.current_page * pagination.items_per_page, pagination.total_items)} of{' '}
-                        {pagination.total_items} results
+                        Showing {((pagination.currentPage - 1) * pagination.itemsPerPage) + 1} to{' '}
+                        {Math.min(pagination.currentPage * pagination.itemsPerPage, pagination.totalItems)} of{' '}
+                        {pagination.totalItems} results
                       </div>
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => handlePageChange(pagination.current_page - 1)}
-                          disabled={!pagination.has_prev}
+                          onClick={() => handlePageChange(pagination.currentPage - 1)}
+                          disabled={!pagination.hasPrev}
                           className="p-2 rounded-lg border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 transition-colors"
                         >
                           <ChevronLeft className="h-4 w-4" />
                         </button>
                         
                         <div className="flex items-center gap-1">
-                          {Array.from({ length: pagination.total_pages }, (_, i) => i + 1).map((page) => (
-                            <button
-                              key={page}
-                              onClick={() => handlePageChange(page)}
-                              className={`px-3 py-1 rounded-lg text-sm transition-colors ${
-                                page === pagination.current_page
-                                  ? 'bg-[#1F56A3] text-white'
-                                  : 'text-gray-700 hover:bg-gray-100'
-                              }`}
-                            >
-                              {page}
-                            </button>
+                          {getVisiblePages().map((page, index) => (
+                            <span key={index}>
+                              {page === '...' ? (
+                                <span className="px-3 py-1 text-gray-500">...</span>
+                              ) : (
+                                <button
+                                  onClick={() => handlePageChange(page as number)}
+                                  className={`px-3 py-1 rounded-lg text-sm transition-colors ${
+                                    page === pagination.currentPage
+                                      ? 'bg-[#1F56A3] text-white'
+                                      : 'text-gray-700 hover:bg-gray-100'
+                                  }`}
+                                >
+                                  {page}
+                                </button>
+                              )}
+                            </span>
                           ))}
                         </div>
                         
                         <button
-                          onClick={() => handlePageChange(pagination.current_page + 1)}
-                          disabled={!pagination.has_next}
+                          onClick={() => handlePageChange(pagination.currentPage + 1)}
+                          disabled={!pagination.hasNext}
                           className="p-2 rounded-lg border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 transition-colors"
                         >
                           <ChevronRight className="h-4 w-4" />
@@ -472,7 +586,7 @@ export default function RoleManagementPage() {
         ) : (
           /* Roles Grid */
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {roles.map((role) => (
+            {roles?.map((role) => (
               <div 
                 key={role.id} 
                 className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow"
@@ -580,6 +694,23 @@ export default function RoleManagementPage() {
             </div>
           </div>
         )}
+
+        {/* Modals and Sidebar */}
+        <RightSidebar
+          isOpen={isRightSidebarOpen}
+          onClose={handleCloseSidebar}
+          subAdmin={selectedSubAdmin}
+          mode={sidebarMode}
+          onDelete={handleSidebarDelete}
+          onSuccess={loadSubAdmins}
+        />
+
+        <DeleteConfirmModal
+          isOpen={isDeleteModalOpen}
+          onClose={handleCloseDeleteModal}
+          subAdmin={selectedSubAdmin}
+          onSuccess={loadSubAdmins}
+        />
       </div>
     </DashboardLayout>
   );

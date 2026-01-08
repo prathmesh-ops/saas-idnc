@@ -1,5 +1,4 @@
 import api from './api';
-import { getApiEndpoint } from '../lib/config';
 
 export interface LoginRequest {
   email: string;
@@ -66,24 +65,15 @@ class DNCAuthService {
    */
   async register(data: RegisterRequest): Promise<LoginResponse> {
     try {
-      // Use external API endpoint for agent signup
-      const response = await fetch(getApiEndpoint('/api/v1/public/agents/signup'), {
-        method: 'POST',
-        headers: {
-          'accept': '*/*',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          agentName: data.agentName,
-          email: data.email,
-          organizationId: data.organizationId,
-          phone: data.phone,
-        }),
+      // Use api service for agent signup
+      const result = await api.post<any>('/public/agents/signup', {
+        agentName: data.agentName,
+        email: data.email,
+        organizationId: data.organizationId,
+        phone: data.phone,
       });
 
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
+      if (!result.success) {
         throw new Error(result.message || 'Registration failed');
       }
 

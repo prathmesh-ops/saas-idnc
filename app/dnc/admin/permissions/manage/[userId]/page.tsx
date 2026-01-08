@@ -209,66 +209,6 @@ export default function ManageUserPermissionsPage() {
                       <span className="px-2 py-1 bg-[#1F56A3]/10 text-[#1F56A3] rounded-full font-medium">
                         {userInfo?.role_name}
                       </span>
-                      {agentInfo ? (
-                        <>
-                          <span
-                            className={`px-2 py-1 rounded-full font-medium ${
-                              agentInfo.is_active
-                                ? "bg-green-100 text-green-700"
-                                : "bg-gray-100 text-gray-700"
-                            }`}
-                          >
-                            {agentInfo.is_active ? "Active" : "Inactive"}
-                          </span>
-                          <span
-                            className={`px-2 py-1 rounded-full font-medium ${
-                              (agentInfo as any).compliance_completed
-                                ? "bg-blue-100 text-blue-700"
-                                : "bg-orange-100 text-orange-700"
-                            }`}
-                          >
-                            {(agentInfo as any).compliance_completed
-                              ? "Compliant"
-                              : "Pending"}
-                          </span>
-                          {agentInfo.phone && (
-                            <span className="text-gray-500">
-                              📞 {agentInfo.phone}
-                            </span>
-                          )}
-                        </>
-                      ) : (
-                        // Show basic status from user info if agent info not available
-                        <>
-                          <span
-                            className={`px-2 py-1 rounded-full font-medium ${
-                              (userInfo as any).is_active
-                                ? "bg-green-100 text-green-700"
-                                : "bg-gray-100 text-gray-700"
-                            }`}
-                          >
-                            {(userInfo as any).is_active
-                              ? "Active"
-                              : "Inactive"}
-                          </span>
-                          <span
-                            className={`px-2 py-1 rounded-full font-medium ${
-                              (userInfo as any).compliance_completed
-                                ? "bg-blue-100 text-blue-700"
-                                : "bg-orange-100 text-orange-700"
-                            }`}
-                          >
-                            {(userInfo as any).compliance_completed
-                              ? "Compliant"
-                              : "Pending"}
-                          </span>
-                          {(userInfo as any).phone && (
-                            <span className="text-gray-500">
-                              📞 {(userInfo as any).phone}
-                            </span>
-                          )}
-                        </>
-                      )}
                     </div>
                   </div>
                 </div>
