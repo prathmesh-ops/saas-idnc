@@ -31,7 +31,7 @@ class SubAdminService {
       if (params.sort_order) queryParams.append('sortOrder', params.sort_order);
 
       const response = await axios.get<PaginatedSubAdminsResponse>(
-        `${getApiEndpoint('/api/v1/agents/sub-admins')}${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,
+        `${getApiEndpoint('/api/v1/users/sub-admins')}${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,
         { headers: this.getAuthHeaders() }
       );
       return response.data;

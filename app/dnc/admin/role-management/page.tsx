@@ -76,10 +76,20 @@ export default function RoleManagementPage() {
     try {
       setLoading(true);
       const response = await subAdminService.getSubAdmins(filters);
-      setSubAdmins(response.data);
-      setPagination(response.pagination);
+      console.log('Sub-admins response:', response);
+      setSubAdmins(response?.data || []);
+      setPagination(response?.pagination || {
+        currentPage: 1,
+        totalPages: 1,
+        totalItems: 0,
+        itemsPerPage: 10,
+        hasNext: false,
+        hasPrev: false,
+      });
     } catch (error: any) {
+      console.error('Load sub-admins error:', error);
       toast.error(error.message || 'Failed to load sub-admins');
+      setSubAdmins([]);
     } finally {
       setLoading(false);
     }
@@ -332,7 +342,7 @@ export default function RoleManagementPage() {
                     <p className="text-gray-600">Loading sub-admins...</p>
                   </div>
                 </div>
-              ) : subAdmins.length === 0 ? (
+              ) : subAdmins?.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-96 text-center">
                   <div className="p-4 bg-gray-100 rounded-full mb-4">
                     <UserPlus className="h-8 w-8 text-gray-400" />
@@ -389,7 +399,7 @@ export default function RoleManagementPage() {
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
-                        {subAdmins.map((subAdmin) => (
+                        {subAdmins?.map((subAdmin) => (
                           <tr key={subAdmin.id} className="hover:bg-gray-50">
                             <td className="px-6 py-4 whitespace-nowrap">
                               <div>
@@ -541,7 +551,7 @@ export default function RoleManagementPage() {
         ) : (
           /* Roles Grid */
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {roles.map((role) => (
+            {roles?.map((role) => (
               <div 
                 key={role.id} 
                 className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow"
