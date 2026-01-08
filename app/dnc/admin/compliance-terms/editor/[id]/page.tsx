@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { useSelector } from "react-redux";
-import { getApiEndpoint } from "@/lib/config";
+import api from "@/services/api";
 import {
   ArrowLeft,
   Save,
@@ -105,10 +105,7 @@ console.log(complianceTerms,"complianceTerms")
   const fetchVersionHistory = useCallback(async (complianceId: string) => {
     setLoadingVersions(true);
     try {
-      const response = await fetch(
-        getApiEndpoint(`/api/v1/compliance/${complianceId}/versions?page=1&limit=10`)
-      );
-      const data = await response.json();
+      const data = await api.get<any>(`/compliance/${complianceId}/versions?page=1&limit=10`);
       if (data.success && data.data) {
         setVersionHistory(data.data);
       }

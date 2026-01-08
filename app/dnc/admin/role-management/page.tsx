@@ -112,6 +112,46 @@ export default function RoleManagementPage() {
     setFilters(prev => ({ ...prev, status, page: 1 }));
   };
 
+  // Smart pagination logic
+  const getVisiblePages = () => {
+    const { currentPage, totalPages } = pagination;
+    const maxVisiblePages = 5;
+    
+    if (totalPages <= maxVisiblePages) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    
+    const pages = [];
+    const halfVisible = Math.floor(maxVisiblePages / 2);
+    
+    if (currentPage <= halfVisible + 1) {
+      // Show first pages + ellipsis + last page
+      for (let i = 1; i <= maxVisiblePages - 1; i++) {
+        pages.push(i);
+      }
+      pages.push('...');
+      pages.push(totalPages);
+    } else if (currentPage >= totalPages - halfVisible) {
+      // Show first page + ellipsis + last pages
+      pages.push(1);
+      pages.push('...');
+      for (let i = totalPages - maxVisiblePages + 2; i <= totalPages; i++) {
+        pages.push(i);
+      }
+    } else {
+      // Show first page + ellipsis + current pages + ellipsis + last page
+      pages.push(1);
+      pages.push('...');
+      for (let i = currentPage - 1; i <= currentPage + 1; i++) {
+        pages.push(i);
+      }
+      pages.push('...');
+      pages.push(totalPages);
+    }
+    
+    return pages;
+  };
+
   const handleSort = (sortBy: 'created_at' | 'last_name' | 'email') => {
     setFilters(prev => ({
       ...prev,
@@ -506,18 +546,23 @@ export default function RoleManagementPage() {
                         </button>
                         
                         <div className="flex items-center gap-1">
-                          {Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map((page) => (
-                            <button
-                              key={page}
-                              onClick={() => handlePageChange(page)}
-                              className={`px-3 py-1 rounded-lg text-sm transition-colors ${
-                                page === pagination.currentPage
-                                  ? 'bg-[#1F56A3] text-white'
-                                  : 'text-gray-700 hover:bg-gray-100'
-                              }`}
-                            >
-                              {page}
-                            </button>
+                          {getVisiblePages().map((page, index) => (
+                            <span key={index}>
+                              {page === '...' ? (
+                                <span className="px-3 py-1 text-gray-500">...</span>
+                              ) : (
+                                <button
+                                  onClick={() => handlePageChange(page as number)}
+                                  className={`px-3 py-1 rounded-lg text-sm transition-colors ${
+                                    page === pagination.currentPage
+                                      ? 'bg-[#1F56A3] text-white'
+                                      : 'text-gray-700 hover:bg-gray-100'
+                                  }`}
+                                >
+                                  {page}
+                                </button>
+                              )}
+                            </span>
                           ))}
                         </div>
                         

@@ -1,5 +1,4 @@
-import axios from 'axios';
-import { getApiEndpoint } from '@/lib/config';
+import api from './api';
 import {
   ApiResponse,
   SubAdmin,
@@ -8,14 +7,6 @@ import {
 } from '@/types/permissions';
 
 class SubAdminService {
-  private getAuthHeaders() {
-    const token = localStorage.getItem('access_token');
-    return {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
-    };
-  }
-
   // Get paginated list of sub-admins
   async getSubAdmins(params: SubAdminListParams = {}): Promise<PaginatedSubAdminsResponse> {
     try {
@@ -30,11 +21,10 @@ class SubAdminService {
       if (params.sort_by) queryParams.append('sortBy', params.sort_by);
       if (params.sort_order) queryParams.append('sortOrder', params.sort_order);
 
-      const response = await axios.get<PaginatedSubAdminsResponse>(
-        `${getApiEndpoint('/api/v1/users/sub-admins')}${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,
-        { headers: this.getAuthHeaders() }
+      const response = await api.get<PaginatedSubAdminsResponse>(
+        `/users/sub-admins${queryParams.toString() ? `?${queryParams.toString()}` : ''}`
       );
-      return response.data;
+      return response;
     } catch (error) {
       console.error('Failed to fetch sub-admins:', error);
       throw error;
@@ -44,11 +34,8 @@ class SubAdminService {
   // Get single sub-admin by ID
   async getSubAdmin(id: number): Promise<SubAdmin> {
     try {
-      const response = await axios.get<SubAdmin>(
-        `${getApiEndpoint(`/api/v1/agents/sub-admins/${id}`)}`,
-        { headers: this.getAuthHeaders() }
-      );
-      return response.data;
+      const response = await api.get<SubAdmin>(`/agents/sub-admins/${id}`);
+      return response;
     } catch (error) {
       console.error('Failed to fetch sub-admin:', error);
       throw error;
@@ -64,12 +51,8 @@ class SubAdminService {
     password: string;
   }): Promise<SubAdmin> {
     try {
-      const response = await axios.post<SubAdmin>(
-        `${getApiEndpoint('/users/sub-admin')}`,
-        data,
-        { headers: this.getAuthHeaders() }
-      );
-      return response.data;
+      const response = await api.post<SubAdmin>('/users/sub-admin', data);
+      return response;
     } catch (error) {
       console.error('Failed to create sub-admin:', error);
       throw error;
@@ -85,12 +68,8 @@ class SubAdminService {
     status?: 'active' | 'inactive' | 'suspended';
   }): Promise<SubAdmin> {
     try {
-      const response = await axios.put<SubAdmin>(
-        `${getApiEndpoint(`/users/sub-admin/${id}`)}`,
-        data,
-        { headers: this.getAuthHeaders() }
-      );
-      return response.data;
+      const response = await api.put<SubAdmin>(`/users/sub-admin/${id}`, data);
+      return response;
     } catch (error) {
       console.error('Failed to update sub-admin:', error);
       throw error;
@@ -100,10 +79,7 @@ class SubAdminService {
   // Delete sub-admin
   async deleteSubAdmin(id: number): Promise<void> {
     try {
-      await axios.delete(
-        `${getApiEndpoint(`/users/sub-admin/${id}`)}`,
-        { headers: this.getAuthHeaders() }
-      );
+      await api.delete(`/users/sub-admin/${id}`);
     } catch (error) {
       console.error('Failed to delete sub-admin:', error);
       throw error;
@@ -113,12 +89,8 @@ class SubAdminService {
   // Toggle sub-admin status
   async toggleSubAdminStatus(id: number, status: 'active' | 'inactive' | 'suspended'): Promise<SubAdmin> {
     try {
-      const response = await axios.patch<SubAdmin>(
-        `${getApiEndpoint(`/users/sub-admin/${id}/status`)}`,
-        { status },
-        { headers: this.getAuthHeaders() }
-      );
-      return response.data;
+      const response = await api.patch<SubAdmin>(`/users/sub-admin/${id}/status`, { status });
+      return response;
     } catch (error) {
       console.error('Failed to toggle sub-admin status:', error);
       throw error;
@@ -128,11 +100,7 @@ class SubAdminService {
   // Reset sub-admin password
   async resetSubAdminPassword(id: number, newPassword: string): Promise<void> {
     try {
-      await axios.post(
-        `${getApiEndpoint(`/users/sub-admin/${id}/reset-password`)}`,
-        { password: newPassword },
-        { headers: this.getAuthHeaders() }
-      );
+      await api.post(`/users/sub-admin/${id}/reset-password`, { password: newPassword });
     } catch (error) {
       console.error('Failed to reset sub-admin password:', error);
       throw error;

@@ -1,5 +1,4 @@
-import axios from 'axios';
-import { getApiEndpoint } from '@/lib/config';
+import api from './api';
 import {
   ApiResponse,
   UserWithPermissions,
@@ -12,22 +11,11 @@ import {
 } from '@/types/permissions';
 
 class PermissionService {
-  private getAuthHeaders() {
-    const token = localStorage.getItem('access_token');
-    return {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
-    };
-  }
-
   // Get current user's permissions (use on login)
   async getCurrentUserPermissions(): Promise<UserWithPermissions> {
     try {
-      const response = await axios.get<ApiResponse<UserWithPermissions>>(
-        `${getApiEndpoint('/api/v1/auth/me/permissions')}`,
-        { headers: this.getAuthHeaders() }
-      );
-      return response.data.data;
+      const response = await api.get<ApiResponse<UserWithPermissions>>('/auth/me/permissions');
+      return response.data;
     } catch (error) {
       console.error('Failed to fetch user permissions:', error);
       throw error;
@@ -37,11 +25,8 @@ class PermissionService {
   // Get all roles that current user can manage
   async getAllRoles(): Promise<Role[]> {
     try {
-      const response = await axios.get<ApiResponse<Role[]>>(
-        `${getApiEndpoint('/api/v1/roles')}`,
-        { headers: this.getAuthHeaders() }
-      );
-      return response.data.data;
+      const response = await api.get<ApiResponse<Role[]>>('/roles');
+      return response.data;
     } catch (error) {
       console.error('Failed to fetch roles:', error);
       throw error;
@@ -51,11 +36,8 @@ class PermissionService {
   // Get default permissions for a specific role
   async getRolePermissions(roleId: number): Promise<RolePermissionsResponse> {
     try {
-      const response = await axios.get<ApiResponse<RolePermissionsResponse>>(
-        `${getApiEndpoint(`/api/v1/roles/${roleId}/permissions`)}`,
-        { headers: this.getAuthHeaders() }
-      );
-      return response.data.data;
+      const response = await api.get<ApiResponse<RolePermissionsResponse>>(`/roles/${roleId}/permissions`);
+      return response.data;
     } catch (error) {
       console.error('Failed to fetch role permissions:', error);
       throw error;
@@ -68,12 +50,8 @@ class PermissionService {
     permissions: UpdatePermissionsRequest
   ): Promise<UpdatePermissionsResponse> {
     try {
-      const response = await axios.put<ApiResponse<UpdatePermissionsResponse>>(
-        `${getApiEndpoint(`/api/v1/roles/${roleId}/permissions`)}`,
-        permissions,
-        { headers: this.getAuthHeaders() }
-      );
-      return response.data.data;
+      const response = await api.put<ApiResponse<UpdatePermissionsResponse>>(`/roles/${roleId}/permissions`, permissions);
+      return response.data;
     } catch (error) {
       console.error('Failed to update role permissions:', error);
       throw error;
@@ -83,11 +61,8 @@ class PermissionService {
   // Get all permission modules with their permissions
   async getPermissionModules(): Promise<PermissionModule[]> {
     try {
-      const response = await axios.get<ApiResponse<PermissionModule[]>>(
-        `${getApiEndpoint('/api/v1/permissions/modules')}`,
-        { headers: this.getAuthHeaders() }
-      );
-      return response.data.data;
+      const response = await api.get<ApiResponse<PermissionModule[]>>('/permissions/modules');
+      return response.data;
     } catch (error) {
       console.error('Failed to fetch permission modules:', error);
       throw error;
@@ -97,11 +72,8 @@ class PermissionService {
   // Get permissions for a specific user
   async getUserPermissions(userId: number): Promise<UserWithPermissions> {
     try {
-      const response = await axios.get<ApiResponse<UserWithPermissions>>(
-        `${getApiEndpoint(`/api/v1/users/${userId}/permissions`)}`,
-        { headers: this.getAuthHeaders() }
-      );
-      return response.data.data;
+      const response = await api.get<ApiResponse<UserWithPermissions>>(`/users/${userId}/permissions`);
+      return response.data;
     } catch (error) {
       console.error('Failed to fetch user permissions:', error);
       throw error;
@@ -114,12 +86,8 @@ class PermissionService {
     permissions: UpdatePermissionsRequest
   ): Promise<UpdatePermissionsResponse> {
     try {
-      const response = await axios.put<ApiResponse<UpdatePermissionsResponse>>(
-        `${getApiEndpoint(`/api/v1/users/${userId}/permissions`)}`,
-        permissions,
-        { headers: this.getAuthHeaders() }
-      );
-      return response.data.data;
+      const response = await api.put<ApiResponse<UpdatePermissionsResponse>>(`/users/${userId}/permissions`, permissions);
+      return response.data;
     } catch (error) {
       console.error('Failed to update user permissions:', error);
       throw error;
@@ -129,12 +97,8 @@ class PermissionService {
   // Reset user permissions to role defaults
   async resetUserPermissions(userId: number): Promise<{ user_id: number; role_code: string }> {
     try {
-      const response = await axios.post<ApiResponse<{ user_id: number; role_code: string }>>(
-        `${getApiEndpoint(`/api/v1/users/${userId}/permissions/reset`)}`,
-        {},
-        { headers: this.getAuthHeaders() }
-      );
-      return response.data.data;
+      const response = await api.post<ApiResponse<{ user_id: number; role_code: string }>>(`/users/${userId}/permissions/reset`, {});
+      return response.data;
     } catch (error) {
       console.error('Failed to reset user permissions:', error);
       throw error;

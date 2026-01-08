@@ -1,5 +1,4 @@
 import api from './api';
-import { getApiEndpoint } from '../lib/config';
 
 interface WhitelistDomain {
   id: string;
@@ -144,35 +143,19 @@ class DomainValidationService {
    */
   async resendVerificationEmail(email: string): Promise<{ success: boolean; message: string }> {
     try {
-      const response = await fetch(getApiEndpoint('/api/v1/auth/resend-verification'), {
-        method: 'POST',
-        headers: {
-          'accept': '*/*',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: email,
-        }),
+      const result = await api.post<any>('/auth/resend-verification', {
+        email: email,
       });
 
-      const result = await response.json();
-
-      if (response.ok) {
-        return { 
-          success: true, 
-          message: result.message || 'Verification email sent successfully' 
-        };
-      } else {
-        return { 
-          success: false, 
-          message: result.message || 'Failed to send verification email' 
-        };
-      }
+      return { 
+        success: true, 
+        message: result.message || 'Verification email sent successfully' 
+      };
     } catch (error: any) {
       console.error('Resend verification error:', error);
       return { 
         success: false, 
-        message: error.message || 'Network error. Please try again.' 
+        message: error.response?.data?.message || error.message || 'Failed to send verification email' 
       };
     }
   }

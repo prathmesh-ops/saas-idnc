@@ -1,7 +1,5 @@
 import axios from 'axios';
-import { getApiBaseUrl } from '../lib/config';
-
-const API_BASE_URL = `${getApiBaseUrl()}/api/v1`;
+import api from './api';
 
 interface PresignedUrlResponse {
   presignedUrl: string;
@@ -19,15 +17,9 @@ export const uploadOrganizationImage = async (
     const fileExtension = file.name.split('.').pop();
     const key = `organizations/${type}s/${organizationId}-${type}.${fileExtension}`;
     
-    const { data } = await axios.post<PresignedUrlResponse>(
-      `${API_BASE_URL}/storage/presigned-url`,
-      { key, expiresIn: 3600 },
-      {
-        headers: {
-          'Authorization': `Bearer ${accessToken}`,
-          'Content-Type': 'application/json'
-        }
-      }
+    const data = await api.post<PresignedUrlResponse>(
+      '/storage/presigned-url',
+      { key, expiresIn: 3600 }
     );
 
     // Step 2: Upload file directly to S3 using presigned URL
@@ -55,15 +47,9 @@ export const uploadFile = async (
 ): Promise<string> => {
   try {
     // Step 1: Get presigned URL from backend
-    const { data } = await axios.post<PresignedUrlResponse>(
-      `${API_BASE_URL}/storage/presigned-url`,
-      { key, expiresIn: 3600 },
-      {
-        headers: {
-          'Authorization': `Bearer ${accessToken}`,
-          'Content-Type': 'application/json'
-        }
-      }
+    const data = await api.post<PresignedUrlResponse>(
+      '/storage/presigned-url',
+      { key, expiresIn: 3600 }
     );
 
     // Step 2: Upload file directly to S3 using presigned URL
