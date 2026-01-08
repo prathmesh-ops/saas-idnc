@@ -6,6 +6,7 @@ import { PageLoader } from "@/components/ui/page-loader";
 import { toast } from "react-toastify";
 import api from "@/services/api";
 import { PermissionProvider } from "@/contexts/PermissionContext";
+import { hasRoutePermission, getDefaultRouteForUser } from "@/utils/routePermissions";
 
 interface AuthProviderProps {
   children: React.ReactNode;
@@ -242,7 +243,7 @@ const resetRedirectingRef = () => {
       return;
     }
 
-    /* User is authenticated and on a valid protected route - stay there */
+    /* User is authenticated - check permissions for protected routes */
     if (
       isAuthenticated &&
       !isPublicRoute(pathname) &&
@@ -250,7 +251,33 @@ const resetRedirectingRef = () => {
       !needsTermsAcceptance() &&
       pathname !== "/dnc/login"
     ) {
-      // User is authenticated and on a valid protected route, don't redirect
+      // Get user permissions from localStorage
+      const cachedPermissions = localStorage.getItem('user_permissions');
+      const user = localStorage.getItem('user');
+      
+      if (cachedPermissions && user) {
+        try {
+          const permissions = JSON.parse(cachedPermissions);
+          const userRole = JSON.parse(user)?.role_code;
+          
+          // Check if user has permission for this route
+          if (!hasRoutePermission(pathname, permissions)) {
+            redirectingRef.current = true;
+            toast.error("You don't have permission to access this page.");
+            
+            // Redirect to appropriate default route
+            const defaultRoute = getDefaultRouteForUser(permissions, userRole);
+            router.replace(defaultRoute);
+            resetRedirectingRef();
+            return;
+          }
+        } catch (error) {
+          console.error('Error checking permissions:', error);
+          // On error, allow access but log the issue
+        }
+      }
+      
+      // User is authenticated and has permission for this route
       return;
     }
 

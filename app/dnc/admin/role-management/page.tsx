@@ -599,7 +599,7 @@ const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
                         <Shield className="h-6 w-6" />
                       </div>
                       <div>
-                        <h3 className="text-lg font-bold">{role.role_name}</h3>
+                        <h3 className="text-lg font-bold text-white">{role.role_name}</h3>
                         <p className="text-sm text-white/80 mt-1">{role.description}</p>
                       </div>
                     </div>
