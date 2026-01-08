@@ -115,6 +115,12 @@ export default function RoleManagementPage() {
   // Smart pagination logic
   const getVisiblePages = () => {
     const { currentPage, totalPages } = pagination;
+    
+    // Guard against invalid pagination values
+    if (!totalPages || totalPages < 1 || !currentPage || currentPage < 1) {
+      return [];
+    }
+    
     const maxVisiblePages = 5;
     
     const pages = [];
