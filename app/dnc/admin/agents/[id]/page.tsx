@@ -542,19 +542,9 @@ export default function AgentDetailsPage() {
                     <FileText className="w-4 h-4" />
                     Total Entries
                   </label>
-                  <p className="text-2xl font-bold text-[#1F56A3]">{stats.stats?.totalEntries || 0}</p>
+                  <p className="text-2xl font-bold text-[#1F56A3]">{stats?.totalEntries || 0}</p>
                 </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-1">
-                    <Clock className="w-4 h-4" />
-                    Last Activity
-                  </label>
-                  <p className="text-sm font-medium">
-                    {stats.stats?.lastActivity
-                      ? formatDistanceToNow(new Date(stats.stats.lastActivity), { addSuffix: true })
-                      : "No activity"}
-                  </p>
-                </div>
+                
               </div>
             </div>
           </div>
@@ -596,9 +586,9 @@ export default function AgentDetailsPage() {
               {activeTab === "activity" && (
                 <div className="space-y-4">
                   <h3 className="text-lg font-semibold mb-4">Activity Logs</h3>
-                  {stats?.recentActivityLogs?.length > 0 ? (
+                  {activityLogs?.length > 0 ? (
                     <div className="space-y-3">
-                      {stats?.recentActivityLogs?.map((log:any) => (
+                      {activityLogs?.map((log:any) => (
                         <div key={log._id} className="bg-muted/30 rounded-lg p-4 hover:bg-muted/50 transition-colors">
                           <div className="flex items-start justify-between">
                             <div className="flex-1">

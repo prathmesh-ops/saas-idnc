@@ -22,11 +22,11 @@ class SubAdminService {
       const queryParams = new URLSearchParams();
       
       // Add query parameters based on API image
-      if (params.page) queryParams.append('page', params.page.toString());
-      if (params.limit) queryParams.append('limit', params.limit.toString());
+      if (params.page !== undefined) queryParams.append('page', params.page.toString());
+      if (params.limit !== undefined) queryParams.append('limit', params.limit.toString());
       if (params.search) queryParams.append('search', params.search);
       if (params.status) queryParams.append('status', params.status);
-      if (params.role_code) queryParams.append('role_code', params.role_code);
+      // if (params.role_code) queryParams.append('role_code', params.role_code);
       if (params.sort_by) queryParams.append('sortBy', params.sort_by);
       if (params.sort_order) queryParams.append('sortOrder', params.sort_order);
 

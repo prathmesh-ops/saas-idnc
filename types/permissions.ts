@@ -68,7 +68,7 @@ export interface SubAdminListParams {
   search?: string;
   status?: 'active' | 'inactive' | 'suspended';
   role_code?: string;
-  sort_by?: 'created_at' | 'last_name' | 'email';
+  sort_by?: string;
   sort_order?: 'asc' | 'desc';
 }
 
