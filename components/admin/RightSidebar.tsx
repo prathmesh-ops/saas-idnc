@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
-import { X, Edit, Eye, Trash2, Shield, Calendar, Mail, Phone, User, Save, Check } from 'lucide-react';
+import { X, Edit, Eye, Trash2, Shield, Calendar, Mail, Phone, User, Save, Check, EyeOff } from 'lucide-react';
 import { SubAdmin } from '@/types/permissions';
 import subAdminService from '@/services/subAdminService';
 
@@ -172,16 +172,18 @@ export default function RightSidebar({
       />
       
       {/* Sidebar */}
-      <div className={`fixed right-0 top-0 h-full w-96 bg-white shadow-2xl z-50 transform transition-transform duration-300 ease-in-out ${
+      <div className={`fixed right-0 top-0 h-full bg-white shadow-2xl z-50 transform transition-transform duration-300 ease-in-out ${
         isOpen ? 'translate-x-0' : 'translate-x-full'
       }`}>
         <div className="h-full flex flex-col">
           {/* Header */}
           <div className="bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white p-6">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold text-white">
-                {editMode === 'edit' ? 'Edit Sub-Admin' : 'Sub-Admin Details'}
-              </h2>
+              <div>
+                <h2 className="text-xl font-bold text-white">
+                  {editMode === 'edit' ? 'Edit Sub-Admin' : 'Sub-Admin Details'}
+                </h2>
+              </div>
               <div className="flex items-center gap-2">
                 {editMode === 'edit' && (
                   <button
@@ -200,6 +202,46 @@ export default function RightSidebar({
                 </button>
               </div>
             </div>
+            
+            {/* View Mode Action Buttons */}
+            {editMode === 'view' && (
+              <div className="flex items-center justify-end gap-3 mt-4">
+                <button
+                  onClick={() => setEditMode('edit')}
+                  className="group relative flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-500 bg-white/20 shadow-inner hover:scale-105"
+                  title="Edit Sub-Admin"
+                >
+                  <Edit className="w-5 h-5 text-white" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                </button>
+
+                <button
+                  onClick={handleToggleStatus}
+                  className={`group relative flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-500 shadow-inner hover:scale-105 ${
+                    subAdmin.status === 'active'
+                      ? 'bg-yellow-500/20'
+                      : 'bg-green-500/20'
+                  }`}
+                  title={subAdmin.status === 'active' ? 'Deactivate' : 'Activate'}
+                >
+                  {subAdmin.status === 'active' ? (
+                    <EyeOff className="w-5 h-5 text-white" />
+                  ) : (
+                    <Eye className="w-5 h-5 text-white" />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                </button>
+
+                <button
+                  onClick={() => onDelete(subAdmin)}
+                  className="group relative flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-500 bg-red-500/20 shadow-inner hover:scale-105"
+                  title="Delete Sub-Admin"
+                >
+                  <Trash2 className="w-5 h-5 text-white" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Content */}
@@ -426,12 +468,12 @@ export default function RightSidebar({
 
           {/* Actions */}
           <div className="border-t border-gray-200 p-6 space-y-3">
-            {editMode === 'edit' ? (
+            {editMode === 'edit' && (
               <>
                 <button
                   onClick={handleSave}
                   disabled={loading}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50"
+                  className="group relative w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 overflow-hidden bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white shadow-lg hover:shadow-xl disabled:opacity-50"
                 >
                   {loading ? (
                     <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
@@ -439,51 +481,14 @@ export default function RightSidebar({
                     <Save className="h-4 w-4" />
                   )}
                   {loading ? 'Saving...' : 'Save Changes'}
+                  <div className="absolute inset-0 bg-gradient-to-r from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 </button>
                 <button
                   onClick={() => setEditMode('view')}
-                  className="w-full px-4 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                  className="group relative w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 overflow-hidden border border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
                 >
                   Cancel
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  onClick={() => setEditMode('edit')}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
-                >
-                  <Edit className="h-4 w-4" />
-                  Edit Sub-Admin
-                </button>
-
-                <button
-                  onClick={handleToggleStatus}
-                  className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg transition-colors ${
-                    subAdmin.status === 'active'
-                      ? 'bg-yellow-600 text-white hover:bg-yellow-700'
-                      : 'bg-green-600 text-white hover:bg-green-700'
-                  }`}
-                >
-                  {subAdmin.status === 'active' ? (
-                    <>
-                      <Eye className="h-4 w-4" />
-                      Deactivate
-                    </>
-                  ) : (
-                    <>
-                      <Eye className="h-4 w-4" />
-                      Activate
-                    </>
-                  )}
-                </button>
-
-                <button
-                  onClick={() => onDelete(subAdmin)}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  Delete Sub-Admin
+                  <div className="absolute inset-0 bg-gradient-to-r from-gray-100/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 </button>
               </>
             )}
