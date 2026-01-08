@@ -478,60 +478,56 @@ export default function AgentDashboard() {
               </div>
             </div>
 
-            {(hasPermission("dnc_verification", "view_history") || hasPermission("dnc_verification", "view_own_verifications")) && (
-              <div
-                onClick={() => handleCardClick("verify")}
-                className="group cursor-pointer transform transition-all duration-300 hover:scale-105 hover:-translate-y-1"
-                title="Total numbers verified (Internal + National DNC)"
-              >
-                <div className="relative overflow-hidden bg-gradient-to-br from-[#FFC20E]/10 to-white border border-[#FFC20E]/20 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
-                  {/* Decorative gradient overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-br from-[#FFC20E]/5 to-[#1F56A3]/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl" />
+            <div
+              onClick={() => handleCardClick("verify")}
+              className="group cursor-pointer transform transition-all duration-300 hover:scale-105 hover:-translate-y-1"
+              title="Total numbers verified (Internal + National DNC)"
+            >
+              <div className="relative overflow-hidden bg-gradient-to-br from-[#FFC20E]/10 to-white border border-[#FFC20E]/20 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
+                {/* Decorative gradient overlay */}
+                <div className="absolute inset-0 bg-gradient-to-br from-[#FFC20E]/5 to-[#1F56A3]/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl" />
 
-                  <div className="relative z-10">
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="p-3 bg-gradient-to-br from-[#FFC20E] to-[#1F56A3] rounded-xl shadow-lg group-hover:shadow-xl group-hover:scale-110 transition-all duration-300">
-                        <Search className="w-6 h-6 text-white" />
-                      </div>
+                <div className="relative z-10">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="p-3 bg-gradient-to-br from-[#FFC20E] to-[#1F56A3] rounded-xl shadow-lg group-hover:shadow-xl group-hover:scale-110 transition-all duration-300">
+                      <Search className="w-6 h-6 text-white" />
                     </div>
-                    <h3 className="text-2xl lg:text-3xl font-bold text-[#192B42] mb-1">
-                      {stats.numbersVerified.toLocaleString()}
-                    </h3>
-                    <p className="text-sm font-medium text-[#FFC20E]">
-                      Numbers Verified
-                    </p>
-                    <p className="text-xs text-[#7A7B7B] mt-2">vs last period</p>
                   </div>
+                  <h3 className="text-2xl lg:text-3xl font-bold text-[#192B42] mb-1">
+                    {stats.numbersVerified.toLocaleString()}
+                  </h3>
+                  <p className="text-sm font-medium text-[#FFC20E]">
+                    Numbers Verified
+                  </p>
+                  <p className="text-xs text-[#7A7B7B] mt-2">vs last period</p>
                 </div>
               </div>
-            )}
-            {(hasPermission("dnc_verification", "view_history") || hasPermission("dnc_verification", "view_own_verifications")) && (
-              <div
-                onClick={() => handleCardClick("recent")}
-                className="group cursor-pointer transform transition-all duration-300 hover:scale-105 hover:-translate-y-1"
-                title="Count of verification actions performed in last 24 hours"
-              >
-                <div className="relative overflow-hidden bg-gradient-to-br from-[#7A7B7B]/10 to-white border border-[#7A7B7B]/20 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
-                  {/* Decorative gradient overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-br from-[#7A7B7B]/5 to-[#1F56A3]/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl" />
+            </div>
+            <div
+              onClick={() => handleCardClick("recent")}
+              className="group cursor-pointer transform transition-all duration-300 hover:scale-105 hover:-translate-y-1"
+              title="Count of verification actions performed in last 24 hours"
+            >
+              <div className="relative overflow-hidden bg-gradient-to-br from-[#7A7B7B]/10 to-white border border-[#7A7B7B]/20 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
+                {/* Decorative gradient overlay */}
+                <div className="absolute inset-0 bg-gradient-to-br from-[#7A7B7B]/5 to-[#1F56A3]/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl" />
 
-                  <div className="relative z-10">
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="p-3 bg-gradient-to-br from-[#7A7B7B] to-[#1F56A3] rounded-xl shadow-lg group-hover:shadow-xl group-hover:scale-110 transition-all duration-300">
-                        <Clock className="w-6 h-6 text-white" />
-                      </div>
+                <div className="relative z-10">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="p-3 bg-gradient-to-br from-[#7A7B7B] to-[#1F56A3] rounded-xl shadow-lg group-hover:shadow-xl group-hover:scale-110 transition-all duration-300">
+                      <Clock className="w-6 h-6 text-white" />
                     </div>
-                    <h3 className="text-2xl lg:text-3xl font-bold text-[#192B42] mb-1">
-                      {stats.recentVerifications.toLocaleString()}
-                    </h3>
-                    <p className="text-sm font-medium text-[#7A7B7B]">
-                      Recent Verifications
-                    </p>
-                    <p className="text-xs text-[#7A7B7B] mt-2">Last 24 hours</p>
                   </div>
+                  <h3 className="text-2xl lg:text-3xl font-bold text-[#192B42] mb-1">
+                    {stats.recentVerifications.toLocaleString()}
+                  </h3>
+                  <p className="text-sm font-medium text-[#7A7B7B]">
+                    Recent Verifications
+                  </p>
+                  <p className="text-xs text-[#7A7B7B] mt-2">Last 24 hours</p>
                 </div>
               </div>
-            )}
+            </div>
 
             <div
               onClick={() => handleCardClick("active")}
@@ -579,95 +575,84 @@ export default function AgentDashboard() {
           </div>
 
           <div className=" grid grid-cols-4 gap-4">
-            {hasPermission("dnc_verification", "verify_number") && (
-              <Button
-                onClick={() => handleQuickAction("verify")}
-                className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#FFC20E]/10 to-white hover:from-white hover:to-white border border-[#FFC20E]/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
-                variant="outline"
-              >
-                <div className="p-3 bg-gradient-to-br from-[#FFC20E] to-[#1F56A3] rounded-xl shadow-sm group-hover:shadow-md group-hover:scale-110 transition-all duration-300">
-                  <Search className="h-5 w-5 text-white" />
-                </div>
-                <div className="text-left flex-1">
-                  <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#FFC20E] transition-colors">
-                    Verify Number
-                  </p>
+            <Button
+              onClick={() => handleQuickAction("verify")}
+              className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#FFC20E]/10 to-white hover:from-white hover:to-white border border-[#FFC20E]/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
+              variant="outline"
+            >
+              <div className="p-3 bg-gradient-to-br from-[#FFC20E] to-[#1F56A3] rounded-xl shadow-sm group-hover:shadow-md group-hover:scale-110 transition-all duration-300">
+                <Search className="h-5 w-5 text-white" />
+              </div>
+              <div className="text-left flex-1">
+                <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#FFC20E] transition-colors">
+                  Verify Number
+                </p>
                   <p className="text-xs text-[#7A7B7B] group-hover:text-[#FFC20E]/80 mt-1">
-                    Check against DNC registries
-                  </p>
-                </div>
+                  Check against DNC registries
+                </p>
+              </div>
                 <ChevronRight className="h-4 w-4 text-[#FFC20E] opacity-0 group-hover:opacity-100 transition-all duration-300" />
-              </Button>
-            )}
-
-            {hasPermission("dnc_entries", "add") && (
-              <Button
-                onClick={() => handleQuickAction("add")}
-                className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#1F56A3]/10 to-white hover:from-white hover:to-white border border-[#1F56A3]/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
-                variant="outline"
-              >
-                <div className="p-3 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl shadow-sm group-hover:shadow-md group-hover:scale-110 transition-all duration-300">
-                  <Plus className="h-5 w-5 text-white" />
-                </div>
-                <div className="text-left flex-1">
-                  <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#1F56A3] transition-colors">
+            </Button>
+            <Button
+              onClick={() => handleQuickAction("add")}
+              className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#1F56A3]/10 to-white hover:from-white hover:to-white border border-[#1F56A3]/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
+              variant="outline"
+            >
+              <div className="p-3 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl shadow-sm group-hover:shadow-md group-hover:scale-110 transition-all duration-300">
+                <Plus className="h-5 w-5 text-white" />
+              </div>
+              <div className="text-left flex-1">
+                <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#1F56A3] transition-colors">
                     Add to IDNC
-                  </p>
+                </p>
                   <p className="text-xs text-[#7A7B7B] group-hover:text-[#1F56A3]/80 mt-1">
                     Add new IDNC entry
-                  </p>
-                </div>
+                </p>
+              </div>
                 <ChevronRight className="h-4 w-4 text-[#1F56A3] opacity-0 group-hover:opacity-100 transition-all duration-300" />
-              </Button>
-            )}
-
-            {hasPermission("dnc_entries", "bulk_upload") && (
-              <Button
-                onClick={() => handleQuickAction("bulk")}
+            </Button>
+            <Button
+              onClick={() => handleQuickAction("bulk")}
                 className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#BA2C2C]/10 to-white hover:from-white hover:to-white border border-[#BA2C2C]/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
-                variant="outline"
-              >
+              variant="outline"
+            >
                 <div className="p-3 bg-gradient-to-br from-[#BA2C2C] to-[#1F56A3] rounded-xl shadow-sm group-hover:shadow-md group-hover:scale-110 transition-all duration-300">
-                  <Upload className="h-5 w-5 text-white" />
-                </div>
-                <div className="text-left flex-1">
+                <Upload className="h-5 w-5 text-white" />
+              </div>
+              <div className="text-left flex-1">
                   <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#BA2C2C] transition-colors">
-                    Bulk Upload
-                  </p>
+                  Bulk Upload
+                </p>
                   <p className="text-xs text-[#7A7B7B] group-hover:text-[#BA2C2C]/80 mt-1">
                     Upload CSV file
-                  </p>
-                </div>
+                </p>
+              </div>
                 <ChevronRight className="h-4 w-4 text-[#BA2C2C] opacity-0 group-hover:opacity-100 transition-all duration-300" />
-              </Button>
-            )}
-
-            {hasPermission("dnc_entries", "view_own") && (
-              <Button
-                onClick={() => handleQuickAction("entries")}
+            </Button>
+            <Button
+              onClick={() => handleQuickAction("entries")}
                 className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#7A7B7B]/10 to-white hover:from-white hover:to-white border border-[#7A7B7B]/30 rounded-xl shadow-md hover:shadow-none duration-300 group"
-                variant="outline"
-              >
+              variant="outline"
+            >
                 <div className="p-3 bg-gradient-to-br from-[#7A7B7B] to-[#1F56A3] rounded-xl shadow-sm group-hover:scale-110 duration-300">
-                  <FileText className="h-5 w-5 text-white" />
-                </div>
-                <div className="text-left flex-1">
+                <FileText className="h-5 w-5 text-white" />
+              </div>
+              <div className="text-left flex-1">
                   <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#1F56A3]">
-                    My Entries
-                  </p>
+                  My Entries
+                </p>
                   <p className="text-xs text-[#7A7B7B] group-hover:text-[#1F56A3]/80 mt-1">
                     View all entries
-                  </p>
-                </div>
+                </p>
+              </div>
                 <ChevronRight className="h-4 w-4 text-[#7A7B7B] opacity-0 group-hover:opacity-100 duration-300" />
-              </Button>
-            )}
+            </Button>
           </div>
 
           {/* Additional Info */}
         </div>
         {/* Enhanced Recent Activities Section - Full Width Modern Design */}
-        {hasPermission("dnc_activity", "view_own_activity") && (
+        (
           <div className="bg-gradient-to-br from-white to-[#F8FAFC] border border-[#1F56A3]/20 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden">
             {/* Enhanced Header */}
             <div className="bg-gradient-to-r from-[#1F56A3]/5 to-[#192B42]/5 border-b border-[#1F56A3]/20 p-6">
@@ -714,39 +699,35 @@ export default function AgentDashboard() {
                     activity here.
                   </p>
                   <div className="flex gap-4 justify-center">
-                    {hasPermission("dnc_verification", "verify_number") && (
-                      <Button
-                        onClick={() => handleQuickAction("verify")}
-                        className="gap-3 !px-6 h-18 !py-3 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
-                      >
-                        <div className="p-2 bg-white/20 rounded-lg">
-                          <Search className="h-5 w-5 text-white" />
-                        </div>
-                        <div className="text-left">
-                          <p className="font-semibold">Verify Number</p>
-                          <p className="text-xs opacity-90">
-                            Check against DNC registries
-                          </p>
-                        </div>
-                      </Button>
-                    )}
-                    {hasPermission("dnc_entries", "add") && (
-                      <Button
-                        onClick={() => handleQuickAction("add")}
-                        variant="outline"
-                        className="gap-3 !px-6 h-18 !py-3 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
-                      >
-                        <div className="p-2 bg-white/10 rounded-lg">
-                          <Plus className="h-5 w-5 text-white" />
-                        </div>
-                        <div className="text-left">
-                          <p className="font-semibold">Add Entry</p>
-                          <p className="text-xs opacity-90">
-                            Create new DNC entry
-                          </p>
-                        </div>
-                      </Button>
-                    )}
+                    <Button
+                      onClick={() => handleQuickAction("verify")}
+                      className="gap-3 !px-6 h-18 !py-3 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
+                    >
+                      <div className="p-2 bg-white/20 rounded-lg">
+                        <Search className="h-5 w-5 text-white" />
+                      </div>
+                      <div className="text-left">
+                        <p className="font-semibold">Verify Number</p>
+                        <p className="text-xs opacity-90">
+                          Check against DNC registries
+                        </p>
+                      </div>
+                    </Button>
+                    <Button
+                      onClick={() => handleQuickAction("add")}
+                      variant="outline"
+                      className="gap-3 !px-6 h-18 !py-3 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
+                    >
+                      <div className="p-2 bg-white/10 rounded-lg">
+                        <Plus className="h-5 w-5 text-white" />
+                      </div>
+                      <div className="text-left">
+                        <p className="font-semibold">Add New Entry</p>
+                        <p className="text-xs opacity-90">
+                          Create new IDNC entry
+                        </p>
+                      </div>
+                    </Button>
                   </div>
                 </div>
               ) : (
@@ -904,7 +885,6 @@ export default function AgentDashboard() {
               )}
             </div>
           </div>
-        )}
       </div>
     </AgentLayout>
   );
