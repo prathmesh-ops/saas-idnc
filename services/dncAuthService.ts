@@ -1,4 +1,5 @@
 import api from './api';
+import permissionService from './permissionService';
 
 export interface LoginRequest {
   email: string;
@@ -52,6 +53,21 @@ class DNCAuthService {
         // Store terms acceptance status
         localStorage.setItem('user_accepted_all_terms', String(response.user_accepted_all_terms ?? true));
         localStorage.setItem('pending_terms_count', String(response.pending_terms_count ?? 0));
+        
+        // Fetch and store user permissions immediately
+        try {
+          const permissionsResponse = await permissionService.getCurrentUserPermissions();
+          localStorage.setItem('user_permissions', JSON.stringify(permissionsResponse.permissions));
+          
+          // Trigger permission context update in other components
+          window.dispatchEvent(new StorageEvent('storage', {
+            key: 'user_permissions',
+            newValue: JSON.stringify(permissionsResponse.permissions)
+          }));
+        } catch (permissionError) {
+          console.warn('Failed to fetch permissions during login:', permissionError);
+          // Don't fail login if permissions fetch fails, permissions will be fetched later
+        }
       }
       
       return response;
@@ -109,6 +125,21 @@ class DNCAuthService {
         // Store terms acceptance status
         localStorage.setItem('user_accepted_all_terms', String(registerResponse.user_accepted_all_terms));
         localStorage.setItem('pending_terms_count', String(registerResponse.pending_terms_count));
+        
+        // Fetch and store user permissions immediately
+        try {
+          const permissionsResponse = await permissionService.getCurrentUserPermissions();
+          localStorage.setItem('user_permissions', JSON.stringify(permissionsResponse.permissions));
+          
+          // Trigger permission context update in other components
+          window.dispatchEvent(new StorageEvent('storage', {
+            key: 'user_permissions',
+            newValue: JSON.stringify(permissionsResponse.permissions)
+          }));
+        } catch (permissionError) {
+          console.warn('Failed to fetch permissions during registration:', permissionError);
+          // Don't fail registration if permissions fetch fails, permissions will be fetched later
+        }
       }
       
       return registerResponse;
@@ -127,6 +158,13 @@ class DNCAuthService {
     localStorage.removeItem('user_accepted_all_terms');
     localStorage.removeItem('pending_terms_count');
     localStorage.removeItem('remember_me');
+    localStorage.removeItem('user_permissions');
+    
+    // Trigger permission context update
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: 'user_permissions',
+      newValue: null
+    }));
   }
 
   /**

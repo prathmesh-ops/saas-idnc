@@ -343,6 +343,12 @@ export default function MyEntriesPage() {
   };
 
   const handleExport = () => {
+    // Check export permission
+    if (!hasPermission("dnc_entries", "export")) {
+      toast.error("You don't have permission to export entries.");
+      return;
+    }
+
     const headers =
       "Phone 1,Phone 2,Name,Address,Remarks,Status,Created By,Created At,Updated At\n";
     const rows = filteredEntries
@@ -1237,15 +1243,17 @@ export default function MyEntriesPage() {
 
                 {/* Action Buttons */}
                 <div className="flex gap-3 pt-4">
-                  <Button
-                    onClick={handleExport}
-                    variant="outline"
-                    size="sm"
-                    className="gap-2 bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200 hover:text-emerald-600 text-emerald-700 hover:shadow-md transition-all"
-                  >
-                    <Download className="h-4 w-4" />
-                    Export CSV
-                  </Button>
+                  {hasPermission("dnc_entries", "export") && (
+                    <Button
+                      onClick={handleExport}
+                      variant="outline"
+                      size="sm"
+                      className="gap-2 bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200 hover:text-emerald-600 text-emerald-700 hover:shadow-md transition-all"
+                    >
+                      <Download className="h-4 w-4" />
+                      Export CSV
+                    </Button>
+                  )}
                   {/* // To be enhanced */}
                   {/* <Button 
                   onClick={() => setIsDrawerOpen(true)} 

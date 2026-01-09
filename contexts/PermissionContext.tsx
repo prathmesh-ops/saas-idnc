@@ -81,6 +81,59 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
     await fetchPermissions();
   };
 
+  // Main effect for fetching permissions on mount
+  useEffect(() => {
+    // Check for permissions immediately on mount (for login redirects)
+    const cachedPermissions = localStorage.getItem('user_permissions');
+    if (cachedPermissions) {
+      try {
+        setPermissions(JSON.parse(cachedPermissions));
+        setLoading(false);
+        return; // Skip API fetch if we have fresh permissions from login
+      } catch (e) {
+        // Invalid cache, continue with API fetch
+      }
+    }
+    
+    // No cached permissions or invalid cache, fetch from API
+    fetchPermissions();
+  }, []);
+
+  // Listen for permission changes from other tabs and login events
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'user_permissions') {
+        if (e.newValue) {
+          try {
+            // Permissions updated (login, etc.), update state immediately
+            setPermissions(JSON.parse(e.newValue));
+          } catch (error) {
+            console.error('Error parsing permissions from storage event:', error);
+            setPermissions({});
+          }
+        } else {
+          // Permissions cleared (logout, etc.)
+          setPermissions({});
+        }
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
+
+  // Check for permission updates periodically (every 5 minutes)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const token = localStorage.getItem('access_token');
+      if (token) {
+        fetchPermissions();
+      }
+    }, 5 * 60 * 1000); // 5 minutes
+
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <PermissionContext.Provider
       value={{

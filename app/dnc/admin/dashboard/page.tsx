@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useDashboardStats, useAppDispatch } from "@/redux/hooks/useRedux";
 import { fetchAdminStats } from "@/redux/actions/adminActions";
 import { formatDistanceToNow } from "date-fns";
+import { useAdminPermissions } from "@/hooks/useAdminPermissions";
 import {
   LineChart,
   Line,
@@ -131,6 +132,7 @@ export default function AdminDashboardPage() {
   const router = useRouter();
   const { branding } = useBranding();
   const dispatch = useAppDispatch();
+  const { canAccess } = useAdminPermissions();
   
   // Use Redux state
   const {
@@ -447,93 +449,109 @@ console.log(statistics,"statistics")
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-          <div 
-            onClick={() => router.push('/dnc/admin/agents')} 
-            className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-xl"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                router.push('/dnc/admin/agents');
-              }
-            }}
-          >
-            <StatCard
-              title="Total Agents"
-              value={statistics?.totalAgents.activeCount}
-              icon={Users}
-              gradient="from-[#1F56A3] to-[#192B42]"
-              change={statistics?.totalAgents.percentChange > 0 ? `+${statistics?.totalAgents.percentChange}%` : `${statistics?.totalAgents.percentChange}%`}
-              changePositive={statistics?.totalAgents.trend === 'up'}
-              subtitle="Active users in system"
-            />
-          </div>
-          <div 
-            onClick={() => router.push('/dnc/admin/internal-dnc')} 
-            className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-xl"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                router.push('/dnc/admin/internal-dnc');
-              }
-            }}
-          >
-            <StatCard
-              title="IDNC Entries"
-              value={statistics?.dncEntries.count}
-              icon={FileText}
-              gradient="from-[#1F56A3] to-[#192B42]"
-              change={statistics?.dncEntries.percentChange > 0 ? `+${statistics?.dncEntries.percentChange}%` : `${statistics?.dncEntries.percentChange}%`}
-              changePositive={statistics?.dncEntries.trend === 'up'}
-              subtitle={`${statistics?.dncEntries.activeCount} active • ${statistics?.dncEntries.count -statistics?.dncEntries.activeCount} inactive`}
-            />
-          </div>
-          <div 
-            onClick={() => router.push('/dnc/admin/internal-dnc')} 
-            className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-xl"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                router.push('/dnc/admin/internal-dnc');
-              }
-            }}
-          >
-            <StatCard
-              title="Today's Active Agents"
-              value={statistics?.activeToday.count}
-              icon={Activity}
-              gradient="from-[#FFC20E] to-[#1F56A3]"
-              change={statistics?.activeToday.percentChange > 0 ? `+${statistics?.activeToday.percentChange}%` : `${statistics?.activeToday.percentChange}%`}
-              changePositive={statistics?.activeToday.trend === 'up'}
-              subtitle="Active agents"
-            />
-          </div>
-          <div 
-            className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-xl"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                // Add navigation for compliance rate if needed
-              }
-            }}
-          >
-            <StatCard
-              title="Compliance Rate"
-              value={`${statistics?.complianceRate?.percentage || 0}%`}
-              icon={Shield}
-              gradient="from-[#BA2C2C] to-[#192B42]"
-              subtitle="System compliance"
-            />
-          </div>
+          {/* Total Agents - Show if user can read agents */}
+          {canAccess('dnc_agents', 'read') && (
+            <div 
+              onClick={() => router.push('/dnc/admin/agents')} 
+              className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-xl"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  router.push('/dnc/admin/agents');
+                }
+              }}
+            >
+              <StatCard
+                title="Total Agents"
+                value={statistics?.totalAgents.activeCount}
+                icon={Users}
+                gradient="from-[#1F56A3] to-[#192B42]"
+                change={statistics?.totalAgents.percentChange > 0 ? `+${statistics?.totalAgents.percentChange}%` : `${statistics?.totalAgents.percentChange}%`}
+                changePositive={statistics?.totalAgents.trend === 'up'}
+                subtitle="Active users in system"
+              />
+            </div>
+          )}
+          
+          {/* IDNC Entries - Show if user can view internal registry */}
+          {canAccess('dnc_internal_registry', 'view') && (
+            <div 
+              onClick={() => router.push('/dnc/admin/internal-dnc')} 
+              className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-xl"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  router.push('/dnc/admin/internal-dnc');
+                }
+              }}
+            >
+              <StatCard
+                title="IDNC Entries"
+                value={statistics?.dncEntries.count}
+                icon={FileText}
+                gradient="from-[#1F56A3] to-[#192B42]"
+                change={statistics?.dncEntries.percentChange > 0 ? `+${statistics?.dncEntries.percentChange}%` : `${statistics?.dncEntries.percentChange}%`}
+                changePositive={statistics?.dncEntries.trend === 'up'}
+                subtitle={`${statistics?.dncEntries.activeCount} active • ${statistics?.dncEntries.count -statistics?.dncEntries.activeCount} inactive`}
+              />
+            </div>
+          )}
+          
+          {/* Today's Active Agents - Show if user can view activity */}
+          {canAccess('dnc_activity', 'view') && (
+            <div 
+              onClick={() => router.push('/dnc/admin/activity')} 
+              className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-xl"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  router.push('/dnc/admin/activity');
+                }
+              }}
+            >
+              <StatCard
+                title="Today's Active Agents"
+                value={statistics?.activeToday.count}
+                icon={Activity}
+                gradient="from-[#FFC20E] to-[#1F56A3]"
+                change={statistics?.activeToday.percentChange > 0 ? `+${statistics?.activeToday.percentChange}%` : `${statistics?.activeToday.percentChange}%`}
+                changePositive={statistics?.activeToday.trend === 'up'}
+                subtitle="Active agents"
+              />
+            </div>
+          )}
+          
+          {/* Compliance Rate - Show if user can view dashboard analytics */}
+          {canAccess('dnc_dashboard', 'view_analytics') && (
+            <div 
+              className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-xl"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  // Add navigation for compliance rate if needed
+                }
+              }}
+            >
+              <StatCard
+                title="Compliance Rate"
+                value={`${statistics?.complianceRate?.percentage || 0}%`}
+                icon={Shield}
+                gradient="from-[#BA2C2C] to-[#192B42]"
+                subtitle="System compliance"
+              />
+            </div>
+          )}
         </div>
 
         {/* Charts Section */}
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-2 gap-4 sm:gap-6 mt-6 sm:mt-8">
-          {/* DNC Registrations Trend */}
-          <div className="bg-card border rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-lg hover:shadow-xl transition-shadow">
+          {/* DNC Registrations Trend - Show if user can view reports */}
+          {canAccess('dnc_dashboard', 'view_reports') && (
+            <div className="bg-card border rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-lg hover:shadow-xl transition-shadow">
             <div className="flex items-center gap-3 mb-4 sm:mb-6">
               <div className="p-2 bg-gradient-to-br from-[#1F56A3]/20 to-[#192B42]/20 rounded-lg sm:rounded-xl">
                 <LineChartIcon className="w-4 h-4 sm:w-5 sm:h-5 text-[#1F56A3]" />
@@ -577,9 +595,11 @@ console.log(statistics,"statistics")
               </div>
             </div>
           </div>
+          )}
 
-          {/* Agent Activity Trend */}
-          <div className="bg-card border rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-lg hover:shadow-xl transition-shadow">
+          {/* Agent Activity Trend - Show if user can view analytics */}
+          {canAccess('dnc_dashboard', 'view_analytics') && (
+            <div className="bg-card border rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-lg hover:shadow-xl transition-shadow">
             <div className="flex items-center gap-3 mb-4 sm:mb-6">
               <div className="p-2 bg-gradient-to-br from-[#FFC20E]/20 to-[#1F56A3]/20 rounded-lg sm:rounded-xl">
                 <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5 text-[#FFC20E]" />
@@ -653,10 +673,11 @@ console.log(statistics,"statistics")
              
             </ResponsiveContainer>
           </div>
+          )}
         </div>
 
-        {/* Top Agent Performance */}
-        {agentPerformance?.length > 0 && (
+        {/* Top Agent Performance - Show if user can read agents */}
+        {canAccess('dnc_agents', 'read') && agentPerformance?.length > 0 && (
           <div className="mt-6 bg-card border rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-3">
