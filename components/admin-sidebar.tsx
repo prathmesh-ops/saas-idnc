@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { LayoutDashboard, Users, Shield, Activity, FileCheck, Settings, Database, UserCog } from "lucide-react";
 import { WestUSALogo } from "@/components/ui/WestUSALogo";
+import { usePermissions } from "@/contexts/PermissionContext";
 
 interface AdminSidebarProps {
   activeView: string;
@@ -10,7 +11,22 @@ interface AdminSidebarProps {
 
 export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
   const router = useRouter();
+  const { hasPermission } = usePermissions();
   
+  // Get user role from localStorage
+  const getUserRole = () => {
+    if (typeof window !== 'undefined' && localStorage.getItem('user')) {
+      const user = JSON.parse(localStorage.getItem('user')!);
+      return user.role_code || user.role_name || '';
+    }
+    return '';
+  };
+  
+  const userRole = getUserRole();
+  const isSubAdmin = userRole === 'organization_subadmin';
+  const isOrgAdmin = userRole === 'organization_admin';
+  
+  // Define menu items - access controlled by permissions only
   const menuItems = [
     {
       id: "overview",
@@ -18,7 +34,11 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
       icon: LayoutDashboard,
       gradient: "from-[#1F56A3] to-[#192B42]",
       iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#192B42]/20",
-      href: "/dnc/admin/dashboard"
+      href: "/dnc/admin/dashboard",
+      permission: { module: 'dnc_dashboard', action: 'view' },
+
+      // Dashboard is visible to all roles
+      allowedRoles: ['all']
     },
     {
       id: "role-management",
@@ -26,7 +46,10 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
       icon: UserCog,
       gradient: "from-[#1F56A3] to-[#192B42]",
       iconBg: "bg-gradient-to-br from-[#BA2C2C]/20 to-[#1F56A3]/20",
-      href: "/dnc/admin/role-management"
+      href: "/dnc/admin/role-management",
+      permission: { module: 'roles', action: 'manage' },
+      // Role Management is available to Organization Admin and above (NOT Sub-Admin)
+      allowedRoles: ['admin', 'organization_admin', 'Admin']
     },
     {
       id: "agents",
@@ -34,7 +57,11 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
       icon: Users,
       gradient: "from-[#1F56A3] to-[#192B42]",
       iconBg: "bg-gradient-to-br from-[#FFC20E]/20 to-[#1F56A3]/20",
-      href: "/dnc/admin/agents"
+      href: "/dnc/admin/agents",
+      // Check for any agent management permissions instead of a single 'manage' action
+      permission: { module: 'dnc_agents', action: 'read' },
+      // Agent Management is available to Organization Admin and above (NOT Sub-Admin)
+      allowedRoles: ['all']
     },
     {
       id: "internal-dnc",
@@ -42,7 +69,10 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
       icon: Shield,
       gradient: "from-[#1F56A3] to-[#192B42]",
       iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#BA2C2C]/20",
-      href: "/dnc/admin/internal-dnc"
+      href: "/dnc/admin/internal-dnc",
+      permission: { module: 'dnc_internal_registry', action: 'view' },
+      // Internal DNC is available to all admin roles (including Sub-Admin)
+      allowedRoles: ['all']
     },
     {
       id: "fed-dnc",
@@ -50,7 +80,10 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
       icon: Database,
       gradient: "from-[#1F56A3] to-[#192B42]",
       iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#FFC20E]/20",
-      href: "/dnc/admin/fed-dnc"
+      href: "/dnc/admin/fed-dnc",
+      permission: { module: 'dnc_federal_registry', action: 'sync' },
+      // Fed DNC is available to Organization Admin and above (NOT Sub-Admin)
+      allowedRoles: ['all']
     },
     {
       id: "activity",
@@ -58,7 +91,10 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
       icon: Activity,
       gradient: "from-[#1F56A3] to-[#192B42]",
       iconBg: "bg-gradient-to-br from-[#192B42]/20 to-[#1F56A3]/20",
-      href: "/dnc/admin/activity"
+      href: "/dnc/admin/activity",
+      permission: { module: 'dnc_activity', action: 'view' },
+      // Activity Logs are available to all admin roles (including Sub-Admin)
+      allowedRoles: ['all']
     },
     {
       id: "compliance-terms",
@@ -66,7 +102,10 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
       icon: FileCheck,
       gradient: "from-[#1F56A3] to-[#192B42]",
       iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#FFC20E]/20",
-      href: "/dnc/admin/compliance-terms"
+      href: "/dnc/admin/compliance-terms",
+      permission: { module: 'dnc_compliance', action: 'manage_terms' },
+      // Compliance is available to Organization Admin and above (NOT Sub-Admin)
+      allowedRoles: ['all']
     },
     {
       id: "settings",
@@ -74,9 +113,29 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
       icon: Settings,
       gradient: "from-[#1F56A3] to-[#192B42]",
       iconBg: "bg-gradient-to-br from-[#7A7B7B]/20 to-[#444444]/20",
-      href: "/dnc/admin/settings"
+      href: "/dnc/admin/settings",
+      // Settings are available to Organization Admin and above (NOT Sub-Admin)
+      allowedRoles: ['admin', 'organization_admin', 'Admin']
     },
   ];
+
+  // Filter menu items based on user permissions only (no role restrictions)
+  const filteredMenuItems = menuItems.filter(item => {
+    // Always show dashboard
+    if (item.id === 'overview') return true;
+    
+    // Organization Admin has full access - bypass permission checks
+    if (isOrgAdmin) return true;
+    
+    // Permission-based access control for all other roles (including Sub-Admin)
+    if (item.permission) {
+      // Regular permission check
+      return hasPermission(item.permission.module, item.permission.action);
+    }
+    
+    // If no permission defined, show by default
+    return true;
+  });
 
   return (
     <div className="w-64 sm:w-72 md:w-72 lg:w-72 xl:w-80 bg-gradient-to-b from-[#192B42] to-[#0F1929] h-full overflow-y-auto [scrollbar-width:none] flex flex-col shadow-2xl">
@@ -97,7 +156,7 @@ export function AdminSidebar({ activeView }: AdminSidebarProps|any) {
 
       {/* Navigation */}
       <nav className="px-3 space-y-2 flex-1">
-        {menuItems.map((item) => {
+        {filteredMenuItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeView === item.id;
           

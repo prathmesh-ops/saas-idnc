@@ -6,6 +6,7 @@ import { PageLoader } from "@/components/ui/page-loader";
 import { toast } from "react-toastify";
 import api from "@/services/api";
 import { PermissionProvider } from "@/contexts/PermissionContext";
+import { hasRoutePermission, getDefaultRouteForUser, getFallbackRoute } from "@/utils/agentRoutePermissions";
 
 interface AuthProviderProps {
   children: React.ReactNode;
@@ -242,7 +243,7 @@ const resetRedirectingRef = () => {
       return;
     }
 
-    /* User is authenticated - allow access to protected routes */
+    /* User is authenticated - check permissions for protected routes */
     if (
       isAuthenticated &&
       !isPublicRoute(pathname) &&
@@ -250,6 +251,31 @@ const resetRedirectingRef = () => {
       !needsTermsAcceptance() &&
       pathname !== "/dnc/login"
     ) {
+      // Get user permissions and role from localStorage
+      const cachedPermissions = localStorage.getItem('user_permissions');
+      const user = localStorage.getItem('user');
+      
+      if (cachedPermissions && user) {
+        try {
+          const permissions = JSON.parse(cachedPermissions);
+          const userRole = JSON.parse(user)?.role_code;
+          
+          // Check if user has permission for this route
+          if (!hasRoutePermission(pathname, permissions)) {
+            redirectingRef.current = true;
+            toast.error("You don't have permission to access this page.");
+            
+            // Redirect to appropriate fallback route
+            const fallbackRoute = getFallbackRoute(pathname);
+            router.replace(fallbackRoute);
+            resetRedirectingRef();
+            return;
+          }
+        } catch (error) {
+          console.error('Error checking permissions:', error);
+          // On error, allow access but log the issue
+        }
+      }
       // User is authenticated - allow access
       return;
     }
@@ -283,6 +309,7 @@ const resetRedirectingRef = () => {
         redirectingRef.current = true;
         try {
           const role = user ? JSON.parse(user)?.role_code : null;
+          const cachedPermissions = localStorage.getItem('user_permissions');
           
           // Check if there's an intended URL to redirect to
           const intendedUrl = intendedUrlRef.current;
@@ -292,7 +319,19 @@ const resetRedirectingRef = () => {
             router.replace(intendedUrl);
             intendedUrlRef.current = null; // Clear after use
           } else if (role === "agent" || role === "Agent") {
-            router.replace("/dnc/agent/dashboard");
+            // For agents, use permission-based routing
+            if (cachedPermissions) {
+              try {
+                const permissions = JSON.parse(cachedPermissions);
+                const defaultRoute = getDefaultRouteForUser(permissions, role);
+                router.replace(defaultRoute);
+              } catch (error) {
+                console.error('Error parsing permissions:', error);
+                router.replace("/dnc/agent/dashboard");
+              }
+            } else {
+              router.replace("/dnc/agent/dashboard");
+            }
           } else {
             // Admin should not be on agent terms page - redirect to admin dashboard
             router.replace("/dnc/admin/dashboard");
@@ -321,6 +360,7 @@ const resetRedirectingRef = () => {
     /* On login while authenticated */
     if (isAuthenticated && pathname === "/dnc/login") {
       const user = localStorage.getItem("user");
+      const cachedPermissions = localStorage.getItem('user_permissions');
 
       try {
         const role = user ? JSON.parse(user)?.role_code : null;
@@ -341,7 +381,19 @@ const resetRedirectingRef = () => {
           router.replace(intendedUrl);
           intendedUrlRef.current = null; // Clear after use
         } else if (role === "agent" || role === "Agent") {
-          router.replace("/dnc/agent/dashboard");
+          // For agents, use permission-based routing
+          if (cachedPermissions) {
+            try {
+              const permissions = JSON.parse(cachedPermissions);
+              const defaultRoute = getDefaultRouteForUser(permissions, role);
+              router.replace(defaultRoute);
+            } catch (error) {
+              console.error('Error parsing permissions:', error);
+              router.replace("/dnc/agent/dashboard");
+            }
+          } else {
+            router.replace("/dnc/agent/dashboard");
+          }
         } else {
           router.replace("/dnc/admin/dashboard");
         }

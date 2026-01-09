@@ -89,7 +89,7 @@ class SubAdminService {
   // Toggle sub-admin status
   async toggleSubAdminStatus(id: number, status: 'active' | 'inactive' | 'suspended'): Promise<SubAdmin> {
     try {
-      const response = await api.patch<SubAdmin>(`/users/sub-admin/${id}/status`, { status });
+      const response = await api.put<SubAdmin>(`/users/sub-admin/${id}/status`, { status });
       return response;
     } catch (error) {
       console.error('Failed to toggle sub-admin status:', error);

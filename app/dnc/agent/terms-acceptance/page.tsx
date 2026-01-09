@@ -24,6 +24,7 @@ import {
 } from "@/store/thunks/userComplianceThunks";
 import authService from "@/services/authService";
 import Image from "next/image";
+import { getDefaultRouteForUser } from "@/utils/agentRoutePermissions";
 
 // Add custom styles for animations
 const customStyles = `
@@ -258,21 +259,55 @@ export default function TermsAcceptancePage() {
     sessionStorage.removeItem("terms_redirected");
     localStorage.removeItem("compliance_popup_suppressed");
 
-    // Redirect based on user role
+    // Redirect based on user permissions and role
     const userStr = localStorage.getItem("user");
-    if (userStr) {
-      const user = JSON.parse(userStr);
-      const userRole = user.role_code || user.role_name;
-      if (
-        userRole === "organization_admin" ||
-        userRole === "admin" ||
-        userRole === "Admin"
-      ) {
-        router.replace("/dnc/admin/dashboard");
-      } else if (userRole === "agent" || userRole === "Agent") {
-        router.replace("/dnc/agent/dashboard");
+    const cachedPermissions = localStorage.getItem('user_permissions');
+    
+    if (userStr && cachedPermissions) {
+      try {
+        const user = JSON.parse(userStr);
+        const userRole = user.role_code || user.role_name;
+        const permissions = JSON.parse(cachedPermissions);
+        
+        // Use permission-based routing for agents
+        if (userRole === "agent" || userRole === "Agent") {
+          const defaultRoute = getDefaultRouteForUser(permissions, userRole);
+          router.replace(defaultRoute);
+        } else if (
+          userRole === "organization_admin" ||
+          userRole === "admin" ||
+          userRole === "Admin"
+        ) {
+          router.replace("/dnc/admin/dashboard");
+        } else {
+          // Fallback for other roles
+          const defaultRoute = getDefaultRouteForUser(permissions, userRole);
+          router.replace(defaultRoute);
+        }
+      } catch (error) {
+        console.error("Error parsing user data or permissions:", error);
+        // Fallback to role-based routing
+        const user = JSON.parse(userStr);
+        const userRole = user.role_code || user.role_name;
+        if (userRole === "agent" || userRole === "Agent") {
+          router.replace("/dnc/agent/dashboard");
+        } else {
+          router.replace("/dnc/admin/dashboard");
+        }
+      }
+    } else {
+      // No permissions data available, fallback to role-based routing
+      if (userStr) {
+        const user = JSON.parse(userStr);
+        const userRole = user.role_code || user.role_name;
+        if (userRole === "agent" || userRole === "Agent") {
+          router.replace("/dnc/agent/dashboard");
+        } else {
+          router.replace("/dnc/admin/dashboard");
+        }
       } else {
-        router.replace("/dnc/admin/dashboard");
+        // No user data, redirect to login
+        router.replace("/dnc/login");
       }
     }
   };

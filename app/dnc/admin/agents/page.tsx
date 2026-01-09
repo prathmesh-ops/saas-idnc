@@ -60,6 +60,7 @@ import {
 } from "@/components/ui/select";
 import { useAppDispatch, useDashboardStats } from "@/redux/hooks/useRedux";
 import { fetchAdminStats } from "@/redux/actions/adminActions";
+import { useAdminPermissions } from "@/hooks/useAdminPermissions";
 
 interface Agent {
   id: string;
@@ -116,6 +117,7 @@ export default function AgentManagementPage() {
 
   // AI Insights state
   const [aiInsightsOpen, setAiInsightsOpen] = useState(false);
+  const { canAccess } = useAdminPermissions();
 
   // Collapsible Filters state
   const [filtersCollapsed, setFiltersCollapsed] = useState(true);
@@ -144,12 +146,12 @@ export default function AgentManagementPage() {
   // Filter state - Initialize from URL params or defaults
   const [globalFilters, setGlobalFilters] = useState<GlobalFilterState>(() => {
     // Try to restore filters from URL params
-    const search = searchParams.get('search') || "";
-    const startDate = searchParams.get('startDate') || "";
-    const endDate = searchParams.get('endDate') || "";
-    const agentFilter = searchParams.get('agentFilter') || "all";
-    const statusFilter = searchParams.get('statusFilter') || "all";
-    
+    const search = searchParams.get("search") || "";
+    const startDate = searchParams.get("startDate") || "";
+    const endDate = searchParams.get("endDate") || "";
+    const agentFilter = searchParams.get("agentFilter") || "all";
+    const statusFilter = searchParams.get("statusFilter") || "all";
+
     return {
       search,
       startDate,
@@ -162,27 +164,32 @@ export default function AgentManagementPage() {
   useEffect(() => {
     fetchAgents();
   }, [currentPage, pageLimit, globalFilters]);
-  
+
   // Update URL when filters change
   useEffect(() => {
     const params = new URLSearchParams();
-    
+
     // Only add non-default filter values to URL
-    if (globalFilters.search) params.set('search', globalFilters.search);
-    if (globalFilters.startDate) params.set('startDate', globalFilters.startDate);
-    if (globalFilters.endDate) params.set('endDate', globalFilters.endDate);
-    if (globalFilters.agentFilter && globalFilters.agentFilter !== 'all') params.set('agentFilter', globalFilters.agentFilter);
-    if (globalFilters.statusFilter && globalFilters.statusFilter !== 'all') params.set('statusFilter', globalFilters.statusFilter);
-    
+    if (globalFilters.search) params.set("search", globalFilters.search);
+    if (globalFilters.startDate)
+      params.set("startDate", globalFilters.startDate);
+    if (globalFilters.endDate) params.set("endDate", globalFilters.endDate);
+    if (globalFilters.agentFilter && globalFilters.agentFilter !== "all")
+      params.set("agentFilter", globalFilters.agentFilter);
+    if (globalFilters.statusFilter && globalFilters.statusFilter !== "all")
+      params.set("statusFilter", globalFilters.statusFilter);
+
     // Update URL without causing page reload
-    const newUrl = params.toString() ? `${window.location.pathname}?${params.toString()}` : window.location.pathname;
-    window.history.replaceState({}, '', newUrl);
+    const newUrl = params.toString()
+      ? `${window.location.pathname}?${params.toString()}`
+      : window.location.pathname;
+    window.history.replaceState({}, "", newUrl);
   }, [globalFilters]);
-  
+
   useEffect(() => {
     dispatch(fetchAdminStats());
   }, [dispatch]);
-console.log(agents,"agents")
+  console.log(agents, "agents");
   // Handlers
   const handleAddAgent = () => {
     setEditValues(emptyAgentValues);
@@ -666,9 +673,10 @@ console.log(agents,"agents")
         subtitle="Manage agents and permissions"
         sidebar={<AdminSidebar activeView={activeView} />}
       >
-         {/* Action Buttons - Moved to Top */}
-          <div className="flex justify-end mb-6">
-            <div className="flex gap-3">
+        {/* Action Buttons - Moved to Top */}
+        <div className="flex justify-end mb-6">
+          <div className="flex gap-3">
+            {canAccess("dnc_agents", "bulk_import") && (
               <button
                 onClick={() => setBulkImportOpen(true)}
                 className="bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
@@ -676,6 +684,8 @@ console.log(agents,"agents")
                 <Upload className="w-5 h-5 group-hover:-translate-y-1 transition-transform duration-300" />
                 Bulk Import
               </button>
+            )}
+            {canAccess("dnc_agents", "create") && (
               <button
                 onClick={handleAddAgent}
                 className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
@@ -683,8 +693,9 @@ console.log(agents,"agents")
                 <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
                 Add New Agent
               </button>
-            </div>
+            )}
           </div>
+        </div>
         <div className=" space-y-6">
           {/* Statistics Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
@@ -746,12 +757,17 @@ console.log(agents,"agents")
                   <Filter className="w-5 h-5 text-primary" />
                 </div>
                 <div className="text-left">
-                  <h3 className="text-lg font-semibold text-foreground">Filters & Search</h3>
+                  <h3 className="text-lg font-semibold text-foreground">
+                    Filters & Search
+                  </h3>
                   <p className="text-xs text-muted-foreground">
-                    {hasActiveFilters 
-                      ? `${Object.entries(globalFilters).filter(([key, value]) => value && value !== "all").length} filters active` 
-                      : "No filters applied"
-                    }
+                    {hasActiveFilters
+                      ? `${
+                          Object.entries(globalFilters).filter(
+                            ([key, value]) => value && value !== "all"
+                          ).length
+                        } filters active`
+                      : "No filters applied"}
                   </p>
                 </div>
               </div>
@@ -768,7 +784,11 @@ console.log(agents,"agents")
                         statusFilter: "all",
                       });
                       // Clear URL parameters
-                      window.history.replaceState({}, '', window.location.pathname);
+                      window.history.replaceState(
+                        {},
+                        "",
+                        window.location.pathname
+                      );
                     }}
                     className="text-xs text-muted-foreground hover:text-foreground px-2 py-1 rounded-md border border-border hover:bg-muted transition-colors"
                   >
@@ -784,11 +804,15 @@ console.log(agents,"agents")
                 </div>
               </div>
             </button>
-            
+
             {/* Filter Content */}
-            <div className={`transition-all duration-300 ease-in-out ${
-              filtersCollapsed ? 'max-h-0 overflow-hidden' : 'max-h-[1000px] overflow-visible'
-            }`}>
+            <div
+              className={`transition-all duration-300 ease-in-out ${
+                filtersCollapsed
+                  ? "max-h-0 overflow-hidden"
+                  : "max-h-[1000px] overflow-visible"
+              }`}
+            >
               <div className="px-4 sm:px-6 pb-4 sm:pb-6" tabIndex={-1}>
                 <GlobalFilter
                   filters={globalFilters}
@@ -806,8 +830,6 @@ console.log(agents,"agents")
             </div>
           </div>
 
-         
-
           {/* Header Actions */}
           <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border rounded-2xl p-6 shadow-sm">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -819,7 +841,7 @@ console.log(agents,"agents")
                   All Agents
                 </h2>
                 <p className="text-sm text-muted-foreground ml-14">
-                  {filteredAgents.length} agents displayed • Total: {" "}
+                  {filteredAgents.length} agents displayed • Total:{" "}
                   {totalAgents}
                 </p>
               </div>
@@ -899,7 +921,11 @@ console.log(agents,"agents")
                       statusFilter: "all",
                     });
                     // Clear URL parameters
-                    window.history.replaceState({}, '', window.location.pathname);
+                    window.history.replaceState(
+                      {},
+                      "",
+                      window.location.pathname
+                    );
                   }}
                   className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground px-6 py-3 rounded-xl font-semibold hover:shadow-lg transition-all inline-flex items-center gap-2"
                 >
@@ -1044,37 +1070,46 @@ console.log(agents,"agents")
                             >
                               <Eye className="w-4 h-4 text-blue-600 group-hover/btn:scale-110 transition-transform" />
                             </button>
-                            <button
-                              onClick={() => handleEditAgent(agent)}
-                              className="p-2 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 rounded-lg transition-all duration-200 group/btn"
-                              title="Edit Agent"
-                            >
-                              <Edit className="w-4 h-4 text-emerald-600 group-hover/btn:scale-110 transition-transform" />
-                            </button>
-                            <button
-                              onClick={() => router.push(`/dnc/admin/permissions/manage/${agent.id}`)}
-                              className="p-2 hover:bg-purple-100 dark:hover:bg-purple-900/30 rounded-lg transition-all duration-200 group/btn"
-                              title="Manage Permissions"
-                            >
-                              <Settings className="w-4 h-4 text-purple-600 group-hover/btn:scale-110 transition-transform" />
-                            </button>
-                            {(agent.status || "active") === "active" ? (
+                            {canAccess("dnc_agents", "update") && (
                               <button
-                                onClick={() => handleDeactivateAgent(agent)}
-                                className="p-2 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg transition-all duration-200 group/btn"
-                                title="Deactivate Agent"
+                                onClick={() => handleEditAgent(agent)}
+                                className="p-2 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 rounded-lg transition-all duration-200 group/btn"
+                                title="Edit Agent"
                               >
-                                <UserX className="w-4 h-4 text-red-600 group-hover/btn:scale-110 transition-transform" />
-                              </button>
-                            ) : (
-                              <button
-                                onClick={() => handleActivateAgent(agent)}
-                                className="p-2 hover:bg-green-100 dark:hover:bg-green-900/30 rounded-lg transition-all duration-200 group/btn"
-                                title="Activate Agent"
-                              >
-                                <UserCheck className="w-4 h-4 text-green-600 group-hover/btn:scale-110 transition-transform" />
+                                <Edit className="w-4 h-4 text-emerald-600 group-hover/btn:scale-110 transition-transform" />
                               </button>
                             )}
+                            {canAccess("dnc_agents", "update") && (
+                              <button
+                                onClick={() =>
+                                  router.push(
+                                    `/dnc/admin/permissions/manage/${agent.id}`
+                                  )
+                                }
+                                className="p-2 hover:bg-purple-100 dark:hover:bg-purple-900/30 rounded-lg transition-all duration-200 group/btn"
+                                title="Manage Permissions"
+                              >
+                                <Settings className="w-4 h-4 text-purple-600 group-hover/btn:scale-110 transition-transform" />
+                              </button>
+                            )}
+                            {canAccess("dnc_agents", "update") &&
+                              ((agent.status || "active") === "active" ? (
+                                <button
+                                  onClick={() => handleDeactivateAgent(agent)}
+                                  className="p-2 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg transition-all duration-200 group/btn"
+                                  title="Deactivate Agent"
+                                >
+                                  <UserX className="w-4 h-4 text-red-600 group-hover/btn:scale-110 transition-transform" />
+                                </button>
+                              ) : (
+                                <button
+                                  onClick={() => handleActivateAgent(agent)}
+                                  className="p-2 hover:bg-green-100 dark:hover:bg-green-900/30 rounded-lg transition-all duration-200 group/btn"
+                                  title="Activate Agent"
+                                >
+                                  <UserCheck className="w-4 h-4 text-green-600 group-hover/btn:scale-110 transition-transform" />
+                                </button>
+                              ))}
                           </div>
                         </td>
                       </tr>

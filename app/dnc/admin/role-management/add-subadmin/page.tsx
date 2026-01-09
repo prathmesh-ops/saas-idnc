@@ -31,6 +31,19 @@ export default function AddSubAdminPage() {
   });
   const [errors, setErrors] = useState<Partial<SubAdminFormData>>({});
 
+  // Password requirements checker
+  const getPasswordRequirements = (password: string) => {
+    return {
+      length: password.length >= 8,
+      uppercase: /[A-Z]/.test(password),
+      lowercase: /[a-z]/.test(password),
+      number: /\d/.test(password),
+      specialChar: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)
+    };
+  };
+
+  const passwordRequirements = getPasswordRequirements(formData.password);
+
   const validateForm = (): boolean => {
     const newErrors: Partial<SubAdminFormData> = {};
 
@@ -51,13 +64,29 @@ export default function AddSubAdminPage() {
     if (!formData.phone.trim()) {
       newErrors.phone = 'Phone number is required';
     } else if (!/^\d{10}$/.test(formData.phone.replace(/\D/g, ''))) {
-      newErrors.phone = 'Phone must be 10 digits';
+      newErrors.phone = 'Phone must be exactly 10 digits';
     }
 
     if (!formData.password) {
       newErrors.password = 'Password is required';
     } else if (formData.password.length < 8) {
       newErrors.password = 'Password must be at least 8 characters';
+    } else {
+      // Check password requirements
+      const hasUppercase = /[A-Z]/.test(formData.password);
+      const hasLowercase = /[a-z]/.test(formData.password);
+      const hasNumber = /\d/.test(formData.password);
+      const hasSpecialChar = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(formData.password);
+      
+      if (!hasUppercase || !hasLowercase || !hasNumber || !hasSpecialChar) {
+        const missingRequirements = [];
+        if (!hasUppercase) missingRequirements.push('one uppercase letter');
+        if (!hasLowercase) missingRequirements.push('one lowercase letter');
+        if (!hasNumber) missingRequirements.push('one number');
+        if (!hasSpecialChar) missingRequirements.push('one special character');
+        
+        newErrors.password = `Password must contain ${missingRequirements.join(', ')}`;
+      }
     }
 
     if (formData.password !== formData.confirm_password) {
@@ -72,6 +101,12 @@ export default function AddSubAdminPage() {
     e.preventDefault();
 
     if (!validateForm()) {
+      // Show validation error summary
+      //@ts-ignore
+      const errorFields = Object.keys(errors).filter((key:any) => errors[key]);
+      if (errorFields.length > 0) {
+        toast.error(`Please fix the following errors: ${errorFields.join(', ')}`);
+      }
       return;
     }
 
@@ -83,7 +118,7 @@ export default function AddSubAdminPage() {
         firstName: formData.first_name,
         lastName: formData.last_name,
         email: formData.email,
-        phone: formData.phone,
+        phone: formData.phone.replace(/\D/g, ''), // Send only digits
         password: formData.password,
       });
 
@@ -106,7 +141,24 @@ export default function AddSubAdminPage() {
   };
 
   const handleChange = (field: keyof SubAdminFormData, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+    // Format phone number input
+    if (field === 'phone') {
+      // Remove all non-digit characters
+      const digitsOnly = value.replace(/\D/g, '');
+      // Limit to 10 digits
+      const limitedDigits = digitsOnly.slice(0, 10);
+      // Format as XXX-XXX-XXXX
+      let formattedValue = limitedDigits;
+      if (limitedDigits.length > 6) {
+        formattedValue = `${limitedDigits.slice(0, 3)}-${limitedDigits.slice(3, 6)}-${limitedDigits.slice(6)}`;
+      } else if (limitedDigits.length > 3) {
+        formattedValue = `${limitedDigits.slice(0, 3)}-${limitedDigits.slice(3)}`;
+      }
+      setFormData(prev => ({ ...prev, [field]: formattedValue }));
+    } else {
+      setFormData(prev => ({ ...prev, [field]: value }));
+    }
+    
     if (errors[field]) {
       setErrors(prev => ({ ...prev, [field]: undefined }));
     }
@@ -236,11 +288,21 @@ export default function AddSubAdminPage() {
                     className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${
                       errors.phone ? 'border-red-500' : 'border-gray-300'
                     }`}
-                    placeholder="1234567890"
+                    placeholder="123-456-7890"
+                    maxLength={12} // XXX-XXX-XXXX format
                   />
                 </div>
                 {errors.phone && (
-                  <p className="text-red-500 text-xs mt-1">{errors.phone}</p>
+                  <p className="text-red-500 text-xs mt-1 flex items-center gap-1">
+                    <span className="text-red-500">⚠</span>
+                    {errors.phone}
+                  </p>
+                )}
+                {!errors.phone && formData.phone && (
+                  <p className="text-green-600 text-xs mt-1 flex items-center gap-1">
+                    <span className="text-green-500">✓</span>
+                    Valid 10-digit phone number
+                  </p>
                 )}
               </div>
             </div>
@@ -267,6 +329,45 @@ export default function AddSubAdminPage() {
                 />
                 {errors.password && (
                   <p className="text-red-500 text-xs mt-1">{errors.password}</p>
+                )}
+                
+                {/* Password Requirements Indicator */}
+                {formData.password && (
+                  <div className="mt-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                    <p className="text-xs font-medium text-gray-700 mb-2">Password must contain:</p>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <div className={`w-3 h-3 rounded-full ${passwordRequirements.length ? 'bg-green-500' : 'bg-gray-300'}`}></div>
+                        <p className={`text-xs ${passwordRequirements.length ? 'text-green-600' : 'text-gray-500'}`}>
+                          At least 8 characters
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className={`w-3 h-3 rounded-full ${passwordRequirements.uppercase ? 'bg-green-500' : 'bg-gray-300'}`}></div>
+                        <p className={`text-xs ${passwordRequirements.uppercase ? 'text-green-600' : 'text-gray-500'}`}>
+                          One uppercase letter (A-Z)
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className={`w-3 h-3 rounded-full ${passwordRequirements.lowercase ? 'bg-green-500' : 'bg-gray-300'}`}></div>
+                        <p className={`text-xs ${passwordRequirements.lowercase ? 'text-green-600' : 'text-gray-500'}`}>
+                          One lowercase letter (a-z)
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className={`w-3 h-3 rounded-full ${passwordRequirements.number ? 'bg-green-500' : 'bg-gray-300'}`}></div>
+                        <p className={`text-xs ${passwordRequirements.number ? 'text-green-600' : 'text-gray-500'}`}>
+                          One number (0-9)
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className={`w-3 h-3 rounded-full ${passwordRequirements.specialChar ? 'bg-green-500' : 'bg-gray-300'}`}></div>
+                        <p className={`text-xs ${passwordRequirements.specialChar ? 'text-green-600' : 'text-gray-500'}`}>
+                          One special character (!@#$%^&* etc.)
+                        </p>
+                      </div>
+                    </div>
+                  </div>
                 )}
               </div>
 

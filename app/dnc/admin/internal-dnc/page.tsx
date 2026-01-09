@@ -56,6 +56,7 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "react-toastify";
 import api from "@/services/api";
+import { useAdminPermissions } from "@/hooks/useAdminPermissions";
 
 interface DNCEntry {
   id: string;
@@ -126,6 +127,7 @@ export default function InternalDNCPage() {
   } | null>(null);
   const [showResults, setShowResults] = useState(false);
   const [aiInsightsOpen, setAiInsightsOpen] = useState(false);
+    const { canAccess } = useAdminPermissions();
   
   // Collapsible Filters state
   const [filtersCollapsed, setFiltersCollapsed] = useState(true);
@@ -976,20 +978,20 @@ export default function InternalDNCPage() {
                 </p>
               </div>
               <div className="flex gap-3">
-                <button
+               {canAccess("dnc_internal_registry", "export") && <button
                   onClick={handleExport}
                   className="bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
                 >
                   <Download className="w-5 h-5 group-hover:scale-110 transition-transform" />
                   Export CSV
-                </button>
-                <button
+                </button>}
+              {canAccess("dnc_agents", "create") &&  <button
                   onClick={handleAddEntry}
                   className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
                 >
                   <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
                   Add Entry
-                </button>
+                </button>}
               </div>
             </div>
           </div>
@@ -1109,21 +1111,21 @@ export default function InternalDNCPage() {
                         </td>
                         <td className="p-4">
                           <div className="flex items-center justify-center gap-1">
-                            <button
+                           {canAccess("dnc_internal_registry", "view") && <button
                               onClick={() => handleViewEntry(entry)}
                               className="p-2 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg transition-all duration-200 group/btn"
                               title="View Details"
                             >
                               <Eye className="w-4 h-4 text-blue-600 group-hover/btn:scale-110 transition-transform" />
-                            </button>
-                            <button
+                            </button>}
+                           {canAccess("dnc_internal_registry", "manage") && <button
                               onClick={() => handleEditEntry(entry)}
                               className="p-2 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 rounded-lg transition-all duration-200 group/btn"
                               title="Edit Entry"
                             >
                               <Edit className="w-4 h-4 text-emerald-600 group-hover/btn:scale-110 transition-transform" />
-                            </button>
-                            <button
+                            </button>}
+                           {canAccess("dnc_internal_registry", "manage") && <button
                               onClick={() => handleStatusChange(entry, entry?.status === "active" ? "deactivate" : "activate")}
                               className={`p-2 rounded-lg transition-all duration-200 group/btn ${
                                 entry?.status === "active"
@@ -1135,7 +1137,7 @@ export default function InternalDNCPage() {
                               <Power className={`w-4 h-4 group-hover/btn:scale-110 transition-transform ${
                                 entry?.status === "active" ? "text-yellow-600" : "text-green-600"
                               }`} />
-                            </button>
+                            </button>}
                             {/* <button
                               onClick={() => handleStatusChange(entry, "remove")}
                               className="p-2 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg transition-all duration-200 group/btn"
