@@ -736,7 +736,7 @@ export default function AgentManagementPage() {
               iconColor="text-[#FFC20E]"
             />
             <StatCard
-              title="Active Agents Today"
+              title="Today's Active Agents"
               value={statistics.activeToday.count}
               icon={Clock}
               gradient="from-[#192B42] to-[#1F56A3]"

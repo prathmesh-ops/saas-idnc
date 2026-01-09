@@ -358,8 +358,11 @@ export default function InternalDNCPage() {
     const updated = [...addEntries];
     
     // Apply validation and formatting
-    if (field === 'consumer_first_name') {
-      // Remove special characters, allow only letters and spaces
+    if (field === 'consumer_first_name' || field === 'consumer_last_name') {
+      // Remove special characters, numbers, and hyphens - allow only letters and spaces
+      updated[index][field] = value.replace(/[^a-zA-Z\s]/g, '');
+    } else if (field === 'remarks') {
+      // Remove numbers, special characters, and hyphens - allow only letters and spaces
       updated[index][field] = value.replace(/[^a-zA-Z\s]/g, '');
     } else if (field === 'phone_1' || field === 'phone_2') {
       // Format phone number to xxx-xxx-xxxx

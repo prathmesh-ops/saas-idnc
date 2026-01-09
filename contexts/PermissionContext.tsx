@@ -35,6 +35,30 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
         return;
       }
 
+      // Check if user has pending terms to accept
+      const acceptedTerms = localStorage.getItem('user_accepted_all_terms');
+      const pendingTermsCount = parseInt(localStorage.getItem('pending_terms_count') || '0', 10);
+      
+      // If terms are not accepted, skip API call and use cached permissions
+      if (acceptedTerms === 'false' || pendingTermsCount > 0) {
+        console.log('Terms not accepted - skipping permissions API call');
+        
+        // Try to use cached permissions if available
+        const cachedPermissions = localStorage.getItem('user_permissions');
+        if (cachedPermissions) {
+          try {
+            setPermissions(JSON.parse(cachedPermissions));
+          } catch (e) {
+            setPermissions({});
+          }
+        } else {
+          setPermissions({});
+        }
+        
+        setLoading(false);
+        return;
+      }
+
       // Try to get permissions from localStorage first for faster load
       const cachedPermissions = localStorage.getItem('user_permissions');
       if (cachedPermissions) {
@@ -45,7 +69,7 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
         }
       }
 
-      // Fetch fresh permissions from API
+      // Fetch fresh permissions from API (only if terms are accepted)
       const response = await permissionService.getCurrentUserPermissions();
       setPermissions(response.permissions);
       

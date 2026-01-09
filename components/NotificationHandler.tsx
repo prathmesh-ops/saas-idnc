@@ -74,6 +74,27 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
       return;
     }
     
+    // If user is on login page, terms-acceptance page, or just logged in, don't show popup
+    // Let AuthProvider handle the redirect instead
+    if (typeof window !== 'undefined') {
+      const currentPath = window.location.pathname;
+      if (currentPath === '/dnc/login' || currentPath === '/dnc' || currentPath === '/dnc/agent/terms-acceptance') {
+        console.log('User on login/terms page - skipping compliance popup');
+        // Remove compliance popup flag if it exists
+        localStorage.removeItem('compliance_popup_showing');
+        // Set flags for AuthProvider to detect (only if not already on terms page)
+        if (currentPath !== '/dnc/agent/terms-acceptance') {
+          localStorage.setItem('user_accepted_all_terms', 'false');
+          localStorage.setItem('pending_terms_count', '1');
+          // Trigger auth check to redirect
+          if ((window as any).triggerAuthCheck) {
+            (window as any).triggerAuthCheck();
+          }
+        }
+        return;
+      }
+    }
+    
     // Prevent if modal is already showing
     if (showComplianceModal) {
       console.log('Compliance modal already showing, skipping');
@@ -88,11 +109,12 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
     
     setIsProcessingNotification(true);
     
-    // Clear terms acceptance flags when compliance error is received
+    // Clear terms acceptance flags when compliance error is received (for mid-session updates)
     localStorage.removeItem('user_accepted_all_terms');
-    localStorage.removeItem('pending_terms_count');
+    // Set pending terms count to trigger terms acceptance flow
+    localStorage.setItem('pending_terms_count', '1');
     
-    // Set flag to prevent AuthProvider from redirecting to login
+    // Set flag to prevent AuthProvider from redirecting to login (only when showing popup)
     localStorage.setItem('compliance_popup_showing', 'true');
     
     // Show compliance modal immediately WITHOUT toast notification
