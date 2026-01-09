@@ -250,7 +250,17 @@ export default function ManageUserPermissionsPage() {
               </p>
             </div>
           ) : (
-            modules.map((module: PermissionModule) => {
+            modules
+              // Filter out Internal Registry and Federal Registry for agents
+              .filter((module: PermissionModule) => {
+                const isAgent = userInfo?.role_name?.toLowerCase() === 'agent';
+                if (!isAgent) return true;
+                
+                // Hide these modules for agents
+                const excludedModules = ['dnc_internal_registry', 'dnc_federal_registry'];
+                return !excludedModules.includes(module.module_code);
+              })
+              .map((module: PermissionModule) => {
               const modulePermissions =
                 userPermissions[module.module_code] || {};
               const enabledCount =
