@@ -553,7 +553,7 @@ console.log(complianceTerms,"complianceTerms")
                     type="button"
                     variant="outline"
                     onClick={addKeyPoint}
-                    className="w-full border-dashed border-[#1F56A3]/30 text-[#1F56A3] hover:bg-[#1F56A3]/10 hover:border-[#1F56A3]/50 py-3"
+                    className="w-full border-dashed border-[#1F56A3]/30 text-[#1F56A3] hover:bg-[#1F56A3]/10 hover:border-[#1F56A3]/50 py-3 hover:text-[#1F56A3]"
                   >
                     <span className="mr-2">+</span> Add Another Key Point
                   </Button>

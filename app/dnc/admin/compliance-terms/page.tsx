@@ -214,6 +214,7 @@ export default function ComplianceManagementPage() {
   const [selectedComplianceLocal, setSelectedComplianceLocal] = useState<ComplianceTerm | null>(null);
   const [editingCompliance, setEditingCompliance] = useState<Partial<ComplianceTerm> | null>(null);
   const [archiveConfirm, setArchiveConfirm] = useState<string | null>(null);
+  const [activateConfirm, setActivateConfirm] = useState<string | null>(null);
   
   // Form state
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
@@ -486,7 +487,9 @@ console.log(userAcceptanceHistory,"userAcceptanceHistory")
         createdAt: term.created_at,
       }));
       setComplianceTerms(mappedTerms);
-      setOrderedTerms(mappedTerms); // Initialize ordered terms
+      // Initialize ordered terms with only active compliance terms (exclude archived)
+      const activeTerms = mappedTerms.filter(term => term.status === "Active");
+      setOrderedTerms(activeTerms);
       
       // Fetch version history when compliance terms are updated
       // dispatch(fetchVersionHistory() as any);
@@ -674,30 +677,45 @@ console.log(reduxComplianceTerms,"reduxComplianceTerms")
 
   const confirmArchive = async () => {
     if (archiveConfirm) {
-      const term = complianceTerms.find(t => t.id === archiveConfirm);
-      if (term) {
-        try {
-          // Update using Redux thunk
-          await dispatch(updateComplianceTerm(archiveConfirm, {
-            compliance_type: term.type,
-            title: term.title,
-            description: term.description,
-            key_points: [""],
-            reference_url: term.referenceUrl,
-            effective_date: term.effectiveDate,
-            status: "archived"
-          }) as any);
-          
-          // Show success toast
-          toast.success("Compliance term archived successfully!");
-          // Refresh list
-          dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
-        } catch (error: any) {
-          console.error("Failed to archive compliance term:", error);
-          toast.error(error.message || "Failed to archive compliance term");
-        }
+      try {
+        // Use the dedicated archive API endpoint - same as activate pattern
+        const { default: complianceService } = await import("@/services/complianceService");
+        await complianceService.archive(archiveConfirm);
+        
+        // Show success toast
+        toast.success("Compliance term archived successfully! Users who haven't accepted will be notified when reactivated.");
+        
+        // Refresh list
+        dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
+      } catch (error: any) {
+        console.error("Failed to archive compliance term:", error);
+        toast.error(error.message || "Failed to archive compliance term");
       }
       setArchiveConfirm(null);
+    }
+  };
+
+  const handleActivate = (id: string) => {
+    setActivateConfirm(id);
+  };
+
+  const confirmActivate = async () => {
+    if (activateConfirm) {
+      try {
+        // Use the dedicated activate API endpoint
+        const { default: complianceService } = await import("@/services/complianceService");
+        await complianceService.activate(activateConfirm);
+        
+        // Show success toast
+        toast.success("Compliance term activated successfully! All users will be notified to accept the terms.");
+        
+        // Refresh list
+        dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
+      } catch (error: any) {
+        console.error("Failed to activate compliance term:", error);
+        toast.error(error.message || "Failed to activate compliance term");
+      }
+      setActivateConfirm(null);
     }
   };
 
@@ -745,7 +763,6 @@ console.log(reduxComplianceTerms,"reduxComplianceTerms")
     
     return Object.keys(errors).length === 0;
   };
-console.log(complianceTerms, acceptanceLogs, userAcceptanceHistory,"complianceState")
   const handleSave = async () => {
     if (!validateForm() || !editingCompliance) return;
 
@@ -857,7 +874,9 @@ console.log(complianceTerms, acceptanceLogs, userAcceptanceHistory,"complianceSt
     setIsOrderingMode(!isOrderingMode);
     if (!isOrderingMode) {
       // Reset to original order when entering ordering mode
-      setOrderedTerms([...complianceTerms]);
+      // Only include active compliance terms (exclude archived)
+      const activeTerms = complianceTerms.filter(term => term.status === "Active");
+      setOrderedTerms(activeTerms);
     }
   };
 
@@ -873,15 +892,16 @@ console.log(complianceTerms, acceptanceLogs, userAcceptanceHistory,"complianceSt
         return;
       }
 
-      // Prepare items for API call
-      const items = orderedTerms.map((term, index) => ({
+      // Prepare items for API call - only include active terms (exclude archived)
+      const activeOrderedTerms = orderedTerms.filter(term => term.status === "Active");
+      const items = activeOrderedTerms.map((term, index) => ({
         id: parseInt(term.id),
         order_no: index + 1
       }));
 
       await api.put('/compliance/ordering', { items });
 
-      toast.success('Order updated successfully!');
+      toast.success(`Order updated successfully! ${items.length} active compliance term${items.length !== 1 ? 's' : ''} reordered.`);
       setIsOrderingMode(false);
       
       // Refresh the compliance terms list
@@ -1048,39 +1068,56 @@ return (
                         />
                       </div>
                        {!isOrderingMode ? (
-                  <button
-                    onClick={toggleOrderingMode}
-                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-orange-500 to-red-600 text-white rounded-lg hover:from-orange-600 hover:to-red-700 transition-all duration-200 shadow-md"
-                  >
-                    <ArrowUpDownIcon className="w-4 h-4" />
-                    Set Order
-                  </button>
-                ) : (
-                  <div className="flex gap-4">
-                    <button
-                      onClick={updateOrder}
-                      disabled={isUpdatingOrder}
-                      className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg hover:from-green-600 hover:to-emerald-700 transition-all duration-200 shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {isUpdatingOrder ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          Updating...
-                        </>
-                      ) : (
-                        <>
-                          <Save className="w-4 h-4" />
-                          Update Order
-                        </>
-                      )}
-                    </button>
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                      <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />
+                      <span className="text-xs text-blue-700 dark:text-blue-300 font-medium">
+                        Only active terms can be reordered
+                      </span>
+                    </div>
                     <button
                       onClick={toggleOrderingMode}
-                      className="flex items-center gap-2 px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
+                      className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-orange-500 to-red-600 text-white rounded-lg hover:from-orange-600 hover:to-red-700 transition-all duration-200 shadow-md"
                     >
-                      <X className="w-4 h-4" />
-                      Cancel
+                      <ArrowUpDownIcon className="w-4 h-4" />
+                      Set Order
                     </button>
+                    
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex gap-4 justify-end">
+                      <button
+                        onClick={updateOrder}
+                        disabled={isUpdatingOrder}
+                        className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg hover:from-green-600 hover:to-emerald-700 transition-all duration-200 shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {isUpdatingOrder ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Updating...
+                          </>
+                        ) : (
+                          <>
+                            <Save className="w-4 h-4" />
+                            Update Order
+                          </>
+                        )}
+                      </button>
+                      <button
+                        onClick={toggleOrderingMode}
+                        className="flex items-center gap-2 px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
+                      >
+                        <X className="w-4 h-4" />
+                        Cancel
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-2 px-3 py-2 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-lg">
+                      <Info className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+                      <span className="text-xs text-emerald-700 dark:text-emerald-300">
+                        Drag and drop to reorder • Only active compliance terms • Archived terms excluded
+                      </span>
+                    </div>
                   </div>
                 )}
                       {/* <button 
@@ -1248,6 +1285,15 @@ return (
                                         title="Archive"
                                       >
                                         <Archive className="w-4 h-4 text-orange-600 group-hover/btn:scale-110 transition-transform" />
+                                      </button>
+                                    )}
+                                    {term.status === "Archived" && (
+                                      <button
+                                        onClick={() => handleActivate(term.id)}
+                                        className="p-2 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 rounded-lg transition-all duration-200 group/btn"
+                                        title="Activate"
+                                      >
+                                        <CheckCircle2 className="w-4 h-4 text-emerald-600 group-hover/btn:scale-110 transition-transform" />
                                       </button>
                                     )}
                                   </div>
@@ -1812,26 +1858,55 @@ return (
               )}
             </div>
 
-            <div className="flex justify-end gap-3 mt-6 pt-6 border-t">
-              <button
-                onClick={() => {
-                  setViewModalOpen(false);
-                  setSelectedComplianceLocal(null);
-                }}
-                className="px-6 py-2 border rounded-xl font-semibold hover:bg-muted transition-colors"
-              >
-                Close
-              </button>
-              <button
-                onClick={() => {
-                  handleEdit(selectedComplianceLocal);
-                  setViewModalOpen(false);
-                }}
-                className="px-6 py-2 bg-primary text-primary-foreground rounded-xl font-semibold hover:opacity-90 transition-opacity flex items-center gap-2"
-              >
-                <Edit className="w-4 h-4" />
-                Edit
-              </button>
+            <div className="flex justify-between items-center mt-6 pt-6 border-t">
+              <div className="flex gap-3">
+                {selectedComplianceLocal.status === "Active" ? (
+                  <button
+                    onClick={() => {
+                      handleArchive(selectedComplianceLocal.id);
+                      setViewModalOpen(false);
+                      setSelectedComplianceLocal(null);
+                    }}
+                    className="px-6 py-2 border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 rounded-xl font-semibold transition-colors flex items-center gap-2"
+                  >
+                    <Archive className="w-4 h-4" />
+                    Archive
+                  </button>
+                ) : (
+                  <button
+                    onClick={async () => {
+                      await handleActivate(selectedComplianceLocal.id);
+                      setViewModalOpen(false);
+                      setSelectedComplianceLocal(null);
+                    }}
+                    className="px-6 py-2 border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xl font-semibold transition-colors flex items-center gap-2"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    Activate
+                  </button>
+                )}
+              </div>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => {
+                    setViewModalOpen(false);
+                    setSelectedComplianceLocal(null);
+                  }}
+                  className="px-6 py-2 border rounded-xl font-semibold hover:bg-muted transition-colors"
+                >
+                  Close
+                </button>
+                <button
+                  onClick={() => {
+                    handleEdit(selectedComplianceLocal);
+                    setViewModalOpen(false);
+                  }}
+                  className="px-6 py-2 bg-primary text-primary-foreground rounded-xl font-semibold hover:opacity-90 transition-opacity flex items-center gap-2"
+                >
+                  <Edit className="w-4 h-4" />
+                  Edit
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -2240,12 +2315,19 @@ return (
 
       {/* Archive Confirmation Dialog */}
       {archiveConfirm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-md mx-4 shadow-xl">
-            <h3 className="text-lg font-semibold text-foreground mb-2">Archive Compliance Term</h3>
-            <p className="text-muted-foreground mb-6">
-              Are you sure you want to archive this compliance term? This action can be reversed.
-            </p>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-md w-full mx-4 shadow-xl">
+            <div className="flex items-start gap-4 mb-4">
+              <div className="p-3 bg-orange-100 dark:bg-orange-900/30 rounded-full">
+                <Archive className="w-6 h-6 text-orange-600" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-lg font-semibold text-foreground mb-2">Archive Compliance Term?</h3>
+                <p className="text-sm text-muted-foreground">
+                  This compliance term will be archived and removed from the active list. You can reactivate it anytime.
+                </p>
+              </div>
+            </div>
             <div className="flex justify-end gap-3">
               <button
                 onClick={() => setArchiveConfirm(null)}
@@ -2255,9 +2337,71 @@ return (
               </button>
               <button
                 onClick={confirmArchive}
-                className="px-4 py-2 bg-orange-600 text-white rounded-lg font-semibold hover:bg-orange-700 transition-colors"
+                className="px-4 py-2 bg-orange-600 text-white rounded-lg font-semibold hover:bg-orange-700 transition-colors flex items-center gap-2"
               >
+                <Archive className="w-4 h-4" />
                 Archive
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Activate Confirmation Dialog */}
+      {activateConfirm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-lg w-full mx-4 shadow-xl">
+            <div className="flex items-start gap-4 mb-4">
+              <div className="p-3 bg-emerald-100 dark:bg-emerald-900/30 rounded-full flex-shrink-0">
+                <AlertCircle className="w-6 h-6 text-emerald-600" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-xl font-bold text-foreground mb-3 flex items-center gap-2">
+                  <span>Activate Compliance Term?</span>
+                </h3>
+                <div className="space-y-3 text-sm text-muted-foreground">
+                  <p className="font-medium text-foreground">
+                    ⚠️ Important: This action will have the following effects:
+                  </p>
+                  <ul className="space-y-2 ml-4">
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 flex-shrink-0" />
+                      <span><strong>All users</strong> (agents and sub-admins) who haven't accepted this compliance term will be <strong>immediately notified</strong></span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 flex-shrink-0" />
+                      <span>Users <strong>must accept</strong> the terms before they can access their dashboard and perform any actions</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 flex-shrink-0" />
+                      <span>A <strong>popup notification</strong> will appear on their next login requiring acknowledgment</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 flex-shrink-0" />
+                      <span>Acceptance will be <strong>tracked and logged</strong> with IP address and timestamp for compliance records</span>
+                    </li>
+                  </ul>
+                  <div className="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3 mt-4">
+                    <p className="text-xs text-emerald-800 dark:text-emerald-300">
+                      <strong>💡 Tip:</strong> Make sure the compliance term content is finalized before activating. Users will see the current version when they accept.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="flex justify-end gap-3 mt-6 pt-4 border-t">
+              <button
+                onClick={() => setActivateConfirm(null)}
+                className="px-5 py-2.5 border rounded-lg font-semibold hover:bg-muted transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmActivate}
+                className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white rounded-lg font-semibold hover:from-emerald-700 hover:to-emerald-800 transition-all shadow-lg hover:shadow-xl flex items-center gap-2"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                Yes, Activate & Notify Users
               </button>
             </div>
           </div>

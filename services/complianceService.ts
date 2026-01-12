@@ -158,6 +158,30 @@ export const complianceService = {
     return response.data;
   },
 
+  // Archive compliance term (change status to archived)
+  async archive(id: string): Promise<ComplianceTerm> {
+    const response = await api.patch(
+      `/compliance/${id}/status`,
+      { status: "archived" },
+      {
+        headers: getAuthHeaders(),
+      }
+    );
+    return response.data;
+  },
+
+  // Activate compliance term (change status from archived to active)
+  async activate(id: string): Promise<ComplianceTerm> {
+    const response = await api.patch(
+      `/compliance/${id}/status`,
+      { status: "active" },
+      {
+        headers: getAuthHeaders(),
+      }
+    );
+    return response.data;
+  },
+
   // Get agent acceptance logs
   async getAcceptanceLogs(
     page: number = 1,
