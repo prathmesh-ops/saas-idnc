@@ -1147,7 +1147,7 @@ export default function VerifyPage() {
                               onClick={() => exportResults("csv")}
                               variant="outline"
                               size="sm"
-                              className="gap-1 px-3 py-1 text-xs rounded-lg border-purple-200 text-purple-700 hover:bg-purple-50"
+                              className="gap-1 px-3 py-1 text-xs rounded-lg border-purple-200 text-purple-700 hover:bg-purple-50 hover:text-purple-700"
                             >
                               <FileDown className="h-3 w-3" />
                               CSV
@@ -1156,7 +1156,7 @@ export default function VerifyPage() {
                               onClick={() => exportResults("excel")}
                               variant="outline"
                               size="sm"
-                              className="gap-1 px-3 py-1 text-xs rounded-lg border-purple-200 text-purple-700 hover:bg-purple-50"
+                              className="gap-1 px-3 py-1 text-xs rounded-lg border-purple-200 text-purple-700 hover:bg-purple-50 hover:text-purple-700"
                             >
                               <FileDown className="h-3 w-3" />
                               Excel

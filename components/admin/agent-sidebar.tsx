@@ -252,17 +252,24 @@ export function AgentSidebar({
               type="tel"
               value={formValues.phone || ""}
               onChange={(e) => {
-                // Remove all non-digit characters
-                const value = e.target.value.replace(/\D/g, '');
-                setFormValues({ ...formValues, phone: value });
+                // Format phone number as XXX-XXX-XXXX
+                const digitsOnly = e.target.value.replace(/\D/g, '');
+                const limitedDigits = digitsOnly.slice(0, 10);
+                let formattedValue = limitedDigits;
+                if (limitedDigits.length > 6) {
+                  formattedValue = `${limitedDigits.slice(0, 3)}-${limitedDigits.slice(3, 6)}-${limitedDigits.slice(6)}`;
+                } else if (limitedDigits.length > 3) {
+                  formattedValue = `${limitedDigits.slice(0, 3)}-${limitedDigits.slice(3)}`;
+                }
+                setFormValues({ ...formValues, phone: formattedValue });
                 // Clear phone error when user starts typing
                 if (errors.phone) {
                   setErrors({ ...errors, phone: '' });
                 }
               }}
-              placeholder="1234567890"
+              placeholder="123-456-7890"
               disabled={isReadOnly || loadingModal}
-              maxLength={10}
+              maxLength={12}
               className={errors.phone ? "border-red-500 focus:border-red-500" : ""}
             />
             {errors.phone && (

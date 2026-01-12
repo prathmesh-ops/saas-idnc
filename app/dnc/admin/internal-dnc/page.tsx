@@ -879,7 +879,7 @@ export default function InternalDNCPage() {
               iconColor="text-[#FFC20E]"
             />
             <StatCard
-              title="This Week Added Entries"
+              title="This Week Entries"
               value={stats.thisWeekCount}
               icon={Calendar}
               gradient="from-[#1F56A3] to-[#FFC20E]"
@@ -887,7 +887,7 @@ export default function InternalDNCPage() {
               iconColor="text-[#1F56A3]"
             />
             <StatCard
-              title="This Month Added Entries"
+              title="This Month Entries"
               value={stats.thisMonthCount}
               icon={Calendar}
               gradient="from-[#192B42] to-[#1F56A3]"

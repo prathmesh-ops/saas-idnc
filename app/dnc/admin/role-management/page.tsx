@@ -1,17 +1,36 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import { toast } from 'react-toastify';
-import { UserPlus, Shield, Settings, Trash2, Edit, Plus, Search, ChevronLeft, ChevronRight, MoreVertical, Eye, EyeOff, Key } from 'lucide-react';
-import { DashboardLayout } from '@/components/dnc/DashboardLayout';
-import { AdminSidebar } from '@/components/admin-sidebar';
-import { Button } from '@/components/ui/button';
-import permissionService from '@/services/permissionService';
-import subAdminService from '@/services/subAdminService';
-import { Role, PermissionModule, SubAdmin, SubAdminListParams } from '@/types/permissions';
-import Link from 'next/link';
-import RightSidebar from '@/components/admin/RightSidebar';
-import DeleteConfirmModal from '@/components/admin/DeleteConfirmModal';
+import { useState, useEffect } from "react";
+import { toast } from "react-toastify";
+import {
+  UserPlus,
+  Shield,
+  Settings,
+  Trash2,
+  Edit,
+  Plus,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  MoreVertical,
+  Eye,
+  EyeOff,
+  Key,
+} from "lucide-react";
+import { DashboardLayout } from "@/components/dnc/DashboardLayout";
+import { AdminSidebar } from "@/components/admin-sidebar";
+import { Button } from "@/components/ui/button";
+import permissionService from "@/services/permissionService";
+import subAdminService from "@/services/subAdminService";
+import {
+  Role,
+  PermissionModule,
+  SubAdmin,
+  SubAdminListParams,
+} from "@/types/permissions";
+import Link from "next/link";
+import RightSidebar from "@/components/admin/RightSidebar";
+import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
 
 export default function RoleManagementPage() {
   const [roles, setRoles] = useState<Role[]>([]);
@@ -20,13 +39,23 @@ export default function RoleManagementPage() {
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
-  
+
   // Modal and Sidebar states
-  const [selectedSubAdmin, setSelectedSubAdmin] = useState<SubAdmin | null>(null);
+  const [selectedSubAdmin, setSelectedSubAdmin] = useState<SubAdmin | null>(
+    null
+  );
   const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [sidebarMode, setSidebarMode] = useState<'view' | 'edit'>('view');
-  
+  const [sidebarMode, setSidebarMode] = useState<"view" | "edit">("view");
+const getUserRole = () => {
+    if (typeof window !== 'undefined' && localStorage.getItem('user')) {
+      const user = JSON.parse(localStorage.getItem('user')!);
+      return user.role_code || user.role_name || '';
+    }
+    return '';
+  };
+    const userRole = getUserRole();
+  const isOrgAdmin = userRole === 'organization_admin';
   // Pagination and filtering state
   const [pagination, setPagination] = useState({
     currentPage: 1,
@@ -39,16 +68,18 @@ export default function RoleManagementPage() {
   const [filters, setFilters] = useState<SubAdminListParams>({
     page: 1,
     limit: 10,
-    search: '',
+    search: "",
     status: undefined,
-    sort_by: 'created_at',
-    sort_order: 'desc',
+    sort_by: "created_at",
+    sort_order: "desc",
   });
-  const [searchTerm, setSearchTerm] = useState('');
-  const [activeTab, setActiveTab] = useState<'roles' | 'subadmins'>('subadmins');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [activeTab, setActiveTab] = useState<"roles" | "subadmins">(
+    "subadmins"
+  );
 
   useEffect(() => {
-    if (activeTab === 'roles') {
+    if (activeTab === "roles") {
       loadRoles();
     } else {
       loadSubAdmins();
@@ -62,11 +93,11 @@ export default function RoleManagementPage() {
         permissionService.getAllRoles(),
         permissionService.getPermissionModules(),
       ]);
-      
+
       setRoles(rolesRes);
       setModules(modulesRes);
     } catch (error: any) {
-      toast.error(error.message || 'Failed to load role data');
+      toast.error(error.message || "Failed to load role data");
     } finally {
       setLoading(false);
     }
@@ -76,19 +107,21 @@ export default function RoleManagementPage() {
     try {
       setLoading(true);
       const response = await subAdminService.getSubAdmins(filters);
-      console.log('Sub-admins response:', response);
+      console.log("Sub-admins response:", response);
       setSubAdmins(response?.data || []);
-      setPagination(response?.pagination || {
-        currentPage: 1,
-        totalPages: 1,
-        totalItems: 0,
-        itemsPerPage: 10,
-        hasNext: false,
-        hasPrev: false,
-      });
+      setPagination(
+        response?.pagination || {
+          currentPage: 1,
+          totalPages: 1,
+          totalItems: 0,
+          itemsPerPage: 10,
+          hasNext: false,
+          hasPrev: false,
+        }
+      );
     } catch (error: any) {
-      console.error('Load sub-admins error:', error);
-      toast.error(error.message || 'Failed to load sub-admins');
+      console.error("Load sub-admins error:", error);
+      toast.error(error.message || "Failed to load sub-admins");
       setSubAdmins([]);
     } finally {
       setLoading(false);
@@ -101,95 +134,105 @@ export default function RoleManagementPage() {
 
   const handleSearch = (value: string) => {
     setSearchTerm(value);
-    setFilters(prev => ({ ...prev, search: value, page: 1 }));
+    setFilters((prev) => ({ ...prev, search: value, page: 1 }));
   };
 
   const handlePageChange = (page: number) => {
-    setFilters(prev => ({ ...prev, page }));
+    setFilters((prev) => ({ ...prev, page }));
   };
 
-  const handleStatusFilter = (status: 'active' | 'inactive' | 'suspended' | undefined) => {
-    setFilters(prev => ({ ...prev, status, page: 1 }));
+  const handleStatusFilter = (
+    status: "active" | "inactive" | "suspended" | undefined
+  ) => {
+    setFilters((prev) => ({ ...prev, status, page: 1 }));
   };
 
   // Smart pagination logic
   const getVisiblePages = () => {
     const { currentPage, totalPages } = pagination;
-    
+
     // Guard against invalid pagination values
     if (!totalPages || totalPages < 1 || !currentPage || currentPage < 1) {
       return [];
     }
-    
+
     const maxVisiblePages = 5;
-    
+
     const pages = [];
     const halfVisible = Math.floor(maxVisiblePages / 2);
-    
+
     if (currentPage <= halfVisible + 1) {
       // Show first pages + ellipsis + last page
       for (let i = 1; i <= maxVisiblePages - 1; i++) {
         pages.push(i);
       }
-      pages.push('...');
+      pages.push("...");
       pages.push(totalPages);
     } else if (currentPage >= totalPages - halfVisible) {
       // Show first page + ellipsis + last pages
       pages.push(1);
-      pages.push('...');
+      pages.push("...");
       for (let i = totalPages - maxVisiblePages + 2; i <= totalPages; i++) {
         pages.push(i);
       }
     } else {
       // Show first page + ellipsis + current pages + ellipsis + last page
       pages.push(1);
-      pages.push('...');
+      pages.push("...");
       for (let i = currentPage - 1; i <= currentPage + 1; i++) {
         pages.push(i);
       }
-      pages.push('...');
+      pages.push("...");
       pages.push(totalPages);
     }
-    
+
     return pages;
   };
 
-  const handleSort = (sortBy: 'created_at' | 'last_name' | 'email') => {
-    setFilters(prev => ({
+  const handleSort = (sortBy: "created_at" | "last_name" | "email") => {
+    setFilters((prev) => ({
       ...prev,
       sort_by: sortBy,
-      sort_order: prev.sort_by === sortBy && prev.sort_order === 'desc' ? 'asc' : 'desc',
+      sort_order:
+        prev.sort_by === sortBy && prev.sort_order === "desc" ? "asc" : "desc",
       page: 1,
     }));
   };
 
   const handleToggleStatus = async (id: number, currentStatus: string) => {
     try {
-      const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
+      const newStatus = currentStatus === "active" ? "inactive" : "active";
       await subAdminService.toggleSubAdminStatus(id, newStatus);
       toast.success(`Sub-admin status updated to ${newStatus}`);
       loadSubAdmins();
     } catch (error: any) {
-      toast.error(error.message || 'Failed to update status');
+      toast.error(error.message || "Failed to update status");
     }
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm('Are you sure you want to delete this sub-admin? This action cannot be undone.')) {
+    if (
+      !confirm(
+        "Are you sure you want to delete this sub-admin? This action cannot be undone."
+      )
+    ) {
       return;
     }
-    
+
     try {
       await subAdminService.deleteSubAdmin(id);
-      toast.success('Sub-admin deleted successfully');
+      toast.success("Sub-admin deleted successfully");
       loadSubAdmins();
     } catch (error: any) {
-      toast.error(error.message || 'Failed to delete sub-admin');
+      toast.error(error.message || "Failed to delete sub-admin");
     }
   };
 
   // Modal and Sidebar handlers
-  const handleOpenSidebar = (subAdmin: SubAdmin, mode: 'view' | 'edit' = 'view') => {
+  const handleOpenSidebar = (
+    subAdmin: SubAdmin,
+    mode: "view" | "edit" = "view"
+  ) => {
     setSelectedSubAdmin(subAdmin);
     setSidebarMode(mode);
     setIsRightSidebarOpen(true);
@@ -198,7 +241,7 @@ export default function RoleManagementPage() {
   const handleCloseSidebar = () => {
     setIsRightSidebarOpen(false);
     setSelectedSubAdmin(null);
-    setSidebarMode('view');
+    setSidebarMode("view");
   };
 
   const handleOpenDeleteModal = (subAdmin: SubAdmin) => {
@@ -217,19 +260,23 @@ export default function RoleManagementPage() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'active': return 'bg-green-100 text-green-800';
-      case 'inactive': return 'bg-gray-100 text-gray-800';
-      case 'suspended': return 'bg-red-100 text-red-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case "active":
+        return "bg-green-100 text-green-800";
+      case "inactive":
+        return "bg-gray-100 text-gray-800";
+      case "suspended":
+        return "bg-red-100 text-red-800";
+      default:
+        return "bg-gray-100 text-gray-800";
     }
   };
-const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
+  const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
+    return new Date(dateString).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
     });
   };
 
@@ -262,25 +309,25 @@ const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
           <div className="border-b border-gray-200">
             <nav className="flex -mb-px">
               <button
-                onClick={() => setActiveTab('subadmins')}
+                onClick={() => setActiveTab("subadmins")}
                 className={`py-4 px-6 border-b-2 font-medium text-sm transition-colors ${
-                  activeTab === 'subadmins'
-                    ? 'border-[#1F56A3] text-[#1F56A3]'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  activeTab === "subadmins"
+                    ? "border-[#1F56A3] text-[#1F56A3]"
+                    : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
                 }`}
               >
                 Sub-Admins
               </button>
-              <button
-                onClick={() => setActiveTab('roles')}
+             {isOrgAdmin && <button
+                onClick={() => setActiveTab("roles")}
                 className={`py-4 px-6 border-b-2 font-medium text-sm transition-colors ${
-                  activeTab === 'roles'
-                    ? 'border-[#1F56A3] text-[#1F56A3]'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  activeTab === "roles"
+                    ? "border-[#1F56A3] text-[#1F56A3]"
+                    : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
                 }`}
               >
                 Roles & Permissions
-              </button>
+              </button>}
             </nav>
           </div>
         </div>
@@ -290,16 +337,18 @@ const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-2xl font-bold text-gray-900">
-                {activeTab === 'subadmins' ? 'Sub-Admin Management' : 'Role Management'}
+                {activeTab === "subadmins"
+                  ? "Sub-Admin Management"
+                  : "Role Management"}
               </h2>
               <p className="text-gray-600 mt-1">
-                {activeTab === 'subadmins' 
-                  ? 'Manage sub-admin accounts and permissions' 
-                  : 'Create sub-admins and configure role permissions'}
+                {activeTab === "subadmins"
+                  ? "Manage sub-admin accounts and permissions"
+                  : "Create sub-admins and configure role permissions"}
               </p>
             </div>
-            
-            {activeTab === 'subadmins' ? (
+
+            {activeTab === "subadmins" ? (
               <Link href="/dnc/admin/role-management/add-subadmin">
                 <Button className="flex items-center gap-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42]">
                   <UserPlus className="h-4 w-4" />
@@ -311,7 +360,7 @@ const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
         </div>
 
         {/* Content based on active tab */}
-        {activeTab === 'subadmins' ? (
+        {activeTab === "subadmins" ? (
           <>
             {/* Filters and Search */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
@@ -329,45 +378,45 @@ const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
                     />
                   </div>
                 </div>
-                
+
                 {/* Status Filter */}
                 <div className="flex gap-2">
                   <button
                     onClick={() => handleStatusFilter(undefined)}
                     className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                       !filters.status
-                        ? 'bg-[#1F56A3] text-white'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        ? "bg-[#1F56A3] text-white"
+                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                     }`}
                   >
                     All
                   </button>
                   <button
-                    onClick={() => handleStatusFilter('active')}
+                    onClick={() => handleStatusFilter("active")}
                     className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      filters.status === 'active'
-                        ? 'bg-green-100 text-green-800'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      filters.status === "active"
+                        ? "bg-green-100 text-green-800"
+                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                     }`}
                   >
                     Active
                   </button>
                   <button
-                    onClick={() => handleStatusFilter('inactive')}
+                    onClick={() => handleStatusFilter("inactive")}
                     className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      filters.status === 'inactive'
-                        ? 'bg-gray-100 text-gray-800'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      filters.status === "inactive"
+                        ? "bg-gray-600 text-white"
+                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                     }`}
                   >
                     Inactive
                   </button>
                   <button
-                    onClick={() => handleStatusFilter('suspended')}
+                    onClick={() => handleStatusFilter("suspended")}
                     className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      filters.status === 'suspended'
-                        ? 'bg-red-100 text-red-800'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      filters.status === "suspended"
+                        ? "bg-red-100 text-red-800"
+                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                     }`}
                   >
                     Suspended
@@ -391,12 +440,14 @@ const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
                     <UserPlus className="h-8 w-8 text-gray-400" />
                   </div>
                   <h3 className="text-lg font-medium text-gray-900 mb-2">
-                    {filters.search || filters.status ? 'No sub-admins found' : 'No sub-admins yet'}
+                    {filters.search || filters.status
+                      ? "No sub-admins found"
+                      : "No sub-admins yet"}
                   </h3>
                   <p className="text-gray-600 mb-6">
                     {filters.search || filters.status
-                      ? 'Try adjusting your search or filters'
-                      : 'Get started by adding your first sub-admin'}
+                      ? "Try adjusting your search or filters"
+                      : "Get started by adding your first sub-admin"}
                   </p>
                   {!filters.search && !filters.status && (
                     <Link href="/dnc/admin/role-management/add-subadmin">
@@ -422,13 +473,15 @@ const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
                           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                             Status
                           </th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
-                              onClick={() => handleSort('created_at')}>
+                          <th
+                            className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
+                            onClick={() => handleSort("created_at")}
+                          >
                             <div className="flex items-center gap-1">
                               Created
-                              {filters.sort_by === 'created_at' && (
+                              {filters.sort_by === "created_at" && (
                                 <span className="text-[#1F56A3]">
-                                  {filters.sort_order === 'asc' ? '↑' : '↓'}
+                                  {filters.sort_order === "asc" ? "↑" : "↓"}
                                 </span>
                               )}
                             </div>
@@ -446,61 +499,71 @@ const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
                                 <div className="text-sm font-medium text-gray-900">
                                   {subAdmin.first_name} {subAdmin.last_name}
                                 </div>
-                                <div className="text-sm text-gray-500">{subAdmin.email}</div>
+                                <div className="text-sm text-gray-500">
+                                  {subAdmin.email}
+                                </div>
                                 {subAdmin.phone && (
-                                  <div className="text-xs text-gray-400">{subAdmin.phone}</div>
+                                  <div className="text-xs text-gray-400">
+                                    {subAdmin.phone}
+                                  </div>
                                 )}
-                                
                               </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm text-gray-900">{subAdmin.organization_name || 'N/A'}</div>
+                              <div className="text-sm text-gray-900">
+                                {subAdmin.organization_name || "N/A"}
+                              </div>
                               {subAdmin.organization_id && (
-                                <div className="text-xs text-gray-500 font-mono">ID: {subAdmin.organization_id}</div>
+                                <div className="text-xs text-gray-500 font-mono">
+                                  ID: {subAdmin.organization_id}
+                                </div>
                               )}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
                               <div className="flex items-center gap-2 mt-1">
-                                  {subAdmin.is_verified && (
-                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
-                                      Verified
-                                    </span>
-                                  )}
-                                  {subAdmin.is_active !== undefined && (
-                                    <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium ${
-                                      subAdmin.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
-                                    }`}>
-                                      {subAdmin.is_active ? 'Active' : 'Inactive'}
-                                    </span>
-                                  )}
-                                </div>
+                                {subAdmin.is_active !== undefined && (
+                                  <span
+                                    className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium ${
+                                      subAdmin.is_active
+                                        ? "bg-green-100 text-green-800"
+                                        : "bg-gray-100 text-gray-800"
+                                    }`}
+                                  >
+                                    {subAdmin.is_active ? "Active" : "Inactive"}
+                                  </span>
+                                )}
+                              </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                               {formatDate(subAdmin.created_at)}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                               <div className="flex items-center justify-end gap-2">
-                                <Link 
-  href={`/dnc/admin/sub-admin-permissions/manage/${subAdmin.id}`}
-  className="p-2 rounded-lg text-purple-600 hover:bg-purple-50 transition-colors"
-  title="Manage Permissions"
->
-  <Key className="h-4 w-4" />
-</Link>
+                                <Link
+                                  href={`/dnc/admin/sub-admin-permissions/manage/${subAdmin.id}`}
+                                  className="p-2 rounded-lg text-purple-600 hover:bg-purple-50 transition-colors"
+                                  title="Manage Permissions"
+                                >
+                                  <Key className="h-4 w-4" />
+                                </Link>
                                 <button
-                                  onClick={() => handleOpenSidebar(subAdmin, 'view')}
+                                  onClick={() =>
+                                    handleOpenSidebar(subAdmin, "view")
+                                  }
                                   className="p-2 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors"
                                   title="View Details"
                                 >
                                   <Eye className="h-4 w-4" />
                                 </button>
-                                <button
-                                  onClick={() => handleOpenSidebar(subAdmin, 'edit')}
+                                {/* <button
+                                  onClick={() =>
+                                    handleOpenSidebar(subAdmin, "edit")
+                                  }
                                   className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
                                   title="Edit"
                                 >
                                   <Edit className="h-4 w-4" />
-                                </button>
+                                </button> */}
                                 {/* <button
                                   onClick={() => handleToggleStatus(subAdmin.id, subAdmin.status)}
                                   className={`p-2 rounded-lg transition-colors ${
@@ -535,31 +598,44 @@ const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
                   {pagination.totalPages > 1 && (
                     <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
                       <div className="text-sm text-gray-700">
-                        Showing {((pagination.currentPage - 1) * pagination.itemsPerPage) + 1} to{' '}
-                        {Math.min(pagination.currentPage * pagination.itemsPerPage, pagination.totalItems)} of{' '}
-                        {pagination.totalItems} results
+                        Showing{" "}
+                        {(pagination.currentPage - 1) *
+                          pagination.itemsPerPage +
+                          1}{" "}
+                        to{" "}
+                        {Math.min(
+                          pagination.currentPage * pagination.itemsPerPage,
+                          pagination.totalItems
+                        )}{" "}
+                        of {pagination.totalItems} results
                       </div>
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => handlePageChange(pagination.currentPage - 1)}
+                          onClick={() =>
+                            handlePageChange(pagination.currentPage - 1)
+                          }
                           disabled={!pagination.hasPrev}
                           className="p-2 rounded-lg border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 transition-colors"
                         >
                           <ChevronLeft className="h-4 w-4" />
                         </button>
-                        
+
                         <div className="flex items-center gap-1">
                           {getVisiblePages().map((page, index) => (
                             <span key={index}>
-                              {page === '...' ? (
-                                <span className="px-3 py-1 text-gray-500">...</span>
+                              {page === "..." ? (
+                                <span className="px-3 py-1 text-gray-500">
+                                  ...
+                                </span>
                               ) : (
                                 <button
-                                  onClick={() => handlePageChange(page as number)}
+                                  onClick={() =>
+                                    handlePageChange(page as number)
+                                  }
                                   className={`px-3 py-1 rounded-lg text-sm transition-colors ${
                                     page === pagination.currentPage
-                                      ? 'bg-[#1F56A3] text-white'
-                                      : 'text-gray-700 hover:bg-gray-100'
+                                      ? "bg-[#1F56A3] text-white"
+                                      : "text-gray-700 hover:bg-gray-100"
                                   }`}
                                 >
                                   {page}
@@ -568,9 +644,11 @@ const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
                             </span>
                           ))}
                         </div>
-                        
+
                         <button
-                          onClick={() => handlePageChange(pagination.currentPage + 1)}
+                          onClick={() =>
+                            handlePageChange(pagination.currentPage + 1)
+                          }
                           disabled={!pagination.hasNext}
                           className="p-2 rounded-lg border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 transition-colors"
                         >
@@ -587,8 +665,8 @@ const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
           /* Roles Grid */
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {roles?.map((role) => (
-              <div 
-                key={role.id} 
+              <div
+                key={role.id}
                 className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow"
               >
                 {/* Role Header */}
@@ -599,8 +677,12 @@ const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
                         <Shield className="h-6 w-6" />
                       </div>
                       <div>
-                        <h3 className="text-lg font-bold text-white">{role.role_name}</h3>
-                        <p className="text-sm text-white/80 mt-1">{role.description}</p>
+                        <h3 className="text-lg font-bold text-white">
+                          {role.role_name}
+                        </h3>
+                        <p className="text-sm text-white/80 mt-1">
+                          {role.description}
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -610,12 +692,18 @@ const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
                 <div className="p-6">
                   <div className="space-y-4">
                     <div>
-                      <p className="text-sm font-medium text-gray-600">Role Code</p>
-                      <p className="text-gray-900 font-mono text-sm mt-1">{role.role_code}</p>
+                      <p className="text-sm font-medium text-gray-600">
+                        Role Code
+                      </p>
+                      <p className="text-gray-900 font-mono text-sm mt-1">
+                        {role.role_code}
+                      </p>
                     </div>
 
                     <div>
-                      <p className="text-sm font-medium text-gray-600">Permission Management</p>
+                      <p className="text-sm font-medium text-gray-600">
+                        Permission Management
+                      </p>
                       <p className="text-gray-900 text-sm mt-1">
                         {role.can_manage_permissions ? (
                           <span className="inline-flex items-center gap-1 text-green-600">
@@ -643,12 +731,15 @@ const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
                             <Settings className="h-4 w-4" />
                             Manage Permissions
                           </Button>
-                          
-                          <Link 
+
+                          <Link
                             href={`/dnc/admin/role-management/users/${role.id}`}
                             className="flex-1"
                           >
-                            <Button variant="outline" className="w-full flex items-center justify-center gap-2">
+                            <Button
+                              variant="outline"
+                              className="w-full flex items-center justify-center gap-2"
+                            >
                               <UserPlus className="h-4 w-4" />
                               View Users
                             </Button>
@@ -664,30 +755,45 @@ const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
         )}
 
         {/* Info Card - Only show on roles tab */}
-        {activeTab === 'roles' && (
+        {activeTab === "roles" && (
           <div className="bg-blue-50 border border-blue-200 rounded-xl p-6">
             <div className="flex items-start gap-4">
               <div className="p-3 bg-blue-100 rounded-xl">
                 <Shield className="h-6 w-6 text-blue-600" />
               </div>
               <div>
-                <h3 className="font-semibold text-gray-900 mb-2">About Role Management</h3>
+                <h3 className="font-semibold text-gray-900 mb-2">
+                  About Role Management
+                </h3>
                 <ul className="space-y-2 text-sm text-gray-700">
                   <li className="flex items-start gap-2">
                     <span className="text-blue-600 mt-1">•</span>
-                    <span><strong>Organization Sub-Admin:</strong> Can be customized with specific permissions for your organization</span>
+                    <span>
+                      <strong>Organization Sub-Admin:</strong> Can be customized
+                      with specific permissions for your organization
+                    </span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-blue-600 mt-1">•</span>
-                    <span><strong>Agent:</strong> Limited access role with customizable permissions per agent</span>
+                    <span>
+                      <strong>Agent:</strong> Limited access role with
+                      customizable permissions per agent
+                    </span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-blue-600 mt-1">•</span>
-                    <span><strong>Permission Inheritance:</strong> New users inherit default role permissions, but can be customized individually</span>
+                    <span>
+                      <strong>Permission Inheritance:</strong> New users inherit
+                      default role permissions, but can be customized
+                      individually
+                    </span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-blue-600 mt-1">•</span>
-                    <span><strong>Manage Permissions:</strong> Configure default permissions for each role that new users will receive</span>
+                    <span>
+                      <strong>Manage Permissions:</strong> Configure default
+                      permissions for each role that new users will receive
+                    </span>
                   </li>
                 </ul>
               </div>

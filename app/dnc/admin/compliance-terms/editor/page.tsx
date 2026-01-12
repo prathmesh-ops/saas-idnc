@@ -68,6 +68,12 @@ export default function ComplianceCreatePage() {
     referenceUrl: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  
+  // Refs for auto-scroll on validation errors
+  const typeRef = useRef<HTMLButtonElement>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+  const descriptionRef = useRef<HTMLDivElement>(null);
+  const referenceUrlRef = useRef<HTMLInputElement>(null);
   const { items: existingComplianceTerms = [] } = useSelector(
     (state: RootState) => state.compliance || {}
   );
@@ -138,13 +144,27 @@ console.log(existingComplianceTerms,"existingComplianceTerms")
     
     setErrors(newErrors);
     
-    // Auto-focus on first invalid field
+    // Auto-focus and scroll to first error field
     if (Object.keys(newErrors).length > 0) {
       const firstErrorField = Object.keys(newErrors)[0];
-      const fieldElement = document.querySelector(`[name="${firstErrorField}"]`) as HTMLElement;
-      if (fieldElement) {
-        fieldElement.focus();
-        fieldElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      
+      // Use refs for precise targeting
+      if (firstErrorField === 'type' && typeRef.current) {
+        typeRef.current.focus();
+        typeRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else if (firstErrorField === 'title' && titleRef.current) {
+        titleRef.current.focus();
+        titleRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else if (firstErrorField === 'description' && descriptionRef.current) {
+        descriptionRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        // Focus on the editor within
+        const editorElement = descriptionRef.current.querySelector('[contenteditable="true"]') as HTMLElement;
+        if (editorElement) {
+          editorElement.focus();
+        }
+      } else if (firstErrorField === 'referenceUrl' && referenceUrlRef.current) {
+        referenceUrlRef.current.focus();
+        referenceUrlRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     }
     

@@ -74,23 +74,15 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
       return;
     }
     
-    // If user is on login page, terms-acceptance page, or just logged in, don't show popup
-    // Let AuthProvider handle the redirect instead
+    // Don't show popup during initial login - let auth-provider handle redirect to terms-acceptance
     if (typeof window !== 'undefined') {
       const currentPath = window.location.pathname;
-      if (currentPath === '/dnc/login' || currentPath === '/dnc' || currentPath === '/dnc/agent/terms-acceptance') {
-        console.log('User on login/terms page - skipping compliance popup');
-        // Remove compliance popup flag if it exists
-        localStorage.removeItem('compliance_popup_showing');
-        // Set flags for AuthProvider to detect (only if not already on terms page)
-        if (currentPath !== '/dnc/agent/terms-acceptance') {
-          localStorage.setItem('user_accepted_all_terms', 'false');
-          localStorage.setItem('pending_terms_count', '1');
-          // Trigger auth check to redirect
-          if ((window as any).triggerAuthCheck) {
-            (window as any).triggerAuthCheck();
-          }
-        }
+      // Skip popup if on login page or terms-acceptance page - auth-provider will handle redirect
+      if (currentPath === '/dnc/login' || currentPath === '/dnc/agent/terms-acceptance' || currentPath === '/dnc') {
+        console.log('Skipping compliance popup during login flow - auth-provider will handle redirect');
+        // Just set the pending terms flag and let auth-provider redirect
+        localStorage.removeItem('user_accepted_all_terms');
+        localStorage.setItem('pending_terms_count', '1');
         return;
       }
     }

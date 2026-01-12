@@ -239,7 +239,7 @@ const resetRedirectingRef = () => {
         router.replace("/dnc/agent/terms-acceptance");
       return;
       }
-      router.replace("/dnc/admin/dashboard");
+      // router.replace("/dnc/admin/dashboard");
       return;
     }
 

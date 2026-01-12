@@ -119,7 +119,22 @@ export default function AgentDashboard() {
   const [totalPages, setTotalPages] = useState(1);
   const [userName, setUserName] = useState<string>("Agent");
 
-  const { hasPermission } = usePermissions();
+  const { hasPermission, permissions } = usePermissions();
+
+  // Check if user has any permissions at all
+  useEffect(() => {
+    const checkPermissions = () => {
+      const hasAnyPermission = Object.values(permissions).some(
+        module => Object.values(module).some(perm => perm === true)
+      );
+      
+      if (!hasAnyPermission && Object.keys(permissions).length > 0) {
+        router.push('/dnc/agent/no-access');
+      }
+    };
+    
+    checkPermissions();
+  }, [permissions, router]);
 
   useEffect(() => {
     // checkTermsAcceptance();
