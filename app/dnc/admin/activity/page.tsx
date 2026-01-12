@@ -291,7 +291,7 @@ export default function ActivityLogsPage() {
     { value: "logout", label: "Logout" },
     { value: "create", label: "Create" },
     { value: "update", label: "Update" },
-    { value: "delete", label: "Delete" },
+    // { value: "delete", label: "Delete" },
     { value: "verify", label: "Verify" },
     { value: "compliance", label: "Compliance" },
   ];
@@ -362,26 +362,31 @@ export default function ActivityLogsPage() {
         const date = new Date();
         date.setDate(date.getDate() - (6 - i));
         return {
-          date: date.toDateString(),
+          date: date.toISOString().split('T')[0],
+          day: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][date.getDay()],
           entries: 0,
           verifications: 0,
           logins: 0,
+          logouts: 0,
+          updates: 0,
+          deletes: 0,
+          compliance: 0,
+          total: 0,
         };
       });
     }
 
     const mappedData = dailySummary.map((item) => ({
       date: item.date,
-      entries: item.entriesAdded || Math.floor((item.count || 0) * 0.4), // Estimate 40% entries
-      verifications: item.verificationsDone || Math.floor((item.count || 0) * 0.3), // Estimate 30% verifications
-      logins: item.logins || Math.floor((item.count || 0) * 0.3), // Estimate 30% logins
+      day: item.day,
+      entries: item.entriesAdded || 0,
+      verifications: item.verificationsDone || 0,
+      logins: item.logins || 0,
+      logouts: item.logouts || 0,
+      updates: item.updates || 0,
+      deletes: item.deletes || 0,
+      compliance: item.compliance || 0,
       total: item.count || 0,
-      logout:item?.logout || 0,
-      create: item?.create || 0,
-    update:item?.update || 0,
-    delete:item?.delete || 0,
-    verify:item?.verify || 0,
-    compliance:item?.compliance || 0,
     }));
     
     return mappedData;
@@ -392,12 +397,12 @@ export default function ActivityLogsPage() {
     if (!summary) return [];
 
     return [
-      { activity: "Logins", value: summary.logins },
-      { activity: "Entries", value: summary.entriesAdded },
-      { activity: "Updates", value: summary.updates },
-      { activity: "Verifications", value: summary.verificationsDone },
-      { activity: "Compliance", value: summary.compliance },
-      { activity: "Logouts", value: summary.logouts || 0 },
+      { activity: "Logins", value: summary.logins || 0, fullMark: Math.max(summary.logins || 0, 100) },
+      { activity: "Entries Added", value: summary.entriesAdded || 0, fullMark: Math.max(summary.entriesAdded || 0, 100) },
+      { activity: "Updates", value: summary.updates || 0, fullMark: Math.max(summary.updates || 0, 100) },
+      { activity: "Verifications", value: summary.verificationsDone || 0, fullMark: Math.max(summary.verificationsDone || 0, 100) },
+      { activity: "Compliance", value: summary.compliance || 0, fullMark: Math.max(summary.compliance || 0, 100) },
+      { activity: "Logouts", value: summary.logouts || 0, fullMark: Math.max(summary.logouts || 0, 100) },
     ].filter((item) => item.value > 0);
   }, [summary]);
 
@@ -640,7 +645,7 @@ export default function ActivityLogsPage() {
                   changePositive={true}
                 />
                 <StatCard
-                  title="Active Today"
+                  title="Today's Active Agents"
                   value={summaryStats.agentsLoggedInToday.toLocaleString()}
                   icon={Users}
                   gradient="from-[#FFC20E] to-[#BA2C2C]"
@@ -781,14 +786,8 @@ export default function ActivityLogsPage() {
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" stroke="#d1fae5" />
                       <XAxis
-                        dataKey="date"
+                        dataKey="day"
                         stroke="#64748b"
-                        tickFormatter={(value) =>
-                          new Date(value).toLocaleDateString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                          })
-                        }
                       />
                       <YAxis stroke="#64748b" />
                       <Tooltip
@@ -797,13 +796,7 @@ export default function ActivityLogsPage() {
                           border: "1px solid #d1fae5",
                           borderRadius: "8px",
                         }}
-                        labelFormatter={(label) =>
-                          new Date(label).toLocaleDateString("en-US", {
-                            weekday: "short",
-                            month: "short",
-                            day: "numeric",
-                          })
-                        }
+                        labelFormatter={(label) => label}
                       />
                       <Line
                         type="monotone"
@@ -821,7 +814,7 @@ export default function ActivityLogsPage() {
                         strokeWidth={2}
                         dot={{ fill: "#FFC20E", r: 3 }}
                         activeDot={{ r: 5 }}
-                        name="Entries"
+                        name="Entries Added"
                       />
                       <Line
                         type="monotone"
@@ -832,9 +825,27 @@ export default function ActivityLogsPage() {
                         activeDot={{ r: 5 }}
                         name="Verifications"
                       />
+                      <Line
+                        type="monotone"
+                        dataKey="logouts"
+                        stroke="#EF4444"
+                        strokeWidth={2}
+                        dot={{ fill: "#EF4444", r: 3 }}
+                        activeDot={{ r: 5 }}
+                        name="Logouts"
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="updates"
+                        stroke="#8B5CF6"
+                        strokeWidth={2}
+                        dot={{ fill: "#8B5CF6", r: 3 }}
+                        activeDot={{ r: 5 }}
+                        name="Updates"
+                      />
                     </LineChart>
                   </ResponsiveContainer>
-                  <div className="flex gap-4 mt-4 text-xs text-emerald-700">
+                  <div className="flex flex-wrap gap-3 mt-4 text-xs text-emerald-700">
                     <div className="flex items-center gap-1">
                       <div className="w-3 h-3 bg-[#1F56A3] rounded-full" />
                       <span>Logins</span>
@@ -846,6 +857,14 @@ export default function ActivityLogsPage() {
                     <div className="flex items-center gap-1">
                       <div className="w-3 h-3 bg-[#10B981] rounded-full" />
                       <span>Verifications</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <div className="w-3 h-3 bg-[#EF4444] rounded-full" />
+                      <span>Logouts</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <div className="w-3 h-3 bg-[#8B5CF6] rounded-full" />
+                      <span>Updates</span>
                     </div>
                   </div>
                 </div>
@@ -938,33 +957,44 @@ export default function ActivityLogsPage() {
                           </linearGradient>
                         </defs>
                         <Pie
-                          data={[
-                            {
-                              name: "Logins",
-                              value: summary.logins,
-                              color: "#1F56A3",
-                            },
-                            {
-                              name: "Entries",
-                              value: summary.entriesAdded,
-                              color: "#FFC20E",
-                            },
-                            {
-                              name: "Verifications",
-                              value: summary.verificationsDone,
-                              color: "#10B981",
-                            },
-                            {
-                              name: "Updates",
-                              value: summary.updates,
-                              color: "#8B5CF6",
-                            },
-                            {
-                              name: "Compliance",
-                              value: summary.compliance,
-                              color: "#F59E0B",
-                            },
-                          ].filter((item) => item.value > 0)}
+                          data={(() => {
+                            const activityData: Array<{name: string; value: number; color: string}> = [];
+                            const labelMap: Record<string, string> = {
+                              logins: "Logins",
+                              logouts: "Logouts",
+                              entriesAdded: "Entries Added",
+                              entriesRemoved: "Entries Removed",
+                              verificationsDone: "Verifications",
+                              updates: "Updates",
+                              compliance: "Compliance",
+                            };
+                            const colorMap: Record<string, string> = {
+                              logins: "#1F56A3",
+                              logouts: "#EF4444",
+                              entriesAdded: "#FFC20E",
+                              entriesRemoved: "#F97316",
+                              verificationsDone: "#10B981",
+                              updates: "#8B5CF6",
+                              compliance: "#F59E0B",
+                            };
+                            
+                            // Dynamically build chart data from summary
+                            Object.entries(summary).forEach(([key, value]) => {
+                              if (typeof value === 'number' && value > 0 && colorMap[key]) {
+                                activityData.push({
+                                  name: labelMap[key] || key,
+                                  value: value,
+                                  color: colorMap[key],
+                                });
+                              }
+                            });
+                            
+                            return activityData.length > 0 ? activityData : [{
+                              name: "No Activity",
+                              value: 1,
+                              color: "#D1D5DB",
+                            }];
+                          })()}
                           cx="50%"
                           cy="50%"
                           innerRadius={40}
@@ -972,37 +1002,41 @@ export default function ActivityLogsPage() {
                           paddingAngle={2}
                           dataKey="value"
                         >
-                          {[
-                            {
-                              name: "Logins",
-                              value: summary.logins,
-                              color: "#1F56A3",
-                            },
-                            {
-                              name: "Entries",
-                              value: summary.entriesAdded,
-                              color: "#FFC20E",
-                            },
-                            {
-                              name: "Verifications",
-                              value: summary.verificationsDone,
-                              color: "#10B981",
-                            },
-                            {
-                              name: "Updates",
-                              value: summary.updates,
-                              color: "#8B5CF6",
-                            },
-                            {
-                              name: "Compliance",
-                              value: summary.compliance,
-                              color: "#F59E0B",
-                            },
-                          ]
-                            .filter((item) => item.value > 0)
-                            .map((entry, index) => (
+                          {(() => {
+                            const activityData: Array<{name: string; value: number; color: string}> = [];
+                            const labelMap: Record<string, string> = {
+                              logins: "Logins",
+                              logouts: "Logouts",
+                              entriesAdded: "Entries Added",
+                              entriesRemoved: "Entries Removed",
+                              verificationsDone: "Verifications",
+                              updates: "Updates",
+                              compliance: "Compliance",
+                            };
+                            const colorMap: Record<string, string> = {
+                              logins: "#1F56A3",
+                              logouts: "#EF4444",
+                              entriesAdded: "#FFC20E",
+                              entriesRemoved: "#F97316",
+                              verificationsDone: "#10B981",
+                              updates: "#8B5CF6",
+                              compliance: "#F59E0B",
+                            };
+                            
+                            Object.entries(summary).forEach(([key, value]) => {
+                              if (typeof value === 'number' && value > 0 && colorMap[key]) {
+                                activityData.push({
+                                  name: labelMap[key] || key,
+                                  value: value,
+                                  color: colorMap[key],
+                                });
+                              }
+                            });
+                            
+                            return activityData.map((entry, index) => (
                               <Cell key={`cell-${index}`} fill={entry.color} />
-                            ))}
+                            ));
+                          })()}
                         </Pie>
                         <Tooltip
                           contentStyle={{
@@ -1021,36 +1055,37 @@ export default function ActivityLogsPage() {
                   )}
                   {summary && (
                     <div className="grid grid-cols-2 gap-2 mt-4 text-xs text-purple-700">
-                      {summary.logins > 0 && (
-                        <div className="flex items-center gap-1">
-                          <div className="w-2 h-2 bg-[#1F56A3] rounded-full" />{" "}
-                          Logins: {summary.logins}
-                        </div>
-                      )}
-                      {summary.entriesAdded > 0 && (
-                        <div className="flex items-center gap-1">
-                          <div className="w-2 h-2 bg-[#FFC20E] rounded-full" />{" "}
-                          Entries: {summary.entriesAdded}
-                        </div>
-                      )}
-                      {summary.verificationsDone > 0 && (
-                        <div className="flex items-center gap-1">
-                          <div className="w-2 h-2 bg-[#10B981] rounded-full" />{" "}
-                          Verifications: {summary.verificationsDone}
-                        </div>
-                      )}
-                      {summary.updates > 0 && (
-                        <div className="flex items-center gap-1">
-                          <div className="w-2 h-2 bg-[#8B5CF6] rounded-full" />{" "}
-                          Updates: {summary.updates}
-                        </div>
-                      )}
-                      {summary.compliance > 0 && (
-                        <div className="flex items-center gap-1">
-                          <div className="w-2 h-2 bg-[#F59E0B] rounded-full" />{" "}
-                          Compliance: {summary.compliance}
-                        </div>
-                      )}
+                      {(() => {
+                        const labelMap: Record<string, string> = {
+                          logins: "Logins",
+                          logouts: "Logouts",
+                          entriesAdded: "Entries Added",
+                          entriesRemoved: "Entries Removed",
+                          verificationsDone: "Verifications",
+                          updates: "Updates",
+                          compliance: "Compliance",
+                        };
+                        const colorMap: Record<string, string> = {
+                          logins: "#1F56A3",
+                          logouts: "#EF4444",
+                          entriesAdded: "#FFC20E",
+                          entriesRemoved: "#F97316",
+                          verificationsDone: "#10B981",
+                          updates: "#8B5CF6",
+                          compliance: "#F59E0B",
+                        };
+                        
+                        return Object.entries(summary)
+                          .filter(([key, value]) => typeof value === 'number' && value > 0 && colorMap[key])
+                          .map(([key, value]) => {
+                            return (
+                              <div key={key} className="flex items-center gap-1">
+                                <div className="w-2 h-2 rounded-full" style={{ backgroundColor: colorMap[key] }} />
+                                {labelMap[key] || key}: {value as number}
+                              </div>
+                            );
+                          });
+                      })()}
                     </div>
                   )}
                 </div>

@@ -623,28 +623,25 @@ export default function AgentManagementPage() {
 
   const downloadTemplate = () => {
     // Create CSV template with multiple examples
-    const headers = ["agentName", "email", "phone", "password", "status"];
+    const headers = ["agentName", "email", "phone", "password"];
     const sampleData = [
       [
         "John Doe",
         "john.doe@example.com",
         "+1 (555) 111-2222",
         "SecurePass123!",
-        "active",
       ],
       [
         "Jane Smith",
         "jane.smith@example.com",
         "+1 (555) 333-4444",
         "SecurePass456!",
-        "active",
       ],
       [
         "Bob Johnson",
         "bob.johnson@example.com",
         "+1 (555) 555-6666",
         "SecurePass789!",
-        "active",
       ],
     ];
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { AgentLayout } from "@/components/agent/AgentLayout";
@@ -85,6 +85,18 @@ export default function AddEntryPage() {
       phone_2?: string;
       address?: string;
       remarks?: string;
+    };
+  }>({});
+
+  // Create refs for all input fields
+  const fieldRefs = useRef<{
+    [key: string]: {
+      consumer_first_name?: HTMLInputElement | null;
+      consumer_last_name?: HTMLInputElement | null;
+      phone_1?: HTMLInputElement | null;
+      phone_2?: HTMLInputElement | null;
+      address?: HTMLTextAreaElement | null;
+      remarks?: HTMLTextAreaElement | null;
     };
   }>({});
 
@@ -322,6 +334,19 @@ export default function AddEntryPage() {
     if (hasErrors) {
       setFieldErrors(newFieldErrors);
       setLoading(false);
+      
+      // Auto-focus on the first field with an error
+      const firstErrorEntryIndex = Object.keys(newFieldErrors)[0];
+      const firstErrorField = Object.keys(newFieldErrors[firstErrorEntryIndex])[0];
+      
+      // Focus on the first error field
+      const fieldRef = fieldRefs.current[firstErrorEntryIndex]?.[firstErrorField as keyof typeof fieldRefs.current[typeof firstErrorEntryIndex]];
+      if (fieldRef) {
+        fieldRef.focus();
+        // Scroll the field into view smoothly
+        fieldRef.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      
       return;
     }
 
@@ -427,7 +452,7 @@ export default function AddEntryPage() {
           `Entry ${failed.index}: ${failed.error}`
         ).join('; ');
         setError(errorMessage);
-        toast.error("All entries failed to add");
+        toast.error(`${errorMessage}`);
       }
     } catch (err: any) {
       const errorMessage =
@@ -471,7 +496,7 @@ export default function AddEntryPage() {
       const headers = lines[0].toLowerCase().split(",");
       
       // Check for required headers (matching internal-dnc validation)
-      const requiredHeaders = ['consumer_first_name', 'consumer_last_name', 'phone_1'];
+      const requiredHeaders = ['consumer_first_name', 'phone_1'];
       const hasRequiredHeaders = requiredHeaders.some(header => 
         headers.some(h => h.includes(header))
       );
@@ -521,10 +546,12 @@ export default function AddEntryPage() {
           rowErrors.push(firstNameValidation.error!);
         }
         
-        // Validate last name (matching internal-dnc validation)
-        const lastNameValidation = validateName(entry.consumer_last_name, "Last name");
-        if (!lastNameValidation.valid) {
-          rowErrors.push(lastNameValidation.error!);
+        // Validate last name (optional field - only validate if provided)
+        if (entry.consumer_last_name) {
+          const lastNameValidation = validateName(entry.consumer_last_name, "Last name");
+          if (!lastNameValidation.valid) {
+            rowErrors.push(lastNameValidation.error!);
+          }
         }
         
         // Validate phone 1 (matching internal-dnc validation)
@@ -846,6 +873,10 @@ export default function AddEntryPage() {
                       First Name <span className="text-red-500">*</span>
                     </label>
                     <input
+                      ref={(el) => {
+                        if (!fieldRefs.current[index]) fieldRefs.current[index] = {};
+                        fieldRefs.current[index].consumer_first_name = el;
+                      }}
                       type="text"
                       value={entry.consumer_first_name}
                       onChange={(e) =>
@@ -872,6 +903,10 @@ export default function AddEntryPage() {
                       Last Name
                     </label>
                     <input
+                      ref={(el) => {
+                        if (!fieldRefs.current[index]) fieldRefs.current[index] = {};
+                        fieldRefs.current[index].consumer_last_name = el;
+                      }}
                       type="text"
                       value={entry.consumer_last_name}
                       onChange={(e) =>
@@ -898,6 +933,10 @@ export default function AddEntryPage() {
                       Phone Number 1 <span className="text-red-500">*</span>
                     </label>
                     <input
+                      ref={(el) => {
+                        if (!fieldRefs.current[index]) fieldRefs.current[index] = {};
+                        fieldRefs.current[index].phone_1 = el;
+                      }}
                       type="tel"
                       value={entry.phone_1}
                       onChange={(e) =>
@@ -925,6 +964,10 @@ export default function AddEntryPage() {
                       Phone Number 2
                     </label>
                     <input
+                      ref={(el) => {
+                        if (!fieldRefs.current[index]) fieldRefs.current[index] = {};
+                        fieldRefs.current[index].phone_2 = el;
+                      }}
                       type="tel"
                       value={entry.phone_2}
                       onChange={(e) =>
@@ -952,6 +995,10 @@ export default function AddEntryPage() {
                       Address
                     </label>
                     <textarea
+                      ref={(el) => {
+                        if (!fieldRefs.current[index]) fieldRefs.current[index] = {};
+                        fieldRefs.current[index].address = el;
+                      }}
                       value={entry.address || ""}
                       onChange={(e) =>
                         updateEntry(index, "address", e.target.value)
@@ -978,6 +1025,10 @@ export default function AddEntryPage() {
                       Remarks <span className="text-red-500">*</span>
                     </label>
                     <textarea
+                      ref={(el) => {
+                        if (!fieldRefs.current[index]) fieldRefs.current[index] = {};
+                        fieldRefs.current[index].remarks = el;
+                      }}
                       value={entry.remarks || ""}
                       onChange={(e) =>
                         updateEntry(index, "remarks", e.target.value)

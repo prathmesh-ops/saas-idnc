@@ -257,7 +257,6 @@ export default function FedDncPage() {
 
     // Validate file content (phone numbers)
 
-
     return errors;
   };
 
@@ -266,7 +265,7 @@ export default function FedDncPage() {
     // Sample phone numbers (10-digit US numbers)
     const samplePhoneNumbers = [
       "2125551234",
-      "3125555678", 
+      "3125555678",
       "4155559012",
       "6465553456",
       "7185557890",
@@ -288,27 +287,27 @@ export default function FedDncPage() {
       "4125552345",
       "5705556789",
       "8145550123",
-      "7175553456"
+      "7175553456",
     ];
 
     // Create content with one phone number per line (TXT format)
-    const content = samplePhoneNumbers.join('\n');
+    const content = samplePhoneNumbers.join("\n");
 
     // Create blob
-    const blob = new Blob([content], { type: 'text/plain' });
-    
+    const blob = new Blob([content], { type: "text/plain" });
+
     // Create download link
     const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
-    link.download = 'federal_dnc_sample.txt';
-    
+    link.download = "federal_dnc_sample.txt";
+
     // Trigger download
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     window.URL.revokeObjectURL(url);
-    
+
     toast.success("Sample file downloaded successfully!");
   };
 
@@ -396,6 +395,37 @@ export default function FedDncPage() {
       toast.error(
         error.response?.data?.message || "Failed to fetch file details"
       );
+    }
+  };
+
+  const handleDownloadFile = async (
+    fileId: string,
+    fileName: string,
+    format: string = "txt"
+  ) => {
+    try {
+      toast.info("Preparing download...");
+
+      const response = await api.get(`/national-dnc/download/${fileId}`, {
+        params: { format },
+        responseType: "blob",
+      });
+
+      // Create blob from response
+      const blob = new Blob([response], { type: "text/plain" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${fileName.replace(/\.[^/.]+$/, "")}.${format}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast.success("File downloaded successfully");
+    } catch (error: any) {
+      console.error("Download error:", error);
+      toast.error(error.response?.data?.message || "Failed to download file");
     }
   };
 
@@ -634,7 +664,7 @@ export default function FedDncPage() {
                               {currentDnc.fileDetails.fileName}
                             </span>
                           </div>
-                         
+
                           <div>
                             <span className="font-medium text-gray-600">
                               Processing Time:
@@ -701,11 +731,20 @@ export default function FedDncPage() {
                               </div>
                               <span
                                 className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(
-                                  upload.isCurrent ? "active" : upload.status.replace("_", " ") ==="failed" ? "failed" : ""
+                                  upload.isCurrent
+                                    ? "active"
+                                    : upload.status.replace("_", " ") ===
+                                      "failed"
+                                    ? "failed"
+                                    : ""
                                 )}`}
                               >
                                 <StatusIcon className="h-3 w-3 mr-1" />
-                                {upload.isCurrent ? "Current" : upload.status.replace("_", " ") ==="failed" ? "Failed" : "Archived"}
+                                {upload.isCurrent
+                                  ? "Current"
+                                  : upload.status.replace("_", " ") === "failed"
+                                  ? "Failed"
+                                  : "Archived"}
                               </span>
                             </div>
                           );
@@ -934,7 +973,7 @@ export default function FedDncPage() {
                               >
                                 <StatusIcon
                                   className={`h-6 w-6 ${
-                                    file.isCurrent 
+                                    file.isCurrent
                                       ? "text-green-600"
                                       : "text-gray-600"
                                   }`}
@@ -970,12 +1009,38 @@ export default function FedDncPage() {
                             <div className="flex items-center gap-3">
                               <span
                                 className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(
-                                  file.isCurrent ? "active" :file.status.replace("_", " ")==="failed" ? "failed":""
+                                  file.isCurrent
+                                    ? "active"
+                                    : file.status.replace("_", " ") === "failed"
+                                    ? "failed"
+                                    : ""
                                 )}`}
                               >
                                 <StatusIcon className="h-3 w-3 mr-1" />
-                                {file.isCurrent ? " (CURRENT)" : file.status.replace("_", " ")==="failed" ? "Failed" :"Archived" }
+                                {file.isCurrent
+                                  ? " (CURRENT)"
+                                  : file.status.replace("_", " ") === "failed"
+                                  ? "Failed"
+                                  : file.status === "processing"
+                                  ? "Processing"
+                                  : "Archived"}
                               </span>
+
+                              <Button
+                                onClick={() =>
+                                  handleDownloadFile(
+                                    file.fileId,
+                                    file.fileName,
+                                    "txt"
+                                  )
+                                }
+                                variant="outline"
+                                size="sm"
+                                className="gap-2 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600"
+                              >
+                                <Download className="h-4 w-4" />
+                                Download
+                              </Button>
 
                               <Button
                                 onClick={() =>
@@ -1027,15 +1092,32 @@ export default function FedDncPage() {
             <div className="p-6">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-xl font-semibold">File Details</h2>
-                <Button
-                  onClick={() => setShowFileDetails(false)}
-                  variant="outline"
-                  size="sm"
-                  className="gap-2"
-                >
-                  <X className="h-4 w-4" />
-                  Close
-                </Button>
+                <div className="flex items-center gap-2">
+                  <Button
+                    onClick={() =>
+                      handleDownloadFile(
+                        selectedFileDetails.fileId,
+                        selectedFileDetails.fileName,
+                        "txt"
+                      )
+                    }
+                    variant="outline"
+                    size="sm"
+                    className="gap-2 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600"
+                  >
+                    <Download className="h-4 w-4" />
+                    Download
+                  </Button>
+                  <Button
+                    onClick={() => setShowFileDetails(false)}
+                    variant="outline"
+                    size="sm"
+                    className="gap-2"
+                  >
+                    <X className="h-4 w-4" />
+                    Close
+                  </Button>
+                </div>
               </div>
 
               <div className="space-y-4">
@@ -1064,13 +1146,20 @@ export default function FedDncPage() {
                       <span className="font-medium text-gray-600">Status:</span>
                       <span
                         className={`ml-2 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(
-                          selectedFileDetails.status
-                        )}`}
+                                  selectedFileDetails.isCurrent
+                                    ? "active"
+                                    : selectedFileDetails.status.replace("_", " ") === "failed"
+                                    ? "failed"
+                                    : ""
+                                )}`}
                       >
-                        {selectedFileDetails.status
-                          .replace("_", " ")
-                          .toUpperCase()}
-                        {selectedFileDetails.isCurrent && " (CURRENT)"}
+                        {selectedFileDetails.isCurrent
+                                  ? " (CURRENT)"
+                                  : selectedFileDetails.status.replace("_", " ") === "failed"
+                                  ? "Failed"
+                                  : selectedFileDetails.status === "processing"
+                                  ? "Processing"
+                                  : "Archived"}
                       </span>
                     </div>
                     <div>
@@ -1081,7 +1170,7 @@ export default function FedDncPage() {
                         {selectedFileDetails.totalRecords.toLocaleString()}
                       </span>
                     </div>
-                   
+
                     <div>
                       <span className="font-medium text-gray-600">
                         Uploaded At:

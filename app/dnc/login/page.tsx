@@ -169,11 +169,11 @@ export default function LoginPage() {
       </header>
 
       {/* Main Content */}
-      <main className="relative z-10 flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
+      <main className="relative z-10 flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-12">
+        <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
           {/* Login Form */}
           <div className="max-w-md mx-auto w-full">
-            <div className="bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 p-8">
+            <div className="bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 p-6 sm:p-8">
               <div className="text-center mb-8">
                 <h1 className="text-3xl font-bold text-slate-900 mb-2">
                   Sign In
@@ -293,7 +293,7 @@ export default function LoginPage() {
           </div>
 
           {/* 3-Step Process */}
-          <div className="lg:pl-12">
+          <div className="hidden lg:block lg:pl-12">
             <div className="text-center mb-12">
               <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full mb-6">
                 <div className="w-2 h-2 bg-[#FFC20E] rounded-full animate-pulse"></div>

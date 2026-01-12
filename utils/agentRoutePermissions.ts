@@ -11,7 +11,7 @@ export const ROUTE_PERMISSIONS: Record<string, { module: string; action: string;
   },
   '/dnc/agent/add': {
     module: 'dnc_entries',
-    action: 'add',
+    action: 'create',
     fallback: '/dnc/agent/dashboard'
   },
   '/dnc/agent/bulk-upload': {
@@ -21,7 +21,7 @@ export const ROUTE_PERMISSIONS: Record<string, { module: string; action: string;
   },
   '/dnc/agent/my-entries': {
     module: 'dnc_entries',
-    action: 'view_own',
+    action: 'view_own_only',
     fallback: '/dnc/agent/dashboard'
   },
   '/dnc/agent/verification-history': {

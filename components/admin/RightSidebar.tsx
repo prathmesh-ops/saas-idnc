@@ -173,7 +173,7 @@ export default function RightSidebar({
       
       {/* Sidebar */}
       <div className={`fixed right-0 top-0 h-full bg-white shadow-2xl z-50 transform transition-transform duration-300 ease-in-out ${
-        isOpen ? 'translate-x-0' : 'translate-x-full'
+        isOpen ? 'translate-x-0 min-w-[500px]' : 'translate-x-full'
       }`}>
         <div className="h-full flex flex-col">
           {/* Header */}
@@ -185,7 +185,7 @@ export default function RightSidebar({
                 </h2>
               </div>
               <div className="flex items-center gap-2">
-                {editMode === 'edit' && (
+                {editMode === 'edit' ? (
                   <button
                     onClick={() => setEditMode('view')}
                     className="p-2 hover:bg-white/20 rounded-lg transition-colors"
@@ -193,20 +193,22 @@ export default function RightSidebar({
                   >
                     <X className="h-5 w-5" />
                   </button>
+                ) : (
+                  <button
+                    onClick={onClose}
+                    className="p-2 hover:bg-white/20 rounded-lg transition-colors"
+                    title="Close"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
                 )}
-                <button
-                  onClick={onClose}
-                  className="p-2 hover:bg-white/20 rounded-lg transition-colors"
-                >
-                  <X className="h-5 w-5" />
-                </button>
               </div>
             </div>
             
             {/* View Mode Action Buttons */}
             {editMode === 'view' && (
               <div className="flex items-center justify-end gap-3 mt-4">
-                <button
+                {/* <button
                   onClick={() => setEditMode('edit')}
                   className="group relative flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-500 bg-white/20 shadow-inner hover:scale-105"
                   title="Edit Sub-Admin"
@@ -230,16 +232,16 @@ export default function RightSidebar({
                     <Eye className="w-5 h-5 text-white" />
                   )}
                   <div className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                </button>
+                </button> */}
 
-                <button
+                {/* <button
                   onClick={() => onDelete(subAdmin)}
                   className="group relative flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-500 bg-red-500/20 shadow-inner hover:scale-105"
                   title="Delete Sub-Admin"
                 >
                   <Trash2 className="w-5 h-5 text-white" />
                   <div className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                </button>
+                </button> */}
               </div>
             )}
           </div>
@@ -248,7 +250,7 @@ export default function RightSidebar({
           <div className="flex-1 overflow-y-auto p-6">
             {/* Profile Section */}
             <div className="flex items-center gap-4 mb-6">
-              <div className="w-16 h-16 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-full flex items-center justify-center text-white text-xl font-bold">
+              <div className="w-16 h-16 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-full flex items-center justify-center text-white text-xl font-bold uppercase">
                 {subAdmin.first_name?.[0]}{subAdmin.last_name?.[0]}
               </div>
               <div className="flex-1">
@@ -393,17 +395,6 @@ export default function RightSidebar({
                   </div>
                 )}
 
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <div className="flex items-center gap-3 mb-2">
-                    <Shield className="h-4 w-4 text-gray-400" />
-                    <span className="text-sm font-medium text-gray-700">Role</span>
-                  </div>
-                  <p className="text-sm text-gray-900 ml-7">{subAdmin.role_name}</p>
-                  <p className="text-xs text-gray-500 ml-7 font-mono">{subAdmin.role_code}</p>
-                  {subAdmin.role_id && (
-                    <p className="text-xs text-gray-400 ml-7">Role ID: {subAdmin.role_id}</p>
-                  )}
-                </div>
 
                 {subAdmin.organization_name && (
                   <div className="bg-gray-50 rounded-lg p-4">
@@ -445,8 +436,8 @@ export default function RightSidebar({
                 )}
 
                 {/* Status Indicators */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="bg-gray-50 rounded-lg p-4">
+                <div className="grid grid-cols-1 gap-4">
+                  <div className="bg-gray-50 flex items-center gap-2 rounded-lg p-4">
                     <div className="flex items-center gap-2 mb-2">
                       <div className={`w-2 h-2 rounded-full ${subAdmin.is_active ? 'bg-green-500' : 'bg-gray-400'}`}></div>
                       <span className="text-sm font-medium text-gray-700">Active Status</span>
@@ -454,13 +445,7 @@ export default function RightSidebar({
                     <p className="text-sm text-gray-900 ml-4">{subAdmin.is_active ? 'Active' : 'Inactive'}</p>
                   </div>
 
-                  <div className="bg-gray-50 rounded-lg p-4">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className={`w-2 h-2 rounded-full ${subAdmin.is_verified ? 'bg-blue-500' : 'bg-gray-400'}`}></div>
-                      <span className="text-sm font-medium text-gray-700">Verification</span>
-                    </div>
-                    <p className="text-sm text-gray-900 ml-4">{subAdmin.is_verified ? 'Verified' : 'Not Verified'}</p>
-                  </div>
+                  
                 </div>
               </div>
             )}

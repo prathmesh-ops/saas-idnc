@@ -871,9 +871,9 @@ export default function VerifyPage() {
       >
         <div className="space-y-8">
           {/* Header Section */}
-          <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-100 rounded-xl p-6 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
+          <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-100 rounded-xl p-4 sm:p-6 shadow-sm">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3 sm:gap-4">
                 <div className="p-3 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl shadow-md">
                   <CheckCircle className="h-6 w-6 text-white" />
                 </div>
@@ -903,10 +903,10 @@ export default function VerifyPage() {
               {phoneNumbers.map((number, index) => (
                 <div
                   key={index}
-                  className="bg-white border border-gray-200 rounded-xl p-8 shadow-md hover:shadow-lg transition-shadow duration-200"
+                  className="bg-white border border-gray-200 rounded-xl p-4 sm:p-6 lg:p-8 shadow-md hover:shadow-lg transition-shadow duration-200"
                 >
                   {/* Entry Header */}
-                  <div className="flex items-center justify-between mb-8 pb-6 border-b border-gray-100">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 sm:mb-8 pb-4 sm:pb-6 border-b border-gray-100 gap-3 sm:gap-0">
                     <div className="flex items-center gap-4">
                       <div className="p-3 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl shadow-md">
                         <Phone className="h-6 w-6 text-white" />
@@ -959,7 +959,7 @@ export default function VerifyPage() {
               ))}
 
               {/* Acknowledgment Section */}
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-6">
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 sm:p-6">
                 <div className="flex items-start gap-4">
                   <input
                     type="checkbox"
@@ -991,8 +991,8 @@ export default function VerifyPage() {
               </div>
 
               {/* Form Actions */}
-              <div className="bg-gradient-to-br from-white to-[#F8FAFC] border border-[#1F56A3]/20 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="bg-gradient-to-br from-white to-[#F8FAFC] border border-[#1F56A3]/20 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-lg hover:shadow-xl transition-all duration-300">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <Button
                       type="button"
@@ -1008,7 +1008,7 @@ export default function VerifyPage() {
                     </span>
                   </div>
 
-                  <div className="flex gap-3">
+                  <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
                     <Button
                       type="button"
                       onClick={() => window.history.back()}
@@ -1076,8 +1076,8 @@ export default function VerifyPage() {
                 </div>
 
                 {/* Summary Stats */}
-                <div className="p-6 bg-gray-50 border-b border-gray-200">
-                  <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                <div className="p-4 sm:p-6 bg-gray-50 border-b border-gray-200">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                     {/* Available Stat Card */}
                     <StatCard
                       title="Available"
@@ -1147,7 +1147,7 @@ export default function VerifyPage() {
                               onClick={() => exportResults("csv")}
                               variant="outline"
                               size="sm"
-                              className="gap-1 px-3 py-1 text-xs rounded-lg border-purple-200 text-purple-700 hover:bg-purple-50"
+                              className="gap-1 px-3 py-1 text-xs rounded-lg border-purple-200 text-purple-700 hover:bg-purple-50 hover:text-purple-700"
                             >
                               <FileDown className="h-3 w-3" />
                               CSV
@@ -1156,7 +1156,7 @@ export default function VerifyPage() {
                               onClick={() => exportResults("excel")}
                               variant="outline"
                               size="sm"
-                              className="gap-1 px-3 py-1 text-xs rounded-lg border-purple-200 text-purple-700 hover:bg-purple-50"
+                              className="gap-1 px-3 py-1 text-xs rounded-lg border-purple-200 text-purple-700 hover:bg-purple-50 hover:text-purple-700"
                             >
                               <FileDown className="h-3 w-3" />
                               Excel

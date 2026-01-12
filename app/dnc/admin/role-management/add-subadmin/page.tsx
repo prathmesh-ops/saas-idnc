@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { UserPlus, ArrowLeft, Mail, User, Phone, Lock, Shield } from 'lucide-react';
@@ -30,6 +30,14 @@ export default function AddSubAdminPage() {
     confirm_password: '',
   });
   const [errors, setErrors] = useState<Partial<SubAdminFormData>>({});
+  
+  // Refs for auto-focus on validation errors
+  const firstNameRef = useRef<HTMLInputElement>(null);
+  const lastNameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const confirmPasswordRef = useRef<HTMLInputElement>(null);
 
   // Password requirements checker
   const getPasswordRequirements = (password: string) => {
@@ -47,18 +55,43 @@ export default function AddSubAdminPage() {
   const validateForm = (): boolean => {
     const newErrors: Partial<SubAdminFormData> = {};
 
+    // First Name Validation
     if (!formData.first_name.trim()) {
       newErrors.first_name = 'First name is required';
+    } else if (formData.first_name.trim().length < 2) {
+      newErrors.first_name = 'First name must be at least 2 characters';
+    } else if (formData.first_name.trim().length > 50) {
+      newErrors.first_name = 'First name must be less than 50 characters';
+    } else if (!/^[a-zA-Z]+$/.test(formData.first_name.trim())) {
+      newErrors.first_name = 'First name can only contain letters';
     }
 
+    // Last Name Validation
     if (!formData.last_name.trim()) {
       newErrors.last_name = 'Last name is required';
+    } else if (formData.last_name.trim().length < 2) {
+      newErrors.last_name = 'Last name must be at least 2 characters';
+    } else if (formData.last_name.trim().length > 50) {
+      newErrors.last_name = 'Last name must be less than 50 characters';
+    } else if (!/^[a-zA-Z]+$/.test(formData.last_name.trim())) {
+      newErrors.last_name = 'Last name can only contain letters';
     }
 
+    // Email Validation
     if (!formData.email.trim()) {
       newErrors.email = 'Email is required';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = 'Invalid email format';
+    } else if (formData.email.trim().length < 5) {
+      newErrors.email = 'Email must be at least 5 characters';
+    } else if (formData.email.trim().length > 100) {
+      newErrors.email = 'Email must be less than 100 characters';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      newErrors.email = 'Please enter a valid email address (e.g., user@example.com)';
+    } else if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(formData.email.trim())) {
+      newErrors.email = 'Email format is invalid. Please check the domain and format';
+    } else if (formData.email.trim().includes('..')) {
+      newErrors.email = 'Email cannot contain consecutive dots';
+    } else if (formData.email.trim().startsWith('.') || formData.email.trim().endsWith('.')) {
+      newErrors.email = 'Email cannot start or end with a dot';
     }
 
     if (!formData.phone.trim()) {
@@ -94,6 +127,28 @@ export default function AddSubAdminPage() {
     }
 
     setErrors(newErrors);
+    
+    // Auto-focus on first error field
+    if (newErrors.first_name && firstNameRef.current) {
+      firstNameRef.current.focus();
+      firstNameRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else if (newErrors.last_name && lastNameRef.current) {
+      lastNameRef.current.focus();
+      lastNameRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else if (newErrors.email && emailRef.current) {
+      emailRef.current.focus();
+      emailRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else if (newErrors.phone && phoneRef.current) {
+      phoneRef.current.focus();
+      phoneRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else if (newErrors.password && passwordRef.current) {
+      passwordRef.current.focus();
+      passwordRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else if (newErrors.confirm_password && confirmPasswordRef.current) {
+      confirmPasswordRef.current.focus();
+      confirmPasswordRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    
     return Object.keys(newErrors).length === 0;
   };
 
@@ -122,18 +177,44 @@ export default function AddSubAdminPage() {
         password: formData.password,
       });
 
+      // Check if response indicates email already exists
+      if (response.success === false && response.message?.toLowerCase().includes('email already exists')) {
+        // Set field-level error
+        setErrors(prev => ({ ...prev, email: 'This email is already registered' }));
+        
+        // Auto-focus email field
+        if (emailRef.current) {
+          emailRef.current.focus();
+          emailRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        
+        toast.error('Email already exists. Please use a different email address.');
+        return;
+      }
+
       toast.success('Sub-admin created successfully!');
       router.push('/dnc/admin/role-management');
     } catch (error: any) {
+      const errorMessage = error.response?.data?.message || '';
+      
       // Handle specific error cases
-      if (error.response?.status === 400) {
-        toast.error(error.response?.data?.message || 'Invalid request data');
+      if (errorMessage.toLowerCase().includes('email already exists') || error.response?.status === 409) {
+        // Set field-level error
+        setErrors(prev => ({ ...prev, email: 'This email is already registered' }));
+        
+        // Auto-focus email field
+        if (emailRef.current) {
+          emailRef.current.focus();
+          emailRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        
+        toast.error('Email already exists. Please use a different email address.');
+      } else if (error.response?.status === 400) {
+        toast.error(errorMessage || 'Invalid request data');
       } else if (error.response?.status === 403) {
         toast.error('Insufficient permissions to create sub-admin');
-      } else if (error.response?.status === 409) {
-        toast.error('Email already exists');
       } else {
-        toast.error(error.response?.data?.message || 'Failed to create sub-admin');
+        toast.error(errorMessage || 'Failed to create sub-admin');
       }
     } finally {
       setLoading(false);
@@ -155,11 +236,49 @@ export default function AddSubAdminPage() {
         formattedValue = `${limitedDigits.slice(0, 3)}-${limitedDigits.slice(3)}`;
       }
       setFormData(prev => ({ ...prev, [field]: formattedValue }));
+    } else if (field === 'first_name' || field === 'last_name') {
+      // Only allow letters, remove all other characters
+      const lettersOnly = value.replace(/[^a-zA-Z]/g, '');
+      setFormData(prev => ({ ...prev, [field]: lettersOnly }));
     } else {
       setFormData(prev => ({ ...prev, [field]: value }));
     }
     
-    if (errors[field]) {
+    // Real-time validation for specific fields
+    const actualValue = field === 'first_name' || field === 'last_name' 
+      ? value.replace(/[^a-zA-Z]/g, '').trim()
+      : value.trim();
+      
+    if (field === 'first_name' || field === 'last_name') {
+      if (actualValue && errors[field]) {
+        // Clear error if user starts typing
+        setErrors(prev => ({ ...prev, [field]: undefined }));
+      }
+      
+      // Show real-time feedback for character limits
+      if (actualValue.length > 50) {
+        setErrors(prev => ({ 
+          ...prev, 
+          [field]: `${field === 'first_name' ? 'First name' : 'Last name'} must be less than 50 characters` 
+        }));
+      }
+    } else if (field === 'email') {
+      if (actualValue && errors[field]) {
+        // Clear error if user starts typing
+        setErrors(prev => ({ ...prev, [field]: undefined }));
+      }
+      
+      // Show real-time feedback for basic email format
+      if (actualValue && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(actualValue)) {
+        setErrors(prev => ({ 
+          ...prev, 
+          email: 'Please enter a valid email address (e.g., user@example.com)' 
+        }));
+      }
+    }
+    
+    // Clear error for other fields if user starts typing
+    if (errors[field] && field !== 'first_name' && field !== 'last_name' && field !== 'email') {
       setErrors(prev => ({ ...prev, [field]: undefined }));
     }
   };
@@ -222,6 +341,7 @@ export default function AddSubAdminPage() {
                     First Name <span className="text-red-500">*</span>
                   </label>
                   <input
+                    ref={firstNameRef}
                     type="text"
                     value={formData.first_name}
                     onChange={(e) => handleChange('first_name', e.target.value)}
@@ -240,6 +360,7 @@ export default function AddSubAdminPage() {
                     Last Name <span className="text-red-500">*</span>
                   </label>
                   <input
+                    ref={lastNameRef}
                     type="text"
                     value={formData.last_name}
                     onChange={(e) => handleChange('last_name', e.target.value)}
@@ -261,6 +382,7 @@ export default function AddSubAdminPage() {
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
                   <input
+                    ref={emailRef}
                     type="email"
                     value={formData.email}
                     onChange={(e) => handleChange('email', e.target.value)}
@@ -282,6 +404,7 @@ export default function AddSubAdminPage() {
                 <div className="relative">
                   <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
                   <input
+                    ref={phoneRef}
                     type="tel"
                     value={formData.phone}
                     onChange={(e) => handleChange('phone', e.target.value)}
@@ -319,6 +442,7 @@ export default function AddSubAdminPage() {
                   Password <span className="text-red-500">*</span>
                 </label>
                 <input
+                  ref={passwordRef}
                   type="password"
                   value={formData.password}
                   onChange={(e) => handleChange('password', e.target.value)}
@@ -376,6 +500,7 @@ export default function AddSubAdminPage() {
                   Confirm Password <span className="text-red-500">*</span>
                 </label>
                 <input
+                  ref={confirmPasswordRef}
                   type="password"
                   value={formData.confirm_password}
                   onChange={(e) => handleChange('confirm_password', e.target.value)}
