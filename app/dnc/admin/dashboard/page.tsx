@@ -678,7 +678,7 @@ console.log(statistics,"statistics")
 
         {/* Top Agent Performance - Show if user can read agents */}
         {canAccess('dnc_agents', 'read') && agentPerformance?.length > 0 && (
-          <div className="mt-6 bg-card border rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow">
+          <div className="mt-6 bg-card border rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-lg hover:shadow-xl transition-shadow">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-gradient-to-br from-[#1F56A3]/20 to-[#192B42]/20 rounded-xl">
@@ -697,44 +697,45 @@ console.log(statistics,"statistics")
                 View All <ArrowRight className="w-3 h-3" />
               </button>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full">
+            <div className="overflow-x-auto -mx-4 sm:mx-0">
+              <div className="inline-block min-w-full align-middle">
+              <table className="min-w-full">
                 <thead>
                   <tr className="border-b bg-muted/30">
-                    <th className="text-left p-3 text-xs font-semibold text-muted-foreground">Agent</th>
-                    <th className="text-center p-3 text-xs font-semibold text-muted-foreground">Total Entries</th>
-                    <th className="text-center p-3 text-xs font-semibold text-muted-foreground">Active</th>
-                    <th className="text-center p-3 text-xs font-semibold text-muted-foreground">Removed</th>
-                    <th className="text-left p-3 text-xs font-semibold text-muted-foreground">Last Active</th>
+                    <th className="text-left p-2 sm:p-3 text-xs font-semibold text-muted-foreground">Agent</th>
+                    <th className="text-center p-2 sm:p-3 text-xs font-semibold text-muted-foreground">Total Entries</th>
+                    <th className="text-center p-2 sm:p-3 text-xs font-semibold text-muted-foreground hidden sm:table-cell">Active</th>
+                    <th className="text-center p-2 sm:p-3 text-xs font-semibold text-muted-foreground hidden md:table-cell">Removed</th>
+                    <th className="text-left p-2 sm:p-3 text-xs font-semibold text-muted-foreground hidden lg:table-cell">Last Active</th>
                   </tr>
                 </thead>
                 <tbody>
                   {agentPerformance?.slice(0, 5).map((agent: any, index: number) => (
                     <tr key={agent.agentId} className="border-b last:border-0 hover:bg-muted/20 transition-colors">
-                      <td className="p-3">
+                      <td className="p-2 sm:p-3">
                         <div>
                           <p className="text-sm font-medium text-foreground">{agent.agentName?.charAt(0)?.toUpperCase() + agent.agentName?.slice(1)?.toLowerCase()}</p>
                           <p className="text-xs text-muted-foreground">{agent.email}</p>
                         </div>
                       </td>
-                      <td className="p-3 text-center">
-                        <span className="inline-flex items-center justify-center w-10 h-10 bg-[#1F56A3]/10 dark:bg-[#1F56A3]/30 rounded-lg font-bold text-[#1F56A3] dark:text-[#1F56A3]">
+                      <td className="p-2 sm:p-3 text-center">
+                        <span className="inline-flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 bg-[#1F56A3]/10 dark:bg-[#1F56A3]/30 rounded-lg font-bold text-sm sm:text-base text-[#1F56A3] dark:text-[#1F56A3]">
                           {agent.totalEntries}
                           </span>
                           </td>
                 
                
-                      <td className="p-3 text-center">
+                      <td className="p-2 sm:p-3 text-center hidden sm:table-cell">
                         <span className="text-sm font-medium text-[#FFC20E] dark:text-[#FFC20E]">
                           {agent.activeEntries}
                         </span>
                       </td>
-                      <td className="p-3 text-center">
+                      <td className="p-2 sm:p-3 text-center hidden md:table-cell">
                         <span className="text-sm font-medium text-[#BA2C2C] dark:text-[#BA2C2C]">
                           {agent.removedEntries}
                         </span>
                       </td>
-                      <td className="p-3">
+                      <td className="p-2 sm:p-3 hidden lg:table-cell">
                         <span className="text-xs text-muted-foreground">
                           {agent.lastActive ? formatTimestamp(agent.lastActive) : 'Never'}
                         </span>
@@ -743,6 +744,7 @@ console.log(statistics,"statistics")
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         )}
