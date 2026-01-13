@@ -14,20 +14,17 @@ export const ServiceWorkerRegister = () => {
           scope: '/'
         })
         .then(registration => {
-          console.log('[ServiceWorker] Registered with scope:', registration.scope);
-          
           // Check if the service worker is activated
           if (registration.active) {
-            console.log('[ServiceWorker] Service worker is active');
+            // Service worker is active
           } else if (registration.installing) {
-            console.log('[ServiceWorker] Service worker is installing');
             registration.installing.addEventListener('statechange', () => {
               if (registration.installing?.state === 'activated') {
-                console.log('[ServiceWorker] Service worker activated');
+                // Service worker activated
               }
             });
           } else if (registration.waiting) {
-            console.log('[ServiceWorker] Service worker is waiting');
+            // Service worker is waiting
           }
         })
         .catch(error => {

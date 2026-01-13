@@ -59,7 +59,6 @@ export const requestNotificationPermission = async (): Promise<string | null> =>
       registration = await navigator.serviceWorker.register(
         '/firebase-messaging-sw.js'
       );
-      console.log('[FCM] Service worker registered successfully');
     } catch (error) {
       console.error('[FCM] Service worker registration failed:', error);
       // Continue without service worker for development
@@ -91,7 +90,6 @@ export const requestNotificationPermission = async (): Promise<string | null> =>
       return null;
     }
 
-    console.log('[FCM] Token generated:', token);
     return token;
   } catch (error) {
     console.error('[FCM] Permission/token error:', error);
@@ -106,7 +104,6 @@ export const onForegroundMessage = (callback: (payload: any) => void) => {
   if (!messaging || typeof window === 'undefined') return;
 
   onMessage(messaging, (payload) => {
-    console.log('[FCM] Foreground message received:', payload);
     callback(payload);
   });
 };
@@ -122,7 +119,6 @@ export const onMessageListener = () => {
     }
 
     onMessage(messaging, (payload) => {
-      console.log('[FCM] Foreground message received:', payload);
       resolve(payload);
     });
   });

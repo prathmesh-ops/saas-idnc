@@ -2350,59 +2350,121 @@ return (
       {/* Activate Confirmation Dialog */}
       {activateConfirm && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-lg w-full mx-4 shadow-xl">
-            <div className="flex items-start gap-4 mb-4">
-              <div className="p-3 bg-emerald-100 dark:bg-emerald-900/30 rounded-full flex-shrink-0">
-                <AlertCircle className="w-6 h-6 text-emerald-600" />
+          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-xl w-full mx-4 overflow-hidden">
+            {/* Header */}
+            <div className="bg-gradient-to-r from-primary to-primary/80 px-6 py-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-white/20 rounded-full backdrop-blur-sm">
+                  <AlertCircle className="w-6 h-6 text-white" />
+                </div>
+                <h3 className="text-xl font-bold text-white">Activate Compliance Term?</h3>
               </div>
-              <div className="flex-1">
-                <h3 className="text-xl font-bold text-foreground mb-3 flex items-center gap-2">
-                  <span>Activate Compliance Term?</span>
-                </h3>
-                <div className="space-y-3 text-sm text-muted-foreground">
-                  <p className="font-medium text-foreground">
-                    ⚠️ Important: This action will have the following effects:
+            </div>
+
+            {/* Content */}
+            <div className="p-6">
+              <div className="bg-muted/50 border border-muted rounded-xl p-4 mb-6">
+                <div className="flex items-start gap-3">
+                  <div className="p-1.5 bg-primary/20 rounded-full flex-shrink-0 mt-0.5">
+                    <AlertCircle className="w-4 h-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-foreground mb-1">
+                      Important Action
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      Activating this compliance term will immediately notify all users who haven't accepted it yet.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Effects Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div className="bg-card border border-border rounded-lg p-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <div className="p-1.5 bg-primary/10 rounded-full">
+                      <CheckCircle2 className="w-4 h-4 text-primary" />
+                    </div>
+                    <h4 className="font-semibold text-foreground text-sm">User Notifications</h4>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    All agents and sub-admins will receive immediate notifications to accept the terms
                   </p>
-                  <ul className="space-y-2 ml-4">
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 flex-shrink-0" />
-                      <span><strong>All users</strong> (agents and sub-admins) who haven't accepted this compliance term will be <strong>immediately notified</strong></span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 flex-shrink-0" />
-                      <span>Users <strong>must accept</strong> the terms before they can access their dashboard and perform any actions</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 flex-shrink-0" />
-                      <span>A <strong>popup notification</strong> will appear on their next login requiring acknowledgment</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 flex-shrink-0" />
-                      <span>Acceptance will be <strong>tracked and logged</strong> with IP address and timestamp for compliance records</span>
-                    </li>
-                  </ul>
-                  <div className="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3 mt-4">
-                    <p className="text-xs text-emerald-800 dark:text-emerald-300">
-                      <strong>💡 Tip:</strong> Make sure the compliance term content is finalized before activating. Users will see the current version when they accept.
+                </div>
+
+                <div className="bg-card border border-border rounded-lg p-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <div className="p-1.5 bg-primary/10 rounded-full">
+                      <CheckCircle2 className="w-4 h-4 text-primary" />
+                    </div>
+                    <h4 className="font-semibold text-foreground text-sm">Access Control</h4>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Users must accept before accessing dashboard and performing actions
+                  </p>
+                </div>
+
+                <div className="bg-card border border-border rounded-lg p-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <div className="p-1.5 bg-primary/10 rounded-full">
+                      <CheckCircle2 className="w-4 h-4 text-primary" />
+                    </div>
+                    <h4 className="font-semibold text-foreground text-sm">Popup Notifications</h4>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Popup will appear on next login requiring acknowledgment
+                  </p>
+                </div>
+
+                <div className="bg-card border border-border rounded-lg p-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <div className="p-1.5 bg-primary/10 rounded-full">
+                      <CheckCircle2 className="w-4 h-4 text-primary" />
+                    </div>
+                    <h4 className="font-semibold text-foreground text-sm">Compliance Tracking</h4>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Acceptance logged with IP address and timestamp for records
+                  </p>
+                </div>
+              </div>
+
+              {/* Tip Box */}
+              <div className="bg-primary/5 border border-primary/20 rounded-xl p-4">
+                <div className="flex items-start gap-3">
+                  <div className="p-1.5 bg-primary/10 rounded-full flex-shrink-0 mt-0.5">
+                    <AlertCircle className="w-4 h-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-foreground mb-1 text-sm">
+                      💡 Pro Tip
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Ensure the compliance term content is finalized before activating. Users will see the current version when they accept.
                     </p>
                   </div>
                 </div>
               </div>
             </div>
-            <div className="flex justify-end gap-3 mt-6 pt-4 border-t">
-              <button
-                onClick={() => setActivateConfirm(null)}
-                className="px-5 py-2.5 border rounded-lg font-semibold hover:bg-muted transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={confirmActivate}
-                className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white rounded-lg font-semibold hover:from-emerald-700 hover:to-emerald-800 transition-all shadow-lg hover:shadow-xl flex items-center gap-2"
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                Yes, Activate & Notify Users
-              </button>
+
+            {/* Footer Actions */}
+            <div className="bg-muted/30 px-6 py-4 border-t border-border">
+              <div className="flex justify-end gap-3">
+                <button
+                  onClick={() => setActivateConfirm(null)}
+                  className="px-5 py-2.5 border border-border bg-background text-foreground rounded-lg font-semibold hover:bg-muted transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={confirmActivate}
+                  className="px-5 py-2.5 bg-primary text-primary-foreground rounded-lg font-semibold hover:bg-primary/90 transition-all shadow-lg hover:shadow-xl flex items-center gap-2"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  Activate & Notify Users
+                </button>
+              </div>
             </div>
           </div>
         </div>

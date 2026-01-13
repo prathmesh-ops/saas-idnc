@@ -41,7 +41,7 @@ export interface User {
   last_login?: string;
   role_id?: number;
   organization_id?: string;
-  is_active?: boolean;
+  is_active?: any;
   is_verified?: boolean;
   organization_name?: string;
 }

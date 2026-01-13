@@ -41,7 +41,6 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
       
       // If terms are not accepted, skip API call and use cached permissions
       if (acceptedTerms === 'false' || pendingTermsCount > 0) {
-        console.log('Terms not accepted - skipping permissions API call');
         
         // Try to use cached permissions if available
         const cachedPermissions = localStorage.getItem('user_permissions');

@@ -68,7 +68,6 @@ export function InternalDNCSidebar({
     setFormValues(values);
     setErrors({}); // Reset errors when form values change
   }, [values, open]);
-  console.log(formValues, "formValues");
   useEffect(() => {
     if (open) {
       document.body.style.overflow = "hidden";

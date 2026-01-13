@@ -447,18 +447,21 @@ console.log(existingComplianceTerms,"existingComplianceTerms")
                   {(formData.key_points || []).map((point, index) => (
                     <div 
                       key={index} 
-                      className={`bg-white rounded-lg border p-4 shadow-sm hover:shadow-md transition-shadow cursor-move ${
+                      className={`bg-white rounded-lg border p-4 shadow-sm hover:shadow-md transition-shadow ${
                         dragOverIndex === index ? 'border-[#1F56A3] bg-[#1F56A3]/5' : 'border-gray-200'
                       }`}
-                      draggable={!isPreviewMode}
-                      onDragStart={() => handleDragStart(index)}
                       onDragOver={(e) => handleDragOver(e, index)}
                       onDragLeave={handleDragLeave}
                       onDrop={(e) => handleDrop(e, index)}
                     >
                       <div className="flex items-start gap-3">
                         <div className="flex-shrink-0 mt-1">
-                          <div className="w-6 h-6 bg-[#1F56A3]/10 rounded-full flex items-center justify-center">
+                          <div 
+                            className="w-6 h-6 bg-[#1F56A3]/10 rounded-full flex items-center justify-center cursor-move hover:bg-[#1F56A3]/20 transition-colors"
+                            draggable={!isPreviewMode}
+                            onDragStart={() => handleDragStart(index)}
+                            title="Drag to reorder"
+                          >
                             <span className="text-xs font-semibold text-[#1F56A3]">{index + 1}</span>
                           </div>
                         </div>

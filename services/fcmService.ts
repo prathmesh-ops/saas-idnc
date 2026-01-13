@@ -10,17 +10,13 @@ export const registerFcmToken = async (): Promise<boolean> => {
     const fcmToken = await requestNotificationPermission();
     
     if (!fcmToken) {
-      console.log('[FCM Service] No FCM token available');
       return false;
     }
-    
-    console.log('[FCM Service] Token to register:', fcmToken);
     
     // Get auth token from local storage
     const authToken = localStorage.getItem('access_token');
     
     if (!authToken) {
-      console.log('[FCM Service] User not authenticated');
       return false;
     }
     
@@ -31,8 +27,6 @@ export const registerFcmToken = async (): Promise<boolean> => {
       device_id: navigator.userAgent
     });
     
-    console.log('[FCM Service] Token registered successfully');
-    console.log('[FCM Service] Response data:', responseData);
     return true;
   } catch (error: any) {
     console.error('[FCM Service] Error registering FCM token:', error);
@@ -59,19 +53,14 @@ export const unregisterFcmToken = async (): Promise<boolean> => {
     const authToken = localStorage.getItem('access_token');
     
     if (!fcmToken || !authToken) {
-      console.log('[FCM Service] No token or auth token available for unregistration');
       return false;
     }
-    
-    console.log('[FCM Service] Unregistering token:', fcmToken);
     
     // Unregister token with backend
     const responseData = await api.delete('/users/fcm-token', {
       data: { fcm_token: fcmToken }
     });
     
-    console.log('[FCM Service] Token unregistered successfully');
-    console.log('[FCM Service] Response data:', responseData);
     localStorage.removeItem('fcmToken');
     return true;
   } catch (error: any) {
