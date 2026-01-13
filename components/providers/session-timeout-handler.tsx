@@ -17,7 +17,6 @@ export function SessionTimeoutHandler() {
         // Check if compliance popup is showing - don't redirect if it is
         const isCompliancePopupShowing = localStorage.getItem('compliance_popup_showing') === 'true';
         if (isCompliancePopupShowing) {
-          console.log('Compliance popup is showing - skipping storage session expired redirect');
           return;
         }
         
@@ -36,7 +35,6 @@ export function SessionTimeoutHandler() {
       // Check if compliance popup is showing - don't redirect if it is
       const isCompliancePopupShowing = localStorage.getItem('compliance_popup_showing') === 'true';
       if (isCompliancePopupShowing) {
-        console.log('Compliance popup is showing - skipping session timeout redirect');
         return;
       }
       

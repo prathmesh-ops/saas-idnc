@@ -101,7 +101,9 @@ export function complianceReducer(
     case COMPLIANCE_ACTIONS.CREATE_COMPLIANCE_SUCCESS:
       return {
         ...state,
-        items: [action.payload, ...state.items],
+        items: Array.isArray(state.items) 
+          ? [action.payload, ...state.items]
+          : [action.payload],
         total: state.total + 1,
         loading: false,
         error: null,
@@ -218,9 +220,11 @@ export function complianceReducer(
     case COMPLIANCE_ACTIONS.PUBLISH_COMPLIANCE_SUCCESS:
       return {
         ...state,
-        items: state.items.map((item:any) =>
-          item.id === action.payload.id ? action.payload : item
-        ),
+        items: Array.isArray(state.items)
+          ? state.items.map((item:any) =>
+              item.id === action.payload.id ? action.payload : item
+            )
+          : [],
         selectedCompliance:
           state.selectedCompliance?.id === action.payload.id
             ? action.payload

@@ -10,7 +10,7 @@ interface RightSidebarProps {
   isOpen: boolean;
   onClose: () => void;
   subAdmin: SubAdmin | null;
-  mode: 'view' | 'edit';
+  mode: 'view' | 'edit' |null;
   onDelete: (subAdmin: SubAdmin) => void;
   onSuccess: () => void;
 }
@@ -60,7 +60,7 @@ export default function RightSidebar({
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (editMode === 'edit') {
-          setEditMode('view');
+          setEditMode(null);
         } else {
           onClose();
         }
@@ -83,20 +83,24 @@ export default function RightSidebar({
 
     if (!formData.firstName.trim()) {
       newErrors.firstName = 'First name is required';
+    } else if (!/^[A-Za-z]+$/.test(formData.firstName.trim())) {
+      newErrors.firstName = 'First name should contain only letters';
     }
 
     if (!formData.lastName.trim()) {
       newErrors.lastName = 'Last name is required';
+    } else if (!/^[A-Za-z]+$/.test(formData.lastName.trim())) {
+      newErrors.lastName = 'Last name should contain only letters';
     }
 
     if (!formData.email.trim()) {
       newErrors.email = 'Email is required';
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = 'Email is invalid';
+    } else if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(formData.email)) {
+      newErrors.email = 'Please enter a valid email address';
     }
 
-    if (formData.phone && !/^\+?[\d\s\-\(\)]+$/.test(formData.phone)) {
-      newErrors.phone = 'Phone number is invalid';
+    if (formData.phone && !/^\d{3}-\d{3}-\d{4}$/.test(formData.phone)) {
+      newErrors.phone = 'Phone number must be in xxx-xxx-xxxx format';
     }
 
     setErrors(newErrors);
@@ -110,7 +114,8 @@ export default function RightSidebar({
 
     try {
       setLoading(true);
-      await subAdminService.updateSubAdmin(subAdmin.id, formData);
+     const { email, ...newformdata } = formData;
+      await subAdminService.updateSubAdmin(subAdmin.id, newformdata);
       toast.success('Sub-admin updated successfully!');
       onSuccess();
       setEditMode('view');
@@ -122,9 +127,60 @@ export default function RightSidebar({
   };
 
   const handleInputChange = (field: keyof FormData, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+    let processedValue = value;
+    
+    // Real-time validation and formatting
+    if (field === 'firstName' || field === 'lastName') {
+      // Only allow letters and spaces
+      processedValue = value.replace(/[^A-Za-z\s]/g, '');
+    } else if (field === 'phone') {
+      // Format phone number as xxx-xxx-xxxx
+      const digits = value.replace(/\D/g, '');
+      if (digits.length <= 3) {
+        processedValue = digits;
+      } else if (digits.length <= 6) {
+        processedValue = `${digits.slice(0, 3)}-${digits.slice(3)}`;
+      } else {
+        processedValue = `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6, 10)}`;
+      }
+    }
+    
+    setFormData(prev => ({ ...prev, [field]: processedValue }));
+    
+    // Clear error for this field
     if (errors[field]) {
       setErrors(prev => ({ ...prev, [field]: '' }));
+    }
+    
+    // Real-time validation feedback
+    const newErrors: Record<string, string> = {};
+    
+    if (field === 'firstName' && processedValue) {
+      if (!/^[A-Za-z]+$/.test(processedValue.trim())) {
+        newErrors.firstName = 'First name should contain only letters';
+      }
+    }
+    
+    if (field === 'lastName' && processedValue) {
+      if (!/^[A-Za-z]+$/.test(processedValue.trim())) {
+        newErrors.lastName = 'Last name should contain only letters';
+      }
+    }
+    
+    if (field === 'email' && processedValue) {
+      if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(processedValue)) {
+        newErrors.email = 'Please enter a valid email address';
+      }
+    }
+    
+    if (field === 'phone' && processedValue) {
+      if (!/^\d{3}-\d{3}-\d{4}$/.test(processedValue)) {
+        newErrors.phone = 'Phone number must be in xxx-xxx-xxxx format';
+      }
+    }
+    
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(prev => ({ ...prev, ...newErrors }));
     }
   };
 
@@ -281,7 +337,7 @@ export default function RightSidebar({
                       className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${
                         errors.firstName ? 'border-red-500' : 'border-gray-300'
                       }`}
-                      placeholder="Enter first name"
+                      placeholder="Enter first name (letters only)"
                     />
                   </div>
                   {errors.firstName && (
@@ -303,7 +359,7 @@ export default function RightSidebar({
                       className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${
                         errors.lastName ? 'border-red-500' : 'border-gray-300'
                       }`}
-                      placeholder="Enter last name"
+                      placeholder="Enter last name (letters only)"
                     />
                   </div>
                   {errors.lastName && (
@@ -326,6 +382,7 @@ export default function RightSidebar({
                         errors.email ? 'border-red-500' : 'border-gray-300'
                       }`}
                       placeholder="Enter email address"
+                      disabled
                     />
                   </div>
                   {errors.email && (
@@ -347,7 +404,7 @@ export default function RightSidebar({
                       className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${
                         errors.phone ? 'border-red-500' : 'border-gray-300'
                       }`}
-                      placeholder="Enter phone number"
+                      placeholder="xxx-xxx-xxxx"
                     />
                   </div>
                   {errors.phone && (
@@ -364,6 +421,7 @@ export default function RightSidebar({
                     <Shield className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                     <select
                       value={formData.status}
+                      disabled
                       onChange={(e) => handleInputChange('status', e.target.value)}
                       className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent appearance-none"
                     >

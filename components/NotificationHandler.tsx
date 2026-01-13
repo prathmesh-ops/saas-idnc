@@ -58,19 +58,16 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
 
   // Handle 403 COMPLIANCE_PENDING error - show popup without notification
   const handleCompliancePendingError = (errorData: any) => {
-    console.log('Handling COMPLIANCE_PENDING error:', errorData);
     
     // Check if user is authenticated first
     const token = localStorage.getItem('access_token');
     const user = localStorage.getItem('user');
     if (!token || !user) {
-      console.log('User not authenticated - blocking compliance popup');
       return;
     }
     
     // Block ALL compliance features for admin users - CHECK FIRST
     if (isAdminUser()) {
-      console.log('Admin user detected - blocking compliance popup');
       return;
     }
     
@@ -79,7 +76,6 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
       const currentPath = window.location.pathname;
       // Skip popup if on login page or terms-acceptance page - auth-provider will handle redirect
       if (currentPath === '/dnc/login' || currentPath === '/dnc/agent/terms-acceptance' || currentPath === '/dnc') {
-        console.log('Skipping compliance popup during login flow - auth-provider will handle redirect');
         // Just set the pending terms flag and let auth-provider redirect
         localStorage.removeItem('user_accepted_all_terms');
         localStorage.setItem('pending_terms_count', '1');
@@ -89,13 +85,11 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
     
     // Prevent if modal is already showing
     if (showComplianceModal) {
-      console.log('Compliance modal already showing, skipping');
       return;
     }
     
     // Prevent multiple simultaneous notifications
     if (isProcessingNotification) {
-      console.log('Already processing notification, skipping');
       return;
     }
     
@@ -132,38 +126,32 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
 
   // Centralized function to handle all compliance notifications
   const handleComplianceNotification = (payload: any, source: string) => {
-    console.log(`Compliance notification from ${source}:`, payload,isAdminUser());
     
     // Check if user is authenticated first
     const token = localStorage.getItem('access_token');
     const user = localStorage.getItem('user');
     if (!token || !user) {
-      console.log('User not authenticated - blocking compliance notification');
       return;
     }
     
     // Block ALL compliance features for admin users - CHECK FIRST
     if (isAdminUser()) {
-      console.log('Admin user detected - blocking ALL compliance notifications');
       return;
     }
     
     // Prevent if modal is already showing
     if (showComplianceModal) {
-      console.log('Compliance modal already showing, skipping');
       return;
     }
     
     // Prevent multiple simultaneous notifications
     if (isProcessingNotification) {
-      console.log('Already processing notification, skipping');
       return;
     }
     
     // Generate unique notification ID to prevent duplicates
     const messageId = payload.messageId || payload.from || JSON.stringify(payload.data);
     if (notificationId === messageId) {
-      console.log('Duplicate notification detected, skipping');
       return;
     }
     
@@ -180,15 +168,11 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
     const notificationTitle = payload.notification?.title || 'Compliance Update';
     const notificationBody = payload.notification?.body || 'Please review and accept the updated terms.';
     
-    console.log('About to show toast:', { notificationTitle, notificationBody });
-    
     // Show toast notification and modal simultaneously
     toast.warning(notificationTitle, {
       position: 'top-right',
       autoClose: 5000,
     });
-    
-    console.log('Toast called, showing modal');
     
     // Show compliance modal immediately
     setComplianceNotificationData(payload);
@@ -196,20 +180,19 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
     
     // Show browser notification if permission granted
     if (Notification.permission === 'granted') {
-      console.log('Showing browser notification');
       const notification = new Notification(notificationTitle, {
         body: notificationBody,
         icon: '/favicon.ico',
-        requireInteraction: true
+        tag: 'compliance-update',
+        requireInteraction: true,
       });
       
       notification.onclick = () => {
         window.focus();
-        setComplianceNotificationData(payload);
-        setShowComplianceModal(true);
+        notification.close();
       };
-    } else {
-      console.log('Browser notification permission not granted');
+      
+      setShowComplianceModal(true);
     }
     
     // Reset processing flag after delay
@@ -221,26 +204,20 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
       const handleMessage = (event: MessageEvent) => {
         if (event.data && event.data.type === 'PUSH_MESSAGE') {
-          console.log('Received message from service worker:', event.data.data);
-          
           // Handle different notification types
           const payload = event.data.data;
           const { type, action } = payload.data || {};
-          console.log('Service worker message type/action:', { type, action });
           
           // COMPLIANCE UPDATE - Use centralized handler
           if (type === 'compliance_update' || action === 'FORCE_TERMS_ACCEPT') {
-            console.log('Handling compliance update from service worker');
             handleComplianceNotification(payload, 'service worker');
           }
           // FORCED LOGOUT - Use centralized handler
           else if (type === 'forced_logout' || action === 'FORCE_LOGOUT') {
-            console.log('Handling forced logout as compliance update from service worker');
             handleComplianceNotification(payload, 'service worker');
           }
           // COMPLIANCE REMINDER - Use centralized handler
           else if (type === 'compliance_reminder' || action === 'ACCEPT_TERMS') {
-            console.log('Handling compliance reminder from service worker');
             handleComplianceNotification(payload, 'service worker');
           }
         }
@@ -280,8 +257,6 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
    * Handle session invalidated error
    */
   const handleSessionInvalidated = (errorData: any) => {
-    console.log('Session invalidated error received:', errorData);
-    
     // Use centralized handler for consistency
     handleComplianceNotification(errorData, 'API error');
   };
@@ -324,13 +299,11 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
       const token = localStorage.getItem('access_token');
       const user = localStorage.getItem('user');
       if (!token || !user) {
-        console.log('User not authenticated - skipping compliance updates check');
         return;
       }
       
       // Block notifications for admin users
       if (isAdminUser()) {
-        console.log('Admin user detected - blocking compliance updates check');
         return;
       }
       
@@ -372,29 +345,23 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
    */
   const setupNotificationListener = async () => {
     try {
-      console.log('Setting up FCM message listener...');
       onMessageListener()
         .then((payload: any) => {
-          console.log('FCM message received:', payload);
           setNotification(payload);
           
           // Handle different notification types
           const { type, action } = payload.data || {};
-          console.log('FCM message type/action:', { type, action });
           
           // COMPLIANCE UPDATE - Use centralized handler
           if (type === 'compliance_update' || action === 'FORCE_TERMS_ACCEPT') {
-            console.log('Handling compliance update FCM message');
             handleComplianceNotification(payload, 'FCM foreground');
           }
           // FORCED LOGOUT - Use centralized handler
           else if (type === 'forced_logout' || action === 'FORCE_LOGOUT') {
-            console.log('Handling forced logout as compliance update FCM message');
             handleComplianceNotification(payload, 'FCM foreground');
           }
           // COMPLIANCE REMINDER - Use centralized handler
           else if (type === 'compliance_reminder' || action === 'ACCEPT_TERMS') {
-            console.log('Handling compliance reminder FCM message');
             handleComplianceNotification(payload, 'FCM foreground');
           }
           
@@ -414,8 +381,6 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
    * Handle compliance reminder - REDIRECT TO TERMS
    */
   const handleComplianceReminderRedirect = (payload: any) => {
-    console.log('Compliance reminder received:', payload);
-    
     // Use centralized handler for consistency
     handleComplianceNotification(payload, 'compliance reminder');
   };
