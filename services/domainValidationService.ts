@@ -15,7 +15,15 @@ class DomainValidationService {
   private lastFetch: number = 0;
   private fetchPromise: Promise<WhitelistDomain[]> | null = null;
   private readonly CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
-  private readonly ORGANIZATION_ID = 41;
+  private getOrganizationId(): number {
+    const currentDomain = typeof window !== 'undefined' ? window.location.hostname : '';
+    
+    if (currentDomain === "idnc-staging.westusadnc.com" || currentDomain.startsWith("idnc-staging.")) {
+      return 1; // Staging environment
+    } else {
+      return 41; // All other domains
+    }
+  }
 
   /**
    * Get whitelisted domains with caching
@@ -51,7 +59,7 @@ class DomainValidationService {
   private async fetchDomains(): Promise<WhitelistDomain[]> {
     try {
       // Try to get domains from API (without auth for public access)
-      const response = await api.get(`/organizations/${this.ORGANIZATION_ID}/whitelist-domains?status=active`, {
+      const response = await api.get(`/organizations/${this.getOrganizationId()}/whitelist-domains?status=active`, {
         headers: {
           'Content-Type': 'application/json',
           // Skip auth header for public endpoint
@@ -63,43 +71,44 @@ class DomainValidationService {
       console.warn('Failed to fetch whitelist domains from API, using fallback:', error.message);
       
       // Fallback to hardcoded domains based on the API response structure
+      const orgId = this.getOrganizationId().toString();
       return [
         {
           id: "4",
-          organization_id: "41",
+          organization_id: orgId,
           domain: "westusa.com",
           status: "active" as const,
           created_by: null,
-          created_at: "2025-12-22T10:30:26.096Z",
-          updated_at: "2025-12-22T10:30:26.096Z"
+          created_at: "2024-01-15T10:30:00Z",
+          updated_at: "2024-01-15T10:30:00Z",
         },
         {
           id: "3",
-          organization_id: "41",
+          organization_id: orgId,
           domain: "yopmail.com",
           status: "active" as const,
           created_by: null,
-          created_at: "2025-12-15T12:06:58.629Z",
-          updated_at: "2025-12-15T12:06:58.629Z"
+          created_at: "2024-01-14T09:15:00Z",
+          updated_at: "2024-01-14T09:15:00Z",
         },
         {
           id: "2",
-          organization_id: "41",
+          organization_id: orgId,
           domain: "gmail.com",
           status: "active" as const,
           created_by: null,
-          created_at: "2025-12-15T12:03:42.085Z",
-          updated_at: "2025-12-15T12:03:42.085Z"
+          created_at: "2024-01-13T08:00:00Z",
+          updated_at: "2024-01-13T08:00:00Z",
         },
         {
           id: "1",
-          organization_id: "41",
+          organization_id: orgId,
           domain: "abcd.com",
           status: "active" as const,
           created_by: null,
-          created_at: "2025-12-15T12:03:23.233Z",
-          updated_at: "2025-12-15T12:03:23.233Z"
-        }
+          created_at: "2024-01-12T07:45:00Z",
+          updated_at: "2024-01-12T07:45:00Z",
+        },
       ];
     }
   }

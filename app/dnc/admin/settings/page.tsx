@@ -2,7 +2,23 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Shield, LogOut, Menu, Settings, Save, Globe, Plus, Trash2, Edit, Users, Mail, Building, Loader2, X, Power } from "lucide-react";
+import {
+  Shield,
+  LogOut,
+  Menu,
+  Settings,
+  Save,
+  Globe,
+  Plus,
+  Trash2,
+  Edit,
+  Users,
+  Mail,
+  Building,
+  Loader2,
+  X,
+  Power,
+} from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { toast } from "react-toastify";
@@ -21,12 +37,14 @@ interface WhitelistDomain {
 export default function SettingsPage() {
   const router = useRouter();
   const { tenant } = useTenant();
-  const user = useAppSelector(state => state.auth.user);
+  const user = useAppSelector((state) => state.auth.user);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeView, setActiveView] = useState("settings");
 
   // Whitelist domain state
-  const [whitelistDomains, setWhitelistDomains] = useState<WhitelistDomain[]>([]);
+  const [whitelistDomains, setWhitelistDomains] = useState<WhitelistDomain[]>(
+    []
+  );
   const [domainsLoading, setDomainsLoading] = useState(false);
   const [domainsError, setDomainsError] = useState<string | null>(null);
 
@@ -36,19 +54,33 @@ export default function SettingsPage() {
   }, []);
 
   const loadWhitelistDomains = async () => {
-    // Get organization ID with fallback
-    const organizationId = user?.organization_id || "41"; // Fallback to 41 for testing
-    
+    // Get organization ID based on domain
+    const currentDomain = window.location.hostname;
+    let organizationId: string;
+
+    if (
+      currentDomain === "idnc-staging.westusadnc.com" ||
+      currentDomain.startsWith("idnc-staging.")
+    ) {
+      organizationId = "1"; // Staging environment
+    } else {
+      organizationId = "41"; // All other domains
+    }
+
     if (!organizationId) {
       setDomainsError("Organization ID not found. Please log in again.");
       return;
     }
-    
+
     setDomainsLoading(true);
     setDomainsError(null);
     try {
-      const { default: whitelistDomainService } = await import("@/services/whitelistDomainService");
-      const domains = await whitelistDomainService.getAll(parseInt(organizationId));
+      const { default: whitelistDomainService } = await import(
+        "@/services/whitelistDomainService"
+      );
+      const domains = await whitelistDomainService.getAll(
+        parseInt(organizationId)
+      );
       setWhitelistDomains(domains);
     } catch (error: any) {
       console.error("Load domains error:", error);
@@ -60,13 +92,15 @@ export default function SettingsPage() {
   };
 
   const [showAddDomainModal, setShowAddDomainModal] = useState(false);
-  const [editingDomain, setEditingDomain] = useState<WhitelistDomain | null>(null);
+  const [editingDomain, setEditingDomain] = useState<WhitelistDomain | null>(
+    null
+  );
   const [newDomain, setNewDomain] = useState({
     domain: "",
     description: "",
     status: "active" as "active" | "inactive",
   });
-  
+
   // Confirmation modal states
   const [confirmAction, setConfirmAction] = useState<{
     type: "deactivate" | "delete";
@@ -74,12 +108,12 @@ export default function SettingsPage() {
     domainName: string;
     currentStatus?: "active" | "inactive";
   } | null>(null);
-console.log(newDomain,"newDomain")
+  console.log(newDomain, "newDomain");
 
   // Whitelist Domain Management Functions
   const handleAddDomain = async () => {
     console.log(newDomain.domain.trim(), user, "newdomain");
-    
+
     if (!newDomain.domain.trim()) {
       toast.error("Domain is required");
       return;
@@ -88,11 +122,14 @@ console.log(newDomain,"newDomain")
     // Check for duplicate domain (only for new domains, not edits)
     if (!editingDomain) {
       const isDuplicate = whitelistDomains.some(
-        domain => domain.domain.toLowerCase() === newDomain.domain.trim().toLowerCase()
+        (domain) =>
+          domain.domain.toLowerCase() === newDomain.domain.trim().toLowerCase()
       );
-      
+
       if (isDuplicate) {
-        toast.error("This domain already exists. Please use a different domain name.");
+        toast.error(
+          "This domain already exists. Please use a different domain name."
+        );
         return;
       }
     }
@@ -100,21 +137,26 @@ console.log(newDomain,"newDomain")
     // Get organization ID based on domain
     const currentDomain = window.location.hostname;
     let organizationId: string;
-    
-    if (currentDomain === "idnc-staging.westusadnc.com" || currentDomain.startsWith("idnc-staging.")) {
+
+    if (
+      currentDomain === "idnc-staging.westusadnc.com" ||
+      currentDomain.startsWith("idnc-staging.")
+    ) {
       organizationId = "1"; // Staging environment
     } else {
       organizationId = "41"; // All other domains
     }
-    
+
     if (!organizationId) {
       toast.error("Organization ID not found. Please log in again.");
       return;
     }
 
     try {
-      const { default: whitelistDomainService } = await import("@/services/whitelistDomainService");
-      
+      const { default: whitelistDomainService } = await import(
+        "@/services/whitelistDomainService"
+      );
+
       if (editingDomain) {
         // Update existing domain
         await whitelistDomainService.update(
@@ -158,52 +200,76 @@ console.log(newDomain,"newDomain")
 
   const handleDeleteDomain = async (id: string) => {
     // Find the domain to get its name for the confirmation
-    const domain = whitelistDomains.find(d => d.id === id);
+    const domain = whitelistDomains.find((d) => d.id === id);
     if (!domain) return;
-    
+
     setConfirmAction({
       type: "delete",
       domainId: id,
-      domainName: domain.domain
+      domainName: domain.domain,
     });
   };
 
-  const handleToggleDomainStatus = async (id: string, currentStatus: "active" | "inactive") => {
+  const handleToggleDomainStatus = async (
+    id: string,
+    currentStatus: "active" | "inactive"
+  ) => {
     // Find the domain to get its name for the confirmation
-    const domain = whitelistDomains.find(d => d.id === id);
+    const domain = whitelistDomains.find((d) => d.id === id);
     if (!domain) return;
-    
+
     setConfirmAction({
       type: "deactivate",
       domainId: id,
       domainName: domain.domain,
-      currentStatus
+      currentStatus,
     });
   };
 
   const handleConfirmAction = async () => {
     if (!confirmAction) return;
-    
+
     const { type, domainId, currentStatus } = confirmAction;
-    const organizationId = user?.organization_id || "41";
-    
+    // Get organization ID based on domain
+    const currentDomain = window.location.hostname;
+    let organizationId: string;
+
+    if (
+      currentDomain === "idnc-staging.westusadnc.com" ||
+      currentDomain.startsWith("idnc-staging.")
+    ) {
+      organizationId = "1"; // Staging environment
+    } else {
+      organizationId = "41"; // All other domains
+    }
+
     if (!organizationId) {
       toast.error("Organization ID not found. Please log in again.");
       setConfirmAction(null);
       return;
     }
-    
+
     try {
-      const { default: whitelistDomainService } = await import("@/services/whitelistDomainService");
-      
+      const { default: whitelistDomainService } = await import(
+        "@/services/whitelistDomainService"
+      );
+
       if (type === "delete") {
         await whitelistDomainService.delete(parseInt(organizationId), domainId);
         toast.success("Domain deleted successfully!");
       } else if (type === "deactivate") {
-        await whitelistDomainService.toggleStatus(parseInt(organizationId), domainId, currentStatus!);
-        toast.success(`Domain ${currentStatus === "active" ? "deactivated" : "activated"} successfully!`);
+        await whitelistDomainService.toggleStatus(
+          parseInt(organizationId),
+          domainId,
+          currentStatus!
+        );
+        toast.success(
+          `Domain ${
+            currentStatus === "active" ? "deactivated" : "activated"
+          } successfully!`
+        );
       }
-      
+
       loadWhitelistDomains(); // Reload the list
     } catch (error: any) {
       console.error(`${type} domain error:`, error);
@@ -221,18 +287,11 @@ console.log(newDomain,"newDomain")
   };
   return (
     <DashboardLayout
-            title="Configuration"
-            subtitle="Settings"
-            sidebar={
-              <AdminSidebar
-                activeView={activeView}
-              />
-            }>
-      
-
+      title="Configuration"
+      subtitle="Settings"
+      sidebar={<AdminSidebar activeView={activeView} />}
+    >
       <div className="flex flex-1 overflow-hidden">
-        
-
         <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-background/70 backdrop-blur">
           <div className="max-w-6xl mx-auto space-y-6">
             <div className="flex justify-between items-center">
@@ -258,32 +317,45 @@ console.log(newDomain,"newDomain")
                   <Globe className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-foreground">Domain Access Control</h3>
-                  <p className="text-sm text-muted-foreground">Manage whitelist domains for secure access</p>
+                  <h3 className="text-lg font-bold text-foreground">
+                    Domain Access Control
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    Manage whitelist domains for secure access
+                  </p>
                 </div>
               </div>
 
               {/* Domain List */}
               <div className="space-y-4">
                 {whitelistDomains.map((domain) => (
-                  <div key={domain.id} className="bg-gradient-to-r from-slate-50 to-white border border-slate-200 rounded-xl p-4 hover:shadow-md transition-shadow">
+                  <div
+                    key={domain.id}
+                    className="bg-gradient-to-r from-slate-50 to-white border border-slate-200 rounded-xl p-4 hover:shadow-md transition-shadow"
+                  >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <Globe className="w-5 h-5 text-primary" />
                         <div className="flex gap-4">
-                          <h4 className="font-semibold text-foreground">{domain.domain}</h4>
-                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                            domain.status === "active" 
-                              ? "bg-green-100 text-green-800" 
-                              : "bg-gray-100 text-gray-800"
-                          }`}>
+                          <h4 className="font-semibold text-foreground">
+                            {domain.domain}
+                          </h4>
+                          <span
+                            className={`px-2 py-1 rounded-full text-xs font-medium ${
+                              domain.status === "active"
+                                ? "bg-green-100 text-green-800"
+                                : "bg-gray-100 text-gray-800"
+                            }`}
+                          >
                             {domain.status === "active" ? "Active" : "Inactive"}
                           </span>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => handleToggleDomainStatus(domain.id, domain.status)}
+                          onClick={() =>
+                            handleToggleDomainStatus(domain.id, domain.status)
+                          }
                           className={`group relative px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
                             domain.status === "active"
                               ? "bg-gradient-to-r from-amber-50 to-orange-50 text-amber-700 border border-amber-200 hover:from-amber-100 hover:to-orange-100 hover:shadow-md hover:scale-[1.02]"
@@ -322,17 +394,22 @@ console.log(newDomain,"newDomain")
                       </div>
                     )}
                     <div className="mt-2 text-xs text-muted-foreground">
-                      <p>Last updated: {
-                        domain.updated_at 
+                      <p>
+                        Last updated:{" "}
+                        {domain.updated_at
                           ? (() => {
                               const date = new Date(domain.updated_at);
-                              return isNaN(date.getTime()) ? 'Invalid Date' : date.toLocaleDateString();
+                              return isNaN(date.getTime())
+                                ? "Invalid Date"
+                                : date.toLocaleDateString();
                             })()
                           : (() => {
                               const date = new Date(domain.created_at);
-                              return isNaN(date.getTime()) ? 'Invalid Date' : date.toLocaleDateString();
-                            })()
-                      }</p>
+                              return isNaN(date.getTime())
+                                ? "Invalid Date"
+                                : date.toLocaleDateString();
+                            })()}
+                      </p>
                     </div>
                   </div>
                 ))}
@@ -343,9 +420,15 @@ console.log(newDomain,"newDomain")
       </div>
 
       {mobileMenuOpen && (
-        <div className="fixed inset-0 bg-black/50 z-50 md:hidden" onClick={() => setMobileMenuOpen(false)}>
-          <div className="w-72 bg-white h-full" onClick={(e) => e.stopPropagation()}>
-            <AdminSidebar activeView="settings"  />
+        <div
+          className="fixed inset-0 bg-black/50 z-50 md:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <div
+            className="w-72 bg-white h-full"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <AdminSidebar activeView="settings" />
           </div>
         </div>
       )}
@@ -362,7 +445,11 @@ console.log(newDomain,"newDomain")
                 onClick={() => {
                   setShowAddDomainModal(false);
                   setEditingDomain(null);
-                  setNewDomain({ domain: "", description: "", status: "active" });
+                  setNewDomain({
+                    domain: "",
+                    description: "",
+                    status: "active",
+                  });
                 }}
                 className="p-2 hover:bg-muted rounded-lg transition-colors"
               >
@@ -373,11 +460,15 @@ console.log(newDomain,"newDomain")
             <div className="space-y-6">
               {/* Domain Input */}
               <div>
-                <label className="block text-sm font-medium mb-2">Domain Name *</label>
+                <label className="block text-sm font-medium mb-2">
+                  Domain Name *
+                </label>
                 <input
                   type="text"
                   value={newDomain.domain}
-                  onChange={(e) => setNewDomain({ ...newDomain, domain: e.target.value })}
+                  onChange={(e) =>
+                    setNewDomain({ ...newDomain, domain: e.target.value })
+                  }
                   placeholder="example.com"
                   className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                 />
@@ -386,7 +477,7 @@ console.log(newDomain,"newDomain")
               {/* Description Input */}
               <div>
                 <label className="block text-sm font-medium mb-2">
-                  Description 
+                  Description
                   <span className="text-muted-foreground ml-2">
                     ({newDomain.description.length}/250 characters)
                   </span>
@@ -417,12 +508,19 @@ console.log(newDomain,"newDomain")
                 <label className="flex items-center justify-between p-4 bg-muted rounded-lg cursor-pointer hover:bg-muted/80">
                   <div>
                     <p className="font-medium">Active Status</p>
-                    <p className="text-sm text-muted-foreground">Enable this domain access rule</p>
+                    <p className="text-sm text-muted-foreground">
+                      Enable this domain access rule
+                    </p>
                   </div>
                   <input
                     type="checkbox"
                     checked={newDomain.status === "active"}
-                    onChange={(e) => setNewDomain({ ...newDomain, status: e.target.checked ? "active" : "inactive" })}
+                    onChange={(e) =>
+                      setNewDomain({
+                        ...newDomain,
+                        status: e.target.checked ? "active" : "inactive",
+                      })
+                    }
                     className="w-5 h-5 rounded border-border text-primary focus:ring-2 focus:ring-primary"
                   />
                 </label>
@@ -434,7 +532,11 @@ console.log(newDomain,"newDomain")
                   onClick={() => {
                     setShowAddDomainModal(false);
                     setEditingDomain(null);
-                    setNewDomain({ domain: "", description: "", status: "active" });
+                    setNewDomain({
+                      domain: "",
+                      description: "",
+                      status: "active",
+                    });
                   }}
                   className="px-4 py-2 border border-border rounded-lg font-medium hover:bg-muted transition-colors"
                 >
@@ -457,42 +559,52 @@ console.log(newDomain,"newDomain")
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-card border rounded-2xl p-6 w-full max-w-md shadow-2xl">
             <div className="flex items-center gap-4 mb-6">
-              <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                confirmAction.type === "delete" 
-                  ? "bg-gradient-to-br from-red-100 to-rose-100" 
-                  : confirmAction.currentStatus === "active"
-                  ? "bg-gradient-to-br from-amber-100 to-orange-100"
-                  : "bg-gradient-to-br from-emerald-100 to-green-100"
-              }`}>
+              <div
+                className={`w-12 h-12 rounded-full flex items-center justify-center ${
+                  confirmAction.type === "delete"
+                    ? "bg-gradient-to-br from-red-100 to-rose-100"
+                    : confirmAction.currentStatus === "active"
+                    ? "bg-gradient-to-br from-amber-100 to-orange-100"
+                    : "bg-gradient-to-br from-emerald-100 to-green-100"
+                }`}
+              >
                 {confirmAction.type === "delete" ? (
                   <Trash2 className="w-6 h-6 text-red-600" />
                 ) : (
-                  <Power className={`w-6 h-6 ${
-                    confirmAction.currentStatus === "active" ? "text-amber-600" : "text-emerald-600"
-                  }`} />
+                  <Power
+                    className={`w-6 h-6 ${
+                      confirmAction.currentStatus === "active"
+                        ? "text-amber-600"
+                        : "text-emerald-600"
+                    }`}
+                  />
                 )}
               </div>
               <div>
                 <h3 className="text-xl font-bold text-foreground">
-                  {confirmAction.type === "delete" 
-                    ? "Delete Domain" 
-                    : confirmAction.currentStatus === "active" 
-                    ? "Deactivate Domain" 
-                    : "Activate Domain"
-                  }
+                  {confirmAction.type === "delete"
+                    ? "Delete Domain"
+                    : confirmAction.currentStatus === "active"
+                    ? "Deactivate Domain"
+                    : "Activate Domain"}
                 </h3>
                 <p className="text-sm text-muted-foreground mt-1">
-                  {confirmAction.type === "delete" 
+                  {confirmAction.type === "delete"
                     ? "This action cannot be undone. The domain will be permanently removed."
-                    : `This will ${confirmAction.currentStatus === "active" ? "deactivate" : "activate"} the domain access.`
-                  }
+                    : `This will ${
+                        confirmAction.currentStatus === "active"
+                          ? "deactivate"
+                          : "activate"
+                      } the domain access.`}
                 </p>
               </div>
             </div>
 
             <div className="bg-muted/50 rounded-lg p-4 mb-6">
               <p className="text-sm font-medium text-foreground">Domain:</p>
-              <p className="text-lg font-semibold text-primary mt-1">{confirmAction.domainName}</p>
+              <p className="text-lg font-semibold text-primary mt-1">
+                {confirmAction.domainName}
+              </p>
             </div>
 
             <div className="flex gap-3">
@@ -512,14 +624,16 @@ console.log(newDomain,"newDomain")
                     : "bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 hover:shadow-lg"
                 }`}
               >
-                {confirmAction.type === "delete" ? "Delete Domain" : 
-                 confirmAction.currentStatus === "active" ? "Deactivate" : "Activate"}
+                {confirmAction.type === "delete"
+                  ? "Delete Domain"
+                  : confirmAction.currentStatus === "active"
+                  ? "Deactivate"
+                  : "Activate"}
               </button>
             </div>
           </div>
         </div>
       )}
-          </DashboardLayout>
-
+    </DashboardLayout>
   );
 }
