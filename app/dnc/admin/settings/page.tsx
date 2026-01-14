@@ -97,8 +97,15 @@ console.log(newDomain,"newDomain")
       }
     }
 
-    // Get organization ID with fallback
-    const organizationId = user?.organization_id || "41"; // Fallback to 41 for testing
+    // Get organization ID based on domain
+    const currentDomain = window.location.hostname;
+    let organizationId: string;
+    
+    if (currentDomain === "idnc-staging.westusadnc.com" || currentDomain.startsWith("idnc-staging.")) {
+      organizationId = "1"; // Staging environment
+    } else {
+      organizationId = "41"; // All other domains
+    }
     
     if (!organizationId) {
       toast.error("Organization ID not found. Please log in again.");
