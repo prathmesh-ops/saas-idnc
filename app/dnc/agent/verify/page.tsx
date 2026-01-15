@@ -1391,7 +1391,7 @@ export default function VerifyPage() {
                                   )}
 
                             {/* Add to IDNC Button - Only for Available To Call numbers not in IDNC */}
-                            {result.status === "Available To Call" &&
+                            {
                               !result.in_idnc && (
                                 <div className="mt-4 pt-4 border-t border-gray-200">
                                   <Button

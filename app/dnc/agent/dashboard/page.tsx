@@ -550,7 +550,7 @@ export default function AgentDashboard() {
               </div>
             )}
 
-            {hasPermission("dnc_entries", "view_own") && (
+            {hasPermission("dnc_entries", "view_own_only") && (
               <div
                 onClick={() => handleCardClick("active")}
                 className="group cursor-pointer transform transition-all duration-300 hover:scale-105 hover:-translate-y-1"
@@ -582,7 +582,7 @@ export default function AgentDashboard() {
           </div>
         )}
         {/* Quick Actions Panel */}
-        {(hasPermission("dnc_verification", "verify") || hasPermission("dnc_entries", "add") || hasPermission("dnc_entries", "bulk_upload") || hasPermission("dnc_entries", "view_own")) && (
+        {(hasPermission("dnc_verification", "verify") || hasPermission("dnc_entries", "create") || hasPermission("dnc_entries", "bulk_import") || hasPermission("dnc_entries", "view_own")) && (
           <div className="bg-gradient-to-br from-white to-[#F8FAFC] border border-[#1F56A3]/20 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
             <div className="flex items-center gap-3 mb-6">
               <div className="p-3 bg-gradient-to-br from-[#FFC20E]/10 to-[#1F56A3]/10 rounded-xl shadow-md">
@@ -619,7 +619,7 @@ export default function AgentDashboard() {
                   <ChevronRight className="h-4 w-4 text-[#FFC20E] opacity-0 group-hover:opacity-100 transition-all duration-300" />
               </Button>
             )}
-            {hasPermission("dnc_entries", "add") && (
+            {hasPermission("dnc_entries", "create") && (
               <Button
                 onClick={() => handleQuickAction("add")}
                 className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#1F56A3]/10 to-white hover:from-white hover:to-white border border-[#1F56A3]/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
@@ -639,7 +639,7 @@ export default function AgentDashboard() {
                   <ChevronRight className="h-4 w-4 text-[#1F56A3] opacity-0 group-hover:opacity-100 transition-all duration-300" />
               </Button>
             )}
-            {hasPermission("dnc_entries", "bulk_upload") && (
+            {hasPermission("dnc_entries", "bulk_import") && (
               <Button
                 onClick={() => handleQuickAction("bulk")}
                   className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#BA2C2C]/10 to-white hover:from-white hover:to-white border border-[#BA2C2C]/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
@@ -659,7 +659,7 @@ export default function AgentDashboard() {
                   <ChevronRight className="h-4 w-4 text-[#BA2C2C] opacity-0 group-hover:opacity-100 transition-all duration-300" />
               </Button>
             )}
-            {hasPermission("dnc_entries", "view_own") && (
+            {hasPermission("dnc_entries", "view_own_only") && (
               <Button
                 onClick={() => handleQuickAction("entries")}
                   className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#7A7B7B]/10 to-white hover:from-white hover:to-white border border-[#7A7B7B]/30 rounded-xl shadow-md hover:shadow-none duration-300 group"

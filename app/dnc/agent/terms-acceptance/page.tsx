@@ -273,6 +273,12 @@ export default function TermsAcceptancePage() {
         if (userRole === "agent" || userRole === "Agent") {
           const defaultRoute = getDefaultRouteForUser(permissions, userRole);
           router.replace(defaultRoute);
+          // Reload once after redirect to dashboard
+          setTimeout(() => {
+            if (typeof window !== 'undefined') {
+              window.location.reload();
+            }
+          }, 100);
         } else if (
           userRole === "organization_admin" ||
           userRole === "admin" ||
@@ -291,8 +297,20 @@ export default function TermsAcceptancePage() {
         const userRole = user.role_code || user.role_name;
         if (userRole === "agent" || userRole === "Agent") {
           router.replace("/dnc/agent/dashboard");
+          // Reload once after redirect to dashboard
+          setTimeout(() => {
+            if (typeof window !== 'undefined') {
+              window.location.reload();
+            }
+          }, 100);
         } else {
           router.replace("/dnc/admin/dashboard");
+          // Reload once after redirect to dashboard
+          setTimeout(() => {
+            if (typeof window !== 'undefined') {
+              window.location.reload();
+            }
+          }, 100);
         }
       }
     } else {
@@ -302,8 +320,20 @@ export default function TermsAcceptancePage() {
         const userRole = user.role_code || user.role_name;
         if (userRole === "agent" || userRole === "Agent") {
           router.replace("/dnc/agent/dashboard");
+          // Reload once after redirect to dashboard
+          setTimeout(() => {
+            if (typeof window !== 'undefined') {
+              window.location.reload();
+            }
+          }, 100);
         } else {
           router.replace("/dnc/admin/dashboard");
+          // Reload once after redirect to dashboard
+          setTimeout(() => {
+            if (typeof window !== 'undefined') {
+              window.location.reload();
+            }
+          }, 100);
         }
       } else {
         // No user data, redirect to login
