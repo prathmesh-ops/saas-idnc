@@ -22,6 +22,7 @@ import {
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { toast } from "react-toastify";
+import { getOrganizationId } from "@/utils/organizationHelper";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { useAppSelector } from "@/redux/hooks/useRedux";
 
@@ -55,17 +56,7 @@ export default function SettingsPage() {
 
   const loadWhitelistDomains = async () => {
     // Get organization ID based on domain
-    const currentDomain = window.location.hostname;
-    let organizationId: string;
-
-    if (
-      currentDomain === "idnc-staging.westusadnc.com" ||
-      currentDomain.startsWith("idnc-staging.")
-    ) {
-      organizationId = "1"; // Staging environment
-    } else {
-      organizationId = "41"; // All other domains
-    }
+    const organizationId = getOrganizationId();
 
     if (!organizationId) {
       setDomainsError("Organization ID not found. Please log in again.");
@@ -135,17 +126,7 @@ export default function SettingsPage() {
     }
 
     // Get organization ID based on domain
-    const currentDomain = window.location.hostname;
-    let organizationId: string;
-
-    if (
-      currentDomain === "idnc-staging.westusadnc.com" ||
-      currentDomain.startsWith("idnc-staging.")
-    ) {
-      organizationId = "1"; // Staging environment
-    } else {
-      organizationId = "41"; // All other domains
-    }
+    const organizationId = getOrganizationId();
 
     if (!organizationId) {
       toast.error("Organization ID not found. Please log in again.");
@@ -231,17 +212,7 @@ export default function SettingsPage() {
 
     const { type, domainId, currentStatus } = confirmAction;
     // Get organization ID based on domain
-    const currentDomain = window.location.hostname;
-    let organizationId: string;
-
-    if (
-      currentDomain === "idnc-staging.westusadnc.com" ||
-      currentDomain.startsWith("idnc-staging.")
-    ) {
-      organizationId = "1"; // Staging environment
-    } else {
-      organizationId = "41"; // All other domains
-    }
+    const organizationId = getOrganizationId();
 
     if (!organizationId) {
       toast.error("Organization ID not found. Please log in again.");

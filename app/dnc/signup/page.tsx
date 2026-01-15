@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import Image from "next/image";
+import { useAppSelector } from "@/redux/hooks/useRedux";
+import { getOrganizationId } from "@/utils/organizationHelper";
 import Link from "next/link";
 import {
   Eye,
@@ -28,6 +29,7 @@ import {
   Search,
   FileText,
 } from "lucide-react";
+import Image from "next/image";
 
 const features = [
   { icon: Shield, text: "DNC Compliance Management" },
@@ -283,17 +285,7 @@ export default function SignupPage() {
       const { default: dncAuthService } = await import(
         "@/services/dncAuthService"
       );
-       const currentDomain = window.location.hostname;
- let organizationId: string;
-
-    if (
-      currentDomain === "idnc-staging.westusadnc.com" ||
-      currentDomain.startsWith("idnc-staging.")
-    ) {
-      organizationId = "1"; // Staging environment
-    } else {
-      organizationId = "41"; // All other domains
-    }
+       const organizationId = getOrganizationId();
       // Create signup request
       const signupResponse = await dncAuthService.register({
         agentName: `${formData.firstName} ${formData.lastName}`,
