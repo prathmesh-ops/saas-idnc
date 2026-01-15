@@ -283,13 +283,23 @@ export default function SignupPage() {
       const { default: dncAuthService } = await import(
         "@/services/dncAuthService"
       );
+       const currentDomain = window.location.hostname;
+ let organizationId: string;
 
+    if (
+      currentDomain === "idnc-staging.westusadnc.com" ||
+      currentDomain.startsWith("idnc-staging.")
+    ) {
+      organizationId = "1"; // Staging environment
+    } else {
+      organizationId = "41"; // All other domains
+    }
       // Create signup request
       const signupResponse = await dncAuthService.register({
         agentName: `${formData.firstName} ${formData.lastName}`,
         email: formData.email,
         phone: formData.phone,
-        organizationId: 41, // Will be updated from API response
+        organizationId: organizationId, // Will be updated from API response
       });
 
       toast.success(
