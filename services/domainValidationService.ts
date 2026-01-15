@@ -1,4 +1,5 @@
 import api from './api';
+import { getOrganizationId } from '@/utils/organizationHelper';
 
 interface WhitelistDomain {
   id: string;
@@ -16,13 +17,7 @@ class DomainValidationService {
   private fetchPromise: Promise<WhitelistDomain[]> | null = null;
   private readonly CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
   private getOrganizationId(): number {
-    const currentDomain = typeof window !== 'undefined' ? window.location.hostname : '';
-    
-    if (currentDomain === "idnc-staging.westusadnc.com" || currentDomain.startsWith("idnc-staging.")) {
-      return 1; // Staging environment
-    } else {
-      return 41; // All other domains
-    }
+    return parseInt(getOrganizationId());
   }
 
   /**

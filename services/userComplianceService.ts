@@ -72,18 +72,7 @@ export interface AcceptanceHistoryResponse {
 }
 
 // Constants
-// Hardcoded org_id as specified
-const currentDomain = window.location.hostname;
-let ORGANIZATION_ID: string;
-
-if (
-  currentDomain === "idnc-staging.westusadnc.com" ||
-  currentDomain.startsWith("idnc-staging.")
-) {
-  ORGANIZATION_ID = "1"; // Staging environment
-} else {
-  ORGANIZATION_ID = "41"; // All other domains
-}
+import { getOrganizationId } from '@/utils/organizationHelper';
 // Get auth headers with organization ID
 const getAuthHeaders = () => {
   const token =
@@ -91,7 +80,7 @@ const getAuthHeaders = () => {
   return {
     Authorization: token ? `Bearer ${token}` : "",
     "Content-Type": "application/json",
-    "x-organization-id": ORGANIZATION_ID.toString(),
+    "x-organization-id": getOrganizationId(),
   };
 };
 
