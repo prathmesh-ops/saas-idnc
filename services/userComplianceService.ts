@@ -7,7 +7,7 @@ export interface UserComplianceTerm {
   title: string;
   version: string;
   description: string;
-  key_points: string[]|any;
+  key_points: string[] | any;
   reference_url: string | null;
   effective_date: string;
   is_accepted: boolean;
@@ -72,11 +72,22 @@ export interface AcceptanceHistoryResponse {
 }
 
 // Constants
-const ORGANIZATION_ID = 41; // Hardcoded org_id as specified
+// Hardcoded org_id as specified
+const currentDomain = window.location.hostname;
+let ORGANIZATION_ID: string;
 
+if (
+  currentDomain === "idnc-staging.westusadnc.com" ||
+  currentDomain.startsWith("idnc-staging.")
+) {
+  ORGANIZATION_ID = "1"; // Staging environment
+} else {
+  ORGANIZATION_ID = "41"; // All other domains
+}
 // Get auth headers with organization ID
 const getAuthHeaders = () => {
-  const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
+  const token =
+    typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
   return {
     Authorization: token ? `Bearer ${token}` : "",
     "Content-Type": "application/json",
