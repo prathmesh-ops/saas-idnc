@@ -9,6 +9,7 @@ import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { Shield, Plus, Search, FileText, ArrowRight, TrendingUp, CheckCircle, AlertCircle, Sparkles } from "lucide-react";
 import Head from "next/head";
 import { generateDashboardSchema } from "@/lib/jsonld";
+import { usePermissions } from "@/contexts/PermissionContext";
 
 interface DNCStats {
   total_entries: number;
@@ -21,10 +22,19 @@ export default function DNCDashboard() {
   const router = useRouter();
   const { tenant, loading: tenantLoading } = useTenant();
   const { branding } = useBranding();
+  const { hasPermission } = usePermissions();
   const [stats, setStats] = useState<DNCStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeView, setActiveView] = useState("home");
   const [subdomain, setSubdomain] = useState<string>('dnc');
+
+  // Check if user can access dashboard
+  useEffect(() => {
+    if (!hasPermission('dnc_entries', 'read') && !hasPermission('dnc_agents', 'read')) {
+      router.push('/dnc/unauthorized');
+      return;
+    }
+  }, [hasPermission, router]);
 
   // Extract subdomain
   useEffect(() => {

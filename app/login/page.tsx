@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Mail, Lock, Eye, EyeOff, ArrowLeft, Shield, TrendingUp, Users, Zap, CheckCircle, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,11 @@ export default function LoginPage() {
   const [currentMessageIndex, setCurrentMessageIndex] = useState(0);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [shake, setShake] = useState(false);
+  const [passwordInputFocused, setPasswordInputFocused] = useState(false);
+  
+  // Refs for auto-focus
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   // Rotating welcome messages
   useEffect(() => {
@@ -59,18 +64,30 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!email || !password) {
-      setError("Please fill in all fields");
+    // Clear previous error
+    setError("");
+    
+    // Validate email first
+    if (!email) {
+      setError("Please enter your email address");
+      emailRef.current?.focus();
       return;
     }
 
     if (!emailValid) {
       setError("Please enter a valid email address");
+      emailRef.current?.focus();
+      return;
+    }
+
+    // Validate password
+    if (!password) {
+      setError("Please enter your password");
+      passwordRef.current?.focus();
       return;
     }
 
     setLoading(true);
-    setError("");
     dispatch(setAuthLoading(true));
 
     try {
@@ -112,6 +129,9 @@ export default function LoginPage() {
       if (failedAttempts >= 2) {
         setError("Too many failed attempts. Please try again later.");
       }
+      
+      // Focus on password field after failed login
+      passwordRef.current?.focus();
     }
   };
 
@@ -219,6 +239,7 @@ export default function LoginPage() {
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
                 <Input
+                  ref={emailRef}
                   type="email"
                   placeholder="Enter your email address"
                   value={email}
@@ -245,20 +266,25 @@ export default function LoginPage() {
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
                 <Input
+                  ref={passwordRef}
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  onFocus={() => setPasswordInputFocused(true)}
+                  onBlur={() => setPasswordInputFocused(false)}
                   className="pl-10 pr-10"
                   disabled={loading}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                </button>
+                {(passwordInputFocused || password) && (
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  </button>
+                )}
               </div>
             </div>
 

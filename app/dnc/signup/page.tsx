@@ -85,8 +85,11 @@ export default function SignupPage() {
   const [resendMessage, setResendMessage] = useState("");
   const [resendSuccess, setResendSuccess] = useState(false);
 
-  // Ref for email input auto-focus
+  // Refs for auto-focus
   const emailInputRef = useRef<HTMLInputElement>(null);
+  const firstNameInputRef = useRef<HTMLInputElement>(null);
+  const lastNameInputRef = useRef<HTMLInputElement>(null);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
 
   const [formData, setFormData] = useState<SignupFormData>({
     firstName: "",
@@ -273,6 +276,29 @@ export default function SignupPage() {
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
+      
+      // Auto-focus on first error field
+      const firstErrorField = Object.keys(errors)[0];
+      
+      // Focus on the appropriate field based on the error
+      switch (firstErrorField) {
+        case 'firstName':
+          firstNameInputRef.current?.focus();
+          break;
+        case 'lastName':
+          lastNameInputRef.current?.focus();
+          break;
+        case 'email':
+          emailInputRef.current?.focus();
+          break;
+        case 'phone':
+          phoneInputRef.current?.focus();
+          break;
+        default:
+          // Fallback to email input
+          emailInputRef.current?.focus();
+      }
+      
       return;
     }
 
@@ -437,6 +463,7 @@ export default function SignupPage() {
                           <User className="h-5 w-5 text-slate-400" />
                         </div>
                         <input
+                          ref={firstNameInputRef}
                           id="firstName"
                           name="firstName"
                           type="text"
@@ -467,6 +494,7 @@ export default function SignupPage() {
                           <User className="h-5 w-5 text-slate-400" />
                         </div>
                         <input
+                          ref={lastNameInputRef}
                           id="lastName"
                           name="lastName"
                           type="text"
@@ -542,6 +570,7 @@ export default function SignupPage() {
                         <Phone className="h-5 w-5 text-slate-400" />
                       </div>
                       <input
+                        ref={phoneInputRef}
                         id="phone"
                         name="phone"
                         type="tel"

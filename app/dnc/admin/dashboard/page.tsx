@@ -8,6 +8,7 @@ import { useBranding } from "../../BrandingContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { DashboardSkeleton } from "@/components/ui/skeleton-loader";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDashboardStats, useAppDispatch } from "@/redux/hooks/useRedux";
 import { fetchAdminStats } from "@/redux/actions/adminActions";
@@ -157,15 +158,9 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     // Set initial date range to last 7 days
     const today = new Date();
-    const sevenDaysAgo = new Date(today);
-    sevenDaysAgo.setDate(today.getDate() - 7);
-    
-    const formatDate = (date: Date) => {
-      return date.toISOString().split('T')[0];
-    };
-    
-    const initialStartDate = formatDate(sevenDaysAgo);
-    const initialEndDate = formatDate(today);
+    const initialEndDate = today.toISOString().split('T')[0];
+    const initialStartDate = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000)
+      .toISOString().split('T')[0];
     
     setStartDate(initialStartDate);
     setEndDate(initialEndDate);
@@ -179,10 +174,10 @@ export default function AdminDashboardPage() {
         search: searchQuery
       };
       dispatch(fetchAdminStats(filters));
-    }, 300);
+    }, 100); // Reduced debounce time for better UX
     
     return () => clearTimeout(debounceTimer);
-  }, [dispatch]);
+  }, []); // Remove searchQuery dependency to avoid duplicate calls
   
   // Auto-refresh for Recent Activity - optimize to reduce frequency
   useEffect(() => {
@@ -331,9 +326,7 @@ console.log(statistics,"statistics")
         subtitle="Compliance & Registry Management"
         sidebar={<AdminSidebar activeView="overview" />}
       >
-        <div className="flex items-center justify-center h-64">
-          <LoadingSpinner />
-        </div>
+        <DashboardSkeleton />
       </DashboardLayout>
     );
   }

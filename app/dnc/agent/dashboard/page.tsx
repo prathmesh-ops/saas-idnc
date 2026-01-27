@@ -124,11 +124,16 @@ export default function AgentDashboard() {
   // Check if user has any permissions at all
   useEffect(() => {
     const checkPermissions = () => {
+      // Don't check if permissions are still loading
+      if (Object.keys(permissions).length === 0) {
+        return;
+      }
+      
       const hasAnyPermission = Object.values(permissions).some(
         module => Object.values(module).some(perm => perm === true)
       );
       
-      if (!hasAnyPermission && Object.keys(permissions).length > 0) {
+      if (!hasAnyPermission) {
         router.push('/dnc/agent/no-access');
       }
     };
@@ -342,6 +347,50 @@ export default function AgentDashboard() {
     }
   };
 
+  const canQuickVerify = hasPermission("dnc_verification", "verify");
+  const canQuickAdd = hasPermission("dnc_entries", "create");
+  const canQuickBulkUpload = hasPermission("dnc_entries", "bulk_import");
+  const canQuickMyEntries = hasPermission("dnc_entries", "view_own_only");
+
+  const canSummaryTotalEntriesAdded = hasPermission("dnc_entries", "create");
+  const canSummaryNumbersVerified =
+    hasPermission("dnc_verification", "view_verification_history") ||
+    hasPermission("dnc_verification", "view_own_only");
+  const canSummaryRecentVerifications = canSummaryNumbersVerified;
+  const canSummaryActiveEntries = hasPermission("dnc_entries", "view_own_only");
+
+  const summaryCardsCount = [
+    canSummaryTotalEntriesAdded,
+    canSummaryNumbersVerified,
+    canSummaryRecentVerifications,
+    canSummaryActiveEntries,
+  ].filter(Boolean).length;
+
+  const summaryCardsGridClass =
+    summaryCardsCount >= 4
+      ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-6"
+      : summaryCardsCount === 3
+        ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-6"
+        : summaryCardsCount === 2
+          ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-2 gap-4 lg:gap-6"
+          : "grid grid-cols-1 gap-4 lg:gap-6";
+
+  const quickActionsCount = [
+    canQuickVerify,
+    canQuickAdd,
+    canQuickBulkUpload,
+    canQuickMyEntries,
+  ].filter(Boolean).length;
+
+  const quickActionsGridClass =
+    quickActionsCount >= 4
+      ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+      : quickActionsCount === 3
+        ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+        : quickActionsCount === 2
+          ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4"
+          : "grid grid-cols-1 gap-4";
+
   const StatsSkeleton = () => (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 lg:gap-6">
       {[...Array(5)].map((_, index) => (
@@ -466,8 +515,8 @@ export default function AgentDashboard() {
         {statsLoading ? (
           <StatsSkeleton />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-6">
-            {hasPermission("dnc_entries", "add") && (
+          <div className={summaryCardsGridClass}>
+            {canSummaryTotalEntriesAdded && (
               <div
                 onClick={() => handleCardClick("entries")}
                 className="group cursor-pointer transform transition-all duration-300 hover:scale-105 hover:-translate-y-1"
@@ -495,7 +544,7 @@ export default function AgentDashboard() {
               </div>
             )}
 
-            {(hasPermission("dnc_verification", "view_verification_history") || hasPermission("dnc_verification", "view_own_only")) && (
+            {canSummaryNumbersVerified && (
               <div
                 onClick={() => handleCardClick("verify")}
                 className="group cursor-pointer transform transition-all duration-300 hover:scale-105 hover:-translate-y-1"
@@ -522,7 +571,7 @@ export default function AgentDashboard() {
                 </div>
               </div>
             )}
-            {(hasPermission("dnc_verification", "view_verification_history") || hasPermission("dnc_verification", "view_own_only")) && (
+            {canSummaryRecentVerifications && (
               <div
                 onClick={() => handleCardClick("recent")}
                 className="group cursor-pointer transform transition-all duration-300 hover:scale-105 hover:-translate-y-1"
@@ -550,7 +599,7 @@ export default function AgentDashboard() {
               </div>
             )}
 
-            {hasPermission("dnc_entries", "view_own_only") && (
+            {canSummaryActiveEntries && (
               <div
                 onClick={() => handleCardClick("active")}
                 className="group cursor-pointer transform transition-all duration-300 hover:scale-105 hover:-translate-y-1"
@@ -582,7 +631,7 @@ export default function AgentDashboard() {
           </div>
         )}
         {/* Quick Actions Panel */}
-        {(hasPermission("dnc_verification", "verify") || hasPermission("dnc_entries", "create") || hasPermission("dnc_entries", "bulk_import") || hasPermission("dnc_entries", "view_own")) && (
+        {(canQuickVerify || canQuickAdd || canQuickBulkUpload || canQuickMyEntries) && (
           <div className="bg-gradient-to-br from-white to-[#F8FAFC] border border-[#1F56A3]/20 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
             <div className="flex items-center gap-3 mb-6">
               <div className="p-3 bg-gradient-to-br from-[#FFC20E]/10 to-[#1F56A3]/10 rounded-xl shadow-md">
@@ -598,8 +647,8 @@ export default function AgentDashboard() {
               </div>
             </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {hasPermission("dnc_verification", "verify") && (
+          <div className={quickActionsGridClass}>
+            {canQuickVerify && (
               <Button
                 onClick={() => handleQuickAction("verify")}
                 className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#FFC20E]/10 to-white hover:from-white hover:to-white border border-[#FFC20E]/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
@@ -619,7 +668,7 @@ export default function AgentDashboard() {
                   <ChevronRight className="h-4 w-4 text-[#FFC20E] opacity-0 group-hover:opacity-100 transition-all duration-300" />
               </Button>
             )}
-            {hasPermission("dnc_entries", "create") && (
+            {canQuickAdd && (
               <Button
                 onClick={() => handleQuickAction("add")}
                 className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#1F56A3]/10 to-white hover:from-white hover:to-white border border-[#1F56A3]/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
@@ -639,7 +688,7 @@ export default function AgentDashboard() {
                   <ChevronRight className="h-4 w-4 text-[#1F56A3] opacity-0 group-hover:opacity-100 transition-all duration-300" />
               </Button>
             )}
-            {hasPermission("dnc_entries", "bulk_import") && (
+            {canQuickBulkUpload && (
               <Button
                 onClick={() => handleQuickAction("bulk")}
                   className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#BA2C2C]/10 to-white hover:from-white hover:to-white border border-[#BA2C2C]/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
@@ -659,7 +708,7 @@ export default function AgentDashboard() {
                   <ChevronRight className="h-4 w-4 text-[#BA2C2C] opacity-0 group-hover:opacity-100 transition-all duration-300" />
               </Button>
             )}
-            {hasPermission("dnc_entries", "view_own_only") && (
+            {canQuickMyEntries && (
               <Button
                 onClick={() => handleQuickAction("entries")}
                   className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#7A7B7B]/10 to-white hover:from-white hover:to-white border border-[#7A7B7B]/30 rounded-xl shadow-md hover:shadow-none duration-300 group"
@@ -748,7 +797,7 @@ export default function AgentDashboard() {
                         </div>
                       </Button>
                     )}
-                    {hasPermission("dnc_entries", "add") && (
+                    {hasPermission("dnc_entries", "create") && (
                       <Button
                         onClick={() => handleQuickAction("add")}
                         variant="outline"
