@@ -1116,8 +1116,8 @@ return (
                         <Input
                           type="text"
                           placeholder="Search compliance terms..."
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
+                          value={searchTerm}
+                          onChange={(e) => setSearchTerm(e.target.value)}
                           className="pl-10 text-sm sm:text-base"
                         />
                       </div>
