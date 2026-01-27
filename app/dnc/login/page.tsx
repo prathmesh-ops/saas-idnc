@@ -26,6 +26,18 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
+  // Prefetch dashboard pages for better performance
+  useEffect(() => {
+    // Prefetch admin dashboard
+    router.prefetch("/dnc/admin/dashboard");
+    // Prefetch agent dashboard
+    router.prefetch("/dnc/agent/dashboard");
+    // Prefetch forgot password page
+    router.prefetch("/dnc/forgot-password");
+    // Prefetch signup page
+    router.prefetch("/dnc/signup");
+  }, [router]);
+
   // WestUSA Brand Colors
   const primaryColor = "#1F56A3"; // Light Blue
   const secondaryColor = "#192B42"; // Dark Blue

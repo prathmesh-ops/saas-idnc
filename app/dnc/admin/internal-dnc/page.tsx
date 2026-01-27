@@ -956,7 +956,7 @@ export default function InternalDNCPage() {
                   statusOptions={[
                     { value: "all", label: "All Status" },
                     { value: "active", label: "Active" },
-                    { value: "deactive", label: "Deactivate" },
+                    { value: "inactive", label: "Inactive" },
                   ]}
                   autoFocus={false}
                   hideHeader={true}

@@ -34,7 +34,7 @@ class SubAdminService {
   // Get single sub-admin by ID
   async getSubAdmin(id: number): Promise<SubAdmin> {
     try {
-      const response = await api.get<SubAdmin>(`/agents/sub-admins/${id}`);
+      const response = await api.get<SubAdmin>(`/users/sub-admins/${id}`);
       return response;
     } catch (error) {
       console.error('Failed to fetch sub-admin:', error);
@@ -51,7 +51,7 @@ class SubAdminService {
     password: string;
   }): Promise<SubAdmin> {
     try {
-      const response = await api.post<SubAdmin>('/users/sub-admin', data);
+      const response = await api.post<SubAdmin>('/users/sub-admins', data);
       return response;
     } catch (error) {
       console.error('Failed to create sub-admin:', error);
@@ -68,7 +68,7 @@ class SubAdminService {
     status?: 'active' | 'inactive' | 'suspended';
   }): Promise<SubAdmin> {
     try {
-      const response = await api.put<SubAdmin>(`/users/sub-admin/${id}`, data);
+      const response = await api.put<SubAdmin>(`/users/sub-admins/${id}`, data);
       return response;
     } catch (error) {
       console.error('Failed to update sub-admin:', error);
@@ -79,7 +79,7 @@ class SubAdminService {
   // Delete sub-admin
   async deleteSubAdmin(id: number): Promise<void> {
     try {
-      await api.delete(`/users/sub-admin/${id}`);
+      await api.delete(`/users/sub-admins/${id}`);
     } catch (error) {
       console.error('Failed to delete sub-admin:', error);
       throw error;
@@ -89,7 +89,7 @@ class SubAdminService {
   // Toggle sub-admin status
   async toggleSubAdminStatus(id: number, status: 'active' | 'inactive' | 'suspended'): Promise<SubAdmin> {
     try {
-      const response = await api.put<SubAdmin>(`/users/sub-admin/${id}/status`, { status });
+      const response = await api.put<SubAdmin>(`/users/sub-admins/${id}/status`, { status });
       return response;
     } catch (error) {
       console.error('Failed to toggle sub-admin status:', error);
@@ -100,7 +100,7 @@ class SubAdminService {
   // Reset sub-admin password
   async resetSubAdminPassword(id: number, newPassword: string): Promise<void> {
     try {
-      await api.post(`/users/sub-admin/${id}/reset-password`, { password: newPassword });
+      await api.post(`/users/sub-admins/${id}/reset-password`, { password: newPassword });
     } catch (error) {
       console.error('Failed to reset sub-admin password:', error);
       throw error;

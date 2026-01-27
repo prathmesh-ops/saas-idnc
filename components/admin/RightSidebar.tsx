@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { X, Edit, Eye, Trash2, Shield, Calendar, Mail, Phone, User, Save, Check, EyeOff } from 'lucide-react';
 import { SubAdmin } from '@/types/permissions';
@@ -41,6 +41,12 @@ export default function RightSidebar({
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+
+  // Refs for auto-focus
+  const firstNameRef = useRef<HTMLInputElement>(null);
+  const lastNameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setEditMode(mode);
@@ -104,6 +110,31 @@ export default function RightSidebar({
     }
 
     setErrors(newErrors);
+    
+    // Auto-focus on first error field
+    if (Object.keys(newErrors).length > 0) {
+      const firstErrorField = Object.keys(newErrors)[0];
+      
+      // Focus on the appropriate field based on the error
+      switch (firstErrorField) {
+        case 'firstName':
+          firstNameRef.current?.focus();
+          break;
+        case 'lastName':
+          lastNameRef.current?.focus();
+          break;
+        case 'email':
+          emailRef.current?.focus();
+          break;
+        case 'phone':
+          phoneRef.current?.focus();
+          break;
+        default:
+          // Fallback
+          firstNameRef.current?.focus();
+      }
+    }
+    
     return Object.keys(newErrors).length === 0;
   };
 
@@ -326,11 +357,12 @@ export default function RightSidebar({
                 {/* First Name */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    First Name
+                    First Name <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
                     <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                     <input
+                      ref={firstNameRef}
                       type="text"
                       value={formData.firstName}
                       onChange={(e) => handleInputChange('firstName', e.target.value)}
@@ -348,11 +380,12 @@ export default function RightSidebar({
                 {/* Last Name */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Last Name
+                    Last Name <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
                     <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                     <input
+                      ref={lastNameRef}
                       type="text"
                       value={formData.lastName}
                       onChange={(e) => handleInputChange('lastName', e.target.value)}
@@ -370,11 +403,12 @@ export default function RightSidebar({
                 {/* Email */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Email Address
+                    Email Address <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                     <input
+                      ref={emailRef}
                       type="email"
                       value={formData.email}
                       onChange={(e) => handleInputChange('email', e.target.value)}
@@ -398,6 +432,7 @@ export default function RightSidebar({
                   <div className="relative">
                     <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                     <input
+                      ref={phoneRef}
                       type="tel"
                       value={formData.phone}
                       onChange={(e) => handleInputChange('phone', e.target.value)}

@@ -17,7 +17,6 @@ import { AdminSidebar } from "@/components/admin-sidebar";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { StatCard } from "@/components/admin/stat-card";
 import { Input } from "@/components/ui/input";
-import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "react-toastify";
 import { RootState, AppDispatch } from "@/store";
@@ -33,6 +32,7 @@ import {
   fetchVersionHistory,
   publishComplianceTerm,
 } from "@/store/thunks/complianceThunks";
+import RichTextEditor from "@/components/ui/rich-text-editor";
 
 // Compliance Document Interface
 interface ComplianceTerm {
@@ -215,6 +215,7 @@ export default function ComplianceManagementPage() {
   const [editingCompliance, setEditingCompliance] = useState<Partial<ComplianceTerm> | null>(null);
   const [archiveConfirm, setArchiveConfirm] = useState<string | null>(null);
   const [activateConfirm, setActivateConfirm] = useState<string | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
   
   // Form state
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
@@ -223,6 +224,10 @@ export default function ComplianceManagementPage() {
   
   // Ref for auto-focus
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const versionInputRef = useRef<HTMLInputElement>(null);
+  const descriptionInputRef = useRef<HTMLDivElement | null>(null);
+  const referenceUrlInputRef = useRef<HTMLInputElement>(null);
+  const effectiveDateInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch compliance terms on mount
   useEffect(() => {
@@ -483,19 +488,26 @@ console.log(userAcceptanceHistory,"userAcceptanceHistory")
         effectiveDate: term.effective_date ? new Date(term.effective_date).toISOString().split('T')[0] : "",
         status: term.status === "active" ? "Active" : "Archived",
         lastUpdated: term.updated_at,
-        modifiedBy: term.created_by || "Admin", // Use created_by as fallback
+        modifiedBy: term.modified_by || "Admin", // Use modified_by as fallback
         createdAt: term.created_at,
       }));
       setComplianceTerms(mappedTerms);
-      // Initialize ordered terms with only active compliance terms (exclude archived)
-      const activeTerms = mappedTerms.filter(term => term.status === "Active");
-      setOrderedTerms(activeTerms);
-      
-      // Fetch version history when compliance terms are updated
-      // dispatch(fetchVersionHistory() as any);
+      // Initialize ordered terms based on showArchived setting
+      const displayTerms = showArchived ? mappedTerms : mappedTerms.filter(term => term.status === "Active");
+      setOrderedTerms(displayTerms);
     }
-  }, [reduxComplianceTerms, dispatch]);
-console.log(reduxComplianceTerms,"reduxComplianceTerms")
+  }, [reduxComplianceTerms, showArchived]);
+
+  // Clear local error messages when Redux errors are present to prevent duplicates
+  useEffect(() => {
+    if (reduxError) {
+      setErrorMessage("");
+    }
+    if (reduxSuccessMessage) {
+      setSuccessMessage("");
+    }
+  }, [reduxError, reduxSuccessMessage]);
+
   // Update version history when Redux state changes
   useEffect(() => {
     if (reduxVersionHistory && reduxVersionHistory.length > 0) {
@@ -522,6 +534,11 @@ console.log(reduxComplianceTerms,"reduxComplianceTerms")
       term.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
       term.version.includes(searchTerm)
     );
+
+    // Filter by archived status
+    if (!showArchived) {
+      filtered = filtered.filter((term) => term.status === "Active");
+    }
 
     if (sortColumn) {
       filtered = [...filtered].sort((a, b) => {
@@ -726,7 +743,7 @@ console.log(reduxComplianceTerms,"reduxComplianceTerms")
     if (!editingCompliance?.title?.trim()) {
       errors.title = "Enter Compliance Title";
     } else if (!/^[a-zA-Z\s]+$/.test(editingCompliance.title.trim())) {
-      errors.title = "Enter Valid Compliance Title";
+      errors.title = "Compliance title should only contain letters and spaces (no numbers or special characters)";
     }
     
     if (!editingCompliance?.version?.trim()) {
@@ -752,12 +769,33 @@ console.log(reduxComplianceTerms,"reduxComplianceTerms")
 
     setFormErrors(errors);
     
-    // Auto-focus on first error field
+    // Auto-focus on first error field using refs
     if (Object.keys(errors).length > 0) {
       const firstErrorField = Object.keys(errors)[0];
-      const element = document.querySelector(`[name="${firstErrorField}"]`) as HTMLInputElement;
-      if (element) {
-        element.focus();
+      
+      // Focus on the appropriate field based on the error
+      switch (firstErrorField) {
+        case 'title':
+          titleInputRef.current?.focus();
+          break;
+        case 'version':
+          versionInputRef.current?.focus();
+          break;
+        case 'description':
+          descriptionInputRef.current?.focus();
+          break;
+        case 'referenceUrl':
+          referenceUrlInputRef.current?.focus();
+          break;
+        case 'effectiveDate':
+          effectiveDateInputRef.current?.focus();
+          break;
+        default:
+          // Fallback to querySelector if field not found
+          const element = document.querySelector(`[name="${firstErrorField}"]`) as HTMLInputElement;
+          if (element) {
+            element.focus();
+          }
       }
     }
     
@@ -768,6 +806,22 @@ console.log(reduxComplianceTerms,"reduxComplianceTerms")
 
     const isEdit = editingCompliance.id;
     
+    // Clear previous messages
+    setErrorMessage("");
+    
+    // Check for duplicate compliance type (only for new compliance, not edits)
+    if (!isEdit) {
+      const duplicateType = complianceTerms.find(
+        t => t.type === editingCompliance.type
+      );
+
+      if (duplicateType) {
+        setErrorMessage("Compliance type already exists. Please choose a different type.");
+        setTimeout(() => setErrorMessage(""), 5000);
+        return;
+      }
+    }
+    
     // Check for duplicate version
     const duplicateVersion = complianceTerms.find(
       t => t.type === editingCompliance.type && 
@@ -777,7 +831,7 @@ console.log(reduxComplianceTerms,"reduxComplianceTerms")
 
     if (duplicateVersion) {
       setErrorMessage("Version already exists for this compliance type.");
-      setTimeout(() => setErrorMessage(""), 3000);
+      setTimeout(() => setErrorMessage(""), 5000);
       return;
     }
 
@@ -874,7 +928,7 @@ console.log(reduxComplianceTerms,"reduxComplianceTerms")
     setIsOrderingMode(!isOrderingMode);
     if (!isOrderingMode) {
       // Reset to original order when entering ordering mode
-      // Only include active compliance terms (exclude archived)
+      // Only include active compliance terms for ordering (archived terms cannot be reordered)
       const activeTerms = complianceTerms.filter(term => term.status === "Active");
       setOrderedTerms(activeTerms);
     }
@@ -927,22 +981,23 @@ return (
         <main className="flex-1 overflow-y-auto">
           <div className=" space-y-6">
             {/* Header with Actions */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div>
-                <div className="text-2xl font-bold text-foreground">Compliance Terms</div>
-                <p className="text-muted-foreground mt-1">
+                <div className="text-xl sm:text-2xl font-bold text-foreground">Compliance Terms</div>
+                <p className="text-sm sm:text-base text-muted-foreground mt-1">
                   Manage and track compliance documentation
                 </p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 sm:gap-3">
                
                
                 <button
                   onClick={() => router.push('/dnc/admin/compliance-terms/editor')}
-                  className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
+                  className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors text-sm sm:text-base"
                 >
                   <Plus className="w-4 h-4" />
-                  Create New
+                  <span className="hidden sm:inline">Create New</span>
+                  <span className="sm:hidden">New</span>
                 </button>
               </div>
             </div>
@@ -956,23 +1011,23 @@ return (
             )}
 
             {/* Success/Error Messages */}
-            {successMessage && (
+            {(successMessage || reduxSuccessMessage) && (
               <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-xl flex items-center gap-2">
                 <CheckCircle2 className="w-5 h-5" />
-                <span>{successMessage}</span>
+                <span>{successMessage || reduxSuccessMessage}</span>
               </div>
             )}
-            {errorMessage && (
+            {(errorMessage || reduxError) && (
               <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-xl flex items-center gap-2">
                 <AlertCircle className="w-5 h-5" />
-                <span>{errorMessage}</span>
+                <span>{errorMessage || reduxError}</span>
               </div>
             )}
 
 
 
             {/* Statistics Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
               <StatCard
                 title="Total Documents"
                 value={stats.totalDocs}
@@ -1009,18 +1064,18 @@ return (
             {/* Tabs */}
             <div className="bg-card border rounded-2xl shadow-lg overflow-hidden">
               <div className="border-b bg-muted/50">
-                <div className="flex">
+                <div className="flex flex-col sm:flex-row">
                   <button
                     onClick={() => setActiveTab("list")}
-                    className={`flex-1 px-6 py-4 font-semibold transition-colors ${
+                    className={`flex-1 px-4 sm:px-6 py-3 sm:py-4 font-semibold transition-colors ${
                       activeTab === "list"
                         ? "bg-white text-primary border-b-2 border-primary"
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     <div className="flex items-center justify-center gap-2">
-                      <FileCheck className="w-5 h-5" />
-                      <span>Compliance List</span>
+                      <FileCheck className="w-4 h-4 sm:w-5 sm:h-5" />
+                      <span className="text-sm sm:text-base">Compliance List</span>
                     </div>
                   </button>
                   {/* <button
@@ -1038,75 +1093,87 @@ return (
                   </button> */}
                   <button
                     onClick={() => setActiveTab("logs")}
-                    className={`flex-1 px-6 py-4 font-semibold transition-colors ${
+                    className={`flex-1 px-4 sm:px-6 py-3 sm:py-4 font-semibold transition-colors ${
                       activeTab === "logs"
                         ? "bg-white text-primary border-b-2 border-primary"
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     <div className="flex items-center justify-center gap-2">
-                      <Users className="w-5 h-5" />
-                      <span>Agent Logs</span>
+                      <Users className="w-4 h-4 sm:w-5 sm:h-5" />
+                      <span className="text-sm sm:text-base">Agent Logs</span>
                     </div>
                   </button>
                 </div>
               </div>
-
               <div className="p-6">
                 {/* List Tab - Compliance Documents */}
                 {activeTab === "list" && (
                   <div className="space-y-4">
-                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                      <div className="relative flex-1 max-w-md">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                    <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                      <div className="relative flex-1 max-w-md lg:max-w-lg w-full">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
                         <Input
                           type="text"
-                          placeholder="Search by title, type, or version..."
+                          placeholder="Search compliance terms..."
                           value={searchTerm}
                           onChange={(e) => setSearchTerm(e.target.value)}
-                          className="pl-10"
+                          className="pl-10 text-sm sm:text-base"
                         />
                       </div>
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full lg:w-auto">
+                        <label className="flex items-center gap-2 px-3 py-2 bg-gray-50 dark:bg-gray-900/20 border border-gray-200 dark:border-gray-800 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-900/30 transition-colors text-sm">
+                          <input
+                            type="checkbox"
+                            checked={showArchived}
+                            onChange={(e) => setShowArchived(e.target.checked)}
+                            className="rounded"
+                          />
+                          <span className="text-nowrap">Show Archived</span>
+                        </label>
                        {!isOrderingMode ? (
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3">
+                    <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
                       <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />
                       <span className="text-xs text-blue-700 dark:text-blue-300 font-medium">
-                        Only active terms can be reordered
+                        Only active terms can be reordered • Archived items excluded
                       </span>
                     </div>
                     <button
                       onClick={toggleOrderingMode}
-                      className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-orange-500 to-red-600 text-white rounded-lg hover:from-orange-600 hover:to-red-700 transition-all duration-200 shadow-md"
+                      className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-gradient-to-r from-orange-500 to-red-600 text-white rounded-lg hover:from-orange-600 hover:to-red-700 transition-all duration-200 shadow-md text-sm"
                     >
                       <ArrowUpDownIcon className="w-4 h-4" />
-                      Set Order
+                      <span className="hidden sm:inline">Set Order</span>
+                      <span className="sm:hidden">Order</span>
                     </button>
                     
                   </div>
                 ) : (
                   <div className="flex flex-col gap-2">
-                    <div className="flex gap-4 justify-end">
+                    <div className="flex gap-2 sm:gap-4 justify-end">
                       <button
                         onClick={updateOrder}
                         disabled={isUpdatingOrder}
-                        className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg hover:from-green-600 hover:to-emerald-700 transition-all duration-200 shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg hover:from-green-600 hover:to-emerald-700 transition-all duration-200 shadow-md disabled:opacity-50 disabled:cursor-not-allowed text-sm"
                       >
                         {isUpdatingOrder ? (
                           <>
                             <Loader2 className="w-4 h-4 animate-spin" />
-                            Updating...
+                            <span className="hidden sm:inline">Saving...</span>
+                            <span className="sm:hidden">Save</span>
                           </>
                         ) : (
                           <>
                             <Save className="w-4 h-4" />
-                            Update Order
+                            <span className="hidden sm:inline">Save Order</span>
+                            <span className="sm:hidden">Save</span>
                           </>
                         )}
                       </button>
                       <button
                         onClick={toggleOrderingMode}
-                        className="flex items-center gap-2 px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
+                        className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors text-sm"
                       >
                         <X className="w-4 h-4" />
                         Cancel
@@ -1128,8 +1195,118 @@ return (
                         Add Compliance
                       </button> */}
                     </div>
+                    </div>
 
-                    <div className="overflow-x-auto">
+                    <div className="block lg:hidden">
+                      {/* Mobile Card Layout */}
+                      <div className="space-y-4">
+                        {(isOrderingMode ? orderedTerms : filteredComplianceTerms).map((term, index) => (
+                          <div 
+                            key={term.id} 
+                            className={`bg-card border rounded-xl p-4 transition-all duration-200 ${
+                              isOrderingMode 
+                                ? 'hover:bg-primary/10 cursor-move' 
+                                : 'hover:bg-primary/5'
+                            } ${
+                              dragOverIndex === index ? 'bg-primary/20 border-primary' : ''
+                            }`}
+                            draggable={isOrderingMode}
+                            onDragStart={(e) => isOrderingMode && handleDragStart(e, term)}
+                            onDragOver={(e) => isOrderingMode && handleDragOver(e, index)}
+                            onDragLeave={isOrderingMode ? handleDragLeave : undefined}
+                            onDrop={(e) => isOrderingMode && handleDrop(e, index)}
+                            onDragEnd={isOrderingMode ? handleDragEnd : undefined}
+                          >
+                            {/* Header */}
+                            <div className="flex items-start justify-between mb-3">
+                              <div className="flex items-center gap-3">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm font-semibold text-primary bg-primary/10 px-2 py-1 rounded-full min-w-[2rem] text-center">
+                                    {index + 1}
+                                  </span>
+                                  {isOrderingMode && (
+                                    <GripVertical className="w-4 h-4 text-muted-foreground cursor-move" />
+                                  )}
+                                </div>
+                                <div className="w-8 h-8 bg-gradient-to-br from-primary/20 to-primary/10 rounded-lg flex items-center justify-center">
+                                  <FileText className="w-4 h-4 text-primary" />
+                                </div>
+                              </div>
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-1 capitalize rounded-full text-xs font-semibold ${
+                                  term.status === "Active"
+                                    ? "bg-[#1F56A3]/10 text-[#1F56A3]"
+                                    : "bg-[#7A7B7B]/10 text-[#7A7B7B]"
+                                }`}
+                              >
+                                {term.status}
+                              </span>
+                            </div>
+
+                            {/* Content */}
+                            <div className="space-y-2">
+                              <div>
+                                <h3 className="font-semibold text-foreground">{term.title}</h3>
+                                <p className="text-xs text-muted-foreground">{term.type}</p>
+                              </div>
+                              
+                              <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+                                <div className="flex items-center gap-1">
+                                  <span className="font-medium">Version:</span>
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-[#1F56A3]/10 text-[#1F56A3]">
+                                    {term.version}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                  <Clock className="w-3 h-3" />
+                                  <span>{formatDistanceToNow(new Date(term.lastUpdated), { addSuffix: true })}</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Actions */}
+                            {!isOrderingMode && (
+                              <div className="flex items-center justify-end gap-1 mt-3 pt-3 border-t">
+                                <button
+                                  onClick={() => handleView(term)}
+                                  className="p-2 hover:bg-[#1F56A3]/10 rounded-lg transition-all duration-200"
+                                  title="View Details"
+                                >
+                                  <Eye className="w-4 h-4 text-[#1F56A3]" />
+                                </button>
+                                <button
+                                  onClick={() => handleEdit(term)}
+                                  className="p-2 hover:bg-[#1F56A3]/10 rounded-lg transition-all duration-200"
+                                  title="Edit"
+                                >
+                                  <Edit className="w-4 h-4 text-[#1F56A3]" />
+                                </button>
+                                {term.status === "Active" && (
+                                  <button
+                                    onClick={() => handleArchive(term.id)}
+                                    className="p-2 hover:bg-[#FFC20E]/10 rounded-lg transition-all duration-200"
+                                    title="Archive"
+                                  >
+                                    <Archive className="w-4 h-4 text-orange-600" />
+                                  </button>
+                                )}
+                                {term.status === "Archived" && (
+                                  <button
+                                    onClick={() => handleActivate(term.id)}
+                                    className="p-2 hover:bg-emerald-50 rounded-lg transition-all duration-200"
+                                    title="Activate"
+                                  >
+                                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="hidden lg:block overflow-x-auto">
                       <table className="w-full">
                         <thead>
                           <tr className="bg-gradient-to-r from-muted to-muted/50 border-b">
@@ -2107,6 +2284,7 @@ return (
                     Version Number <span className="text-red-500">*</span>
                   </label>
                   <Input
+                    ref={versionInputRef}
                     name="version"
                     value={editingCompliance.version || ""}
                     onChange={(e) => setEditingCompliance({ ...editingCompliance, version: e.target.value })}
@@ -2120,6 +2298,7 @@ return (
                     Effective Date <span className="text-red-500">*</span>
                   </label>
                   <Input
+                    ref={effectiveDateInputRef}
                     name="effectiveDate"
                     type="date"
                     value={editingCompliance.effectiveDate || ""}
@@ -2136,8 +2315,9 @@ return (
                   Description <span className="text-red-500">*</span>
                 </label>
                 <RichTextEditor
+                  ref={descriptionInputRef}
                   value={editingCompliance.description || ""}
-                  onChange={(value) => setEditingCompliance({ ...editingCompliance, description: value })}
+                  onChange={(value:any) => setEditingCompliance({ ...editingCompliance, description: value })}
                   placeholder="Enter compliance description..."
                   rows={4}
                   className={formErrors.description ? "border-red-500" : ""}
@@ -2191,7 +2371,9 @@ return (
                 <div className="flex items-center gap-2">
                   <LinkIcon className="w-5 h-5 text-muted-foreground" />
                   <Input
+                    ref={referenceUrlInputRef}
                     type="url"
+                    name="referenceUrl"
                     value={editingCompliance.referenceUrl || ""}
                     onChange={(e) => setEditingCompliance({ ...editingCompliance, referenceUrl: e.target.value })}
                     placeholder="https://example.com/compliance"

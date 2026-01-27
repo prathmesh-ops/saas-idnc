@@ -14,6 +14,10 @@ import {
   XCircle,
   FileDown,
   Shield,
+  User,
+  Home,
+  MapPin,
+  MessageSquare,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -850,7 +854,6 @@ export default function VerifyPage() {
     if (filterStatus === "all") return true;
     return r.status === filterStatus;
   });
-
   return (
     <>
       <Head>
@@ -1281,7 +1284,7 @@ export default function VerifyPage() {
                                       : "bg-green-100 text-green-700 border border-green-200"
                                   }`}
                                 >
-                                  {result.in_idnc ? "IDNC" : "No IDNC"}
+                                  {result.in_idnc ? "In IDNC" : "Not in IDNC"}
                                 </span>
                                 <span
                                   className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${
@@ -1290,22 +1293,20 @@ export default function VerifyPage() {
                                       : "bg-green-100 text-green-700 border border-green-200"
                                   }`}
                                 >
-                                  {result.in_national_dnc ? "Federal" : "No Federal"}
+                                  {result.in_national_dnc ? "In Federal" : "Not In Federal"}
                                 </span>
                               </div>
                             </div>
 
                             {/* Compact Entry Details */}
-                            {(result.entry || result.in_national_dnc) && (
-                              <div className="bg-gray-50 rounded-lg p-3 border border-gray-100">
+                            {(result.entry || (result.in_national_dnc && result.nationalDncInfo)) && (
+                              <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50/60 p-3">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
                                   {/* Internal DNC Details */}
                                   {result.entry && (
                                     <>
                                       <div className="flex items-center gap-2">
-                                        <span className="font-medium text-gray-600">
-                                          Name:
-                                        </span>
+                                        <span className="font-medium text-gray-600">Name:</span>
                                         <span className="text-gray-900 truncate">
                                           {result.entry.consumer_first_name}{" "}
                                           {result.entry.consumer_last_name}
@@ -1313,9 +1314,7 @@ export default function VerifyPage() {
                                       </div>
                                       {result.entry.phone_2 && (
                                         <div className="flex items-center gap-2">
-                                          <span className="font-medium text-gray-600">
-                                            Phone 2:
-                                          </span>
+                                          <span className="font-medium text-gray-600">Phone 2:</span>
                                           <span className="text-gray-900 font-mono">
                                             {result.entry.phone_2}
                                           </span>
@@ -1323,9 +1322,7 @@ export default function VerifyPage() {
                                       )}
                                       {result.entry.address && (
                                         <div className="md:col-span-2 flex items-center gap-2">
-                                          <span className="font-medium text-gray-600">
-                                            Address:
-                                          </span>
+                                          <span className="font-medium text-gray-600">Address:</span>
                                           <span className="text-gray-900 truncate">
                                             {result.entry.address}
                                           </span>
@@ -1333,28 +1330,20 @@ export default function VerifyPage() {
                                       )}
                                       {result.entry.remarks && (
                                         <div className="md:col-span-2 flex items-center gap-2">
-                                          <span className="font-medium text-gray-600">
-                                            Remarks:
-                                          </span>
+                                          <span className="font-medium text-gray-600">Remarks:</span>
                                           <span className="text-gray-900 truncate">
                                             {result.entry.remarks}
                                           </span>
                                         </div>
                                       )}
                                       <div className="flex items-center gap-2">
-                                        <span className="font-medium text-gray-600">
-                                          Added:
-                                        </span>
+                                        <span className="font-medium text-gray-600">Added:</span>
                                         <span className="text-gray-900">
-                                          {new Date(
-                                            result.entry.created_at
-                                          ).toLocaleDateString()}
+                                          {new Date(result.entry.created_at).toLocaleDateString()}
                                         </span>
                                       </div>
                                       <div className="flex items-center gap-2">
-                                        <span className="font-medium text-gray-600">
-                                          Status:
-                                        </span>
+                                        <span className="font-medium text-gray-600">Status:</span>
                                         <span
                                           className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium ${
                                             result.entry.status === "active"
@@ -1367,7 +1356,7 @@ export default function VerifyPage() {
                                       </div>
                                     </>
                                   )}
-                                  
+
                                   {/* National DNC Details */}
                                   {result.in_national_dnc && result.nationalDncInfo && (
                                     <>
@@ -1389,31 +1378,38 @@ export default function VerifyPage() {
                                       )}
                                     </>
                                   )}
+                                </div>
+                              </div>
+                            )}
 
                             {/* Add to IDNC Button - Only for Available To Call numbers not in IDNC */}
-                            {
-                              !result.in_idnc && (
-                                <div className="mt-4 pt-4 border-t border-gray-200">
-                                  <Button
-                                    onClick={() =>
-                                      handleAddToIdnc(result.phone_number)
-                                    }
-                                    size="sm"
-                                    className="gap-2 bg-blue-600 hover:bg-blue-700 text-white"
-                                  >
-                                    <Plus className="h-3 w-3" />
-                                    Add to IDNC
-                                  </Button>
+                            {result.status === "Available To Call" && !result.in_idnc && (
+                              <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50/50 p-3">
+                                <div className="min-w-0">
+                                  <div className="text-xs font-medium text-blue-900">
+                                    Not in IDNC
+                                  </div>
+                                  <div className="text-xs text-blue-700 truncate">
+                                    Add this number to Internal DNC registry.
+                                  </div>
                                 </div>
-                              )}
+                                <Button
+                                  onClick={() =>
+                                    handleAddToIdnc(result.phone_number)
+                                  }
+                                  size="sm"
+                                  className="h-8 px-3 gap-2 bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                                >
+                                  <Plus className="h-3 w-3" />
+                                  Add to IDNC
+                                </Button>
+                              </div>
+                            )}
                           </div>
-                          </div>
-                        )}
                         </div>
-                        </div>
-                        </div>
+                      </div>
                     ))}
-                  </div>  
+                  </div>
                 </div>
               ) : (
                 /* Empty State for Filtered Results */
@@ -1882,106 +1878,170 @@ export default function VerifyPage() {
                     status: "active",
                   });
                 }}
-                className="p-6 space-y-4"
+                className="p-6 space-y-5"
               >
                 {/* First Name */}
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    First Name <span className="text-red-500">*</span>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-900 flex items-center gap-2">
+                    <div className="w-5 h-5 rounded-full bg-blue-50 flex items-center justify-center">
+                      <User className="w-3 h-3 text-blue-600" />
+                    </div>
+                    First Name <span className="text-red-500 ml-1">*</span>
                   </label>
-                  <input
-                    type="text"
-                    name="consumer_first_name"
-                    required
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="Enter first name"
-                  />
+                  <div className="relative">
+                    <input
+                      type="text"
+                      name="consumer_first_name"
+                      required
+                      className="w-full px-4 py-3 pl-12 border border-gray-200 rounded-lg bg-white shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-blue-50/30 transition-all duration-200 placeholder-gray-400"
+                      placeholder="Enter first name"
+                      onChange={(e) => {
+                        // Only allow letters and spaces
+                        e.target.value = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                      }}
+                    />
+                    <div className="absolute left-4 top-3.5 w-5 h-5 rounded-full bg-gray-50 flex items-center justify-center">
+                      <User className="w-3 h-3 text-gray-500" />
+                    </div>
+                  </div>
                 </div>
 
                 {/* Last Name */}
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-900 flex items-center gap-2">
+                    <div className="w-5 h-5 rounded-full bg-blue-50 flex items-center justify-center">
+                      <User className="w-3 h-3 text-blue-600" />
+                    </div>
                     Last Name
                   </label>
-                  <input
-                    type="text"
-                    name="consumer_last_name"
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="Enter last name"
-                  />
+                  <div className="relative">
+                    <input
+                      type="text"
+                      name="consumer_last_name"
+                      className="w-full px-4 py-3 pl-12 border border-gray-200 rounded-lg bg-white shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-blue-50/30 transition-all duration-200 placeholder-gray-400"
+                      placeholder="Enter last name"
+                      onChange={(e) => {
+                        // Only allow letters and spaces
+                        e.target.value = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                      }}
+                    />
+                    <div className="absolute left-4 top-3.5 w-5 h-5 rounded-full bg-gray-50 flex items-center justify-center">
+                      <User className="w-3 h-3 text-gray-500" />
+                    </div>
+                  </div>
                 </div>
 
                 {/* Phone Number (Read-only) */}
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Phone Number <span className="text-red-500">*</span>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-900 flex items-center gap-2">
+                    <div className="w-5 h-5 rounded-full bg-green-50 flex items-center justify-center">
+                      <Phone className="w-3 h-3 text-green-600" />
+                    </div>
+                    Phone Number <span className="text-red-500 ml-1">*</span>
                   </label>
-                  <input
-                    type="tel"
-                    value={selectedNumber}
-                    disabled
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-100 text-gray-700"
-                    readOnly
-                  />
+                  <div className="relative">
+                    <input
+                      type="tel"
+                      value={selectedNumber}
+                      disabled
+                      className="w-full px-4 py-3 pl-12 border border-gray-200 rounded-lg bg-gray-50 text-gray-700 cursor-not-allowed font-mono text-sm"
+                      readOnly
+                    />
+                    <div className="absolute left-4 top-3.5 w-5 h-5 rounded-full bg-gray-100 flex items-center justify-center">
+                      <Phone className="w-3 h-3 text-gray-500" />
+                    </div>
+                  </div>
                 </div>
 
                 {/* Phone 2 */}
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-900 flex items-center gap-2">
+                    <div className="w-5 h-5 rounded-full bg-blue-50 flex items-center justify-center">
+                      <Phone className="w-3 h-3 text-blue-600" />
+                    </div>
                     Alternate Phone Number
                   </label>
-                  <input
-                    type="tel"
-                    name="phone_2"
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="Enter alternate phone number"
-                  />
+                  <div className="relative">
+                    <input
+                      type="tel"
+                      name="phone_2"
+                      className="w-full px-4 py-3 pl-12 border border-gray-200 rounded-lg bg-white shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-blue-50/30 transition-all duration-200 placeholder-gray-400"
+                      placeholder="Enter alternate phone number"
+                    />
+                    <div className="absolute left-4 top-3.5 w-5 h-5 rounded-full bg-gray-50 flex items-center justify-center">
+                      <Phone className="w-3 h-3 text-gray-500" />
+                    </div>
+                  </div>
                 </div>
 
                 {/* Address */}
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-900 flex items-center gap-2">
+                    <div className="w-5 h-5 rounded-full bg-purple-50 flex items-center justify-center">
+                      <MapPin className="w-3 h-3 text-purple-600" />
+                    </div>
                     Address
                   </label>
-                  <textarea
-                    name="address"
-                    rows={3}
-                    maxLength={250}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="Enter address (optional)"
-                  />
+                  <div className="relative">
+                    <textarea
+                      name="address"
+                      rows={3}
+                      maxLength={250}
+                      className="w-full px-4 py-3 pl-12 border border-gray-200 rounded-lg bg-white shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-blue-50/30 transition-all duration-200 placeholder-gray-400 resize-none"
+                      placeholder="Enter address (optional)"
+                      onChange={(e) => {
+                        // Allow letters, numbers, spaces, and common address characters
+                        e.target.value = e.target.value.replace(/[^a-zA-Z0-9\s,#.-]/g, '');
+                      }}
+                    />
+                    <div className="absolute left-4 top-3.5 w-5 h-5 rounded-full bg-gray-50 flex items-center justify-center">
+                      <MapPin className="w-3 h-3 text-gray-500" />
+                    </div>
+                  </div>
                 </div>
 
                 {/* Remarks */}
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Remarks <span className="text-red-500">*</span>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-900 flex items-center gap-2">
+                    <div className="w-5 h-5 rounded-full bg-orange-50 flex items-center justify-center">
+                      <MessageSquare className="w-3 h-3 text-orange-600" />
+                    </div>
+                    Remarks <span className="text-red-500 ml-1">*</span>
                   </label>
-                  <textarea
-                    name="remarks"
-                    required
-                    rows={2}
-                    maxLength={200}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="Customer requested to be added to DNC list"
-                    defaultValue="Customer requested to be added to DNC list"
-                  />
+                  <div className="relative">
+                    <textarea
+                      name="remarks"
+                      required
+                      rows={2}
+                      maxLength={200}
+                      className="w-full px-4 py-3 pl-12 border border-gray-200 rounded-lg bg-white shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-blue-50/30 transition-all duration-200 placeholder-gray-400 resize-none"
+                      placeholder="Customer requested to be added to DNC list"
+                      defaultValue="Customer requested to be added to DNC list"
+                      onChange={(e) => {
+                        // Allow letters, numbers, spaces, and common punctuation
+                        e.target.value = e.target.value.replace(/[^a-zA-Z0-9\s.,!?'-]/g, '');
+                      }}
+                    />
+                    <div className="absolute left-4 top-3.5 w-5 h-5 rounded-full bg-gray-50 flex items-center justify-center">
+                      <MessageSquare className="w-3 h-3 text-gray-500" />
+                    </div>
+                  </div>
                 </div>
 
                 {/* Actions */}
-                <div className="flex gap-3 pt-4">
+                <div className="flex gap-3 pt-8 border-t border-gray-100">
                   <Button
                     type="button"
                     onClick={() => setShowAddToIdnc(false)}
                     variant="ghost"
-                    className="flex-1 px-4 py-2.5 text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-xl"
+                    className="flex-1 px-6 py-3.5 text-gray-600 hover:text-gray-800 hover:bg-gray-50 rounded-lg font-medium transition-all duration-200 border border-gray-200 hover:border-gray-300"
                   >
                     Cancel
                   </Button>
                   <Button
                     type="submit"
                     disabled={loading}
-                    className="flex-1 gap-2 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-4 py-2.5 rounded-xl disabled:opacity-50"
+                    className="flex-1 gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3.5 rounded-lg font-medium transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow-md"
                   >
                     {loading ? (
                       <>

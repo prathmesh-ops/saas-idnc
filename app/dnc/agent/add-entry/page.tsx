@@ -821,14 +821,79 @@ export default function AddEntryPage() {
 
           {/* Error Message */}
           {error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-red-100 rounded-lg">
-                  <AlertCircle className="h-5 w-5 text-red-600" />
+            <div className={`${
+              error.includes('already present') || error.includes('already exists') 
+                ? 'bg-amber-50 border-amber-200' 
+                : 'bg-red-50 border-red-200'
+            } border rounded-xl p-5 shadow-sm`}>
+              <div className="flex items-start gap-4">
+                <div className={`p-2.5 ${
+                  error.includes('already present') || error.includes('already exists')
+                    ? 'bg-amber-100'
+                    : 'bg-red-100'
+                } rounded-xl flex-shrink-0`}>
+                  <AlertCircle className={`h-5 w-5 ${
+                    error.includes('already present') || error.includes('already exists')
+                      ? 'text-amber-600'
+                      : 'text-red-600'
+                  }`} />
                 </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-red-900">Error Occurred</h3>
-                  <p className="text-sm text-red-700 mt-1">{error}</p>
+                <div className="flex-1 min-w-0">
+                  <h3 className={`text-sm font-semibold ${
+                    error.includes('already present') || error.includes('already exists')
+                      ? 'text-amber-900'
+                      : 'text-red-900'
+                  }`}>
+                    {error.includes('already present') || error.includes('already exists') 
+                      ? 'Phone Number Already Registered' 
+                      : 'Error Occurred'
+                    }
+                  </h3>
+                  <p className={`text-sm mt-2 ${
+                    error.includes('already present') || error.includes('already exists')
+                      ? 'text-amber-800'
+                      : 'text-red-700'
+                  }`}>
+                    {error}
+                  </p>
+                  {error.includes('already present') && (
+                    <div className="mt-4 p-3 bg-amber-100/50 rounded-lg border border-amber-200">
+                      <div className="flex items-start gap-2">
+                        <div className="w-1.5 h-1.5 bg-amber-600 rounded-full mt-1.5 flex-shrink-0"></div>
+                        <div className="flex-1">
+                          <p className="text-xs text-amber-700 mb-3">
+                            This phone number is already in the DNC registry. You can search for it in the verify page to view or update its details.
+                          </p>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => {
+                                // Extract phone number from error message
+                                const phoneMatch = error.match(/\d{3}[-.\s]?\d{3}[-.\s]?\d{4}/);
+                                const phoneNumber = phoneMatch ? phoneMatch[0].replace(/[-.\s]/g, '') : '';
+                                
+                                // Navigate to verify page with the phone number
+                                if (phoneNumber) {
+                                  window.location.href = `/dnc/agent/verify?search=${phoneNumber}`;
+                                } else {
+                                  window.location.href = '/dnc/agent/verify';
+                                }
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium rounded-lg transition-colors duration-200"
+                            >
+                              <Phone className="w-3 h-3" />
+                              Verify Number
+                            </button>
+                            <button
+                              onClick={() => setError(null)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-200 hover:bg-amber-300 text-amber-800 text-xs font-medium rounded-lg transition-colors duration-200"
+                            >
+                              Dismiss
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

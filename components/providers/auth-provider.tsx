@@ -36,6 +36,23 @@ const isTermsAcceptanceRoute = (pathname: string) =>
 
 /* -------------------- UTILS -------------------- */
 
+// Save the current URL before authentication redirect
+const saveCurrentUrl = (pathname: string) => {
+  if (!isPublicRoute(pathname) && !isTermsAcceptanceRoute(pathname)) {
+    sessionStorage.setItem('intended_url', pathname);
+  }
+};
+
+// Get the saved URL or return null
+const getSavedUrl = (): string | null => {
+  return sessionStorage.getItem('intended_url');
+};
+
+// Clear the saved URL
+const clearSavedUrl = () => {
+  sessionStorage.removeItem('intended_url');
+};
+
 const isTokenValid = (token: string): boolean => {
   try {
     const parts = token.split(".");
@@ -217,6 +234,11 @@ const resetRedirectingRef = () => {
 
     if (isChecking || isAuthenticated === null || redirectingRef.current) return;
 
+    /* Save current URL for authenticated users on protected routes */
+    if (isAuthenticated && !isPublicRoute(pathname) && !isTermsAcceptanceRoute(pathname)) {
+      saveCurrentUrl(pathname);
+    }
+
     /* Not logged in */
     if (!isAuthenticated && !isPublicRoute(pathname)) {
       redirectingRef.current = true;
@@ -380,22 +402,34 @@ const resetRedirectingRef = () => {
           // Redirect to intended URL
           router.replace(intendedUrl);
           intendedUrlRef.current = null; // Clear after use
-        } else if (role === "agent" || role === "Agent") {
-          // For agents, use permission-based routing
-          if (cachedPermissions) {
-            try {
-              const permissions = JSON.parse(cachedPermissions);
-              const defaultRoute = getDefaultRouteForUser(permissions, role);
-              router.replace(defaultRoute);
-            } catch (error) {
-              console.error('Error parsing permissions:', error);
+        } else {
+          // Check if there's a saved URL from before refresh
+          const savedUrl = getSavedUrl();
+          if (savedUrl && savedUrl !== pathname) {
+            // If we have a saved URL and it's different from current, redirect there
+            router.replace(savedUrl);
+            clearSavedUrl(); // Clear after use
+            return;
+          }
+          
+          // No saved URL, use default routing based on role
+          if (role === "agent" || role === "Agent") {
+            // For agents, use permission-based routing
+            if (cachedPermissions) {
+              try {
+                const permissions = JSON.parse(cachedPermissions);
+                const defaultRoute = getDefaultRouteForUser(permissions, role);
+                router.replace(defaultRoute);
+              } catch (error) {
+                console.error('Error parsing permissions:', error);
+                router.replace("/dnc/agent/dashboard");
+              }
+            } else {
               router.replace("/dnc/agent/dashboard");
             }
           } else {
-            router.replace("/dnc/agent/dashboard");
+            router.replace("/dnc/admin/dashboard");
           }
-        } else {
-          router.replace("/dnc/admin/dashboard");
         }
       } catch {
         router.replace("/dnc/admin/dashboard");

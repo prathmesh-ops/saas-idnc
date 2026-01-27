@@ -250,48 +250,48 @@ const formattingGroups: ToolbarGroup[] = [
         { icon: Subscript, command: "subscript", title: "Subscript" },
       ]
     },
-    {
-      title: "Headings",
-      buttons: [
-        { icon: Heading1, command: () => formatBlock("h1"), title: "Heading 1", custom: true },
-        { icon: Heading2, command: () => formatBlock("h2"), title: "Heading 2", custom: true },
-        { icon: Heading3, command: () => formatBlock("h3"), title: "Heading 3", custom: true },
-        { icon: Type, command: () => formatBlock("p"), title: "Paragraph", custom: true },
-      ]
-    },
-    {
-      title: "Alignment",
-      buttons: [
-        { icon: AlignLeft, command: "justifyLeft", title: "Align Left" },
-        { icon: AlignCenter, command: "justifyCenter", title: "Align Center" },
-        { icon: AlignRight, command: "justifyRight", title: "Align Right" },
-        { icon: AlignJustify, command: "justifyFull", title: "Justify" },
-      ]
-    },
-    {
-      title: "Lists",
-      buttons: [
-        { icon: List, command: () => insertList(false), title: "Bullet List", custom: true },
-        { icon: ListOrdered, command: () => insertList(true), title: "Numbered List", custom: true },
-      ]
-    },
+    // {
+    //   title: "Headings",
+    //   buttons: [
+    //     { icon: Heading1, command: () => formatBlock("h1"), title: "Heading 1", custom: true },
+    //     { icon: Heading2, command: () => formatBlock("h2"), title: "Heading 2", custom: true },
+    //     { icon: Heading3, command: () => formatBlock("h3"), title: "Heading 3", custom: true },
+    //     { icon: Type, command: () => formatBlock("p"), title: "Paragraph", custom: true },
+    //   ]
+    // },
+    // {
+    //   title: "Alignment",
+    //   buttons: [
+    //     { icon: AlignLeft, command: "justifyLeft", title: "Align Left" },
+    //     { icon: AlignCenter, command: "justifyCenter", title: "Align Center" },
+    //     { icon: AlignRight, command: "justifyRight", title: "Align Right" },
+    //     { icon: AlignJustify, command: "justifyFull", title: "Justify" },
+    //   ]
+    // },
+    // {
+    //   title: "Lists",
+    //   buttons: [
+    //     { icon: List, command: () => insertList(false), title: "Bullet List", custom: true },
+    //     { icon: ListOrdered, command: () => insertList(true), title: "Numbered List", custom: true },
+    //   ]
+    // },
     {
       title: "Insert",
       buttons: [
         { icon: Link, command: () => setShowLinkDialog(true), title: "Insert Link", custom: true },
         { icon: Image, command: () => setShowImageDialog(true), title: "Insert Image", custom: true },
-        { icon: Table, command: () => setShowTableDialog(true), title: "Insert Table", custom: true },
-        { icon: Quote, command: "formatBlock", value: "blockquote", title: "Blockquote" },
-        { icon: Code, command: "formatBlock", value: "pre", title: "Code Block" },
+        // { icon: Table, command: () => setShowTableDialog(true), title: "Insert Table", custom: true },
+        // { icon: Quote, command: "formatBlock", value: "blockquote", title: "Blockquote" },
+        // { icon: Code, command: "formatBlock", value: "pre", title: "Code Block" },
       ]
     },
-    {
-      title: "Colors",
-      buttons: [
-        { icon: Palette, command: () => setShowColorPicker(!showColorPicker), title: "Text Color", custom: true },
-        { icon: Highlighter, command: () => changeBgColor(bgColor), title: "Highlight" },
-      ]
-    },
+    // {
+    //   title: "Colors",
+    //   buttons: [
+    //     { icon: Palette, command: () => setShowColorPicker(!showColorPicker), title: "Text Color", custom: true },
+    //     { icon: Highlighter, command: () => changeBgColor(bgColor), title: "Highlight" },
+    //   ]
+    // },
     {
       title: "History",
       buttons: [

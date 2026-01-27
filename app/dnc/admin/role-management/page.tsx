@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import {
   UserPlus,
@@ -38,10 +39,12 @@ import RightSidebar from "@/components/admin/RightSidebar";
 import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
 
 export default function RoleManagementPage() {
+  const router = useRouter();
   const [roles, setRoles] = useState<Role[]>([]);
   const [modules, setModules] = useState<PermissionModule[]>([]);
   const [subAdmins, setSubAdmins] = useState<SubAdmin[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchLoading, setSearchLoading] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
 
@@ -85,13 +88,25 @@ const getUserRole = () => {
     "subadmins"
   );
 
+  // Debouncing for search
+  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
   useEffect(() => {
     if (activeTab === "roles") {
       loadRoles();
     } else {
-      loadSubAdmins();
+      loadSubAdmins(); // Initial load only
     }
-  }, [activeTab, filters]);
+  }, [activeTab]); // Removed filters dependency
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const loadRoles = async () => {
     try {
@@ -110,9 +125,13 @@ const getUserRole = () => {
     }
   };
 
-  const loadSubAdmins = async () => {
+  const loadSubAdmins = async (isSearch = false) => {
     try {
-      setLoading(true);
+      if (isSearch) {
+        setSearchLoading(true);
+      } else {
+        setLoading(true);
+      }
       const response = await subAdminService.getSubAdmins(filters);
       console.log("Sub-admins response:", response);
       setSubAdmins(response?.data || []);
@@ -131,27 +150,44 @@ const getUserRole = () => {
       toast.error(error.message || "Failed to load sub-admins");
       setSubAdmins([]);
     } finally {
-      setLoading(false);
+      if (isSearch) {
+        setSearchLoading(false);
+      } else {
+        setLoading(false);
+      }
     }
   };
 
   const handleManagePermissions = (role: Role) => {
-    window.location.href = `/dnc/admin/role-management/permissions/${role.id}`;
+    router.push(`/dnc/admin/role-management/permissions/${role.id}`);
   };
 
   const handleSearch = (value: string) => {
     setSearchTerm(value);
-    setFilters((prev) => ({ ...prev, search: value, page: 1 }));
+    
+    // Clear existing timeout
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+    
+    // Set new timeout to update filters after 500ms
+    searchTimeoutRef.current = setTimeout(() => {
+      setFilters((prev) => ({ ...prev, search: value, page: 1 }));
+      // Load sub-admins with search flag
+      loadSubAdmins(true);
+    }, 500);
   };
 
   const handlePageChange = (page: number) => {
     setFilters((prev) => ({ ...prev, page }));
+    loadSubAdmins(true); // Load with search flag for pagination
   };
 
   const handleStatusFilter = (
     status: "active" | "inactive" | "suspended" | undefined
   ) => {
     setFilters((prev) => ({ ...prev, status, page: 1 }));
+    loadSubAdmins(true); // Load with search flag for status filter
   };
 
   // Smart pagination logic
@@ -208,7 +244,7 @@ const getUserRole = () => {
 
   const handleOpenStatusModal = (subAdmin: SubAdmin) => {
     setSelectedSubAdmin(subAdmin);
-    setStatusAction(subAdmin.is_active ? 'deactivate' : 'activate');
+    setStatusAction(subAdmin.status === 'active' ? 'deactivate' : 'activate');
     setIsStatusModalOpen(true);
   };
 
@@ -221,7 +257,7 @@ const getUserRole = () => {
     if (!selectedSubAdmin) return;
 
     try {
-      const newStatus = selectedSubAdmin.is_active ? "inactive" : "active";
+      const newStatus = selectedSubAdmin.status === 'active' ? "inactive" : "active";
       await subAdminService.toggleSubAdminStatus(selectedSubAdmin.id, newStatus);
       toast.success(`Sub-admin ${newStatus === 'active' ? 'activated' : 'deactivated'} successfully!`);
       loadSubAdmins();
@@ -396,8 +432,13 @@ const getUserRole = () => {
                       placeholder="Search by name, email..."
                       value={searchTerm}
                       onChange={(e) => handleSearch(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent"
+                      className="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent"
                     />
+                    {searchLoading && (
+                      <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-[#1F56A3]"></div>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -449,7 +490,7 @@ const getUserRole = () => {
 
             {/* Sub-Admins Table */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-              {loading ? (
+              {loading && !searchLoading ? (
                 <div className="flex items-center justify-center h-96">
                   <div className="text-center">
                     <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#1F56A3] mx-auto mb-4"></div>
@@ -544,15 +585,15 @@ const getUserRole = () => {
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
                               <div className="flex items-center gap-2 mt-1">
-                                {subAdmin.is_active !== undefined && (
+                                {subAdmin.status && (
                                   <span
                                     className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium ${
-                                      subAdmin.is_active
+                                      subAdmin.status === 'active'
                                         ? "bg-green-100 text-green-800"
                                         : "bg-gray-100 text-gray-800"
                                     }`}
                                   >
-                                    {subAdmin.is_active ? "Active" : "Inactive"}
+                                    {subAdmin.status === 'active' ? "Active" : "Inactive"}
                                   </span>
                                 )}
                               </div>
@@ -590,13 +631,13 @@ const getUserRole = () => {
                                 <button
                                   onClick={() => handleOpenStatusModal(subAdmin)}
                                   className={`p-2 rounded-lg transition-colors ${
-                                    subAdmin.is_active
+                                    subAdmin.status === 'active'
                                       ? 'text-orange-600 hover:bg-orange-50'
                                       : 'text-green-600 hover:bg-green-50'
                                   }`}
-                                  title={subAdmin.is_active ? 'Deactivate' : 'Activate'}
+                                  title={subAdmin.status === 'active' ? 'Deactivate' : 'Activate'}
                                 >
-                                  {subAdmin.is_active ? (
+                                  {subAdmin.status === 'active' ? (
                                     <UserX className="h-4 w-4" />
                                   ) : (
                                     <UserCheck className="h-4 w-4" />
@@ -757,7 +798,7 @@ const getUserRole = () => {
                           </Button>
 
                           <Link
-                            href={role.role_name==="Organization Sub-Admin" ? `` : `/dnc/admin/agents`}
+                            href={role.role_name==="Organization Sub-Admin" ? `/dnc/admin/role-management?tab=subadmins` : `/dnc/admin/agents`}
                             className="flex-1"
                           >
                             <Button

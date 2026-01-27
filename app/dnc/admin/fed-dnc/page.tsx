@@ -493,17 +493,17 @@ export default function FedDncPage() {
       >
         <div className="space-y-6">
           {/* Header */}
-          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-xl p-6 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <div className="p-3 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl shadow-md">
-                  <Database className="h-6 w-6 text-white" />
+          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-xl p-4 sm:p-6 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3 sm:gap-4">
+                <div className="p-2 sm:p-3 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl shadow-md">
+                  <Database className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
                 </div>
                 <div>
-                  <h1 className="text-2xl font-semibold text-gray-900">
+                  <h1 className="text-xl sm:text-2xl font-semibold text-gray-900">
                     Federal DNC Management
                   </h1>
-                  <p className="text-sm text-gray-600 mt-1">
+                  <p className="text-xs sm:text-sm text-gray-600 mt-1">
                     Upload and manage Federal Do Not Call registry files
                   </p>
                 </div>
@@ -512,12 +512,13 @@ export default function FedDncPage() {
               <Button
                 onClick={handleRefresh}
                 disabled={refreshing}
-                className="gap-2 bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 px-4 py-2 rounded-lg shadow-sm"
+                className="gap-2 bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 px-3 sm:px-4 py-2 rounded-lg shadow-sm text-sm sm:text-base"
               >
                 <RefreshCw
                   className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
                 />
-                Refresh
+                <span className="hidden sm:inline">Refresh</span>
+                <span className="sm:hidden">↻</span>
               </Button>
             </div>
           </div>
@@ -553,26 +554,26 @@ export default function FedDncPage() {
                       />
                     </div> */}
           {/* Tab Navigation */}
-          <div className="bg-white border border-gray-200 rounded-xl shadow-sm">
-            <div className="flex border-b border-gray-200">
+          <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+            <div className="flex flex-col sm:flex-row border-b border-gray-200">
               {[
                 { id: "overview", label: "Overview", icon: Database },
                 { id: "upload", label: "Upload File", icon: Upload },
-                { id: "files", label: "File Management", icon: FileText },
+                { id: "files", label: "Files", icon: FileText },
               ].map((tab) => {
                 const Icon = tab.icon;
                 return (
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id as any)}
-                    className={`flex items-center gap-2 px-6 py-3 font-medium text-sm transition-colors ${
+                    className={`flex items-center justify-center gap-2 px-4 sm:px-6 py-3 font-medium text-sm transition-colors border-b-2 ${
                       activeTab === tab.id
-                        ? "text-blue-600 border-b-2 border-blue-600 bg-blue-50"
-                        : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
+                        ? "text-blue-600 border-blue-600 bg-blue-50"
+                        : "text-gray-600 border-transparent hover:text-gray-900 hover:bg-gray-50"
                     }`}
                   >
-                    <Icon className="h-4 w-4" />
-                    {tab.label}
+                    <Icon className="h-4 w-4 flex-shrink-0" />
+                    <span className="truncate">{tab.label}</span>
                   </button>
                 );
               })}
@@ -590,7 +591,7 @@ export default function FedDncPage() {
 
                 {currentDnc?.currentCollection ? (
                   <div className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                       <div className="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200 rounded-lg p-4">
                         <div className="flex items-center gap-3">
                           <div className="p-2 bg-green-500 rounded-lg">
@@ -647,7 +648,7 @@ export default function FedDncPage() {
                         <h3 className="text-sm font-semibold text-gray-700 mb-2">
                           File Details
                         </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-sm">
                           <div>
                             <span className="font-medium text-gray-600">
                               File ID:
@@ -713,14 +714,14 @@ export default function FedDncPage() {
                           return (
                             <div
                               key={upload.fileId}
-                              className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                              className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-gray-50 rounded-lg gap-3"
                             >
                               <div className="flex items-center gap-3">
                                 <div className="p-2 bg-white rounded-lg border border-gray-200">
                                   <FileText className="h-4 w-4 text-gray-600" />
                                 </div>
                                 <div>
-                                  <p className="font-medium text-gray-900">
+                                  <p className="font-medium text-gray-900 truncate max-w-[200px] sm:max-w-none">
                                     {upload.fileName}
                                   </p>
                                   <p className="text-sm text-gray-600">
@@ -815,21 +816,22 @@ export default function FedDncPage() {
                       onDragLeave={handleDrag}
                       onDragOver={handleDrag}
                       onDrop={handleDrop}
-                      className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
+                      className={`border-2 border-dashed rounded-lg p-6 sm:p-8 text-center transition-colors ${
                         dragActive
                           ? "border-blue-500 bg-blue-50"
                           : "border-gray-300 hover:border-gray-400"
                       }`}
                     >
-                      <Upload className="h-12 w-12 mx-auto text-gray-400 mb-4" />
+                      <Upload className="h-10 w-10 sm:h-12 sm:w-12 mx-auto text-gray-400 mb-3 sm:mb-4" />
                       <p className="text-sm font-medium mb-2">
                         Drag and drop text file here
                       </p>
                       <p className="text-xs text-gray-500 mb-4">or</p>
                       <label className="cursor-pointer">
-                        <span className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                        <span className="inline-flex items-center gap-2 px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm">
                           <Upload className="h-4 w-4" />
-                          Select Text File
+                          <span className="hidden sm:inline">Select Text File</span>
+                          <span className="sm:hidden">Choose File</span>
                         </span>
                         <input
                           type="file"
@@ -845,13 +847,13 @@ export default function FedDncPage() {
                   ) : (
                     <div className="space-y-4">
                       <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div className="flex items-center gap-3">
                             <div className="p-2 bg-blue-100 rounded-lg">
                               <FileText className="h-5 w-5 text-blue-600" />
                             </div>
                             <div>
-                              <p className="font-medium text-gray-900">
+                              <p className="font-medium text-gray-900 truncate max-w-[200px] sm:max-w-none">
                                 {selectedFile.name}
                               </p>
                               <p className="text-sm text-gray-600">
@@ -863,7 +865,7 @@ export default function FedDncPage() {
                             onClick={() => setSelectedFile(null)}
                             variant="outline"
                             size="sm"
-                            className="gap-2"
+                            className="gap-2 self-start sm:self-auto"
                             disabled={uploading}
                           >
                             <X className="h-4 w-4" />
@@ -875,7 +877,7 @@ export default function FedDncPage() {
                       {/* Upload Progress */}
                       {uploading && (
                         <div className="space-y-3">
-                          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 sm:p-4">
                             <div className="flex items-center gap-3 mb-3">
                               <LoadingSpinner size="sm" />
                               <span className="text-sm font-medium text-blue-900">
@@ -892,7 +894,8 @@ export default function FedDncPage() {
                             </div>
 
                             <div className="flex justify-between text-xs text-blue-700 mt-2">
-                              <span>Upload in progress...</span>
+                              <span className="hidden sm:inline">Upload in progress...</span>
+                              <span className="sm:hidden">Uploading...</span>
                               <span>{uploadProgress}% complete</span>
                             </div>
                           </div>
@@ -905,7 +908,7 @@ export default function FedDncPage() {
                         </div>
                       )}
 
-                      <div className="flex gap-3">
+                      <div className="flex flex-col sm:flex-row gap-3">
                         <Button
                           onClick={handleUpload}
                           disabled={uploading}
@@ -914,19 +917,22 @@ export default function FedDncPage() {
                           {uploading ? (
                             <>
                               <LoadingSpinner size="sm" />
-                              Uploading...
+                              <span className="hidden sm:inline">Uploading...</span>
+                              <span className="sm:hidden">Uploading</span>
                             </>
                           ) : (
                             <>
                               <Upload className="h-4 w-4" />
-                              Upload File
+                              <span className="hidden sm:inline">Upload File</span>
+                              <span className="sm:hidden">Upload</span>
                             </>
                           )}
                         </Button>
                         <Button
                           onClick={() => setSelectedFile(null)}
                           variant="outline"
-                          className="gap-2"
+                          disabled={uploading}
+                          className="w-full sm:w-auto"
                         >
                           Cancel
                         </Button>
@@ -961,18 +967,18 @@ export default function FedDncPage() {
                     files.map((file) => {
                       const StatusIcon = getStatusIcon(file.status);
                       return (
-                        <div key={file.fileId} className="p-6 hover:bg-gray-50">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-4">
+                        <div key={file.fileId} className="p-4 sm:p-6 hover:bg-gray-50">
+                          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                            <div className="flex items-start sm:items-center gap-3 sm:gap-4">
                               <div
-                                className={`p-3 rounded-lg ${
+                                className={`p-2 sm:p-3 rounded-lg flex-shrink-0 ${
                                   file.isCurrent
                                     ? "bg-green-100"
                                     : "bg-gray-100"
                                 }`}
                               >
                                 <StatusIcon
-                                  className={`h-6 w-6 ${
+                                  className={`h-5 w-5 sm:h-6 sm:w-6 ${
                                     file.isCurrent
                                       ? "text-green-600"
                                       : "text-gray-600"
@@ -980,35 +986,35 @@ export default function FedDncPage() {
                                 />
                               </div>
 
-                              <div>
-                                <h3 className="font-semibold text-gray-900">
+                              <div className="min-w-0 flex-1">
+                                <h3 className="font-semibold text-gray-900 truncate text-sm sm:text-base">
                                   {file.fileName}
                                 </h3>
-                                <div className="flex items-center gap-4 mt-1 text-sm text-gray-600">
+                                <div className="flex flex-wrap items-center gap-2 sm:gap-4 mt-1 text-xs sm:text-sm text-gray-600">
                                   <span>ID: {file.fileId}</span>
-                                  <span>•</span>
+                                  <span className="hidden sm:inline">•</span>
                                   <span>
                                     {file.totalRecords.toLocaleString()} records
                                   </span>
                                   {file.fileSizeMb && (
                                     <>
-                                      <span>•</span>
+                                      <span className="hidden sm:inline">•</span>
                                       <span>
                                         {file.fileSizeMb.toFixed(2)} MB
                                       </span>
                                     </>
                                   )}
-                                  <span>•</span>
-                                  <span>
-                                    Uploaded {formatDate(file.uploadedAt)}
+                                  <span className="hidden sm:inline">•</span>
+                                  <span className="truncate">
+                                    {formatDate(file.uploadedAt)}
                                   </span>
                                 </div>
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-3">
+                            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3">
                               <span
-                                className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(
+                                className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(
                                   file.isCurrent
                                     ? "active"
                                     : file.status.replace("_", " ") === "failed"
@@ -1026,33 +1032,37 @@ export default function FedDncPage() {
                                   : "Archived"}
                               </span>
 
-                              <Button
-                                onClick={() =>
-                                  handleDownloadFile(
-                                    file.fileId,
-                                    file.fileName,
-                                    "txt"
-                                  )
-                                }
-                                variant="outline"
-                                size="sm"
-                                className="gap-2 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600"
-                              >
-                                <Download className="h-4 w-4" />
-                                Download
-                              </Button>
+                              <div className="flex flex-wrap gap-2">
+                                <Button
+                                  onClick={() =>
+                                    handleDownloadFile(
+                                      file.fileId,
+                                      file.fileName,
+                                      "txt"
+                                    )
+                                  }
+                                  variant="outline"
+                                  size="sm"
+                                  className="gap-2 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600 text-xs sm:text-sm"
+                                >
+                                  <Download className="h-4 w-4" />
+                                  <span className="hidden sm:inline">Download</span>
+                                  <span className="sm:hidden">↓</span>
+                                </Button>
 
-                              <Button
-                                onClick={() =>
-                                  handleViewFileDetails(file.fileId)
-                                }
-                                variant="outline"
-                                size="sm"
-                                className="gap-2"
-                              >
-                                <Eye className="h-4 w-4" />
-                                View Details
-                              </Button>
+                                <Button
+                                  onClick={() =>
+                                    handleViewFileDetails(file.fileId)
+                                  }
+                                  variant="outline"
+                                  size="sm"
+                                  className="gap-2 text-xs sm:text-sm"
+                                >
+                                  <Eye className="h-4 w-4" />
+                                  <span className="hidden sm:inline">View Details</span>
+                                  <span className="sm:hidden">View</span>
+                                </Button>
+                              </div>
                             </div>
                           </div>
                         </div>
@@ -1089,9 +1099,9 @@ export default function FedDncPage() {
       {showFileDetails && selectedFileDetails && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-semibold">File Details</h2>
+            <div className="p-4 sm:p-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                <h2 className="text-lg sm:text-xl font-semibold">File Details</h2>
                 <div className="flex items-center gap-2">
                   <Button
                     onClick={() =>
@@ -1103,19 +1113,21 @@ export default function FedDncPage() {
                     }
                     variant="outline"
                     size="sm"
-                    className="gap-2 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600"
+                    className="gap-2 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600 text-xs sm:text-sm"
                   >
                     <Download className="h-4 w-4" />
-                    Download
+                    <span className="hidden sm:inline">Download</span>
+                    <span className="sm:hidden">↓</span>
                   </Button>
                   <Button
                     onClick={() => setShowFileDetails(false)}
                     variant="outline"
                     size="sm"
-                    className="gap-2"
+                    className="gap-2 text-xs sm:text-sm"
                   >
                     <X className="h-4 w-4" />
-                    Close
+                    <span className="hidden sm:inline">Close</span>
+                    <span className="sm:hidden">×</span>
                   </Button>
                 </div>
               </div>
@@ -1125,7 +1137,7 @@ export default function FedDncPage() {
                   <h3 className="font-semibold text-gray-900 mb-3">
                     General Information
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                     <div>
                       <span className="font-medium text-gray-600">
                         File ID:
