@@ -95,9 +95,16 @@ const getUserRole = () => {
     if (activeTab === "roles") {
       loadRoles();
     } else {
-      loadSubAdmins(); // Initial load only
+      loadSubAdmins();
     }
-  }, [activeTab]); // Removed filters dependency
+  }, [activeTab]);
+
+  // Add effect to reload sub-admins when filters change
+  useEffect(() => {
+    if (activeTab === "subadmins") {
+      loadSubAdmins();
+    }
+  }, [filters]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -173,21 +180,20 @@ const getUserRole = () => {
     // Set new timeout to update filters after 500ms
     searchTimeoutRef.current = setTimeout(() => {
       setFilters((prev) => ({ ...prev, search: value, page: 1 }));
-      // Load sub-admins with search flag
-      loadSubAdmins(true);
+      // The useEffect will handle reloading data
     }, 500);
   };
 
   const handlePageChange = (page: number) => {
     setFilters((prev) => ({ ...prev, page }));
-    loadSubAdmins(true); // Load with search flag for pagination
+    // The useEffect will handle reloading data
   };
 
   const handleStatusFilter = (
     status: "active" | "inactive" | "suspended" | undefined
   ) => {
     setFilters((prev) => ({ ...prev, status, page: 1 }));
-    loadSubAdmins(true); // Load with search flag for status filter
+    // The useEffect will handle reloading data
   };
 
   // Smart pagination logic
@@ -240,6 +246,7 @@ const getUserRole = () => {
         prev.sort_by === sortBy && prev.sort_order === "desc" ? "asc" : "desc",
       page: 1,
     }));
+    // The useEffect will handle reloading data
   };
 
   const handleOpenStatusModal = (subAdmin: SubAdmin) => {

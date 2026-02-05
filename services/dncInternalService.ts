@@ -1,4 +1,5 @@
 import api from './api';
+import { normalizePhoneNumber, isPhoneNumberSearch } from '@/lib/utils/phoneNormalization';
 
 export interface DNCEntry {
   id: number;
@@ -63,7 +64,19 @@ class DNCInternalService {
   async getEntries(page: number = 1, limit: number = 50, search?: string, agentId?: string, status?: string, dateRange?: string, startDate?: string, endDate?: string): Promise<DNCEntriesListResponse> {
     try {
       let url = `/dnc/entries?page=${page}&limit=${limit}`;
-      if (search) url += `&search=${encodeURIComponent(search)}`;
+      
+      // Handle search - could be name or phone
+      if (search) {
+        // Normalize phone number search queries for format-agnostic searching
+        let processedSearch = search;
+        if (isPhoneNumberSearch(search)) {
+          processedSearch = normalizePhoneNumber(search);
+          url += `&search=${encodeURIComponent(processedSearch)}`;
+        } else {
+          url += `&search=${encodeURIComponent(search)}`;
+        }
+      }
+      
       if (agentId && agentId !== 'all') url += `&agentId=${agentId}`;
       if (status && status !== 'all') url += `&status=${status}`;
       if (dateRange && dateRange !== 'all') url += `&dateRange=${dateRange}`;
