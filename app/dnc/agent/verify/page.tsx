@@ -28,12 +28,14 @@ import Head from "next/head";
 import { generateVerificationPageSchema } from "@/lib/jsonld";
 import * as XLSX from "xlsx";
 import { usePermissions } from "@/contexts/PermissionContext";
+import { AreaCodeDisclaimer } from "@/components/dnc/AreaCodeDisclaimer";
 
 interface VerificationResult {
   phone_number: string;
   status: "Available To Call" | "Not Available To Call";
   in_idnc: boolean;
   in_national_dnc: boolean;
+  areaCodeSupported?: boolean;
   checked_at?: string;
   entry?: {
     id: string;
@@ -281,28 +283,33 @@ export default function VerifyPage() {
         } else {
           newErrors[index] = "";
         }
-      } else {
-        newErrors[index] = "";
       }
     });
 
-    setPhoneErrors(newErrors);
-
     if (hasErrors) {
-      toast.error("Please fix the validation errors before submitting.");
+      setPhoneErrors(newErrors);
+      toast.error("Please fix the errors before submitting");
       return;
     }
 
     setLoading(true);
     try {
-      // Filter out empty phone numbers
-      const validNumbers = phoneNumbers.filter((num) => num.trim());
+      // Get valid phone numbers
+      const validNumbers = phoneNumbers
+        .map((number, index) => {
+          const trimmedNumber = number.trim();
+          return trimmedNumber && validatePhone(trimmedNumber) && !phoneErrors[index]
+            ? trimmedNumber
+            : null;
+        })
+        .filter(Boolean) as string[];
 
       if (validNumbers.length === 0) {
-        throw new Error("Please enter at least one phone number");
+        toast.error("Please enter at least one valid phone number");
+        return;
       }
 
-      // Check for duplicate phone numbers (Bug #3)
+      // Check for duplicates and keep only unique numbers
       const uniqueNumbers = Array.from(new Set(validNumbers));
       if (uniqueNumbers.length !== validNumbers.length) {
         toast.warning("Duplicate phone numbers detected and removed");
@@ -331,6 +338,7 @@ export default function VerifyPage() {
                 | "Not Available To Call",
               in_idnc: response.data.isInInternalDnc || false,
               in_national_dnc: response.data.isInNationalDnc || false,
+              areaCodeSupported: response.data.areaCodeSupported || false,
               checked_at: new Date().toISOString(),
               entry: response.data.internalDncEntry || null,
               nationalDncInfo: response.data.nationalDncInfo || null,
@@ -341,6 +349,7 @@ export default function VerifyPage() {
               status: "Available To Call" as const,
               in_idnc: false,
               in_national_dnc: false,
+              areaCodeSupported: false,
               checked_at: new Date().toISOString(),
               entry: null,
               nationalDncInfo: null,
@@ -351,7 +360,7 @@ export default function VerifyPage() {
 
       const verificationResults = await Promise.all(verificationPromises);
       setResults(verificationResults);
-      toast.success(`Verified ${verificationResults.length} number(s)`);
+      toast.success(`Verified ${verificationResults.length} phone numbers`);
     } catch (err: any) {
       const errorMessage =
         err.response?.data?.message || err.message || "Verification failed";
@@ -613,6 +622,7 @@ export default function VerifyPage() {
                 | "Not Available To Call",
               in_idnc: response.data.isInInternalDnc || false,
               in_national_dnc: response.data.isInNationalDnc || false,
+              areaCodeSupported: response.data.areaCodeSupported || false,
               checked_at: new Date().toISOString(),
               entry: response.data.internalDncEntry || null,
               nationalDncInfo: response.data.nationalDncInfo || null,
@@ -623,6 +633,7 @@ export default function VerifyPage() {
               status: "Available To Call" as const,
               in_idnc: false,
               in_national_dnc: false,
+              areaCodeSupported: false,
               checked_at: new Date().toISOString(),
               entry: null,
               nationalDncInfo: null,
@@ -703,6 +714,7 @@ export default function VerifyPage() {
               | "Not Available To Call",
             in_idnc: verifyResponse.data.isInInternalDnc || false,
             in_national_dnc: verifyResponse.data.isInNationalDnc || false,
+            areaCodeSupported: verifyResponse.data.areaCodeSupported || false,
             checked_at: new Date().toISOString(),
             entry: verifyResponse.data.internalDncEntry || null,
             nationalDncInfo: verifyResponse.data.nationalDncInfo || null,
@@ -1236,7 +1248,26 @@ export default function VerifyPage() {
 
               {/* Results List */}
               {filteredResults.length > 0 ? (
-                <div className="bg-white border border-gray-200 rounded-xl shadow-sm">
+                <>
+                  {/* Area Code Disclaimer - Show if any results have unsupported area codes */}
+                  {results.some(r => r.areaCodeSupported === false) && (
+                    <div className="mb-6">
+                      <AreaCodeDisclaimer 
+                        phoneNumber={
+                          results.filter(r => r.areaCodeSupported === false).length === 1
+                            ? results.find(r => r.areaCodeSupported === false)?.phone_number
+                            : undefined
+                        }
+                      />
+                      {results.filter(r => r.areaCodeSupported === false).length > 1 && (
+                        <p className="mt-2 text-sm text-amber-700 px-4">
+                          {results.filter(r => r.areaCodeSupported === false).length} numbers have unsupported area codes
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  
+                  <div className="bg-white border border-gray-200 rounded-xl shadow-sm">
                   <div className="divide-y divide-gray-100">
                     {filteredResults.map((result, index) => (
                       <div
@@ -1277,24 +1308,23 @@ export default function VerifyPage() {
 
                               {/* Compact Status Badges */}
                               <div className="flex gap-1">
-                                <span
-                                  className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${
-                                    result.in_idnc
-                                      ? "bg-red-100 text-red-700 border border-red-200"
-                                      : "bg-green-100 text-green-700 border border-green-200"
-                                  }`}
-                                >
-                                  {result.in_idnc ? "In IDNC" : "Not in IDNC"}
-                                </span>
-                                <span
-                                  className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${
-                                    result.in_national_dnc
-                                      ? "bg-red-100 text-red-700 border border-red-200"
-                                      : "bg-green-100 text-green-700 border border-green-200"
-                                  }`}
-                                >
-                                  {result.in_national_dnc ? "In Federal" : "Not In Federal"}
-                                </span>
+                                {result.in_idnc && (
+                                  <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-red-500 text-white border-2 border-red-600 shadow-sm">
+                                    <AlertCircle className="w-3 h-3 mr-1" />
+                                    DO NOT CALL
+                                  </span>
+                                )}
+                                {result.in_national_dnc && (
+                                  <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-red-600 text-white border-2 border-red-700 shadow-sm">
+                                    <AlertCircle className="w-3 h-3 mr-1" />
+                                    RESTRICTED – DNC
+                                  </span>
+                                )}
+                                {!result.in_idnc && !result.in_national_dnc && (
+                                  <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-700 border border-green-200">
+                                    Available to Call
+                                  </span>
+                                )}
                               </div>
                             </div>
 
@@ -1344,15 +1374,22 @@ export default function VerifyPage() {
                                       </div>
                                       <div className="flex items-center gap-2">
                                         <span className="font-medium text-gray-600">Status:</span>
-                                        <span
-                                          className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium ${
-                                            result.entry.status === "active"
-                                              ? "bg-green-100 text-green-700 border border-green-200"
-                                              : "bg-gray-100 text-gray-700 border border-gray-200"
-                                          }`}
-                                        >
-                                          {result.entry.status}
-                                        </span>
+                                        {result.entry.status === "active" && result.in_idnc && (
+                                          <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-red-500 text-white border-2 border-red-600 shadow-sm">
+                                            <AlertCircle className="w-3 h-3 mr-1" />
+                                            DO NOT CALL
+                                          </span>
+                                        )}
+                                        {result.entry.status === "active" && !result.in_idnc && (
+                                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-green-100 text-green-700 border border-green-200">
+                                            {result.entry.status}
+                                          </span>
+                                        )}
+                                        {result.entry.status !== "active" && (
+                                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200">
+                                            {result.entry.status}
+                                          </span>
+                                        )}
                                       </div>
                                     </>
                                   )}
@@ -1411,6 +1448,7 @@ export default function VerifyPage() {
                     ))}
                   </div>
                 </div>
+                </>
               ) : (
                 /* Empty State for Filtered Results */
                 <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-12">

@@ -53,6 +53,7 @@ import { AIInsightsButton } from "@/components/admin/ai-insights-button";
 import { AIInsightsSheet } from "@/components/admin/ai-insights-sheet";
 import { DNCAIInsights } from "@/components/admin/dnc-ai-insights";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { RemovalRequestForm } from "@/components/dnc/RemovalRequestForm";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "react-toastify";
 import api from "@/services/api";
@@ -127,12 +128,16 @@ export default function InternalDNCPage() {
   } | null>(null);
   const [showResults, setShowResults] = useState(false);
   const [aiInsightsOpen, setAiInsightsOpen] = useState(false);
+  const [removalRequestOpen, setRemovalRequestOpen] = useState(false);
+  const [selectedEntryForRemoval, setSelectedEntryForRemoval] = useState<DNCEntry | null>(null);
+  const [submittingRemovalRequest, setSubmittingRemovalRequest] = useState(false);
     const { canAccess } = useAdminPermissions();
   
   // Collapsible Filters state
   const [filtersCollapsed, setFiltersCollapsed] = useState(true);
   const [globalFilters, setGlobalFilters] = useState<GlobalFilterState>({
-    search: "",
+    searchName: "",
+    searchPhone: "",
   });
   const [agents, setAgents] = useState<Array<{ id: string; name: string }>>([]);
   
@@ -185,7 +190,7 @@ export default function InternalDNCPage() {
       const response = await dncInternalService.getEntries(
         currentPage,
         pageLimit,
-        globalFilters.search,
+        globalFilters.searchName || globalFilters.searchPhone,
         globalFilters.agentFilter,
         globalFilters.statusFilter,
         globalFilters.dateRange,
@@ -700,9 +705,31 @@ export default function InternalDNCPage() {
   };
 
   const handleStatusChange = (entry: DNCEntry, action: "activate" | "deactivate" | "remove" | "recover") => {
-    setEntryToUpdate(entry);
-    setStatusAction(action);
-    setStatusDialogOpen(true);
+    if (action === "remove") {
+      // Open removal request form instead of direct removal
+      setSelectedEntryForRemoval(entry);
+      setRemovalRequestOpen(true);
+    } else {
+      // Keep existing behavior for other actions
+      setEntryToUpdate(entry);
+      setStatusAction(action);
+      setStatusDialogOpen(true);
+    }
+  };
+
+  const handleRemovalRequestSubmit = async (requestData: any) => {
+    setSubmittingRemovalRequest(true);
+    try {
+      await api.post("/dnc/removal-requests", requestData);
+      toast.success("Removal request submitted successfully for admin review");
+      setRemovalRequestOpen(false);
+      setSelectedEntryForRemoval(null);
+    } catch (error: any) {
+      console.error("Failed to submit removal request:", error);
+      toast.error(error.message || "Failed to submit removal request");
+    } finally {
+      setSubmittingRemovalRequest(false);
+    }
   };
 
   const confirmStatusChange = async () => {
@@ -726,6 +753,7 @@ export default function InternalDNCPage() {
           successMessage = "Entry deactivated successfully";
           break;
         case "remove":
+          // This case should not happen anymore as remove now goes through request flow
           newStatus = "removed";
           successMessage = "Entry removed successfully";
           break;
@@ -918,12 +946,13 @@ export default function InternalDNCPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                {Object.entries(globalFilters).filter(([key, value]) => value && value !== "all").length > 0 && (
+                    {Object.entries(globalFilters).filter(([key, value]) => value && value !== "all" && key !== "searchName" && key !== "searchPhone").length > 0 && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       setGlobalFilters({
-                        search: "",
+                        searchName: "",
+                        searchPhone: "",
                         dateRange: "7days",
                         agentFilter: "all",
                         statusFilter: "all",
@@ -1010,7 +1039,7 @@ export default function InternalDNCPage() {
                 <div className="w-20 h-20 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
                   <FileText className="w-10 h-10 text-muted-foreground" />
                 </div>
-                {globalFilters.search ? (
+                {globalFilters.searchName || globalFilters.searchPhone ? (
                   <>
                     <h3 className="text-lg font-semibold text-foreground mb-2">No DNC entries match your filters</h3>
                     <p className="text-sm text-muted-foreground mb-6">Try adjusting your search criteria or clear filters to see all entries</p>
@@ -1097,20 +1126,26 @@ export default function InternalDNCPage() {
                           </div>
                         </td>
                         <td className="p-4 text-center">
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 capitalize rounded-full text-xs font-semibold shadow-sm ${
-                              entry?.status === "active"
-                                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
-                                : entry?.status === "inactive"
-                                ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400"
-                                : "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
-                            }`}
-                          >
-                            <div className={`w-1.5 h-1.5 rounded-full ${
-                              entry?.status === "active" ? "bg-emerald-500" : entry?.status === "inactive" ? "bg-yellow-500" : "bg-red-500"
-                            }`}></div>
-                            {entry?.status}
-                          </span>
+                          {/* Show DO NOT CALL indicator for active entries */}
+                          {entry?.status === "active" ? (
+                            <div className="flex flex-col items-center gap-2">
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 capitalize rounded-full text-xs font-bold bg-red-500 text-white border-2 border-red-600 shadow-sm">
+                                <AlertCircle className="w-1.5 h-1.5" />
+                                DO NOT CALL
+                              </span>
+                              <span className="text-xs text-gray-500">IDNC Entry</span>
+                            </div>
+                          ) : entry?.status === "inactive" ? (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 capitalize rounded-full text-xs font-semibold shadow-sm bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400">
+                              <div className="w-1.5 h-1.5 rounded-full bg-yellow-500"></div>
+                              {entry?.status}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 capitalize rounded-full text-xs font-semibold shadow-sm bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">
+                              <div className="w-1.5 h-1.5 rounded-full bg-red-500"></div>
+                              {entry?.status}
+                            </span>
+                          )}
                         </td>
                         <td className="p-4">
                           <div className="flex items-center justify-center gap-1">
@@ -1141,13 +1176,13 @@ export default function InternalDNCPage() {
                                 entry?.status === "active" ? "text-yellow-600" : "text-green-600"
                               }`} />
                             </button>}
-                            {/* <button
+                            <button
                               onClick={() => handleStatusChange(entry, "remove")}
                               className="p-2 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg transition-all duration-200 group/btn"
-                              title="Delete Entry"
+                              title="Request Removal"
                             >
                               <Trash2 className="w-4 h-4 text-red-600 group-hover/btn:scale-110 transition-transform" />
-                            </button> */}
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -1338,16 +1373,20 @@ export default function InternalDNCPage() {
                   <div className="space-y-2">
                     <p className="text-xs font-semibold uppercase tracking-wider text-[#7A7B7B]">Current Status</p>
                     <div className="flex items-center gap-3">
-                      <span className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold shadow-md ${
-                        viewEntry.status === "active"
-                          ? "bg-gradient-to-r from-emerald-500 to-emerald-600 text-white"
-                          : viewEntry.status === "inactive"
-                          ? "bg-gradient-to-r from-amber-500 to-amber-600 text-white"
-                          : "bg-gradient-to-r from-red-500 to-red-600 text-white"
-                      }`}>
-                        <div className={`w-2 h-2 rounded-full bg-white animate-pulse`}></div>
-                        {viewEntry.status.charAt(0).toUpperCase() + viewEntry.status.slice(1)}
-                      </span>
+                      {viewEntry.status === "active" ? (
+                        <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold bg-red-500 text-white border-2 border-red-600 shadow-md">
+                          <AlertCircle className="w-4 h-4" />
+                          DO NOT CALL
+                        </span>
+                      ) : viewEntry.status === "inactive" ? (
+                        <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-md">
+                          {viewEntry.status}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold bg-gradient-to-r from-red-500 to-red-600 text-white shadow-md">
+                          {viewEntry.status}
+                        </span>
+                      )}
                     </div>
                   </div>
                   <div className="space-y-2">
@@ -1988,31 +2027,29 @@ export default function InternalDNCPage() {
                 </div>
               )}
             </div>
+            
           </div>
         </>
       )}
 
-      {/* Bulk Upload Results Dialog */}
+      {/* Upload Results Modal */}
       {showResults && uploadResults && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-          <div className="bg-card border rounded-2xl max-w-4xl w-full max-h-[85vh] overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200">
-            {/* Header */}
-            <div className="p-6 border-b bg-gradient-to-r from-primary/5 to-transparent">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-2xl font-bold text-foreground">Bulk Upload Results</h2>
-                  <p className="text-sm text-muted-foreground mt-1">Review the upload summary and details</p>
-                </div>
-                <button
-                  onClick={() => {
-                    setShowResults(false);
-                    setUploadResults(null);
-                  }}
-                  className="p-2 hover:bg-muted rounded-lg transition-colors"
-                >
-                  <X className="h-6 w-6" />
-                </button>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-6 border-b">
+              <div>
+                <h2 className="text-2xl font-bold text-foreground">Bulk Upload Results</h2>
+                <p className="text-sm text-muted-foreground mt-1">Review the upload summary and details</p>
               </div>
+              <button
+                onClick={() => {
+                  setShowResults(false);
+                  setUploadResults(null);
+                }}
+                className="p-2 hover:bg-muted rounded-lg transition-colors"
+              >
+                <X className="h-6 w-6" />
+              </button>
             </div>
 
             {/* Summary Stats */}
@@ -2157,6 +2194,25 @@ export default function InternalDNCPage() {
         onSave={handleSaveEntry}
         availableAgents={agents}
       />
+
+      {/* Removal Request Form */}
+      {selectedEntryForRemoval && (
+        <RemovalRequestForm
+          entry={selectedEntryForRemoval}
+          currentUser={{
+            id: "current_user_id", // This should come from auth context
+            name: "Current User",
+            email: "user@example.com",
+          }}
+          isOpen={removalRequestOpen}
+          onClose={() => {
+            setRemovalRequestOpen(false);
+            setSelectedEntryForRemoval(null);
+          }}
+          onSubmit={handleRemovalRequestSubmit}
+          loading={submittingRemovalRequest}
+        />
+      )}
     </>
   );
 }

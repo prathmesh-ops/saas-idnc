@@ -4,16 +4,18 @@ import { useState } from "react";
 import { Search, Calendar, Users, Filter, AlertCircle, Activity, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { normalizePhoneNumber, isPhoneNumberSearch } from "@/lib/utils/phoneNormalization";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+import { SearchFilter } from "@/components/admin/SearchFilter";
 
 export interface GlobalFilterState {
-  search: string;
+  search?: string;
   dateRange?: "today" | "7days" | "30days" | "90days" | "all";
   startDate?: string;
   endDate?: string;
@@ -67,8 +69,13 @@ export function GlobalFilter({
   const [dateError, setDateError] = useState<string>("");
 
   const handleSearchChange = (value: string) => {
-    // Enhanced search to handle phone numbers, emails, and names
-    onFiltersChange({ ...filters, search: value });
+    // Enhanced search to handle phone numbers with normalization
+    // Normalize phone number search queries for format-agnostic searching
+    let processedValue = value;
+    if (value && isPhoneNumberSearch(value)) {
+      processedValue = normalizePhoneNumber(value);
+    }
+    onFiltersChange({ ...filters, search: processedValue });
   };
 
   // Enhanced search validation to allow phone numbers
@@ -140,6 +147,7 @@ export function GlobalFilter({
       endDate: "",
       agentFilter: "all",
       statusFilter: "all",
+      activityType: "all",
     });
   };
 
@@ -179,22 +187,16 @@ export function GlobalFilter({
       {/* Filters */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Search */}
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-            <Search className="w-3.5 h-3.5" />
-            Search
-          </label>
-          <div className="relative group">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-            <Input
-              type="text"
-              value={filters.search}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              className="pl-10 bg-background hover:border-primary/50 focus:border-primary transition-all"
-              autoFocus={autoFocus}
-            />
-          </div>
-        </div>
+        <SearchFilter
+          onSearchChange={(value) => {
+            // Pass all search queries as unified 'search' parameter
+            let processedValue = value;
+            if (value && isPhoneNumberSearch(value)) {
+              processedValue = normalizePhoneNumber(value);
+            }
+            onFiltersChange({ ...filters, search: processedValue });
+          }}
+        />
 
         {/* Start Date */}
         <div className="space-y-2">
@@ -241,23 +243,36 @@ export function GlobalFilter({
               Agent
             </label>
             <div className="relative group">
-              <Users className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground z-10 pointer-events-none group-focus-within:text-primary transition-colors" />
-              <Select
-                value={filters.agentFilter}
-                onValueChange={(value: string) => handleAgentFilterChange(value)}
-              >
-                <SelectTrigger className="pl-10 hover:border-primary/50 transition-all">
-                  <SelectValue placeholder="Select Agent" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">👥 All Agents</SelectItem>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start hover:border-primary/50 transition-all"
+                  >
+                    <Users className="w-4 h-4 mr-2 text-muted-foreground" />
+                    {filters.agentFilter === "all" || !filters.agentFilter
+                      ? "👥 All Agents"
+                      : availableAgents.find(a => a.id === filters.agentFilter)?.name || "Select Agent"}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56">
+                  <DropdownMenuItem
+                    onClick={() => handleAgentFilterChange("all")}
+                    className={filters.agentFilter === "all" ? "bg-accent" : ""}
+                  >
+                    👥 All Agents
+                  </DropdownMenuItem>
                   {availableAgents.map((agent) => (
-                    <SelectItem key={agent.id} value={agent.id}>
+                    <DropdownMenuItem
+                      key={agent.id}
+                      onClick={() => handleAgentFilterChange(agent.id)}
+                      className={filters.agentFilter === agent.id ? "bg-accent" : ""}
+                    >
                       {agent.name}
-                    </SelectItem>
+                    </DropdownMenuItem>
                   ))}
-                </SelectContent>
-              </Select>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         )}
@@ -270,22 +285,30 @@ export function GlobalFilter({
               {statusFilterLabel}
             </label>
             <div className="relative group">
-              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground z-10 pointer-events-none group-focus-within:text-primary transition-colors" />
-              <Select
-                value={filters.statusFilter}
-                onValueChange={(value: string) => handleStatusFilterChange(value)}
-              >
-                <SelectTrigger className="pl-10 h-[40px] hover:border-primary/50 bg-background transition-all">
-                  <SelectValue placeholder={`Select ${statusFilterLabel}`} />
-                </SelectTrigger>
-                <SelectContent>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start hover:border-primary/50 transition-all"
+                  >
+                    <Filter className="w-4 h-4 mr-2 text-muted-foreground" />
+                    {filters.statusFilter === "all" || !filters.statusFilter
+                      ? `Select ${statusFilterLabel}`
+                      : statusOptions.find(s => s.value === filters.statusFilter)?.label || `Select ${statusFilterLabel}`}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56">
                   {statusOptions.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
+                    <DropdownMenuItem
+                      key={option.value}
+                      onClick={() => handleStatusFilterChange(option.value)}
+                      className={filters.statusFilter === option.value ? "bg-accent" : ""}
+                    >
                       {option.label}
-                    </SelectItem>
+                    </DropdownMenuItem>
                   ))}
-                </SelectContent>
-              </Select>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         )}
@@ -298,22 +321,30 @@ export function GlobalFilter({
               {activityTypeFilterLabel}
             </label>
             <div className="relative group">
-              <Activity className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground z-10 pointer-events-none group-focus-within:text-primary transition-colors" />
-              <Select
-                value={filters.activityType || "all"}
-                onValueChange={(value: string) => handleActivityTypeFilterChange(value)}
-              >
-                <SelectTrigger className="pl-10 h-[40px] hover:border-primary/50 bg-background transition-all">
-                  <SelectValue placeholder={`Select ${activityTypeFilterLabel}`} />
-                </SelectTrigger>
-                <SelectContent>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start hover:border-primary/50 transition-all"
+                  >
+                    <Activity className="w-4 h-4 mr-2 text-muted-foreground" />
+                    {filters.activityType === "all" || !filters.activityType
+                      ? `Select ${activityTypeFilterLabel}`
+                      : activityTypeOptions.find(a => a.value === filters.activityType)?.label || `Select ${activityTypeFilterLabel}`}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56">
                   {activityTypeOptions.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
+                    <DropdownMenuItem
+                      key={option.value}
+                      onClick={() => handleActivityTypeFilterChange(option.value)}
+                      className={filters.activityType === option.value ? "bg-accent" : ""}
+                    >
                       {option.label}
-                    </SelectItem>
+                    </DropdownMenuItem>
                   ))}
-                </SelectContent>
-              </Select>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         )}

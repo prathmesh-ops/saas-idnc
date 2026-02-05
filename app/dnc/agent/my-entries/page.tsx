@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { normalizePhoneNumber, isPhoneNumberSearch } from "@/lib/utils/phoneNormalization";
 import {
   Plus,
   Search,
@@ -31,31 +32,15 @@ import {
   Activity,
   FileText,
 } from "lucide-react";
-import { AgentLayout } from "@/components/agent/AgentLayout";
 import { StatCard } from "@/components/admin/stat-card";
 import { Button } from "@/components/ui/button";
 import api from "@/services/api";
 import { toast } from "react-toastify";
 import { usePermissions } from "@/contexts/PermissionContext";
-
-interface DNCEntry {
-  id: string;
-  organization_id: string;
-  consumer_first_name: string;
-  consumer_last_name: string;
-  phone_1: string;
-  phone_2: string | null;
-  address: string | null;
-  remarks: string;
-  status: "active" | "inactive";
-  created_by: string;
-  created_at: string;
-  updated_at: string;
-  removed_at: string | null;
-  removed_by: string | null;
-  created_by_name: string;
-  created_by_email: string;
-}
+import { AgentLayout } from "@/components/agent/AgentLayout";
+import { RemovalRequestForm } from "@/components/dnc/RemovalRequestForm";
+import { DNCEntry } from "@/types/dnc";
+import { SearchFilter } from "@/components/admin/SearchFilter";
 
 interface Statistics {
   total: number;
@@ -72,7 +57,7 @@ export default function MyEntriesPage() {
   const [entries, setEntries] = useState<DNCEntry[]>([]);
   const [filteredEntries, setFilteredEntries] = useState<DNCEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [search, setSearch] = useState("");
   const [agentFilter, setAgentFilter] = useState("All Agents");
   const [statusFilter, setStatusFilter] = useState("");
   const [startDate, setStartDate] = useState("");
@@ -143,6 +128,11 @@ export default function MyEntriesPage() {
   // Bulk Upload State
   const [showBulkUpload, setShowBulkUpload] = useState(false);
   const [csvFile, setCsvFile] = useState<File | null>(null);
+  
+  // Removal Request State
+  const [removalRequestOpen, setRemovalRequestOpen] = useState(false);
+  const [selectedEntryForRemoval, setSelectedEntryForRemoval] = useState<DNCEntry | null>(null);
+  const [submittingRemovalRequest, setSubmittingRemovalRequest] = useState(false);
   const [parsedEntries, setParsedEntries] = useState<
     Array<{
       consumer_first_name: string;
@@ -177,7 +167,7 @@ export default function MyEntriesPage() {
     } else {
       fetchEntries();
     }
-  }, [searchQuery, agentFilter, statusFilter, startDate, endDate]);
+  }, [search, agentFilter, statusFilter, startDate, endDate]);
 
   useEffect(() => {
     fetchEntries();
@@ -218,9 +208,16 @@ export default function MyEntriesPage() {
         limit: itemsPerPage,
       };
 
-      // Add search filter
-      if (searchQuery) {
-        params.search = searchQuery;
+      // Add search filter with phone number normalization
+      if (search) {
+        // Check if search is a phone number
+        if (isPhoneNumberSearch(search)) {
+          // Normalize phone number search queries for format-agnostic searching
+          params.search = normalizePhoneNumber(search);
+        } else {
+          // Treat as name search
+          params.search = search;
+        }
       }
 
       // Add agent filter
@@ -242,13 +239,18 @@ export default function MyEntriesPage() {
         params.endDate = endDate;
       }
 
-      // Add advanced filters
+      // Add advanced filters with phone number normalization
       if (advancedFilters.phoneNumber) {
-        params.phoneNumber = advancedFilters.phoneNumber;
+        // Normalize phone number search queries for format-agnostic searching
+        let processedPhoneNumber = advancedFilters.phoneNumber;
+        // if (isPhoneNumberSearch(advancedFilters.phoneNumber)) {
+        //   processedPhoneNumber = advancedFilters.phoneNumber;
+        // }
+        params.search = processedPhoneNumber;
       }
 
       if (advancedFilters.nameContains) {
-        params.nameContains = advancedFilters.nameContains;
+        params.search = advancedFilters.nameContains;
       }
 
       if (advancedFilters.remarksContains) {
@@ -324,17 +326,17 @@ export default function MyEntriesPage() {
       removed: data.filter(
         (e) => e.status === "inactive" || e.removed_at !== null
       ).length,
-      recentAdditions: data.filter((e) => new Date(e.created_at) > dayAgo)
+      recentAdditions: data.filter((e) => e.created_at && new Date(e.created_at) > dayAgo)
         .length,
-      thisWeek: data.filter((e) => new Date(e.created_at) > weekAgo).length,
-      thisMonth: data.filter((e) => new Date(e.created_at) > monthAgo).length,
+      thisWeek: data.filter((e) => e.created_at && new Date(e.created_at) > weekAgo).length,
+      thisMonth: data.filter((e) => e.created_at && new Date(e.created_at) > monthAgo).length,
     };
 
     setStatistics(stats);
   };
 
   const handleReset = () => {
-    setSearchQuery("");
+    setSearch("");
     setAgentFilter("All Agents");
     setStatusFilter("All Status");
     setStartDate("");
@@ -358,8 +360,8 @@ export default function MyEntriesPage() {
             e.consumer_last_name
           }","${e.address || ""}","${e.remarks}","${e.status}","${
             e.created_by_name
-          }","${new Date(e.created_at).toLocaleString()}","${new Date(
-            e.updated_at
+          }","${e.created_at ? new Date(e.created_at).toLocaleString() : 'N/A'}","${new Date(
+            e.updated_at || ''
           ).toLocaleString()}"`
       )
       .join("\n");
@@ -395,6 +397,48 @@ export default function MyEntriesPage() {
     }
   };
 
+  const handleRemovalRequestSubmit = async (formData: {
+    agent_notes: string;
+    proof_files: File[];
+  }) => {
+    if (!selectedEntryForRemoval) return;
+
+    setSubmittingRemovalRequest(true);
+
+    try {
+      // Create FormData for file upload
+      const requestFormData = new FormData();
+      
+      // Add request data
+      requestFormData.append('entry_id', selectedEntryForRemoval.id);
+      requestFormData.append('agent_notes', formData.agent_notes);
+      
+      // Add proof files
+      formData.proof_files.forEach((file, index) => {
+        requestFormData.append(`proof_file_${index}`, file);
+      });
+
+      // Submit removal request
+      const response = await api.post('/dnc/removal-requests', requestFormData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
+      toast.success('Removal request submitted successfully. Admin will review it shortly.');
+      setRemovalRequestOpen(false);
+      setSelectedEntryForRemoval(null);
+      
+      // Refresh entries to show any status changes
+      fetchEntries();
+    } catch (error: any) {
+      console.error('Failed to submit removal request:', error);
+      toast.error(error?.response?.data?.message || 'Failed to submit removal request');
+    } finally {
+      setSubmittingRemovalRequest(false);
+    }
+  };
+
   const handleToggleStatus = async () => {
     if (!toggleStatusId || isTogglingStatus) return;
 
@@ -402,6 +446,14 @@ export default function MyEntriesPage() {
     if (!entry) return;
 
     const newStatus = entry.status === "active" ? "inactive" : "active";
+
+    // If trying to deactivate, open removal request form instead
+    if (entry.status === "active" && newStatus === "inactive") {
+      setSelectedEntryForRemoval(entry);
+      setRemovalRequestOpen(true);
+      setToggleStatusId(null);
+      return;
+    }
 
     setIsTogglingStatus(true);
 
@@ -456,7 +508,7 @@ export default function MyEntriesPage() {
       phone_1: entry.phone_1,
       phone_2: entry.phone_2 || "",
       address: entry.address || "",
-      remarks: entry.remarks,
+      remarks: entry.remarks || '',
     });
     // Clear validation errors when opening edit modal
     setEditFieldErrors({});
@@ -1123,10 +1175,10 @@ export default function MyEntriesPage() {
                     Filters & Search
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    {searchQuery || statusFilter || startDate || endDate
+                    {search || statusFilter || startDate || endDate
                       ? `${
                           [
-                            searchQuery,
+                            search ? "Search" : "",
                             statusFilter,
                             startDate,
                             endDate,
@@ -1137,7 +1189,7 @@ export default function MyEntriesPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                {(searchQuery || statusFilter || startDate || endDate) && (
+                {(search || statusFilter || startDate || endDate) && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
@@ -1170,21 +1222,11 @@ export default function MyEntriesPage() {
                 {/* Filters */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   {/* Search */}
-                  <div className="space-y-2">
-                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                      <Search className="w-3.5 h-3.5" />
-                      Search
-                    </label>
-                    <div className="relative group">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                      <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 focus:border-primary transition-all"
-                      />
-                    </div>
-                  </div>
+                  <SearchFilter
+                    onSearchChange={(value) => {
+                      setSearch(value);
+                    }}
+                  />
 
                   {/* Status Filter */}
                   <div className="space-y-2">
@@ -1293,11 +1335,11 @@ export default function MyEntriesPage() {
             ) : filteredEntries.length === 0 ? (
               <div className="text-center py-12">
                 <p className="text-muted-foreground mb-4">
-                  {searchQuery || statusFilter !== "All Status"
+                  {search || statusFilter !== "All Status"
                     ? "No entries match your filters"
                     : "You haven't added any entries yet"}
                 </p>
-                {!searchQuery && statusFilter === "All Status" && (
+                {!search && statusFilter === "All Status" && (
                   <Button onClick={() => setAddEntryDrawerOpen(true)}>
                     <Plus className="h-4 w-4 mr-2" />
                     Add Your First Entry
@@ -1375,22 +1417,21 @@ export default function MyEntriesPage() {
                           </div>
                         </td>
                         <td className="p-4 text-center">
-                          <span
-                            className={`inline-flex items-center gap-1.5 uppercase px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm ${
-                              entry.status === "active"
-                                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
-                                : "bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400"
-                            }`}
-                          >
-                            <div
-                              className={`w-1.5 h-1.5 rounded-full ${
-                                entry.status === "active"
-                                  ? "bg-emerald-500"
-                                  : "bg-gray-500"
-                              }`}
-                            ></div>
-                            {entry.status}
-                          </span>
+                          {/* Show DO NOT CALL indicator for active entries */}
+                          {entry.status === "active" ? (
+                            <div className="flex flex-col items-center gap-2">
+                              <span className="inline-flex items-center gap-1.5 uppercase px-3 py-1.5 rounded-full text-xs font-bold bg-red-500 text-white border-2 border-red-600 shadow-sm">
+                                <AlertCircle className="w-1.5 h-1.5" />
+                                DO NOT CALL
+                              </span>
+                              <span className="text-xs text-gray-500">IDNC Entry</span>
+                            </div>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 uppercase px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400">
+                              <div className="w-1.5 h-1.5 rounded-full bg-gray-500"></div>
+                              {entry.status}
+                            </span>
+                          )}
                         </td>
                         <td className="p-4">
                           <div className="flex items-center justify-center gap-1">
@@ -1660,8 +1701,12 @@ export default function MyEntriesPage() {
                         <div
                           className={`w-2 h-2 rounded-full bg-white animate-pulse`}
                         ></div>
-                        {viewEntry.status.charAt(0).toUpperCase() +
-                          viewEntry.status.slice(1)}
+                        {viewEntry.status ? (
+                          viewEntry.status.charAt(0).toUpperCase() +
+                          viewEntry.status.slice(1)
+                        ) : (
+                          'Unknown'
+                        )}
                       </span>
                     </div>
                   </div>
@@ -1709,7 +1754,7 @@ export default function MyEntriesPage() {
                       Created At
                     </p>
                     <p className="text-sm font-medium text-[#7A7B7B] bg-emerald-50 px-3 py-2 rounded-lg border border-emerald-200">
-                      {new Date(viewEntry.created_at).toLocaleString()}
+                      {viewEntry.created_at ? new Date(viewEntry.created_at).toLocaleString() : 'N/A'}
                     </p>
                   </div>
                   {viewEntry.updated_at && (
@@ -1757,12 +1802,12 @@ export default function MyEntriesPage() {
           <div className="bg-card border rounded-2xl max-w-md w-full p-6 shadow-2xl animate-in zoom-in-95 duration-200">
             <h2 className="text-xl font-bold mb-2">
               {entries.find((e) => e.id === toggleStatusId)?.status === "active"
-                ? "Deactivate Entry"
+                ? "Request Entry Removal"
                 : "Activate Entry"}
             </h2>
             <p className="text-muted-foreground mb-6">
               {entries.find((e) => e.id === toggleStatusId)?.status === "active"
-                ? "Are you sure you want to deactivate this entry? It will be marked as inactive."
+                ? "This will submit a removal request for admin review. You'll need to provide supporting documents and notes explaining why this entry should be removed."
                 : "Are you sure you want to activate this entry? It will be marked as active."}
             </p>
             <div className="flex gap-3 justify-end">
@@ -1775,7 +1820,7 @@ export default function MyEntriesPage() {
                 className={
                   entries.find((e) => e.id === toggleStatusId)?.status ===
                   "active"
-                    ? "bg-yellow-600 hover:bg-yellow-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                    ? "bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
                     : "bg-green-600 hover:bg-green-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
                 }
               >
@@ -1788,7 +1833,7 @@ export default function MyEntriesPage() {
                   <>
                     {entries.find((e) => e.id === toggleStatusId)?.status ===
                     "active"
-                      ? "Deactivate"
+                      ? "Request Removal"
                       : "Activate"}
                   </>
                 )}
@@ -2809,6 +2854,25 @@ export default function MyEntriesPage() {
             </Button>
           </div>
         </div>
+      )}
+
+      {/* Removal Request Form */}
+      {selectedEntryForRemoval && (
+        <RemovalRequestForm
+          entry={selectedEntryForRemoval}
+          currentUser={{
+            id: "current_agent_id", // This should come from auth context
+            name: "Current Agent",
+            email: "agent@example.com",
+          }}
+          isOpen={removalRequestOpen}
+          onClose={() => {
+            setRemovalRequestOpen(false);
+            setSelectedEntryForRemoval(null);
+          }}
+          onSubmit={handleRemovalRequestSubmit}
+          loading={submittingRemovalRequest}
+        />
       )}
     </>
   );
