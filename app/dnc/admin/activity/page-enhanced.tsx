@@ -59,10 +59,11 @@ export default function ActivityLogsPage() {
 
   const filteredActivities = useMemo(() => {
     return activities.filter((activity) => {
+      const search = (globalFilters.search ?? "").toLowerCase();
       const matchesSearch =
-        globalFilters.search === "" ||
-        activity.user.toLowerCase().includes(globalFilters.search.toLowerCase()) ||
-        activity.action.toLowerCase().includes(globalFilters.search.toLowerCase());
+        search === "" ||
+        activity.user.toLowerCase().includes(search) ||
+        activity.action.toLowerCase().includes(search);
 
       const matchesAgent =
         globalFilters.agentFilter === "all" || activity.user === globalFilters.agentFilter;
