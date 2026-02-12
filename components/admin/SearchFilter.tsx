@@ -10,21 +10,28 @@ interface SearchFilterProps {
   className?: string;
 }
 
-export function SearchFilter({ 
-  onSearchChange, 
-  placeholder = "Search...", 
-  className = "" 
+export function SearchFilter({
+  onSearchChange,
+  placeholder = "Search...",
+  className = ""
 }: SearchFilterProps) {
   const [searchType, setSearchType] = useState<"name" | "phone">("name");
   const [inputValue, setInputValue] = useState("");
   const [displayValue, setDisplayValue] = useState("");
 
-  useEffect(() => {
+  // Remove useEffect to prevent infinite loop
+  // useEffect(() => { ... }, [inputValue, searchType, onSearchChange]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+
     if (searchType === "phone") {
-      // Format phone number as xxx-xxx-xxxx
-      const numbersOnly = inputValue.replace(/\D/g, "");
+      // Only allow numbers, max 10 digits
+      const numbersOnly = value.replace(/\D/g, "").slice(0, 10);
+      setInputValue(numbersOnly);
+
+      // Format for display
       let formatted = numbersOnly;
-      
       if (numbersOnly.length > 0) {
         if (numbersOnly.length <= 3) {
           formatted = numbersOnly;
@@ -34,24 +41,12 @@ export function SearchFilter({
           formatted = `${numbersOnly.slice(0, 3)}-${numbersOnly.slice(3, 6)}-${numbersOnly.slice(6, 10)}`;
         }
       }
-      
       setDisplayValue(formatted);
       onSearchChange(numbersOnly);
     } else {
-      setDisplayValue(inputValue);
-      onSearchChange(inputValue);
-    }
-  }, [inputValue, searchType, onSearchChange]);
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    
-    if (searchType === "phone") {
-      // Only allow numbers, max 10 digits
-      const numbersOnly = value.replace(/\D/g, "").slice(0, 10);
-      setInputValue(numbersOnly);
-    } else {
       setInputValue(value);
+      setDisplayValue(value);
+      onSearchChange(value);
     }
   };
 
@@ -59,6 +54,7 @@ export function SearchFilter({
     setSearchType(newType);
     setInputValue("");
     setDisplayValue("");
+    onSearchChange("");
   };
 
   return (
