@@ -530,9 +530,9 @@ console.log(userAcceptanceHistory,"userAcceptanceHistory")
   // Filtered and sorted compliance terms
   const filteredComplianceTerms = useMemo(() => {
     let filtered = complianceTerms.filter((term) =>
-      term.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      term.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      term.version.includes(searchTerm)
+      term.title.toLowerCase().includes(searchTerm.trim().toLowerCase()) ||
+      term.type.toLowerCase().includes(searchTerm.trim().toLowerCase()) ||
+      term.version.includes(searchTerm.trim())
     );
 
     // Filter by archived status

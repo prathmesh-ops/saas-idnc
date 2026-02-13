@@ -421,7 +421,7 @@ export default function AddSubAdminPage() {
                     {errors.phone}
                   </p>
                 )}
-                {!errors.phone && formData.phone && (
+                {!errors.phone && formData.phone && formData.phone.replace(/\D/g, '').length === 10 && (
                   <p className="text-green-600 text-xs mt-1 flex items-center gap-1">
                     <span className="text-green-500">✓</span>
                     Valid 10-digit phone number

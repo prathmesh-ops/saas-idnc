@@ -274,7 +274,7 @@ export default function RightSidebar({
               <div className="flex items-center gap-2">
                 {editMode === 'edit' ? (
                   <button
-                    onClick={() => setEditMode('view')}
+                    onClick={onClose}
                     className="p-2 hover:bg-white/20 rounded-lg transition-colors"
                     title="Cancel Edit"
                   >
@@ -562,7 +562,7 @@ export default function RightSidebar({
                   <div className="absolute inset-0 bg-gradient-to-r from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 </button>
                 <button
-                  onClick={() => setEditMode('view')}
+                  onClick={onClose}
                   className="group relative w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 overflow-hidden border border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
                 >
                   Cancel

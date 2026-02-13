@@ -114,8 +114,8 @@ console.log(existingComplianceTerms,"existingComplianceTerms")
    
     if (!formData.title.trim()) {
       newErrors.title = "Enter Valid Compliance Title";
-    } else if (!/^[a-zA-Z0-9\s\{\}\[\]\(\),\._\-]+$/.test(formData.title.trim())) {
-      newErrors.title = "Enter Valid Compliance Title";
+    } else if (!/^[a-zA-Z\s]+$/.test(formData.title.trim())) {
+      newErrors.title = "Title should only contain letters and spaces";
     } else {
       // Check for duplicate title within the same compliance type
       const duplicateTitle = existingComplianceTerms?.data.find(
@@ -196,8 +196,7 @@ console.log(existingComplianceTerms,"existingComplianceTerms")
       }, 1500);
     } catch (error: any) {
       console.error("Failed to save compliance term:", error);
-      const errorMessage = error.response?.data?.message || error.message || "Failed to create compliance term";
-      toast.error(errorMessage);
+      // Error is handled by Redux state and shown in useEffect
     } finally {
       setIsSaving(false);
     }
@@ -372,8 +371,8 @@ console.log(existingComplianceTerms,"existingComplianceTerms")
                     name="title"
                     value={formData.title}
                     onChange={(e) => {
-                      // Allow letters, numbers, spaces, and basic punctuation
-                      const value = e.target.value.replace(/[^a-zA-Z0-9\s\{\}\[\]\(\),\._\-]/g, '');
+                      // Allow only letters and spaces
+                      const value = e.target.value.replace(/[^a-zA-Z\s]/g, '');
                       handleInputChange("title", value);
                     }}
                     placeholder="Enter compliance term title"

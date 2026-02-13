@@ -477,7 +477,7 @@ const formattingGroups: ToolbarGroup[] = [
       </div>
 
       {/* Editor/Preview */}
-      <div style={{ height }}>
+      <div style={{ height }} key={isPreviewMode ? 'preview' : 'edit'}>
         {isPreviewMode ? (
           <div className="rich-editor p-4 h-full overflow-auto prose prose-sm max-w-none">
             <div dangerouslySetInnerHTML={{ __html: value || '' }} />

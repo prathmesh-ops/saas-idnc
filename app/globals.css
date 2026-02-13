@@ -195,3 +195,7 @@ html.light body {
     container-type: inline-size;
   }
 }
+input::-ms-reveal,
+input::-ms-clear {
+    display: none;
+}
