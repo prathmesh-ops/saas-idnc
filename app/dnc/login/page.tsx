@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import Image from "next/image";
@@ -25,6 +25,10 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+  // Refs for auto-focus on validation errors
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   // Prefetch dashboard pages for better performance
   useEffect(() => {
@@ -54,6 +58,14 @@ export default function LoginPage() {
     if (!trimmedEmail || !trimmedPassword) {
       setError("Please fill in all fields.");
       toast.error("Please fill in all fields.");
+      
+      // Auto-focus on first empty field
+      if (!trimmedEmail && emailRef.current) {
+        emailRef.current.focus();
+      } else if (!trimmedPassword && passwordRef.current) {
+        passwordRef.current.focus();
+      }
+      
       setLoading(false);
       return;
     }
@@ -206,6 +218,7 @@ export default function LoginPage() {
                       <Mail className="h-5 w-5 text-slate-400" />
                     </div>
                     <input
+                      ref={emailRef}
                       id="email"
                       name="email"
                       type="email"
@@ -228,6 +241,7 @@ export default function LoginPage() {
                       <Lock className="h-5 w-5 text-slate-400" />
                     </div>
                     <input
+                      ref={passwordRef}
                       id="password"
                       name="password"
                       type={showPassword ? "text" : "password"}

@@ -94,6 +94,12 @@ export default function ComplianceEditorPage() {
     referenceUrl: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  
+  // Refs for auto-scroll on validation errors
+  const typeRef = useRef<HTMLButtonElement>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+  const descriptionRef = useRef<HTMLDivElement>(null);
+  const referenceUrlRef = useRef<HTMLInputElement>(null);
 // Fetch compliance terms if not loaded
 console.log(complianceTerms,"complianceTerms")
   useEffect(() => {
@@ -360,7 +366,7 @@ console.log(complianceTerms,"complianceTerms")
                   value={formData.type}
                   onValueChange={(value) => handleInputChange("type", value)}
                 >
-                  <SelectTrigger
+                  <SelectTrigger ref={typeRef}
                     className={`w-full border-[#1F56A3]/30 h-[40px] focus:border-[#1F56A3] focus:ring-[#1F56A3]/20 ${
                       errors.type ? "border-red-500 ring-red-200" : ""
                     }`}
@@ -387,6 +393,7 @@ console.log(complianceTerms,"complianceTerms")
                 </label>
                 <div className="relative">
                   <Input
+                    ref={titleRef}
                     type="text"
                     value={formData.title}
                     onChange={(e) => {
@@ -428,6 +435,7 @@ console.log(complianceTerms,"complianceTerms")
                     </svg>
                   </div>
                   <Input
+                    ref={referenceUrlRef}
                     type="url"
                     value={formData.referenceUrl}
                     onChange={(e) =>
@@ -566,7 +574,7 @@ console.log(complianceTerms,"complianceTerms")
           </div>
 
           {/* Description */}
-          <div className="bg-white border border-gray-200 rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow duration-300">
+          <div ref={descriptionRef} className="bg-white border border-gray-200 rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow duration-300">
             <div className="flex items-center gap-4 mb-8">
               <div className="p-3 bg-gradient-to-br from-[#192B42] to-[#1F56A3] rounded-xl shadow-md">
                 <FileText className="w-6 h-6 text-white" />

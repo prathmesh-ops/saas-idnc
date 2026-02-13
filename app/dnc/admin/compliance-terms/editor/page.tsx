@@ -196,8 +196,7 @@ console.log(existingComplianceTerms,"existingComplianceTerms")
       }, 1500);
     } catch (error: any) {
       console.error("Failed to save compliance term:", error);
-      const errorMessage = error.response?.data?.message || error.message || "Failed to create compliance term";
-      toast.error(errorMessage);
+      // Error is handled by Redux state and shown in useEffect
     } finally {
       setIsSaving(false);
     }

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-toastify";
 import {
   UserPlus,
@@ -40,6 +40,7 @@ import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
 
 export default function RoleManagementPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [roles, setRoles] = useState<Role[]>([]);
   const [modules, setModules] = useState<PermissionModule[]>([]);
   const [subAdmins, setSubAdmins] = useState<SubAdmin[]>([]);
@@ -88,9 +89,6 @@ const getUserRole = () => {
     "subadmins"
   );
 
-  // Debouncing for search
-  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
   useEffect(() => {
     if (activeTab === "roles") {
       loadRoles();
@@ -99,6 +97,14 @@ const getUserRole = () => {
     }
   }, [activeTab]);
 
+  // Add effect to handle URL tab parameter
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab === 'roles' || tab === 'subadmins') {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
+
   // Add effect to reload sub-admins when filters change
   useEffect(() => {
     if (activeTab === "subadmins") {
@@ -106,12 +112,10 @@ const getUserRole = () => {
     }
   }, [filters]);
 
-  // Cleanup timeout on unmount
+  // Cleanup on unmount
   useEffect(() => {
     return () => {
-      if (searchTimeoutRef.current) {
-        clearTimeout(searchTimeoutRef.current);
-      }
+      // No timeout to cleanup anymore
     };
   }, []);
 
@@ -171,17 +175,14 @@ const getUserRole = () => {
 
   const handleSearch = (value: string) => {
     setSearchTerm(value);
-    
-    // Clear existing timeout
-    if (searchTimeoutRef.current) {
-      clearTimeout(searchTimeoutRef.current);
+    // Only update search term, no API call until Enter is pressed
+  };
+
+  const handleSearchKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      // Trigger API call only on Enter
+      setFilters((prev) => ({ ...prev, search: searchTerm, page: 1 }));
     }
-    
-    // Set new timeout to update filters after 500ms
-    searchTimeoutRef.current = setTimeout(() => {
-      setFilters((prev) => ({ ...prev, search: value, page: 1 }));
-      // The useEffect will handle reloading data
-    }, 500);
   };
 
   const handlePageChange = (page: number) => {
@@ -439,6 +440,7 @@ const getUserRole = () => {
                       placeholder="Search by name, email..."
                       value={searchTerm}
                       onChange={(e) => handleSearch(e.target.value)}
+                      onKeyPress={handleSearchKeyPress}
                       className="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent"
                     />
                     {searchLoading && (
