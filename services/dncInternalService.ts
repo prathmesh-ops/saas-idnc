@@ -64,7 +64,7 @@ class DNCInternalService {
   async getEntries(page: number = 1, limit: number = 50, search?: string, agentId?: string, status?: string, dateRange?: string, startDate?: string, endDate?: string): Promise<DNCEntriesListResponse> {
     try {
       let url = `/dnc/entries?page=${page}&limit=${limit}`;
-      
+
       // Handle search - could be name or phone
       if (search) {
         // Normalize phone number search queries for format-agnostic searching
@@ -76,13 +76,13 @@ class DNCInternalService {
           url += `&search=${encodeURIComponent(search)}`;
         }
       }
-      
+
       if (agentId && agentId !== 'all') url += `&agentId=${agentId}`;
       if (status && status !== 'all') url += `&status=${status}`;
       if (dateRange && dateRange !== 'all') url += `&dateRange=${dateRange}`;
       if (startDate) url += `&startDate=${startDate}`;
       if (endDate) url += `&endDate=${endDate}`;
-      
+
       const response = await api.get<DNCEntriesListResponse>(url);
       return response;
     } catch (error: any) {
@@ -201,7 +201,7 @@ class DNCInternalService {
           addedThisMonth: number;
         };
       }>('/dnc/stats');
-      
+
       return {
         total: response.data.totalEntries,
         active: response.data.active,
@@ -215,16 +215,16 @@ class DNCInternalService {
       try {
         const response = await this.getEntries();
         const entries = response.data || [];
-      
-      const total = entries.length;
-      const active = entries.filter((e) => e.status === "active").length;
-      const removed = entries.filter((e) => e.status === "removed").length;
-      const oneDayAgo = new Date(Date.now() - 86400000);
-      const oneWeekAgo = new Date(Date.now() - 7 * 86400000);
-      const oneMonthAgo = new Date(Date.now() - 30 * 86400000);
-      const recentAdditions = entries.filter((e) => new Date(e.created_at) > oneDayAgo).length;
-      const thisWeekCount = entries.filter((e) => new Date(e.created_at) > oneWeekAgo).length;
-      const thisMonthCount = entries.filter((e) => new Date(e.created_at) > oneMonthAgo).length;
+
+        const total = entries.length;
+        const active = entries.filter((e) => e.status === "active").length;
+        const removed = entries.filter((e) => e.status === "removed").length;
+        const oneDayAgo = new Date(Date.now() - 86400000);
+        const oneWeekAgo = new Date(Date.now() - 7 * 86400000);
+        const oneMonthAgo = new Date(Date.now() - 30 * 86400000);
+        const recentAdditions = entries.filter((e) => new Date(e.created_at) > oneDayAgo).length;
+        const thisWeekCount = entries.filter((e) => new Date(e.created_at) > oneWeekAgo).length;
+        const thisMonthCount = entries.filter((e) => new Date(e.created_at) > oneMonthAgo).length;
 
         return {
           total,
@@ -252,13 +252,64 @@ class DNCInternalService {
       if (startDate) params.push(`startDate=${startDate}`);
       if (endDate) params.push(`endDate=${endDate}`);
       url += params.join('&');
-      
+
       const response = await api.get(url, {
         responseType: 'blob',
       });
       return response;
     } catch (error: any) {
       throw new Error(error.response?.data?.message || 'Failed to export DNC entries');
+    }
+  }
+
+  /**
+   * Submit a removal request for a DNC entry
+   */
+  async createRemovalRequest(data: {
+    internal_dnc_id: number;
+    reason: string;
+    agent_notes: string;
+    proof_files?: Array<{ name: string; size: number; type: string; url: string }>;
+  }): Promise<any> {
+    try {
+      const response = await api.post('/removal-requests', data);
+      return response;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to submit removal request');
+    }
+  }
+
+  /**
+   * Get all removal requests (admin only)
+   */
+  async getRemovalRequests(filters?: { status?: string; search?: string }): Promise<any> {
+    try {
+      const params = new URLSearchParams();
+      if (filters?.status && filters.status !== 'all') {
+        params.append('status', filters.status);
+      }
+      if (filters?.search) {
+        params.append('search', filters.search);
+      }
+
+      const queryString = params.toString();
+      const url = queryString ? `/removal-requests?${queryString}` : '/removal-requests';
+      const response = await api.get(url);
+      return response;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to fetch removal requests');
+    }
+  }
+
+  /**
+   * Review a removal request (admin only)
+   */
+  async reviewRemovalRequest(id: number, status: 'approved' | 'rejected', admin_notes?: string): Promise<any> {
+    try {
+      const response = await api.patch(`/removal-requests/${id}/review`, { status, admin_notes });
+      return response;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to review removal request');
     }
   }
 }

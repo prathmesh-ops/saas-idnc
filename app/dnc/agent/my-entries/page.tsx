@@ -41,6 +41,7 @@ import { AgentLayout } from "@/components/agent/AgentLayout";
 import { RemovalRequestForm } from "@/components/dnc/RemovalRequestForm";
 import { DNCEntry } from "@/types/dnc";
 import { SearchFilter } from "@/components/admin/SearchFilter";
+import authService from "@/services/authService";
 
 interface Statistics {
   total: number;
@@ -128,7 +129,7 @@ export default function MyEntriesPage() {
   // Bulk Upload State
   const [showBulkUpload, setShowBulkUpload] = useState(false);
   const [csvFile, setCsvFile] = useState<File | null>(null);
-  
+
   // Removal Request State
   const [removalRequestOpen, setRemovalRequestOpen] = useState(false);
   const [selectedEntryForRemoval, setSelectedEntryForRemoval] = useState<DNCEntry | null>(null);
@@ -356,10 +357,8 @@ export default function MyEntriesPage() {
     const rows = filteredEntries
       .map(
         (e) =>
-          `"${e.phone_1}","${e.phone_2 || ""}","${e.consumer_first_name} ${
-            e.consumer_last_name
-          }","${e.address || ""}","${e.remarks}","${e.status}","${
-            e.created_by_name
+          `"${e.phone_1}","${e.phone_2 || ""}","${e.consumer_first_name} ${e.consumer_last_name
+          }","${e.address || ""}","${e.remarks}","${e.status}","${e.created_by_name
           }","${e.created_at ? new Date(e.created_at).toLocaleString() : 'N/A'}","${new Date(
             e.updated_at || ''
           ).toLocaleString()}"`
@@ -408,18 +407,18 @@ export default function MyEntriesPage() {
     try {
       // Create FormData for file upload
       const requestFormData = new FormData();
-      
+
       // Add request data
       requestFormData.append('entry_id', selectedEntryForRemoval.id);
       requestFormData.append('agent_notes', formData.agent_notes);
-      
+
       // Add proof files
       formData.proof_files.forEach((file, index) => {
         requestFormData.append(`proof_file_${index}`, file);
       });
 
       // Submit removal request
-      const response = await api.post('/dnc/removal-requests', requestFormData, {
+      const response = await api.post('/removal-requests', requestFormData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
@@ -428,7 +427,7 @@ export default function MyEntriesPage() {
       toast.success('Removal request submitted successfully. Admin will review it shortly.');
       setRemovalRequestOpen(false);
       setSelectedEntryForRemoval(null);
-      
+
       // Refresh entries to show any status changes
       fetchEntries();
     } catch (error: any) {
@@ -471,8 +470,7 @@ export default function MyEntriesPage() {
       );
       setToggleStatusId(null);
       toast.success(
-        `Entry ${
-          newStatus === "active" ? "activated" : "deactivated"
+        `Entry ${newStatus === "active" ? "activated" : "deactivated"
         } successfully`
       );
       fetchEntries(); // Refresh the list
@@ -1176,14 +1174,13 @@ export default function MyEntriesPage() {
                   </h3>
                   <p className="text-xs text-muted-foreground">
                     {search || statusFilter || startDate || endDate
-                      ? `${
-                          [
-                            search ? "Search" : "",
-                            statusFilter,
-                            startDate,
-                            endDate,
-                          ].filter(Boolean).length
-                        } filters active`
+                      ? `${[
+                        search ? "Search" : "",
+                        statusFilter,
+                        startDate,
+                        endDate,
+                      ].filter(Boolean).length
+                      } filters active`
                       : "No filters applied"}
                   </p>
                 </div>
@@ -1212,11 +1209,10 @@ export default function MyEntriesPage() {
 
             {/* Filter Content */}
             <div
-              className={`transition-all duration-300 ease-in-out ${
-                filtersCollapsed
-                  ? "max-h-0 overflow-hidden"
-                  : "max-h-[1000px] overflow-visible"
-              }`}
+              className={`transition-all duration-300 ease-in-out ${filtersCollapsed
+                ? "max-h-0 overflow-hidden"
+                : "max-h-[1000px] overflow-visible"
+                }`}
             >
               <div className="px-4 sm:px-6 pb-4 sm:pb-6" tabIndex={-1}>
                 {/* Filters */}
@@ -1417,8 +1413,16 @@ export default function MyEntriesPage() {
                           </div>
                         </td>
                         <td className="p-4 text-center">
-                          {/* Show DO NOT CALL indicator for active entries */}
-                          {entry.status === "active" ? (
+                          {/* Show Pending Removal status if applicable */}
+                          {entry.removal_request_status === "pending" ? (
+                            <div className="flex flex-col items-center gap-2">
+                              <span className="inline-flex items-center gap-1.5 uppercase px-3 py-1.5 rounded-full text-xs font-bold bg-amber-500 text-white border-2 border-amber-600 shadow-sm">
+                                <Clock className="w-1.5 h-1.5" />
+                                PENDING REMOVAL
+                              </span>
+                              <span className="text-xs text-gray-500">Admin reviewing</span>
+                            </div>
+                          ) : entry.status === "active" ? (
                             <div className="flex flex-col items-center gap-2">
                               <span className="inline-flex items-center gap-1.5 uppercase px-3 py-1.5 rounded-full text-xs font-bold bg-red-500 text-white border-2 border-red-600 shadow-sm">
                                 <AlertCircle className="w-1.5 h-1.5" />
@@ -1440,14 +1444,14 @@ export default function MyEntriesPage() {
                                 "dnc_entries",
                                 "view_own_only"
                               )) && (
-                              <button
-                                onClick={() => setViewEntry(entry)}
-                                className="p-2 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg transition-all duration-200 group/btn"
-                                title="View Details"
-                              >
-                                <Eye className="w-4 h-4 text-blue-600 group-hover/btn:scale-110 transition-transform" />
-                              </button>
-                            )}
+                                <button
+                                  onClick={() => setViewEntry(entry)}
+                                  className="p-2 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg transition-all duration-200 group/btn"
+                                  title="View Details"
+                                >
+                                  <Eye className="w-4 h-4 text-blue-600 group-hover/btn:scale-110 transition-transform" />
+                                </button>
+                              )}
                             {hasPermission("dnc_entries", "update") && (
                               <button
                                 onClick={() => handleEditClick(entry)}
@@ -1460,23 +1464,26 @@ export default function MyEntriesPage() {
                             {hasPermission("dnc_entries", "update") && (
                               <button
                                 onClick={() => setToggleStatusId(entry.id)}
-                                className={`p-2 rounded-lg transition-all duration-200 group/btn ${
-                                  entry.status === "active"
+                                disabled={entry.removal_request_status === "pending"}
+                                className={`p-2 rounded-lg transition-all duration-200 group/btn ${entry.removal_request_status === "pending"
+                                  ? "opacity-50 cursor-not-allowed"
+                                  : entry.status === "active"
                                     ? "hover:bg-yellow-100 dark:hover:bg-yellow-900/30"
                                     : "hover:bg-green-100 dark:hover:bg-green-900/30"
-                                }`}
+                                  }`}
                                 title={
-                                  entry.status === "active"
-                                    ? "Deactivate"
-                                    : "Activate"
+                                  entry.removal_request_status === "pending"
+                                    ? "Removal request pending"
+                                    : entry.status === "active"
+                                      ? "Request Removal"
+                                      : "Activate"
                                 }
                               >
                                 <Power
-                                  className={`w-4 h-4 group-hover/btn:scale-110 transition-transform ${
-                                    entry.status === "active"
-                                      ? "text-yellow-600"
-                                      : "text-green-600"
-                                  }`}
+                                  className={`w-4 h-4 group-hover/btn:scale-110 transition-transform ${entry.status === "active"
+                                    ? "text-yellow-600"
+                                    : "text-green-600"
+                                    }`}
                                 />
                               </button>
                             )}
@@ -1540,11 +1547,10 @@ export default function MyEntriesPage() {
                         <button
                           key={page}
                           onClick={() => handlePageChange(page as number)}
-                          className={`px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 ${
-                            currentPage === page
-                              ? "bg-primary text-primary-foreground shadow-md scale-105"
-                              : "border hover:bg-muted hover:scale-105"
-                          }`}
+                          className={`px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 ${currentPage === page
+                            ? "bg-primary text-primary-foreground shadow-md scale-105"
+                            : "border hover:bg-muted hover:scale-105"
+                            }`}
                         >
                           {page}
                         </button>
@@ -1690,13 +1696,12 @@ export default function MyEntriesPage() {
                     </p>
                     <div className="flex items-center gap-3">
                       <span
-                        className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold shadow-md ${
-                          viewEntry.status === "active"
-                            ? "bg-gradient-to-r from-emerald-500 to-emerald-600 text-white"
-                            : viewEntry.status === "inactive"
+                        className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold shadow-md ${viewEntry.status === "active"
+                          ? "bg-gradient-to-r from-emerald-500 to-emerald-600 text-white"
+                          : viewEntry.status === "inactive"
                             ? "bg-gradient-to-r from-amber-500 to-amber-600 text-white"
                             : "bg-gradient-to-r from-red-500 to-red-600 text-white"
-                        }`}
+                          }`}
                       >
                         <div
                           className={`w-2 h-2 rounded-full bg-white animate-pulse`}
@@ -1819,7 +1824,7 @@ export default function MyEntriesPage() {
                 disabled={isTogglingStatus}
                 className={
                   entries.find((e) => e.id === toggleStatusId)?.status ===
-                  "active"
+                    "active"
                     ? "bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
                     : "bg-green-600 hover:bg-green-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
                 }
@@ -1832,7 +1837,7 @@ export default function MyEntriesPage() {
                 ) : (
                   <>
                     {entries.find((e) => e.id === toggleStatusId)?.status ===
-                    "active"
+                      "active"
                       ? "Request Removal"
                       : "Activate"}
                   </>
@@ -1931,11 +1936,10 @@ export default function MyEntriesPage() {
                       onChange={(e) =>
                         updateEditField("consumer_first_name", e.target.value)
                       }
-                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base transition-all duration-200 ${
-                        editFieldErrors.consumer_first_name
-                          ? "border-red-400 bg-red-50/50"
-                          : "border-gray-200 hover:border-gray-300 bg-white"
-                      }`}
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base transition-all duration-200 ${editFieldErrors.consumer_first_name
+                        ? "border-red-400 bg-red-50/50"
+                        : "border-gray-200 hover:border-gray-300 bg-white"
+                        }`}
                     />
                     {editFieldErrors.consumer_first_name && (
                       <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
@@ -1956,11 +1960,10 @@ export default function MyEntriesPage() {
                       onChange={(e) =>
                         updateEditField("consumer_last_name", e.target.value)
                       }
-                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base transition-all duration-200 ${
-                        editFieldErrors.consumer_last_name
-                          ? "border-red-400 bg-red-50/50"
-                          : "border-gray-200 hover:border-gray-300 bg-white"
-                      }`}
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base transition-all duration-200 ${editFieldErrors.consumer_last_name
+                        ? "border-red-400 bg-red-50/50"
+                        : "border-gray-200 hover:border-gray-300 bg-white"
+                        }`}
                     />
                     {editFieldErrors.consumer_last_name && (
                       <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
@@ -1987,11 +1990,10 @@ export default function MyEntriesPage() {
                       }
                       placeholder="XXX-XXX-XXXX"
                       maxLength={12}
-                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base font-mono transition-all duration-200 ${
-                        editFieldErrors.phone_1
-                          ? "border-red-400 bg-red-50/50"
-                          : "border-gray-200 hover:border-gray-300 bg-white"
-                      }`}
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base font-mono transition-all duration-200 ${editFieldErrors.phone_1
+                        ? "border-red-400 bg-red-50/50"
+                        : "border-gray-200 hover:border-gray-300 bg-white"
+                        }`}
                     />
                     {editFieldErrors.phone_1 && (
                       <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
@@ -2014,11 +2016,10 @@ export default function MyEntriesPage() {
                       }
                       placeholder="XXX-XXX-XXXX"
                       maxLength={12}
-                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base font-mono transition-all duration-200 ${
-                        editFieldErrors.phone_2
-                          ? "border-red-400 bg-red-50/50"
-                          : "border-gray-200 hover:border-gray-300 bg-white"
-                      }`}
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base font-mono transition-all duration-200 ${editFieldErrors.phone_2
+                        ? "border-red-400 bg-red-50/50"
+                        : "border-gray-200 hover:border-gray-300 bg-white"
+                        }`}
                     />
                     {editFieldErrors.phone_2 && (
                       <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
@@ -2041,11 +2042,10 @@ export default function MyEntriesPage() {
                     value={editFormData.address}
                     onChange={(e) => updateEditField("address", e.target.value)}
                     placeholder="Enter complete address"
-                    className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base transition-all duration-200 ${
-                      editFieldErrors.address
-                        ? "border-red-400 bg-red-50/50"
-                        : "border-gray-200 hover:border-gray-300 bg-white"
-                    }`}
+                    className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base transition-all duration-200 ${editFieldErrors.address
+                      ? "border-red-400 bg-red-50/50"
+                      : "border-gray-200 hover:border-gray-300 bg-white"
+                      }`}
                   />
                   {editFieldErrors.address && (
                     <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
@@ -2067,11 +2067,10 @@ export default function MyEntriesPage() {
                     onChange={(e) => updateEditField("remarks", e.target.value)}
                     placeholder="Add any additional notes or remarks"
                     rows={4}
-                    className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 resize-none text-base transition-all duration-200 ${
-                      editFieldErrors.remarks
-                        ? "border-red-400 bg-red-50/50"
-                        : "border-gray-200 hover:border-gray-300 bg-white"
-                    }`}
+                    className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 resize-none text-base transition-all duration-200 ${editFieldErrors.remarks
+                      ? "border-red-400 bg-red-50/50"
+                      : "border-gray-200 hover:border-gray-300 bg-white"
+                      }`}
                   />
                   {editFieldErrors.remarks && (
                     <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
@@ -2089,18 +2088,16 @@ export default function MyEntriesPage() {
                         Current Status
                       </p>
                       <span
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${
-                          editEntry.status === "active"
-                            ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
-                            : "bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400"
-                        }`}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${editEntry.status === "active"
+                          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
+                          : "bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400"
+                          }`}
                       >
                         <div
-                          className={`w-1.5 h-1.5 rounded-full ${
-                            editEntry.status === "active"
-                              ? "bg-emerald-500"
-                              : "bg-gray-500"
-                          }`}
+                          className={`w-1.5 h-1.5 rounded-full ${editEntry.status === "active"
+                            ? "bg-emerald-500"
+                            : "bg-gray-500"
+                            }`}
                         ></div>
                         {editEntry.status}
                       </span>
@@ -2277,11 +2274,10 @@ export default function MyEntriesPage() {
                           sortOrder: "asc",
                         })
                       }
-                      className={`flex-1 px-4 py-2 rounded-lg border transition-colors ${
-                        advancedFilters.sortOrder === "asc"
-                          ? "bg-primary text-primary-foreground border-primary"
-                          : "bg-background hover:bg-muted border-border"
-                      }`}
+                      className={`flex-1 px-4 py-2 rounded-lg border transition-colors ${advancedFilters.sortOrder === "asc"
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-background hover:bg-muted border-border"
+                        }`}
                     >
                       Ascending
                     </button>
@@ -2292,11 +2288,10 @@ export default function MyEntriesPage() {
                           sortOrder: "desc",
                         })
                       }
-                      className={`flex-1 px-4 py-2 rounded-lg border transition-colors ${
-                        advancedFilters.sortOrder === "desc"
-                          ? "bg-primary text-primary-foreground border-primary"
-                          : "bg-background hover:bg-muted border-border"
-                      }`}
+                      className={`flex-1 px-4 py-2 rounded-lg border transition-colors ${advancedFilters.sortOrder === "desc"
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-background hover:bg-muted border-border"
+                        }`}
                     >
                       Descending
                     </button>
@@ -2423,11 +2418,10 @@ export default function MyEntriesPage() {
                           )
                         }
                         placeholder="John"
-                        className={`w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 ${
-                          addEntryErrors.consumer_first_name
-                            ? "border-red-500"
-                            : ""
-                        }`}
+                        className={`w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 ${addEntryErrors.consumer_first_name
+                          ? "border-red-500"
+                          : ""
+                          }`}
                       />
                       {addEntryErrors.consumer_first_name && (
                         <p className="text-xs text-red-500 mt-1">
@@ -2450,11 +2444,10 @@ export default function MyEntriesPage() {
                           )
                         }
                         placeholder="Doe"
-                        className={`w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 ${
-                          addEntryErrors.consumer_last_name
-                            ? "border-red-500"
-                            : ""
-                        }`}
+                        className={`w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 ${addEntryErrors.consumer_last_name
+                          ? "border-red-500"
+                          : ""
+                          }`}
                       />
                       {/* {addEntryErrors.consumer_last_name && (
                           <p className="text-xs text-red-500 mt-1">{addEntryErrors.consumer_last_name}</p>
@@ -2477,9 +2470,8 @@ export default function MyEntriesPage() {
                         }
                         placeholder="555-123-4567"
                         maxLength={12}
-                        className={`w-full px-4 py-3 font-mono border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 ${
-                          addEntryErrors.phone_1 ? "border-red-500" : ""
-                        }`}
+                        className={`w-full px-4 py-3 font-mono border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 ${addEntryErrors.phone_1 ? "border-red-500" : ""
+                          }`}
                       />
                       {addEntryErrors.phone_1 && (
                         <p className="text-xs text-red-500 mt-1">
@@ -2500,9 +2492,8 @@ export default function MyEntriesPage() {
                         }
                         placeholder="555-987-6543"
                         maxLength={12}
-                        className={`w-full px-4 py-3 font-mono border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 ${
-                          addEntryErrors.phone_2 ? "border-red-500" : ""
-                        }`}
+                        className={`w-full px-4 py-3 font-mono border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 ${addEntryErrors.phone_2 ? "border-red-500" : ""
+                          }`}
                       />
                       {addEntryErrors.phone_2 && (
                         <p className="text-xs text-red-500 mt-1">
@@ -2659,11 +2650,10 @@ export default function MyEntriesPage() {
                 onDragLeave={handleDrag}
                 onDragOver={handleDrag}
                 onDrop={handleDrop}
-                className={`border-2 border-dashed rounded-xl p-8 text-center transition-all ${
-                  dragActive
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:border-primary/50"
-                }`}
+                className={`border-2 border-dashed rounded-xl p-8 text-center transition-all ${dragActive
+                  ? "border-primary bg-primary/5"
+                  : "border-border hover:border-primary/50"
+                  }`}
               >
                 <Upload className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
                 <p className="font-medium mb-2">
@@ -2805,11 +2795,10 @@ export default function MyEntriesPage() {
           <div className="bg-background rounded-2xl p-6 max-w-md w-full shadow-2xl">
             <div className="text-center mb-6">
               <div
-                className={`w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-4 ${
-                  uploadResults.failedCount === 0
-                    ? "bg-green-100"
-                    : "bg-yellow-100"
-                }`}
+                className={`w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-4 ${uploadResults.failedCount === 0
+                  ? "bg-green-100"
+                  : "bg-yellow-100"
+                  }`}
               >
                 {uploadResults.failedCount === 0 ? (
                   <CheckCircle className="h-8 w-8 text-green-600" />
@@ -2861,9 +2850,9 @@ export default function MyEntriesPage() {
         <RemovalRequestForm
           entry={selectedEntryForRemoval}
           currentUser={{
-            id: "current_agent_id", // This should come from auth context
-            name: "Current Agent",
-            email: "agent@example.com",
+            id: authService.getCurrentUser()?.id || "unknown",
+            name: `${authService.getCurrentUser()?.first_name || ""} ${authService.getCurrentUser()?.last_name || ""}`.trim() || "Current Agent",
+            email: authService.getCurrentUser()?.email || "agent@example.com",
           }}
           isOpen={removalRequestOpen}
           onClose={() => {

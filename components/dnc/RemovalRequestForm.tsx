@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { toast } from "react-toastify";
 import { DNCEntry } from "@/types/dnc";
 import { Textarea } from "../ui/textarea";
+import storageService from "@/services/storageService";
+import dncInternalService from "@/services/dncInternalService";
 
 interface RemovalRequestFormProps {
   entry: DNCEntry;
@@ -67,7 +69,7 @@ export function RemovalRequestForm({
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
-    
+
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       handleFiles(e.dataTransfer.files);
     }
@@ -81,7 +83,7 @@ export function RemovalRequestForm({
 
   const handleFiles = async (files: FileList) => {
     const filesArray = Array.from(files);
-    
+
     for (const file of filesArray) {
       // Validate file type
       if (!allowedTypes.includes(file.type)) {
@@ -101,24 +103,20 @@ export function RemovalRequestForm({
 
   const uploadFile = async (file: File) => {
     setUploading(true);
-    
-    try {
-      // Create a mock file upload - in production, this would upload to your storage service
-      const mockUpload = new Promise<UploadedFile>((resolve, reject) => {
-        setTimeout(() => {
-          // Simulate successful upload
-          const uploadedFile: UploadedFile = {
-            id: `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-            name: file.name,
-            size: file.size,
-            type: file.type,
-            url: URL.createObjectURL(file), // In production, this would be the actual file URL
-          };
-          resolve(uploadedFile);
-        }, 1000);
-      });
 
-      const uploadedFile = await mockUpload;
+    try {
+      // Use the storage service to upload the file
+      const key = `removal-requests/${currentUser.id}/${Date.now()}-${file.name}`;
+      const fileUrl = await storageService.uploadFile(file, key, ""); // Access token handled by axios interceptor/api
+
+      const uploadedFile: UploadedFile = {
+        id: `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        url: fileUrl,
+      };
+
       setUploadedFiles(prev => [...prev, uploadedFile]);
       toast.success(`File uploaded: ${file.name}`);
     } catch (error) {
@@ -133,25 +131,19 @@ export function RemovalRequestForm({
     setUploadedFiles(prev => prev.filter(file => file.id !== fileId));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!agentNotes.trim()) {
       toast.error("Please provide agent notes explaining the removal request");
       return;
     }
 
     const requestData = {
-      entry_id: entry.id,
-      entry_phone_number: entry.phone_1,
-      entry_first_name: entry.consumer_first_name,
-      entry_last_name: entry.consumer_last_name,
-      requested_by_id: currentUser.id,
-      requested_by_name: currentUser.name,
-      requested_by_email: currentUser.email,
+      internal_dnc_id: entry.id,
+      reason: "Other", // Defaulting to Other if no reason select is provided in UI yet
       agent_notes: agentNotes.trim(),
       proof_files: uploadedFiles.map(file => ({
-        id: file.id,
         name: file.name,
         size: file.size,
         type: file.type,
@@ -159,7 +151,15 @@ export function RemovalRequestForm({
       })),
     };
 
-    onSubmit(requestData);
+    try {
+      await dncInternalService.createRemovalRequest(requestData);
+      toast.success("Removal request submitted successfully");
+      onSubmit(requestData);
+      onClose();
+    } catch (error: any) {
+      console.error("Submission error:", error);
+      toast.error(error.message || "Failed to submit removal request");
+    }
   };
 
   const formatFileSize = (bytes: number) => {
@@ -256,11 +256,10 @@ export function RemovalRequestForm({
 
             {/* Upload Area */}
             <div
-              className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
-                dragActive
+              className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${dragActive
                   ? "border-blue-500 bg-blue-50"
                   : "border-gray-300 hover:border-gray-400"
-              }`}
+                }`}
               onDragEnter={handleDrag}
               onDragLeave={handleDrag}
               onDragOver={handleDrag}
@@ -336,8 +335,8 @@ export function RemovalRequestForm({
                   Compliance Notice
                 </h4>
                 <p className="text-xs text-amber-800 mt-1">
-                  This removal request will be reviewed by an administrator. 
-                  The entry will only be removed after approval. False or misleading 
+                  This removal request will be reviewed by an administrator.
+                  The entry will only be removed after approval. False or misleading
                   information may result in disciplinary action.
                 </p>
               </div>
