@@ -140,7 +140,7 @@ export function RemovalRequestForm({
     }
 
     const requestData = {
-      internal_dnc_id: entry.id,
+      internal_dnc_id: Number(entry.id),
       reason: "Other", // Defaulting to Other if no reason select is provided in UI yet
       agent_notes: agentNotes.trim(),
       proof_files: uploadedFiles.map(file => ({
@@ -257,8 +257,8 @@ export function RemovalRequestForm({
             {/* Upload Area */}
             <div
               className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${dragActive
-                  ? "border-blue-500 bg-blue-50"
-                  : "border-gray-300 hover:border-gray-400"
+                ? "border-blue-500 bg-blue-50"
+                : "border-gray-300 hover:border-gray-400"
                 }`}
               onDragEnter={handleDrag}
               onDragLeave={handleDrag}
