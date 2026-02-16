@@ -26,7 +26,7 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
   const fetchPermissions = async () => {
     try {
       setLoading(true);
-      
+
       // Check if user is logged in
       const token = localStorage.getItem('access_token');
       if (!token) {
@@ -38,10 +38,10 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
       // Check if user has pending terms to accept
       const acceptedTerms = localStorage.getItem('user_accepted_all_terms');
       const pendingTermsCount = parseInt(localStorage.getItem('pending_terms_count') || '0', 10);
-      
+
       // If terms are not accepted, skip API call and use cached permissions
       if (acceptedTerms === 'false' || pendingTermsCount > 0) {
-        
+
         // Try to use cached permissions if available
         const cachedPermissions = localStorage.getItem('user_permissions');
         if (cachedPermissions) {
@@ -53,7 +53,7 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
         } else {
           setPermissions({});
         }
-        
+
         setLoading(false);
         return;
       }
@@ -71,7 +71,7 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
       // Fetch fresh permissions from API (only if terms are accepted)
       const response = await permissionService.getCurrentUserPermissions();
       setPermissions(response.permissions);
-      
+
       // Cache permissions in localStorage
       localStorage.setItem('user_permissions', JSON.stringify(response.permissions));
     } catch (error) {
@@ -117,7 +117,7 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
         // Invalid cache, continue with API fetch
       }
     }
-    
+
     // No cached permissions or invalid cache, fetch from API
     fetchPermissions();
   }, []);
@@ -152,7 +152,7 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
       if (token) {
         fetchPermissions();
       }
-    }, 5 * 60 * 1000); // 5 minutes
+    }, 60 * 1000); // 1 minute
 
     return () => clearInterval(interval);
   }, []);

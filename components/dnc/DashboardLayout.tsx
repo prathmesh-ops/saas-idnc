@@ -1,11 +1,12 @@
 "use client";
 
-import { ReactNode, useState } from "react";
+import { ReactNode, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { LogOut, Menu, User, ChevronDown } from "lucide-react";
 import { toast } from "react-toastify";
 import authService from "@/services/authService";
+import { ComplianceUpdateModal } from "@/components/ComplianceUpdateModal"; // Import modal
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -24,6 +25,73 @@ export function DashboardLayout({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [showComplianceModal, setShowComplianceModal] = useState(false);
+  const [complianceNotificationData, setComplianceNotificationData] = useState<any>(null);
+
+  // Check compliance status
+  useEffect(() => {
+    // Skip check if already on terms acceptance page
+    if (typeof window !== 'undefined' && window.location.pathname.includes('/terms-acceptance')) {
+      return;
+    }
+
+    const checkCompliance = () => {
+      const userStr = localStorage.getItem("user");
+      const acceptedTerms = localStorage.getItem("user_accepted_all_terms");
+
+      if (userStr) {
+        try {
+          // If explicitly marked as not accepted or pending count > 0
+          const pendingCount = parseInt(localStorage.getItem("pending_terms_count") || "0", 10);
+
+          if (acceptedTerms === "false" || pendingCount > 0) {
+            // Check if we should show modal (to avoid spamming if user dismissed it temporarily)
+            const suppressed = localStorage.getItem("compliance_popup_suppressed");
+
+            if (!suppressed) {
+              setComplianceNotificationData({
+                notification: {
+                  title: "Action Required",
+                  body: "You have pending compliance terms to accept."
+                }
+              });
+              setShowComplianceModal(true);
+            } else {
+              // If suppressed but still pending, force redirect on main navigation
+              // strict enforcement
+              const isDashboard = window.location.pathname.includes('/dashboard');
+              if (isDashboard) {
+                router.replace("/dnc/agent/terms-acceptance");
+              }
+            }
+          }
+        } catch (e) {
+          console.error("Error checking compliance status", e);
+        }
+      }
+    };
+
+    // Check on mount and on route changes (handled by parent re-renders or Next.js router)
+    checkCompliance();
+
+    // Listen for custom event from API interceptor
+    const handleComplianceError = (event: CustomEvent) => {
+      const errorData = event.detail;
+      setComplianceNotificationData({
+        notification: {
+          title: errorData?.title || "Compliance Update",
+          body: errorData?.message || "Terms have been updated."
+        }
+      });
+      setShowComplianceModal(true);
+    };
+
+    window.addEventListener('compliancePending', handleComplianceError as EventListener);
+
+    return () => {
+      window.removeEventListener('compliancePending', handleComplianceError as EventListener);
+    };
+  }, [router]);
 
   const handleLogout = async () => {
     if (loggingOut) return;
@@ -152,9 +220,8 @@ export function DashboardLayout({
                       </span>
                     </div>
                     <ChevronDown
-                      className={`w-4 h-4 text-gray-500 transition-transform ${
-                        isDropdownOpen ? "rotate-180" : ""
-                      }`}
+                      className={`w-4 h-4 text-gray-500 transition-transform ${isDropdownOpen ? "rotate-180" : ""
+                        }`}
                     />
                   </button>
 
@@ -242,6 +309,12 @@ export function DashboardLayout({
           {children}
         </main>
       </div>
+      <ComplianceUpdateModal
+        isOpen={showComplianceModal}
+        onClose={() => setShowComplianceModal(false)}
+        notificationData={complianceNotificationData}
+        setShowComplianceModal={setShowComplianceModal}
+      />
     </div>
   );
 }

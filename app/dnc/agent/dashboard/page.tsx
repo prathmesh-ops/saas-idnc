@@ -452,21 +452,21 @@ export default function AgentDashboard() {
         {!complianceLoading && complianceBanner && (
           <div
             className={`rounded-xl p-4 sm:p-6 border shadow-md ${complianceBanner.pendingCompliance
-                ? "bg-[#BA2C2C]/10 border-[#BA2C2C]/30"
-                : "bg-gradient-to-r from-[#1F56A3]/10 to-[#192B42]/10 border-[#1F56A3]/30"
+              ? "bg-[#BA2C2C]/10 border-[#BA2C2C]/30"
+              : "bg-gradient-to-r from-[#1F56A3]/10 to-[#192B42]/10 border-[#1F56A3]/30"
               }`}
           >
             <div className="flex flex-col sm:flex-row sm:items-start gap-4">
               <div
                 className={`p-2 rounded-xl ${complianceBanner.pendingCompliance
-                    ? "bg-[#BA2C2C]/20"
-                    : "bg-[#1F56A3]/20"
+                  ? "bg-[#BA2C2C]/20"
+                  : "bg-[#1F56A3]/20"
                   }`}
               >
                 <Info
                   className={`h-5 w-5 ${complianceBanner.pendingCompliance
-                      ? "text-[#BA2C2C]"
-                      : "text-[#1F56A3]"
+                    ? "text-[#BA2C2C]"
+                    : "text-[#1F56A3]"
                     }`}
                 />
               </div>
@@ -516,7 +516,7 @@ export default function AgentDashboard() {
               <div
                 onClick={() => handleCardClick("entries")}
                 className="group cursor-pointer transform transition-all duration-300 hover:scale-105 hover:-translate-y-1"
-                title="Total phone numbers added to Internal DNC by the agent"
+                title="Total phone numbers added to Internal IDNC by the agent"
               >
                 <div className="relative overflow-hidden bg-gradient-to-br from-[#1F56A3]/10 to-white border border-[#1F56A3]/20 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
                   {/* Decorative gradient overlay */}
@@ -532,7 +532,7 @@ export default function AgentDashboard() {
                       {stats.totalEntriesAdded.toLocaleString()}
                     </h3>
                     <p className="text-sm font-medium text-[#1F56A3]">
-                      Total Entries Added
+                      Total IDNC Entries Added
                     </p>
                     <p className="text-xs text-[#7A7B7B] mt-2">vs last period</p>
                   </div>
@@ -544,7 +544,7 @@ export default function AgentDashboard() {
               <div
                 onClick={() => handleCardClick("verify")}
                 className="group cursor-pointer transform transition-all duration-300 hover:scale-105 hover:-translate-y-1"
-                title="Total numbers verified (Internal + National DNC)"
+                title="Total numbers verified (Internal IDNC + National DNC)"
               >
                 <div className="relative overflow-hidden bg-gradient-to-br from-[#FFC20E]/10 to-white border border-[#FFC20E]/20 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
                   {/* Decorative gradient overlay */}
@@ -655,10 +655,10 @@ export default function AgentDashboard() {
                   </div>
                   <div className="text-left flex-1">
                     <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#FFC20E] transition-colors">
-                      Verify Number
+                      Verify IDNC Number
                     </p>
                     <p className="text-xs text-[#7A7B7B] group-hover:text-[#FFC20E]/80 mt-1">
-                      Check against DNC registries
+                      Check against IDNC registries
                     </p>
                   </div>
                   <ChevronRight className="h-4 w-4 text-[#FFC20E] opacity-0 group-hover:opacity-100 transition-all duration-300" />
@@ -788,7 +788,7 @@ export default function AgentDashboard() {
                       <div className="text-left">
                         <p className="font-semibold">Verify Number</p>
                         <p className="text-xs opacity-90">
-                          Check against DNC registries
+                          Check against IDNC registries
                         </p>
                       </div>
                     </Button>
@@ -829,10 +829,10 @@ export default function AgentDashboard() {
                         <div className="flex items-center gap-4">
                           <div
                             className={`w-12 h-12 rounded-xl flex items-center justify-center shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:shadow-xl ${activity.activityType === "add"
-                                ? "bg-gradient-to-br from-[#1F56A3] to-[#192B42] !text-white"
-                                : activity.activityType === "verify"
-                                  ? "bg-gradient-to-br from-[#FFC20E] to-[#1F56A3] !text-white"
-                                  : "bg-gradient-to-br from-[#BA2C2C] to-[#1F56A3] !text-white"
+                              ? "bg-gradient-to-br from-[#1F56A3] to-[#192B42] !text-white"
+                              : activity.activityType === "verify"
+                                ? "bg-gradient-to-br from-[#FFC20E] to-[#1F56A3] !text-white"
+                                : "bg-gradient-to-br from-[#BA2C2C] to-[#1F56A3] !text-white"
                               }`}
                           >
                             {React.createElement(

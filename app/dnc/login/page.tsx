@@ -58,14 +58,14 @@ export default function LoginPage() {
     if (!trimmedEmail || !trimmedPassword) {
       setError("Please fill in all fields.");
       toast.error("Please fill in all fields.");
-      
+
       // Auto-focus on first empty field
       if (!trimmedEmail && emailRef.current) {
         emailRef.current.focus();
       } else if (!trimmedPassword && passwordRef.current) {
         passwordRef.current.focus();
       }
-      
+
       setLoading(false);
       return;
     }
@@ -139,8 +139,8 @@ export default function LoginPage() {
     },
     {
       icon: Shield,
-      title: "Manage DNC Lists",
-      description: "Add phone numbers to your Internal DNC registry individually or in bulk",
+      title: "Manage IDNC Lists",
+      description: "Add phone numbers to your Internal IDNC registry individually or in bulk",
       color: "from-[#FFC20E] to-[#1F56A3]",
       borderColor: "border-[#FFC20E]/20",
     },
@@ -174,7 +174,7 @@ export default function LoginPage() {
             <div className="flex items-center">
               <Image
                 src="/logo.png"
-                alt="DNC Logo"
+                alt="IDNC Logo"
                 width={170}
                 height={90}
                 className="h-28 w-auto"
@@ -203,7 +203,7 @@ export default function LoginPage() {
                   Sign In
                 </h1>
                 <p className="text-sm text-slate-600">
-                  Access your DNC compliance dashboard
+                  Access your IDNC compliance dashboard
                 </p>
               </div>
 

@@ -706,9 +706,16 @@ export default function InternalDNCPage() {
 
   const handleStatusChange = (entry: DNCEntry, action: "activate" | "deactivate" | "remove" | "recover") => {
     if (action === "remove") {
-      // Open deactivation request form instead of direct removal
-      setSelectedEntryForDeactivation(entry);
-      setDeactivationRequestOpen(true);
+      // detailed check for permission to decide flow
+      if (canAccess("dnc_internal_registry", "manage")) {
+        setEntryToUpdate(entry);
+        setStatusAction("remove");
+        setStatusDialogOpen(true);
+      } else {
+        // Open deactivation request form for non-admins
+        setSelectedEntryForDeactivation(entry);
+        setDeactivationRequestOpen(true);
+      }
     } else {
       // Keep existing behavior for other actions
       setEntryToUpdate(entry);
@@ -753,10 +760,14 @@ export default function InternalDNCPage() {
           successMessage = "Entry deactivated successfully";
           break;
         case "remove":
-          // This case should not happen anymore as remove now goes through request flow
-          newStatus = "removed";
-          successMessage = "Entry removed successfully";
-          break;
+          // Hard delete for admins
+          await dncInternalService.deleteEntry(parseInt(entryToUpdate.id));
+          toast.success("Entry permanently deleted");
+          setStatusDialogOpen(false);
+          setEntryToUpdate(null);
+          await fetchEntries(); // Refresh list to remove deleted item
+          await fetchStats();
+          return; // Exit early as we don't need update logic below
         case "recover":
           newStatus = "active";
           successMessage = "Entry recovered successfully";

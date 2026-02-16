@@ -404,6 +404,7 @@ export default function ActivityLogsPage() {
   const getActivityIcon = (type: string) => {
     switch (type) {
       case "create":
+      case "AGENT_CREATED":
         return FileText;
       case "update":
         return Edit;
@@ -412,6 +413,7 @@ export default function ActivityLogsPage() {
       case "verify":
         return CheckCircle;
       case "compliance":
+      case "compliance_accepted":
         return Shield;
       case "login":
       case "logout":
@@ -424,14 +426,16 @@ export default function ActivityLogsPage() {
   const getActivityColor = (type: string) => {
     switch (type) {
       case "create":
+      case "AGENT_CREATED":
         return "text-[#1F56A3] bg-[#1F56A3]/10";
       case "update":
         return "text-[#FFC20E] bg-[#FFC20E]/10";
       case "delete":
         return "text-[#BA2C2C] bg-[#BA2C2C]/10";
       case "verify":
-        return "text-[#1F56A3] bg-[#1F56A3]/10";
+        return "text-[#10B981] bg-[#10B981]/10";
       case "compliance":
+      case "compliance_accepted":
         return "text-[#FFC20E] bg-[#FFC20E]/10";
       case "login":
       case "logout":
@@ -1287,12 +1291,12 @@ export default function ActivityLogsPage() {
                                 </td>
                                 <td className="p-4 text-center">
                                   <span
-                                    className={`inline-flex items-center px-2.5 py-0.5 uppercase rounded-full text-xs font-bold shadow-sm ${activity.status === "success"
+                                    className={`inline-flex items-center px-2.5 py-0.5 uppercase rounded-full text-xs font-bold shadow-sm ${activity.status?.toLowerCase() === "success"
                                       ? "bg-green-100 text-green-800"
                                       : "bg-red-100 text-red-800"
                                       }`}
                                   >
-                                    {activity.status.toUpperCase()}
+                                    {activity.status?.toUpperCase()}
                                   </span>
                                 </td>
                                 <td className="p-4 text-center">

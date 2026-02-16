@@ -65,7 +65,7 @@ export function AdminSidebar({ activeView }: AdminSidebarProps | any) {
     },
     {
       id: "internal-dnc",
-      label: "Internal DNC",
+      label: "Internal IDNC",
       icon: Shield,
       gradient: "from-[#1F56A3] to-[#192B42]",
       iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#BA2C2C]/20",
@@ -86,7 +86,7 @@ export function AdminSidebar({ activeView }: AdminSidebarProps | any) {
     },
     {
       id: "fed-dnc",
-      label: "Fed DNC",
+      label: "Fed IDNC",
       icon: Database,
       gradient: "from-[#1F56A3] to-[#192B42]",
       iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#FFC20E]/20",

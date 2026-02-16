@@ -10,6 +10,7 @@ import { loginSuccess, setAuthLoading, setAuthError } from "@/store/actions/auth
 import { useTenant } from "@/app/tenant/TenantContext";
 import { cn } from "@/lib/utils";
 import authService from "@/services/authService";
+import permissionService from "@/services/permissionService";
 import { toast } from "react-toastify";
 
 const welcomeMessages = [
@@ -29,7 +30,7 @@ export default function LoginPage() {
   const router = useRouter();
   const dispatch = useDispatch();
   const { tenant } = useTenant();
-  
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -41,14 +42,14 @@ export default function LoginPage() {
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [shake, setShake] = useState(false);
   const [passwordInputFocused, setPasswordInputFocused] = useState(false);
-  
+
   // Refs for auto-focus
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
 
   // Rotating welcome messages
   useEffect(() => {
-      setCurrentMessageIndex((prev) => (prev + 1) % welcomeMessages.length);
+    setCurrentMessageIndex((prev) => (prev + 1) % welcomeMessages.length);
   }, []);
 
   // Email validation
@@ -63,10 +64,10 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     // Clear previous error
     setError("");
-    
+
     // Validate email first
     if (!email) {
       setError("Please enter your email address");
@@ -93,35 +94,68 @@ export default function LoginPage() {
     try {
       // Call real API
       const response = await authService.login({ email, password });
-      
+
       const { user, access_token, refresh_token, expires_in } = response;
 
       // Dispatch login success to Redux
       dispatch(loginSuccess(user, access_token, refresh_token, expires_in));
-      
+
       // Clear error state
       dispatch(setAuthError(null));
 
       // Redirect based on role
-  toast.success("Login successful");
-        if (user.role_code === "super_admin") {
-          router.push("/admin/dashboard");
-        } else if (user.organization_id) {
-          router.push("/dnc/dashboard");
-        } else {
-          router.push("/admin/dashboard");
-        }
+      // Check permissions for non-super-admin users to prevent broken dashboard access for unauthorized agents
+      // Super admins and Org admins bypass this check as they usually have full access
+      if (user.role_code !== "super_admin" && user.role_code !== "organization_admin") {
+        try {
+          // Fetch permissions for the logged-in user
+          const permResponse = await permissionService.getCurrentUserPermissions();
+          const permissions = permResponse.permissions;
 
-        
+          // Check if user has ANY permissions assigned
+          // If the permissions object is empty or null, they shouldn't access the dashboard
+          const hasPermissions = permissions && Object.keys(permissions).length > 0;
+
+          if (!hasPermissions) {
+            throw new Error("Access Denied: No permissions assigned to your account. Please contact your administrator.");
+          }
+        } catch (permError: any) {
+          console.error("Permission check failed:", permError);
+
+          // If it's our specific access denied error, relay it
+          // Otherwise generic message
+          const errorMessage = permError.message || "Failed to verify permissions.";
+
+          // Clear session since login invalid
+          authService.clearAuthData();
+
+          setError(errorMessage);
+          dispatch(setAuthError(errorMessage));
+          setLoading(false);
+          dispatch(setAuthLoading(false));
+          return;
+        }
+      }
+
+      toast.success("Login successful");
+      if (user.role_code === "super_admin") {
+        router.push("/admin/dashboard");
+      } else if (user.organization_id) {
+        router.push("/dnc/dashboard");
+      } else {
+        router.push("/admin/dashboard");
+      }
+
+
     } catch (err) {
       setFailedAttempts((prev) => prev + 1);
       setShake(true);
       setTimeout(() => setShake(false), 100);
-      
+
       const errorMessage = err instanceof Error ? err.message : "An error occurred. Please try again.";
       setError(errorMessage);
       dispatch(setAuthError(errorMessage));
-      
+
       setPassword("");
       setLoading(false);
       dispatch(setAuthLoading(false));
@@ -129,7 +163,7 @@ export default function LoginPage() {
       if (failedAttempts >= 2) {
         setError("Too many failed attempts. Please try again later.");
       }
-      
+
       // Focus on password field after failed login
       passwordRef.current?.focus();
     }
@@ -290,7 +324,7 @@ export default function LoginPage() {
 
             {/* Options Row */}
             <div className="flex items-center justify-end">
-              
+
               <a href="/forgot-password" className="text-sm text-primary hover:underline">
                 Forgot Password?
               </a>

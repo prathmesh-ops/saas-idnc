@@ -32,7 +32,7 @@ const menuItems = [
   },
   {
     id: "verify",
-    label: "Verify DNC",
+    label: "Verify IDNC",
     icon: Shield,
     gradient: "from-[#1F56A3] to-[#192B42]",
     iconBg: "bg-gradient-to-br from-[#192B42]/20 to-[#1F56A3]/20",
@@ -66,22 +66,14 @@ const menuItems = [
     href: "/dnc/agent/profile",
     requiredPermission: { module: "dnc_agents", permission: "view_own_profile" },
   },
-  {
-    id: "settings",
-    label: "Settings",
-    icon: Settings,
-    gradient: "from-[#1F56A3] to-[#192B42]",
-    iconBg: "bg-gradient-to-br from-[#7A7B7B]/20 to-[#444444]/20",
-    href: "/dnc/agent/settings",
-    requiredPermission: null, // Settings always accessible
-  },
+
 ];
 
-export function AgentSidebar({ 
-  activeView, 
-  onViewChange, 
-  isMobile = false, 
-  onCloseMobile 
+export function AgentSidebar({
+  activeView,
+  onViewChange,
+  isMobile = false,
+  onCloseMobile
 }: AgentSidebarProps) {
   const router = useRouter();
   const { hasPermission } = usePermissions();
@@ -130,53 +122,49 @@ export function AgentSidebar({
           </div>
         ) : (
           accessibleMenuItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = activeView === item.id;
-          
-          return (
-            <button
-              key={item.id}
-              onClick={() => handleNavigation(item.href, item.id)}
-              className={`group relative w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 overflow-hidden ${
-                isActive
+            const Icon = item.icon;
+            const isActive = activeView === item.id;
+
+            return (
+              <button
+                key={item.id}
+                onClick={() => handleNavigation(item.href, item.id)}
+                className={`group relative w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 overflow-hidden ${isActive
                   ? "bg-gradient-to-r " + item.gradient + " text-white shadow-lg scale-[1.02]"
                   : "text-white/70 hover:text-white hover:bg-white/10"
-              }`}
-            >
-              {/* Active state indicator */}
-              {isActive && (
-                <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-white rounded-r-full" />
-              )}
-              
-              {/* Icon container with flip animation */}
-              <div className={`relative flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-500 ${
-                isActive
+                  }`}
+              >
+                {/* Active state indicator */}
+                {isActive && (
+                  <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-white rounded-r-full" />
+                )}
+
+                {/* Icon container with flip animation */}
+                <div className={`relative flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-500 ${isActive
                   ? "bg-white/20 shadow-inner"
                   : item.iconBg
-              } group-hover:scale-105`}>
-                <div className="absolute inset-0 flex items-center justify-center transition-all duration-500 group-hover:opacity-0 group-hover:rotate-y-180">
-                  <Icon className={`w-5 h-5 transition-all duration-300 ${
-                    isActive ? "text-white" : "text-white/80"
-                  }`} />
+                  } group-hover:scale-105`}>
+                  <div className="absolute inset-0 flex items-center justify-center transition-all duration-500 group-hover:opacity-0 group-hover:rotate-y-180">
+                    <Icon className={`w-5 h-5 transition-all duration-300 ${isActive ? "text-white" : "text-white/80"
+                      }`} />
+                  </div>
+                  <div className="absolute inset-0 flex items-center justify-center opacity-0 rotate-y-180 transition-all duration-500 group-hover:opacity-100 group-hover:rotate-y-0">
+                    <Icon className="w-5 h-5 text-white" />
+                  </div>
                 </div>
-                <div className="absolute inset-0 flex items-center justify-center opacity-0 rotate-y-180 transition-all duration-500 group-hover:opacity-100 group-hover:rotate-y-0">
-                  <Icon className="w-5 h-5 text-white" />
-                </div>
-              </div>
-              
-              <span className={`text-sm font-medium transition-all duration-300 ${
-                isActive ? "text-white font-semibold" : "text-white/70 group-hover:text-white"
-              }`}>
-                {item.label}
-              </span>
-              
-              {/* Hover effect */}
-              {!isActive && (
-                <div className="absolute inset-0 bg-gradient-to-r from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-              )}
-            </button>
-          );
-        })
+
+                <span className={`text-sm font-medium transition-all duration-300 ${isActive ? "text-white font-semibold" : "text-white/70 group-hover:text-white"
+                  }`}>
+                  {item.label}
+                </span>
+
+                {/* Hover effect */}
+                {!isActive && (
+                  <div className="absolute inset-0 bg-gradient-to-r from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                )}
+              </button>
+            );
+          })
         )}
       </nav>
 
