@@ -24,20 +24,20 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
   const [notificationId, setNotificationId] = useState<string | null>(null); // Prevent duplicates
   const [isSessionInvalidated, setIsSessionInvalidated] = useState(false);
   const [isProcessingNotification, setIsProcessingNotification] = useState(false); // Global flag
-  
+
   useEffect(() => {
     // Register FCM token on component mount
     registerFcmToken();
-    
+
     // Set up notification listener
     setupNotificationListener();
-    
+
     // Set up tab focus detection
     setupTabFocusDetection();
-    
+
     // Set up API error handler
     setupApiErrorHandler();
-    
+
     // Set up service worker message listener
     setupServiceWorkerListener();
   }, []);
@@ -48,8 +48,9 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
       const user = localStorage.getItem('user');
       if (!user) return false;
       const userData = JSON.parse(user);
-      const role = userData?.role_code?.toLowerCase();
-      return role === 'organization_admin' || role === 'administrator' || role === 'super_admin';
+      const role = (userData?.role_code || userData?.role_name || '')?.toLowerCase();
+      // Only 'agent' role should see compliance popups
+      return role !== 'agent';
     } catch (error) {
       console.error('Error checking user role:', error);
       return false;
@@ -58,19 +59,19 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
 
   // Handle 403 COMPLIANCE_PENDING error - show popup without notification
   const handleCompliancePendingError = (errorData: any) => {
-    
+
     // Check if user is authenticated first
     const token = localStorage.getItem('access_token');
     const user = localStorage.getItem('user');
     if (!token || !user) {
       return;
     }
-    
+
     // Block ALL compliance features for admin users - CHECK FIRST
     if (isAdminUser()) {
       return;
     }
-    
+
     // Don't show popup during initial login - let auth-provider handle redirect to terms-acceptance
     if (typeof window !== 'undefined') {
       const currentPath = window.location.pathname;
@@ -82,34 +83,34 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
         return;
       }
     }
-    
+
     // Prevent if modal is already showing
     if (showComplianceModal) {
       return;
     }
-    
+
     // Prevent multiple simultaneous notifications
     if (isProcessingNotification) {
       return;
     }
-    
+
     setIsProcessingNotification(true);
-    
+
     // Clear terms acceptance flags when compliance error is received (for mid-session updates)
     localStorage.removeItem('user_accepted_all_terms');
     // Set pending terms count to trigger terms acceptance flow
     localStorage.setItem('pending_terms_count', '1');
-    
+
     // Set flag to prevent AuthProvider from redirecting to login (only when showing popup)
     localStorage.setItem('compliance_popup_showing', 'true');
-    
+
     // Show compliance modal immediately WITHOUT toast notification
     setComplianceNotificationData({
       notification: {
         title: errorData.title || 'Compliance Required',
         body: errorData.message || 'You have pending compliance terms to accept. Please review and accept the terms to continue.'
       },
-      data: { 
+      data: {
         type: 'compliance_update',
         reason: errorData.data?.reason || 'compliance_pending',
         requiresReLogin: errorData.data?.requiresReLogin || false,
@@ -117,7 +118,7 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
       }
     });
     setShowComplianceModal(true);
-    
+
     // Reset processing flag after delay
     setTimeout(() => {
       setIsProcessingNotification(false);
@@ -126,58 +127,58 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
 
   // Centralized function to handle all compliance notifications
   const handleComplianceNotification = (payload: any, source: string) => {
-    
+
     // Check if user is authenticated first
     const token = localStorage.getItem('access_token');
     const user = localStorage.getItem('user');
     if (!token || !user) {
       return;
     }
-    
+
     // Block ALL compliance features for admin users - CHECK FIRST
     if (isAdminUser()) {
       return;
     }
-    
+
     // Prevent if modal is already showing
     if (showComplianceModal) {
       return;
     }
-    
+
     // Prevent multiple simultaneous notifications
     if (isProcessingNotification) {
       return;
     }
-    
+
     // Generate unique notification ID to prevent duplicates
     const messageId = payload.messageId || payload.from || JSON.stringify(payload.data);
     if (notificationId === messageId) {
       return;
     }
-    
+
     setIsProcessingNotification(true);
     setNotificationId(messageId);
-    
+
     // Clear terms acceptance flags when compliance update is received
     localStorage.removeItem('user_accepted_all_terms');
     localStorage.removeItem('pending_terms_count');
-    
+
     // Set flag to prevent AuthProvider from redirecting to login
     localStorage.setItem('compliance_popup_showing', 'true');
-    
+
     const notificationTitle = payload.notification?.title || 'Compliance Update';
     const notificationBody = payload.notification?.body || 'Please review and accept the updated terms.';
-    
+
     // Show toast notification and modal simultaneously
     toast.warning(notificationTitle, {
       position: 'top-right',
       autoClose: 5000,
     });
-    
+
     // Show compliance modal immediately
     setComplianceNotificationData(payload);
     setShowComplianceModal(true);
-    
+
     // Show browser notification if permission granted
     if (Notification.permission === 'granted') {
       const notification = new Notification(notificationTitle, {
@@ -186,15 +187,15 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
         tag: 'compliance-update',
         requireInteraction: true,
       });
-      
+
       notification.onclick = () => {
         window.focus();
         notification.close();
       };
-      
+
       setShowComplianceModal(true);
     }
-    
+
     // Reset processing flag after delay
     setTimeout(() => {
       setIsProcessingNotification(false);
@@ -207,7 +208,7 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
           // Handle different notification types
           const payload = event.data.data;
           const { type, action } = payload.data || {};
-          
+
           // COMPLIANCE UPDATE - Use centralized handler
           if (type === 'compliance_update' || action === 'FORCE_TERMS_ACCEPT') {
             handleComplianceNotification(payload, 'service worker');
@@ -224,7 +225,7 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
       };
 
       navigator.serviceWorker.addEventListener('message', handleMessage);
-      
+
       return () => {
         navigator.serviceWorker.removeEventListener('message', handleMessage);
       };
@@ -238,7 +239,7 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
     //                                                                                                         Listen for custom API error events
     const handleApiError = (event: CustomEvent) => {
       const error = event.detail;
-      
+
       if (error.statusCode === 403 && error.error === 'SESSION_INVALIDATED') {
         handleSessionInvalidated(error);
       }
@@ -301,12 +302,12 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
       if (!token || !user) {
         return;
       }
-      
+
       // Block notifications for admin users
       if (isAdminUser()) {
         return;
       }
-      
+
       // Check if user has pending compliance terms
       const authToken = localStorage.getItem('access_token');
       if (!authToken) return;
@@ -322,7 +323,7 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
       // You can add an API call here to check compliance status
       // For now, we'll simulate a compliance check
       const hasPendingCompliance = localStorage.getItem('pending_compliance') === 'true';
-      
+
       if (hasPendingCompliance) {
         // Use centralized handler for consistency
         handleComplianceNotification({
@@ -332,14 +333,14 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
           },
           data: { type: 'compliance_update' }
         }, 'tab focus');
-        
+
         setHasShownTabNotification(true);
       }
     } catch (error) {
       console.error('Error checking compliance updates:', error);
     }
   };
-  
+
   /**
    * Setup foreground message listener with redirect logic
    */
@@ -348,10 +349,10 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
       onMessageListener()
         .then((payload: any) => {
           setNotification(payload);
-          
+
           // Handle different notification types
           const { type, action } = payload.data || {};
-          
+
           // COMPLIANCE UPDATE - Use centralized handler
           if (type === 'compliance_update' || action === 'FORCE_TERMS_ACCEPT') {
             handleComplianceNotification(payload, 'FCM foreground');
@@ -364,7 +365,7 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
           else if (type === 'compliance_reminder' || action === 'ACCEPT_TERMS') {
             handleComplianceNotification(payload, 'FCM foreground');
           }
-          
+
           // Listen for next message
           setupNotificationListener();
         })
@@ -376,7 +377,7 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
       console.error('Error setting up notification listener:', error);
     }
   };
-  
+
   /**
    * Handle compliance reminder - REDIRECT TO TERMS
    */
@@ -384,13 +385,13 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
     // Use centralized handler for consistency
     handleComplianceNotification(payload, 'compliance reminder');
   };
-  
+
   /**
    * Handle forced logout
    */
   const handleForcedLogout = (payload: any) => {
     const reason = payload.data?.reason || 'Your session has been invalidated. Please log in again.';
-    
+
     // Show notification
     if (Notification.permission === 'granted') {
       const notification = new Notification('Session Expired', {
@@ -399,23 +400,23 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
         requireInteraction: true
       });
     }
-    
+
     // Clear auth tokens
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
-    
+
     // Show toast
     toast.error(reason, {
       position: 'top-right',
       autoClose: 3000
     });
-    
+
     // Redirect to login
     setTimeout(() => {
       router.push('/login');
     }, 1000);
   };
-  
+
   /**
    * IMMEDIATE REDIRECT TO TERMS PAGE
    */
@@ -423,13 +424,13 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
     // Force redirect to terms-acceptance page
     router.replace('/dnc/agent/terms-acceptance');
   };
-  
+
   // Make the compliance error handler available globally for API error handling
   useEffect(() => {
     if (typeof window !== 'undefined') {
       (window as any).handleCompliancePendingError = handleCompliancePendingError;
     }
-    
+
     return () => {
       if (typeof window !== 'undefined') {
         delete (window as any).handleCompliancePendingError;
@@ -451,7 +452,7 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
           // Clear flag to allow AuthProvider to work normally
           localStorage.removeItem('compliance_popup_showing');
           console.log('Modal state cleared in parent');
-          
+
           // Force close after a delay to ensure it closes
           setTimeout(() => {
             setShowComplianceModal(false);

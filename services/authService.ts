@@ -147,6 +147,13 @@ class AuthService {
    * Check if user needs terms acceptance
    */
   needsTermsAcceptance(): boolean {
+    // Check role first - ONLY AGENTS need terms acceptance
+    const user = this.getCurrentUser();
+    const role = user?.role_code || user?.role_name;
+    if (role && role.toLowerCase() !== "agent") {
+      return false;
+    }
+
     const accepted = localStorage.getItem("user_accepted_all_terms");
     const pending = parseInt(localStorage.getItem("pending_terms_count") || "0", 10);
 

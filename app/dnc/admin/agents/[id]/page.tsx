@@ -80,6 +80,9 @@ interface AgentDetails {
   role_name: string;
   role_code: string;
   name?: string;
+  created_by_name?: string;
+  created_by_email?: string;
+  created_by_id?: string;
 }
 
 interface AgentData {
@@ -527,6 +530,33 @@ export default function AgentDetailsPage() {
                 </div>
               </div>
             </div>
+
+            {/* Admin Details */}
+            {(agent.created_by_name || agent.created_by_email) && (
+              <div className="bg-card border rounded-xl p-6 shadow-sm">
+                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                  <User className="w-5 h-5 text-[#1F56A3]" />
+                  Created By
+                </h3>
+                <div className="space-y-4">
+                  {agent.created_by_name && (
+                    <div>
+                      <label className="text-sm font-medium text-muted-foreground mb-1 block">Admin Name</label>
+                      <p className="font-medium">{agent.created_by_name}</p>
+                    </div>
+                  )}
+                  {agent.created_by_email && (
+                    <div>
+                      <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-1">
+                        <Mail className="w-4 h-4" />
+                        Admin Email
+                      </label>
+                      <p className="font-medium">{agent.created_by_email}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Activity Summary */}
             <div className="bg-card border rounded-xl p-6 shadow-sm col-span-1 lg:col-span-3">

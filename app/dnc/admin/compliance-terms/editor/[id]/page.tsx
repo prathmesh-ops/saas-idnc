@@ -806,7 +806,6 @@ export default function ComplianceEditorPage() {
           </div>
         )}
       </div>
-    </div>
     </DashboardLayout >
   );
 }
