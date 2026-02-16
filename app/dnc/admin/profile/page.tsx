@@ -1,87 +1,140 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { User, Mail, Shield, Building, Clock, CheckCircle2, AlertCircle } from "lucide-react";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
-import { ComingSoonFeature } from "@/components/common/ComingSoonFeature";
-import { User, Settings, Clock, Shield, Key } from "lucide-react";
 import { AdminSidebar } from "@/components/admin-sidebar";
+import authService from "@/services/authService";
+import { User as UserType } from "@/store/actions/authActions";
+import { format } from "date-fns";
 
 export default function AdminProfilePage() {
-  const [showComingSoon, setShowComingSoon] = useState(true); // Default to coming soon
+  const [user, setUser] = useState<UserType | null>(null);
+
+  useEffect(() => {
+    const currentUser = authService.getCurrentUser();
+    setUser(currentUser);
+  }, []);
+
+  if (!user) {
+    return null;
+  }
+
+  const roleName = user.role_code || user.role_name || "Administrator";
 
   return (
     <DashboardLayout
       title="Admin Profile"
-      subtitle="Manage your admin account and system settings"
-      sidebar={<AdminSidebar />}
+      subtitle="View and manage your account details"
+      sidebar={<AdminSidebar activeView="profile" />}
     >
-      <div className="space-y-6">
-        {/* Toggle Button */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <h2 className="text-2xl font-bold text-foreground">
-              {showComingSoon ? "Admin Profile" : "My Profile"}
-            </h2>
-            {showComingSoon && (
-              <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-semibold bg-[#FFC20E]/10 text-[#FFC20E]">
-                Coming Soon
-              </span>
-            )}
+      <div className="max-w-4xl mx-auto space-y-8">
+        {/* Header Section */}
+        <div className="relative overflow-hidden bg-gradient-to-r from-[#192B42] to-[#1F56A3] rounded-3xl p-8 sm:p-12 shadow-2xl">
+          <div className="relative z-10 flex flex-col sm:flex-row items-center gap-8">
+            <div className="w-32 h-32 bg-white/10 backdrop-blur-md border border-white/20 rounded-full flex items-center justify-center text-white text-5xl font-bold shadow-inner group transition-transform hover:scale-105">
+              {user.first_name?.[0]?.toUpperCase()}
+              {user.last_name?.[0]?.toUpperCase()}
+            </div>
+            <div className="text-center sm:text-left space-y-2">
+              <h1 className="text-3xl sm:text-4xl font-bold text-white tracking-tight">
+                {user.first_name} {user.last_name}
+              </h1>
+              <div className="flex flex-wrap justify-center sm:justify-start items-center gap-3">
+                <span className="px-4 py-1.5 bg-white/20 backdrop-blur-sm rounded-full text-white text-sm font-medium border border-white/10">
+                  {roleName.charAt(0).toUpperCase() + roleName.slice(1)}
+                </span>
+                <span className="flex items-center gap-2 text-white/80 text-sm">
+                  <Mail className="w-4 h-4" />
+                  {user.email}
+                </span>
+              </div>
+            </div>
           </div>
-          {/* <button
-            onClick={() => setShowComingSoon(!showComingSoon)}
-            className="px-4 py-2 text-sm font-medium rounded-lg border border-[#1F56A3]/30 bg-white hover:bg-[#1F56A3]/5 transition-colors flex items-center gap-2"
-          >
-            {showComingSoon ? (
-              <>
-                <User className="w-4 h-4" />
-                Show Current View
-              </>
-            ) : (
-              <>
-                <Clock className="w-4 h-4" />
-                Show Coming Soon
-              </>
-            )}
-          </button> */}
+
+          {/* Decorative Elements */}
+          <div className="absolute -top-24 -right-24 w-64 h-64 bg-white/5 rounded-full blur-3xl animate-pulse" />
+          <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-[#FFC20E]/10 rounded-full blur-3xl" />
         </div>
 
-        {/* {showComingSoon ? (
-          <ComingSoonFeature
-            title="Admin Profile"
-            description="Manage your admin account information, security settings, and system preferences. This feature will be available soon."
-            icon={User}
-          />
-        ) : ( */}
-        <div className="text-center py-12 border-2 border-dashed border-[#1F56A3]/20 rounded-xl bg-gradient-to-br from-[#F8F9FA] to-white">
-          <div className="flex items-center justify-center gap-4 mb-4">
-            <User className="w-16 h-16 text-[#1F56A3]/30" />
-            <Shield className="w-12 h-12 text-[#1F56A3]/20" />
-          </div>
-          <h4 className="text-lg font-semibold text-[#192B42] mb-2">
-            Admin Profile Management
-          </h4>
-          <p className="text-[#7A7B7B] mb-6 max-w-md mx-auto">
-            View and manage your admin profile information, security settings,
-            and system access preferences.
-          </p>
-          <div className="flex flex-col items-center gap-3">
-            <div className="flex items-center gap-2 text-sm text-[#1F56A3] font-medium">
-              <div className="w-2 h-2 bg-[#1F56A3] rounded-full animate-pulse"></div>
-              Profile and account management
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          {/* Account Information */}
+          <section className="bg-card border rounded-3xl p-8 shadow-sm hover:shadow-md transition-shadow">
+            <div className="flex items-center gap-3 mb-8">
+              <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-2xl">
+                <User className="w-6 h-6 text-[#1F56A3]" />
+              </div>
+              <h2 className="text-xl font-bold text-foreground">Account Information</h2>
             </div>
-            <div className="flex items-center gap-2 text-sm text-[#1F56A3] font-medium">
-              <Key className="w-4 h-4" />
-              Security and authentication settings
+
+            <div className="space-y-6">
+              <InfoRow label="Full Name" value={`${user.first_name} ${user.last_name}`} />
+              <InfoRow label="Email Address" value={user.email} />
+              <InfoRow label="Role" value={roleName || "N/A"} icon={<Shield className="w-4 h-4" />} />
+              <InfoRow label="User ID" value={`ID-${user.id}`} />
             </div>
-            <div className="flex items-center gap-2 text-sm text-[#1F56A3] font-medium">
-              <Settings className="w-4 h-4" />
-              System preferences and notifications
+          </section>
+
+          {/* Status & Organization */}
+          <section className="bg-card border rounded-3xl p-8 shadow-sm hover:shadow-md transition-shadow">
+            <div className="flex items-center gap-3 mb-8">
+              <div className="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-2xl">
+                <Building className="w-6 h-6 text-[#FFC20E]" />
+              </div>
+              <h2 className="text-xl font-bold text-foreground">Organization & Status</h2>
             </div>
-          </div>
+
+            <div className="space-y-6">
+              <InfoRow
+                label="Account Status"
+                value={user.is_active ? "Active" : "Inactive"}
+                badge={user.is_active ? "success" : "error"}
+              />
+              <InfoRow
+                label="Verification"
+                value={user.is_verified ? "Verified" : "Unverified"}
+                badge={user.is_verified ? "success" : "warning"}
+              />
+              <InfoRow
+                label="Organization ID"
+                value={user.organization_id?.toString() || "No Organization"}
+              />
+              {user.created_at && (
+                <InfoRow
+                  label="Member Since"
+                  value={format(new Date(user.created_at), "MMMM dd, yyyy")}
+                  icon={<Clock className="w-4 h-4" />}
+                />
+              )}
+            </div>
+          </section>
         </div>
-        {/* )} */}
       </div>
     </DashboardLayout>
+  );
+}
+
+function InfoRow({ label, value, icon, badge }: { label: string; value: string; icon?: React.ReactNode; badge?: "success" | "warning" | "error" }) {
+  return (
+    <div className="flex flex-col space-y-1.5 pt-4 border-t first:border-t-0 first:pt-0">
+      <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">{label}</span>
+      <div className="flex items-center gap-2">
+        {icon && <span className="text-muted-foreground">{icon}</span>}
+        {badge ? (
+          <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ring-1 ring-inset ${badge === "success"
+              ? "bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-900/30 dark:text-green-400"
+              : badge === "warning"
+                ? "bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-900/30 dark:text-amber-400"
+                : "bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-900/30 dark:text-red-400"
+            }`}>
+            {badge === "success" && <CheckCircle2 className="w-3.5 h-3.5 mr-1" />}
+            {badge === "error" && <AlertCircle className="w-3.5 h-3.5 mr-1" />}
+            {value}
+          </span>
+        ) : (
+          <span className="text-lg font-medium text-foreground">{value}</span>
+        )}
+      </div>
+    </div>
   );
 }

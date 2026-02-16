@@ -106,6 +106,7 @@ export function AdminSidebar({ activeView }: AdminSidebarProps | any) {
       // Activity Logs are available to all admin roles (including Sub-Admin)
       allowedRoles: ['all']
     },
+
     {
       id: "compliance-terms",
       label: "Compliance",
