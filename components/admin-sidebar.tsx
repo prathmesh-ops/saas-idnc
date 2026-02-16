@@ -75,12 +75,12 @@ export function AdminSidebar({ activeView }: AdminSidebarProps | any) {
       allowedRoles: ['all']
     },
     {
-      id: "removal-requests",
-      label: "Removal Requests",
+      id: "deactivation-requests",
+      label: "Deactivation Requests",
       icon: Clock,
       gradient: "from-[#BA2C2C] to-[#192B42]",
       iconBg: "bg-gradient-to-br from-[#BA2C2C]/20 to-[#192B42]/20",
-      href: "/dnc/admin/removal-requests",
+      href: "/dnc/admin/deactivation-requests",
       permission: { module: 'dnc_internal_registry', action: 'view' },
       allowedRoles: ['all']
     },

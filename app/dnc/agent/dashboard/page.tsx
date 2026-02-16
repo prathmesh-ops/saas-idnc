@@ -128,16 +128,16 @@ export default function AgentDashboard() {
       if (Object.keys(permissions).length === 0) {
         return;
       }
-      
+
       const hasAnyPermission = Object.values(permissions).some(
         module => Object.values(module).some(perm => perm === true)
       );
-      
+
       if (!hasAnyPermission) {
         router.push('/dnc/agent/no-access');
       }
     };
-    
+
     checkPermissions();
   }, [permissions, router]);
 
@@ -231,8 +231,7 @@ export default function AgentDashboard() {
 
       // Fetch recent activities
       const activitiesResponse = await api.get(
-        `/dnc/agent/recent-activity?page=${currentPage}&limit=10${
-          searchQuery ? `&search=${searchQuery}` : ""
+        `/dnc/agent/recent-activity?page=${currentPage}&limit=10${searchQuery ? `&search=${searchQuery}` : ""
         }`
       );
       if (activitiesResponse.data) {
@@ -452,26 +451,23 @@ export default function AgentDashboard() {
         {/* Compliance Reminder Banner */}
         {!complianceLoading && complianceBanner && (
           <div
-            className={`rounded-xl p-4 sm:p-6 border shadow-md ${
-              complianceBanner.pendingCompliance
+            className={`rounded-xl p-4 sm:p-6 border shadow-md ${complianceBanner.pendingCompliance
                 ? "bg-[#BA2C2C]/10 border-[#BA2C2C]/30"
                 : "bg-gradient-to-r from-[#1F56A3]/10 to-[#192B42]/10 border-[#1F56A3]/30"
-            }`}
+              }`}
           >
             <div className="flex flex-col sm:flex-row sm:items-start gap-4">
               <div
-                className={`p-2 rounded-xl ${
-                  complianceBanner.pendingCompliance
+                className={`p-2 rounded-xl ${complianceBanner.pendingCompliance
                     ? "bg-[#BA2C2C]/20"
                     : "bg-[#1F56A3]/20"
-                }`}
+                  }`}
               >
                 <Info
-                  className={`h-5 w-5 ${
-                    complianceBanner.pendingCompliance
+                  className={`h-5 w-5 ${complianceBanner.pendingCompliance
                       ? "text-[#BA2C2C]"
                       : "text-[#1F56A3]"
-                  }`}
+                    }`}
                 />
               </div>
               <div className="flex-1">
@@ -647,330 +643,329 @@ export default function AgentDashboard() {
               </div>
             </div>
 
-          <div className={quickActionsGridClass}>
-            {canQuickVerify && (
-              <Button
-                onClick={() => handleQuickAction("verify")}
-                className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#FFC20E]/10 to-white hover:from-white hover:to-white border border-[#FFC20E]/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
-                variant="outline"
-              >
-                <div className="p-3 bg-gradient-to-br from-[#FFC20E] to-[#1F56A3] rounded-xl shadow-sm group-hover:shadow-md group-hover:scale-110 transition-all duration-300">
-                  <Search className="h-5 w-5 text-white" />
-                </div>
-                <div className="text-left flex-1">
-                  <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#FFC20E] transition-colors">
-                    Verify Number
-                  </p>
+            <div className={quickActionsGridClass}>
+              {canQuickVerify && (
+                <Button
+                  onClick={() => handleQuickAction("verify")}
+                  className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#FFC20E]/10 to-white hover:from-white hover:to-white border border-[#FFC20E]/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
+                  variant="outline"
+                >
+                  <div className="p-3 bg-gradient-to-br from-[#FFC20E] to-[#1F56A3] rounded-xl shadow-sm group-hover:shadow-md group-hover:scale-110 transition-all duration-300">
+                    <Search className="h-5 w-5 text-white" />
+                  </div>
+                  <div className="text-left flex-1">
+                    <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#FFC20E] transition-colors">
+                      Verify Number
+                    </p>
                     <p className="text-xs text-[#7A7B7B] group-hover:text-[#FFC20E]/80 mt-1">
-                    Check against DNC registries
-                  </p>
-                </div>
+                      Check against DNC registries
+                    </p>
+                  </div>
                   <ChevronRight className="h-4 w-4 text-[#FFC20E] opacity-0 group-hover:opacity-100 transition-all duration-300" />
-              </Button>
-            )}
-            {canQuickAdd && (
-              <Button
-                onClick={() => handleQuickAction("add")}
-                className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#1F56A3]/10 to-white hover:from-white hover:to-white border border-[#1F56A3]/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
-                variant="outline"
-              >
-                <div className="p-3 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl shadow-sm group-hover:shadow-md group-hover:scale-110 transition-all duration-300">
-                  <Plus className="h-5 w-5 text-white" />
-                </div>
-                <div className="text-left flex-1">
-                  <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#1F56A3] transition-colors">
-                    Add to IDNC
-                  </p>
+                </Button>
+              )}
+              {canQuickAdd && (
+                <Button
+                  onClick={() => handleQuickAction("add")}
+                  className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#1F56A3]/10 to-white hover:from-white hover:to-white border border-[#1F56A3]/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
+                  variant="outline"
+                >
+                  <div className="p-3 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl shadow-sm group-hover:shadow-md group-hover:scale-110 transition-all duration-300">
+                    <Plus className="h-5 w-5 text-white" />
+                  </div>
+                  <div className="text-left flex-1">
+                    <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#1F56A3] transition-colors">
+                      Add to IDNC
+                    </p>
                     <p className="text-xs text-[#7A7B7B] group-hover:text-[#1F56A3]/80 mt-1">
-                    Add new IDNC entry
-                  </p>
-                </div>
+                      Add new IDNC entry
+                    </p>
+                  </div>
                   <ChevronRight className="h-4 w-4 text-[#1F56A3] opacity-0 group-hover:opacity-100 transition-all duration-300" />
-              </Button>
-            )}
-            {canQuickBulkUpload && (
-              <Button
-                onClick={() => handleQuickAction("bulk")}
+                </Button>
+              )}
+              {canQuickBulkUpload && (
+                <Button
+                  onClick={() => handleQuickAction("bulk")}
                   className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#BA2C2C]/10 to-white hover:from-white hover:to-white border border-[#BA2C2C]/30 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
-                variant="outline"
-              >
+                  variant="outline"
+                >
                   <div className="p-3 bg-gradient-to-br from-[#BA2C2C] to-[#1F56A3] rounded-xl shadow-sm group-hover:shadow-md group-hover:scale-110 transition-all duration-300">
-                  <Upload className="h-5 w-5 text-white" />
-                </div>
-                <div className="text-left flex-1">
+                    <Upload className="h-5 w-5 text-white" />
+                  </div>
+                  <div className="text-left flex-1">
                     <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#BA2C2C] transition-colors">
-                    Bulk Upload
-                  </p>
+                      Bulk Upload
+                    </p>
                     <p className="text-xs text-[#7A7B7B] group-hover:text-[#BA2C2C]/80 mt-1">
                       Upload CSV file
-                  </p>
-                </div>
+                    </p>
+                  </div>
                   <ChevronRight className="h-4 w-4 text-[#BA2C2C] opacity-0 group-hover:opacity-100 transition-all duration-300" />
-              </Button>
-            )}
-            {canQuickMyEntries && (
-              <Button
-                onClick={() => handleQuickAction("entries")}
+                </Button>
+              )}
+              {canQuickMyEntries && (
+                <Button
+                  onClick={() => handleQuickAction("entries")}
                   className="w-full justify-start gap-4 p-4 h-auto bg-gradient-to-r from-[#7A7B7B]/10 to-white hover:from-white hover:to-white border border-[#7A7B7B]/30 rounded-xl shadow-md hover:shadow-none duration-300 group"
-                variant="outline"
-              >
+                  variant="outline"
+                >
                   <div className="p-3 bg-gradient-to-br from-[#7A7B7B] to-[#1F56A3] rounded-xl shadow-sm group-hover:scale-110 duration-300">
-                  <FileText className="h-5 w-5 text-white" />
-                </div>
-                <div className="text-left flex-1">
+                    <FileText className="h-5 w-5 text-white" />
+                  </div>
+                  <div className="text-left flex-1">
                     <p className="font-semibold text-sm text-[#192B42] group-hover:text-[#1F56A3]">
-                    My Entries
-                  </p>
+                      My Entries
+                    </p>
                     <p className="text-xs text-[#7A7B7B] group-hover:text-[#1F56A3]/80 mt-1">
                       View all entries
-                  </p>
-                </div>
+                    </p>
+                  </div>
                   <ChevronRight className="h-4 w-4 text-[#7A7B7B] opacity-0 group-hover:opacity-100 duration-300" />
-              </Button>
-            )}
-          </div>
-
-          {/* Additional Info */}
-        </div>
-        )}
-        {/* Enhanced Recent Activities Section - Full Width Modern Design */}
-        
-          <div className="bg-gradient-to-br from-white to-[#F8FAFC] border border-[#1F56A3]/20 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden">
-            {/* Enhanced Header */}
-            <div className="bg-gradient-to-r from-[#1F56A3]/5 to-[#192B42]/5 border-b border-[#1F56A3]/20 p-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="p-3 bg-gradient-to-br from-[#1F56A3]/20 to-[#192B42]/20 rounded-2xl shadow-md relative">
-                    <div className="absolute inset-0 bg-gradient-to-br from-[#1F56A3]/5 to-[#192B42]/5 rounded-xl animate-pulse"></div>
-                    <Activity className="w-6 h-6 text-[#1F56A3] relative z-10" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold bg-gradient-to-r from-[#192B42] to-[#1F56A3] bg-clip-text text-transparent">
-                      Recent Activities
-                    </h3>
-                    <p className="text-sm text-[#7A7B7B] mt-1">
-                      Your latest actions and their results
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-4">
-                  <div className="text-right">
-                    <p className="text-2xl font-bold text-[#1F56A3]">
-                      {recentActivities.length}
-                    </p>
-                    <p className="text-xs text-[#7A7B7B]">Total Activities</p>
-                  </div>
-                  <div className="w-px h-12 bg-gradient-to-b from-[#1F56A3]/20 to-transparent"></div>
-                </div>
-              </div>
+                </Button>
+              )}
             </div>
 
-            <div className="p-6">
-              {activitiesLoading ? (
-                <ActivitiesSkeleton />
-              ) : recentActivities.length === 0 ? (
-                <div className="text-center py-16">
-                  <div className="p-4 bg-gradient-to-br from-[#F8FAFC] to-white rounded-full w-24 h-24 mx-auto mb-6 flex items-center justify-center shadow-inner border border-[#1F56A3]/20">
-                    <Activity className="h-12 w-12 text-[#7A7B7B]/50" />
-                  </div>
-                  <h4 className="text-xl font-bold text-[#192B42] mb-3">
-                    No recent activity yet
-                  </h4>
-                  <p className="text-sm text-[#7A7B7B] max-w-md mx-auto mb-8">
-                    Start by verifying numbers or adding entries to see your
-                    activity here.
-                  </p>
-                  <div className="flex gap-4 justify-center">
-                    {hasPermission("dnc_verification", "verify") && (
-                      <Button
-                        onClick={() => handleQuickAction("verify")}
-                        className="gap-3 !px-6 h-18 !py-3 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
-                      >
-                        <div className="p-2 bg-white/20 rounded-lg">
-                          <Search className="h-5 w-5 text-white" />
-                        </div>
-                        <div className="text-left">
-                          <p className="font-semibold">Verify Number</p>
-                          <p className="text-xs opacity-90">
-                            Check against DNC registries
-                          </p>
-                        </div>
-                      </Button>
-                    )}
-                    {hasPermission("dnc_entries", "create") && (
-                      <Button
-                        onClick={() => handleQuickAction("add")}
-                        variant="outline"
-                        className="gap-3 !px-6 h-18 !py-3 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
-                      >
-                        <div className="p-2 bg-white/10 rounded-lg">
-                          <Plus className="h-5 w-5 text-white" />
-                        </div>
-                        <div className="text-left">
-                          <p className="font-semibold">Add New Entry</p>
-                          <p className="text-xs opacity-90">
-                            Create new IDNC entry
-                          </p>
-                        </div>
-                      </Button>
-                    )}
-                  </div>
+            {/* Additional Info */}
+          </div>
+        )}
+        {/* Enhanced Recent Activities Section - Full Width Modern Design */}
+
+        <div className="bg-gradient-to-br from-white to-[#F8FAFC] border border-[#1F56A3]/20 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden">
+          {/* Enhanced Header */}
+          <div className="bg-gradient-to-r from-[#1F56A3]/5 to-[#192B42]/5 border-b border-[#1F56A3]/20 p-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-gradient-to-br from-[#1F56A3]/20 to-[#192B42]/20 rounded-2xl shadow-md relative">
+                  <div className="absolute inset-0 bg-gradient-to-br from-[#1F56A3]/5 to-[#192B42]/5 rounded-xl animate-pulse"></div>
+                  <Activity className="w-6 h-6 text-[#1F56A3] relative z-10" />
                 </div>
-              ) : (
-                <div className="space-y-4">
-                  {/* Enhanced Activity Cards */}
-                  {recentActivities.map((activity, index) => (
-                    <div
-                      key={activity.id}
-                      className="group relative bg-gradient-to-r from-white to-[#F8FAFC] border border-[#1F56A3]/10 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 hover:border-[#1F56A3]/25 cursor-pointer overflow-hidden"
-                      onClick={() => {
-                        console.log("Activity clicked:", activity.id);
-                      }}
+                <div>
+                  <h3 className="text-xl font-bold bg-gradient-to-r from-[#192B42] to-[#1F56A3] bg-clip-text text-transparent">
+                    Recent Activities
+                  </h3>
+                  <p className="text-sm text-[#7A7B7B] mt-1">
+                    Your latest actions and their results
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="text-right">
+                  <p className="text-2xl font-bold text-[#1F56A3]">
+                    {recentActivities.length}
+                  </p>
+                  <p className="text-xs text-[#7A7B7B]">Total Activities</p>
+                </div>
+                <div className="w-px h-12 bg-gradient-to-b from-[#1F56A3]/20 to-transparent"></div>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-6">
+            {activitiesLoading ? (
+              <ActivitiesSkeleton />
+            ) : recentActivities.length === 0 ? (
+              <div className="text-center py-16">
+                <div className="p-4 bg-gradient-to-br from-[#F8FAFC] to-white rounded-full w-24 h-24 mx-auto mb-6 flex items-center justify-center shadow-inner border border-[#1F56A3]/20">
+                  <Activity className="h-12 w-12 text-[#7A7B7B]/50" />
+                </div>
+                <h4 className="text-xl font-bold text-[#192B42] mb-3">
+                  No recent activity yet
+                </h4>
+                <p className="text-sm text-[#7A7B7B] max-w-md mx-auto mb-8">
+                  Start by verifying numbers or adding entries to see your
+                  activity here.
+                </p>
+                <div className="flex gap-4 justify-center">
+                  {hasPermission("dnc_verification", "verify") && (
+                    <Button
+                      onClick={() => handleQuickAction("verify")}
+                      className="gap-3 !px-6 h-18 !py-3 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
                     >
-                      {/* Activity Header */}
-                      <div className="p-5 border-b border-[#1F56A3]/8 bg-gradient-to-r from-[#F8FAFC]/30 to-transparent">
-                        <div className="flex items-start justify-between">
-                          <div className="flex items-center gap-4">
-                            <div
-                              className={`w-12 h-12 rounded-xl flex items-center justify-center shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:shadow-xl ${
-                                activity.activityType === "add"
-                                  ? "bg-gradient-to-br from-[#1F56A3] to-[#192B42] !text-white"
-                                  : activity.activityType === "verify"
+                      <div className="p-2 bg-white/20 rounded-lg">
+                        <Search className="h-5 w-5 text-white" />
+                      </div>
+                      <div className="text-left">
+                        <p className="font-semibold">Verify Number</p>
+                        <p className="text-xs opacity-90">
+                          Check against DNC registries
+                        </p>
+                      </div>
+                    </Button>
+                  )}
+                  {hasPermission("dnc_entries", "create") && (
+                    <Button
+                      onClick={() => handleQuickAction("add")}
+                      variant="outline"
+                      className="gap-3 !px-6 h-18 !py-3 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
+                    >
+                      <div className="p-2 bg-white/10 rounded-lg">
+                        <Plus className="h-5 w-5 text-white" />
+                      </div>
+                      <div className="text-left">
+                        <p className="font-semibold">Add New Entry</p>
+                        <p className="text-xs opacity-90">
+                          Create new IDNC entry
+                        </p>
+                      </div>
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {/* Enhanced Activity Cards */}
+                {recentActivities.map((activity, index) => (
+                  <div
+                    key={activity.id}
+                    className="group relative bg-gradient-to-r from-white to-[#F8FAFC] border border-[#1F56A3]/10 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 hover:border-[#1F56A3]/25 cursor-pointer overflow-hidden"
+                    onClick={() => {
+                      console.log("Activity clicked:", activity.id);
+                    }}
+                  >
+                    {/* Activity Header */}
+                    <div className="p-5 border-b border-[#1F56A3]/8 bg-gradient-to-r from-[#F8FAFC]/30 to-transparent">
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-4">
+                          <div
+                            className={`w-12 h-12 rounded-xl flex items-center justify-center shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:shadow-xl ${activity.activityType === "add"
+                                ? "bg-gradient-to-br from-[#1F56A3] to-[#192B42] !text-white"
+                                : activity.activityType === "verify"
                                   ? "bg-gradient-to-br from-[#FFC20E] to-[#1F56A3] !text-white"
                                   : "bg-gradient-to-br from-[#BA2C2C] to-[#1F56A3] !text-white"
                               }`}
-                            >
-                              {React.createElement(
-                                getActivityIcon(activity.activityType),
-                                { className: "w-6 h-6 text-white" }
+                          >
+                            {React.createElement(
+                              getActivityIcon(activity.activityType),
+                              { className: "w-6 h-6 text-white" }
+                            )}
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              <h4 className="font-bold text-[#192B42] uppercase">
+                                {activity.activityType === "add"
+                                  ? "ENTRY ADDED"
+                                  : activity.activityType === "verify"
+                                    ? "NUMBER VERIFIED"
+                                    : activity.activityType.toUpperCase()}
+                              </h4>
+                              {index === 0 && (
+                                <div className="px-2 py-1 bg-[#FFC20E]/20 text-[#FFC20E] text-xs font-semibold rounded-full border border-[#FFC20E]/30">
+                                  Latest
+                                </div>
                               )}
                             </div>
-                            <div>
-                              <div className="flex items-center gap-2 mb-1">
-                                <h4 className="font-bold text-[#192B42] capitalize">
-                                  {activity.activityType === "add"
-                                    ? "Entry Added"
-                                    : activity.activityType === "verify"
-                                    ? "Number Verified"
-                                    : activity.activityType}
-                                </h4>
-                                {index === 0 && (
-                                  <div className="px-2 py-1 bg-[#FFC20E]/20 text-[#FFC20E] text-xs font-semibold rounded-full border border-[#FFC20E]/30">
-                                    Latest
-                                  </div>
-                                )}
-                              </div>
-                              <p className="text-sm text-[#7A7B7B]">
-                                {new Date(activity.timestamp).toLocaleString(
-                                  "en-US",
-                                  {
-                                    month: "short",
-                                    day: "numeric",
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                    hour12: true,
-                                  }
-                                )}
-                              </p>
-                            </div>
+                            <p className="text-sm text-[#7A7B7B]">
+                              {new Date(activity.timestamp).toLocaleString(
+                                "en-US",
+                                {
+                                  month: "short",
+                                  day: "numeric",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                  hour12: true,
+                                }
+                              )}
+                            </p>
                           </div>
                         </div>
                       </div>
-
-                      {/* Activity Content */}
-                      <div className="p-5">
-                        <div className="flex flex-row gap-6">
-                          {/* Phone Number */}
-                          <div className="flex items-center gap-3 flex-1">
-                            <div
-                              className={`w-8 h-8 ${getActivityColor(
-                                activity.activityType
-                              )} rounded-lg flex items-center justify-center flex-shrink-0`}
-                            >
-                              <Phone className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <p className="text-xs text-[#7A7B7B] uppercase tracking-wider">
-                                Phone Number
-                              </p>
-                              <p className="font-semibold text-[#192B42]">
-                                {activity.phoneNumber}
-                              </p>
-                            </div>
-                          </div>
-
-                          {/* Consumer Info */}
-                          <div className="flex items-center gap-3 flex-1">
-                            <div
-                              className={`w-8 h-8 ${getActivityColor(
-                                activity.activityType
-                              )} rounded-lg flex items-center justify-center flex-shrink-0`}
-                            >
-                              <User className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <p className="text-xs text-[#7A7B7B] uppercase tracking-wider">
-                                Consumer Name
-                              </p>
-                              <p className="font-semibold text-[#192B42]">
-                                {activity.consumerName}
-                              </p>
-                            </div>
-                          </div>
-
-                          {/* Status */}
-                          <div className="flex items-center gap-3 flex-1">
-                            <div
-                              className={`w-8 h-8 ${getActivityColor(
-                                activity.activityType
-                              )} rounded-lg flex items-center justify-center flex-shrink-0`}
-                            >
-                              <CheckCircle className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <p className="text-xs text-[#7A7B7B] uppercase tracking-wider">
-                                Status
-                              </p>
-                              <p className="font-semibold capitalize">
-                                {activity.status}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Summary */}
-                        <div className="mt-4">
-                          <div className="flex items-start gap-3">
-                            <div
-                              className={`w-8 h-8 ${getActivityColor(
-                                activity.activityType
-                              )} rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5`}
-                            >
-                              {React.createElement(
-                                getActivityIcon(activity.activityType),
-                                { className: "w-4 h-4" }
-                              )}
-                            </div>
-                            <div className="flex-1">
-                              <p className="text-xs text-[#7A7B7B] uppercase tracking-wider">
-                                Summary
-                              </p>
-                              <p className="text-sm text-[#7A7B7B] mt-1 bg-gradient-to-r from-[#F8FAFC] to-white p-3 rounded-lg border border-[#1F56A3]/10">
-                                {activity.summary}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Hover Effect Overlay */}
-                      <div className="absolute inset-0 bg-gradient-to-r from-[#1F56A3]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
+
+                    {/* Activity Content */}
+                    <div className="p-5">
+                      <div className="flex flex-row gap-6">
+                        {/* Phone Number */}
+                        <div className="flex items-center gap-3 flex-1">
+                          <div
+                            className={`w-8 h-8 ${getActivityColor(
+                              activity.activityType
+                            )} rounded-lg flex items-center justify-center flex-shrink-0`}
+                          >
+                            <Phone className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <p className="text-xs text-[#7A7B7B] uppercase tracking-wider">
+                              Phone Number
+                            </p>
+                            <p className="font-semibold text-[#192B42]">
+                              {activity.phoneNumber}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Consumer Info */}
+                        <div className="flex items-center gap-3 flex-1">
+                          <div
+                            className={`w-8 h-8 ${getActivityColor(
+                              activity.activityType
+                            )} rounded-lg flex items-center justify-center flex-shrink-0`}
+                          >
+                            <User className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <p className="text-xs text-[#7A7B7B] uppercase tracking-wider">
+                              Consumer Name
+                            </p>
+                            <p className="font-semibold text-[#192B42]">
+                              {activity.consumerName}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Status */}
+                        <div className="flex items-center gap-3 flex-1">
+                          <div
+                            className={`w-8 h-8 ${getActivityColor(
+                              activity.activityType
+                            )} rounded-lg flex items-center justify-center flex-shrink-0`}
+                          >
+                            <CheckCircle className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <p className="text-xs text-[#7A7B7B] uppercase tracking-wider">
+                              Status
+                            </p>
+                            <p className="font-semibold uppercase">
+                              {activity.status.toUpperCase()}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Summary */}
+                      <div className="mt-4">
+                        <div className="flex items-start gap-3">
+                          <div
+                            className={`w-8 h-8 ${getActivityColor(
+                              activity.activityType
+                            )} rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5`}
+                          >
+                            {React.createElement(
+                              getActivityIcon(activity.activityType),
+                              { className: "w-4 h-4" }
+                            )}
+                          </div>
+                          <div className="flex-1">
+                            <p className="text-xs text-[#7A7B7B] uppercase tracking-wider">
+                              Summary
+                            </p>
+                            <p className="text-sm text-[#7A7B7B] mt-1 bg-gradient-to-r from-[#F8FAFC] to-white p-3 rounded-lg border border-[#1F56A3]/10">
+                              {activity.summary}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Hover Effect Overlay */}
+                    <div className="absolute inset-0 bg-gradient-to-r from-[#1F56A3]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
+        </div>
       </div>
     </AgentLayout>
   );

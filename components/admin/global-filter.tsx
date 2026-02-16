@@ -47,9 +47,9 @@ export function GlobalFilter({
   showStatusFilter = true,
   showActivityTypeFilter = true,
   statusOptions = [
-    { value: "all", label: "All Status" },
-    { value: "active", label: "Active" },
-    { value: "inactive", label: "Inactive" },
+    { value: "all", label: "ALL STATUS" },
+    { value: "active", label: "ACTIVE" },
+    { value: "inactive", label: "INACTIVE" },
   ],
   activityTypeOptions = [
     { value: "all", label: "All Types" },
@@ -85,16 +85,16 @@ export function GlobalFilter({
     const emailPattern = /^[\w\.-]+@[\w\.-]+\.[a-zA-Z]{2,}$/;
     const namePattern = /^[a-zA-Z\s\-\.']+$/;
     const generalPattern = /^[\w\s\-\.@]+$/;
-    
+
     // For phone numbers, also accept plain digits (without hyphens)
     const plainDigitsPattern = /^[\d]+$/;
-    
-    return value === '' || 
-           phonePattern.test(value) || 
-           plainDigitsPattern.test(value) || 
-           emailPattern.test(value) || 
-           namePattern.test(value) || 
-           generalPattern.test(value);
+
+    return value === '' ||
+      phonePattern.test(value) ||
+      plainDigitsPattern.test(value) ||
+      emailPattern.test(value) ||
+      namePattern.test(value) ||
+      generalPattern.test(value);
   };
 
   const handleStartDateChange = (value: string) => {
@@ -227,7 +227,7 @@ export function GlobalFilter({
               type="date"
               value={filters.endDate || ""}
               onChange={(e) => handleEndDateChange(e.target.value)}
-              max={new Date().toISOString().split("T")[0] }
+              max={new Date().toISOString().split("T")[0]}
               min={filters.startDate || ""}
               placeholder="End Date"
               className="bg-background hover:border-primary/50 focus:border-primary transition-all"

@@ -38,7 +38,7 @@ import api from "@/services/api";
 import { toast } from "react-toastify";
 import { usePermissions } from "@/contexts/PermissionContext";
 import { AgentLayout } from "@/components/agent/AgentLayout";
-import { RemovalRequestForm } from "@/components/dnc/RemovalRequestForm";
+import { DeactivationRequestForm } from "@/components/dnc/DeactivationRequestForm";
 import { DNCEntry } from "@/types/dnc";
 import { SearchFilter } from "@/components/admin/SearchFilter";
 import authService from "@/services/authService";
@@ -130,10 +130,10 @@ export default function MyEntriesPage() {
   const [showBulkUpload, setShowBulkUpload] = useState(false);
   const [csvFile, setCsvFile] = useState<File | null>(null);
 
-  // Removal Request State
-  const [removalRequestOpen, setRemovalRequestOpen] = useState(false);
-  const [selectedEntryForRemoval, setSelectedEntryForRemoval] = useState<DNCEntry | null>(null);
-  const [submittingRemovalRequest, setSubmittingRemovalRequest] = useState(false);
+  // Deactivation Request State
+  const [deactivationRequestOpen, setDeactivationRequestOpen] = useState(false);
+  const [selectedEntryForDeactivation, setSelectedEntryForDeactivation] = useState<DNCEntry | null>(null);
+  const [submittingDeactivationRequest, setSubmittingDeactivationRequest] = useState(false);
   const [parsedEntries, setParsedEntries] = useState<
     Array<{
       consumer_first_name: string;
@@ -396,20 +396,20 @@ export default function MyEntriesPage() {
     }
   };
 
-  const handleRemovalRequestSubmit = async (formData: {
+  const handleDeactivationRequestSubmit = async (formData: {
     agent_notes: string;
     proof_files: File[];
   }) => {
-    if (!selectedEntryForRemoval) return;
+    if (!selectedEntryForDeactivation) return;
 
-    setSubmittingRemovalRequest(true);
+    setSubmittingDeactivationRequest(true);
 
     try {
       // Create FormData for file upload
       const requestFormData = new FormData();
 
       // Add request data
-      requestFormData.append('entry_id', selectedEntryForRemoval.id);
+      requestFormData.append('entry_id', selectedEntryForDeactivation.id);
       requestFormData.append('agent_notes', formData.agent_notes);
 
       // Add proof files
@@ -417,24 +417,24 @@ export default function MyEntriesPage() {
         requestFormData.append(`proof_file_${index}`, file);
       });
 
-      // Submit removal request
-      const response = await api.post('/removal-requests', requestFormData, {
+      // Submit deactivation request
+      const response = await api.post('/deactivation-requests', requestFormData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
       });
 
-      toast.success('Removal request submitted successfully. Admin will review it shortly.');
-      setRemovalRequestOpen(false);
-      setSelectedEntryForRemoval(null);
+      toast.success('Deactivation request submitted successfully. Admin will review it shortly.');
+      setDeactivationRequestOpen(false);
+      setSelectedEntryForDeactivation(null);
 
       // Refresh entries to show any status changes
       fetchEntries();
     } catch (error: any) {
-      console.error('Failed to submit removal request:', error);
-      toast.error(error?.response?.data?.message || 'Failed to submit removal request');
+      console.error('Failed to submit deactivation request:', error);
+      toast.error(error?.response?.data?.message || 'Failed to submit deactivation request');
     } finally {
-      setSubmittingRemovalRequest(false);
+      setSubmittingDeactivationRequest(false);
     }
   };
 
@@ -444,12 +444,12 @@ export default function MyEntriesPage() {
     const entry = entries.find((e) => e.id === toggleStatusId);
     if (!entry) return;
 
-    const newStatus = entry.status === "active" ? "inactive" : "active";
+    const newStatus: 'active' | 'inactive' | 'removed' = entry.status === "active" ? "inactive" : "active";
 
-    // If trying to deactivate, open removal request form instead
+    // If trying to deactivate, open deactivation request form instead
     if (entry.status === "active" && newStatus === "inactive") {
-      setSelectedEntryForRemoval(entry);
-      setRemovalRequestOpen(true);
+      setSelectedEntryForDeactivation(entry);
+      setDeactivationRequestOpen(true);
       setToggleStatusId(null);
       return;
     }
@@ -1128,7 +1128,7 @@ export default function MyEntriesPage() {
               subtitle="Currently active"
             />
             <StatCard
-              title="Removed Entries"
+              title="Deactivated Entries"
               value={statistics.removed}
               icon={X}
               gradient="from-[#BA2C2C] to-[#192B42]"
@@ -1414,11 +1414,11 @@ export default function MyEntriesPage() {
                         </td>
                         <td className="p-4 text-center">
                           {/* Show Pending Removal status if applicable */}
-                          {entry.removal_request_status === "pending" ? (
+                          {entry.deactivation_request_status === "pending" ? (
                             <div className="flex flex-col items-center gap-2">
                               <span className="inline-flex items-center gap-1.5 uppercase px-3 py-1.5 rounded-full text-xs font-bold bg-amber-500 text-white border-2 border-amber-600 shadow-sm">
                                 <Clock className="w-1.5 h-1.5" />
-                                PENDING REMOVAL
+                                PENDING DEACTIVATION
                               </span>
                               <span className="text-xs text-gray-500">Admin reviewing</span>
                             </div>
@@ -1430,6 +1430,11 @@ export default function MyEntriesPage() {
                               </span>
                               <span className="text-xs text-gray-500">IDNC Entry</span>
                             </div>
+                          ) : entry.status === "inactive" ? (
+                            <span className="inline-flex items-center gap-1.5 uppercase px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
+                              <div className="w-1.5 h-1.5 rounded-full bg-amber-500"></div>
+                              INACTIVE
+                            </span>
                           ) : (
                             <span className="inline-flex items-center gap-1.5 uppercase px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400">
                               <div className="w-1.5 h-1.5 rounded-full bg-gray-500"></div>
@@ -1464,18 +1469,18 @@ export default function MyEntriesPage() {
                             {hasPermission("dnc_entries", "update") && (
                               <button
                                 onClick={() => setToggleStatusId(entry.id)}
-                                disabled={entry.removal_request_status === "pending"}
-                                className={`p-2 rounded-lg transition-all duration-200 group/btn ${entry.removal_request_status === "pending"
+                                disabled={entry.deactivation_request_status === "pending"}
+                                className={`p-2 rounded-lg transition-all duration-200 group/btn ${entry.deactivation_request_status === "pending"
                                   ? "opacity-50 cursor-not-allowed"
                                   : entry.status === "active"
                                     ? "hover:bg-yellow-100 dark:hover:bg-yellow-900/30"
                                     : "hover:bg-green-100 dark:hover:bg-green-900/30"
                                   }`}
                                 title={
-                                  entry.removal_request_status === "pending"
-                                    ? "Removal request pending"
+                                  entry.deactivation_request_status === "pending"
+                                    ? "Deactivation request pending"
                                     : entry.status === "active"
-                                      ? "Request Removal"
+                                      ? "Request Deactivation"
                                       : "Activate"
                                 }
                               >
@@ -1807,12 +1812,12 @@ export default function MyEntriesPage() {
           <div className="bg-card border rounded-2xl max-w-md w-full p-6 shadow-2xl animate-in zoom-in-95 duration-200">
             <h2 className="text-xl font-bold mb-2">
               {entries.find((e) => e.id === toggleStatusId)?.status === "active"
-                ? "Request Entry Removal"
+                ? "Request Entry Deactivation"
                 : "Activate Entry"}
             </h2>
             <p className="text-muted-foreground mb-6">
               {entries.find((e) => e.id === toggleStatusId)?.status === "active"
-                ? "This will submit a removal request for admin review. You'll need to provide supporting documents and notes explaining why this entry should be removed."
+                ? "This will submit a deactivation request for admin review. You'll need to provide supporting documents and notes explaining why this entry should be deactivated."
                 : "Are you sure you want to activate this entry? It will be marked as active."}
             </p>
             <div className="flex gap-3 justify-end">
@@ -1838,7 +1843,7 @@ export default function MyEntriesPage() {
                   <>
                     {entries.find((e) => e.id === toggleStatusId)?.status ===
                       "active"
-                      ? "Request Removal"
+                      ? "Request Deactivation"
                       : "Activate"}
                   </>
                 )}
@@ -2845,22 +2850,22 @@ export default function MyEntriesPage() {
         </div>
       )}
 
-      {/* Removal Request Form */}
-      {selectedEntryForRemoval && (
-        <RemovalRequestForm
-          entry={selectedEntryForRemoval}
+      {/* Deactivation Request Form */}
+      {selectedEntryForDeactivation && (
+        <DeactivationRequestForm
+          entry={selectedEntryForDeactivation}
           currentUser={{
             id: authService.getCurrentUser()?.id || "unknown",
             name: `${authService.getCurrentUser()?.first_name || ""} ${authService.getCurrentUser()?.last_name || ""}`.trim() || "Current Agent",
             email: authService.getCurrentUser()?.email || "agent@example.com",
           }}
-          isOpen={removalRequestOpen}
+          isOpen={deactivationRequestOpen}
           onClose={() => {
-            setRemovalRequestOpen(false);
-            setSelectedEntryForRemoval(null);
+            setDeactivationRequestOpen(false);
+            setSelectedEntryForDeactivation(null);
           }}
-          onSubmit={handleRemovalRequestSubmit}
-          loading={submittingRemovalRequest}
+          onSubmit={handleDeactivationRequestSubmit}
+          loading={submittingDeactivationRequest}
         />
       )}
     </>

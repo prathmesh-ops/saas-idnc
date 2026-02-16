@@ -1,6 +1,6 @@
 // Notification service for admin alerts
 export interface NotificationData {
-  type: "removal_request" | "other";
+  type: "deactivation_request" | "other";
   title: string;
   message: string;
   data?: any;
@@ -39,12 +39,12 @@ class NotificationService {
   private async sendEmailNotification(notification: NotificationData): Promise<void> {
     // Mock email service - replace with actual implementation
     const emailData = this.formatEmailNotification(notification);
-    
+
     console.log("Email notification data:", emailData);
-    
+
     // In production, you would use your email service here:
     // await emailService.send(emailData);
-    
+
     // Mock implementation
     return new Promise((resolve) => {
       setTimeout(() => {
@@ -57,12 +57,12 @@ class NotificationService {
   private async sendRealTimeNotification(notification: NotificationData): Promise<void> {
     // Mock real-time notification - replace with WebSocket or push notification service
     console.log("Real-time notification:", notification);
-    
+
     // In production, you would:
     // 1. Send via WebSocket to connected admin clients
     // 2. Send push notification via service like Firebase Cloud Messaging
     // 3. Update in-app notification center
-    
+
     return new Promise((resolve) => {
       setTimeout(() => {
         console.log(`Real-time notification sent to admins`);
@@ -84,7 +84,7 @@ class NotificationService {
     };
 
     console.log("Notification logged:", logEntry);
-    
+
     // In production, save to database:
     // await db.collection('notification_logs').insertOne(logEntry);
   }
@@ -95,14 +95,14 @@ class NotificationService {
     let textBody = "";
 
     switch (notification.type) {
-      case "removal_request":
+      case "deactivation_request":
         const requestData = notification.data;
-        subject = `New DNC Entry Removal Request - ${requestData?.entry_first_name} ${requestData?.entry_last_name}`;
-        
+        subject = `New DNC Entry Deactivation Request - ${requestData?.entry_first_name} ${requestData?.entry_last_name}`;
+
         htmlBody = `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <div style="background: linear-gradient(135deg, #1F56A3, #192B42); color: white; padding: 20px; border-radius: 8px 8px 0 0;">
-              <h1 style="margin: 0; font-size: 24px;">DNC Removal Request</h1>
+              <h1 style="margin: 0; font-size: 24px;">DNC Deactivation Request</h1>
               <p style="margin: 5px 0 0 0; opacity: 0.9;">Action Required: Review Request</p>
             </div>
             
@@ -125,30 +125,29 @@ class NotificationService {
                 <div style="margin: 15px 0;">
                   <h3 style="color: #333;">Supporting Documents (${requestData.proof_files.length}):</h3>
                   <ul style="margin: 10px 0; padding-left: 20px;">
-                    ${requestData.proof_files.map((file: any) => 
-                      `<li style="margin: 5px 0;">📎 ${file.name} (${this.formatFileSize(file.size)})</li>`
-                    ).join('')}
+                    ${requestData.proof_files.map((file: any) =>
+          `<li style="margin: 5px 0;">📎 ${file.name} (${this.formatFileSize(file.size)})</li>`
+        ).join('')}
                   </ul>
                 </div>
               ` : ''}
               
               <div style="text-align: center; margin: 25px 0;">
-                <a href="${process.env.NEXT_PUBLIC_APP_URL}/dnc/admin/removal-requests" 
-                   style="background: linear-gradient(135deg, #1F56A3, #192B42); color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">
-                  Review Request Now
+                <a href="${process.env.NEXT_PUBLIC_APP_URL}/dnc/admin/deactivation-requests" 
+                   style="display: inline-block; background: #BA2C2C; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold;">
+                  Review Request
                 </a>
               </div>
             </div>
-            
-            <div style="background: #f0f0f0; padding: 15px; text-align: center; border-radius: 0 0 8px 8px; font-size: 12px; color: #666;">
-              <p style="margin: 0;">This is an automated message from the IDNC Compliance System.</p>
-              <p style="margin: 5px 0 0 0;">Please do not reply to this email.</p>
+            <div style="padding: 20px; background: #f8fafc; text-align: center; color: #64748b; font-size: 14px;">
+              Please review this request at: ${process.env.NEXT_PUBLIC_APP_URL}/dnc/admin/deactivation-requests
+            </div>  <p style="margin: 5px 0 0 0;">Please do not reply to this email.</p>
             </div>
           </div>
         `;
-        
+
         textBody = `
-DNC Entry Removal Request - Action Required
+DNC Entry Deactivation Request - Action Required
 
 Request Details:
 - Entry Name: ${requestData?.entry_first_name} ${requestData?.entry_last_name}
@@ -159,13 +158,13 @@ Request Details:
 Agent Notes:
 ${requestData?.agent_notes}
 
-${requestData?.proof_files && requestData.proof_files.length > 0 ? 
-  `Supporting Documents (${requestData.proof_files.length}):\n${requestData.proof_files.map((file: any) => 
-    `- ${file.name} (${this.formatFileSize(file.size)})`
-  ).join('\n')}` : ''
-}
+${requestData?.proof_files && requestData.proof_files.length > 0 ?
+            `Supporting Documents (${requestData.proof_files.length}):\n${requestData.proof_files.map((file: any) =>
+              `- ${file.name} (${this.formatFileSize(file.size)})`
+            ).join('\n')}` : ''
+          }
 
-Please review this request at: ${process.env.NEXT_PUBLIC_APP_URL}/dnc/admin/removal-requests
+Please review this request at: ${process.env.NEXT_PUBLIC_APP_URL}/dnc/admin/deactivation-requests
 
 This is an automated message from the IDNC Compliance System.
         `;
@@ -210,20 +209,20 @@ This is an automated message from the IDNC Compliance System.
       "compliance@company.com",
       "supervisor@company.com"
     ];
-    
+
     console.log(`Getting admin recipients for tenant: ${tenantId}`);
     return mockAdmins;
   }
 
-  // Specific method for removal request notifications
-  async sendRemovalRequestNotification(requestData: any): Promise<void> {
+  // Specific method for deactivation request notifications
+  async sendDeactivationRequestNotification(requestData: any): Promise<void> {
     const tenantId = requestData.tenant_id;
     const recipients = await this.getAdminRecipients(tenantId);
 
     const notification: NotificationData = {
-      type: "removal_request",
-      title: `New DNC Removal Request: ${requestData.entry_first_name} ${requestData.entry_last_name}`,
-      message: `A new removal request has been submitted for DNC entry ${requestData.entry_phone_number}. Please review and approve or reject.`,
+      type: "deactivation_request",
+      title: `New DNC Deactivation Request: ${requestData.entry_first_name} ${requestData.entry_last_name}`,
+      message: `A new deactivation request has been submitted for DNC entry ${requestData.entry_phone_number}. Please review and approve or reject.`,
       data: requestData,
       recipients,
     };

@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 
-// Mock removal requests database
-const REMOVAL_REQUESTS: Record<string, any[]> = {
+// Mock deactivation requests database
+const DEACTIVATION_REQUESTS: Record<string, any[]> = {
   tenant_default: [],
   tenant_1: [],
   tenant_2: [],
@@ -43,46 +43,38 @@ export async function PATCH(
     }
 
     // Find the request
-    const requests = REMOVAL_REQUESTS[tenantId] || [];
+    const requests = DEACTIVATION_REQUESTS[tenantId] || [];
     const requestIndex = requests.findIndex((req) => req.id === requestId);
 
     if (requestIndex === -1) {
       return NextResponse.json(
-        { error: "Removal request not found" },
+        { error: "Deactivation request not found" },
         { status: 404 }
       );
     }
 
-    const removalRequest = requests[requestIndex];
+    const deactivationRequest = requests[requestIndex];
 
     // Verify request belongs to this tenant
-    if (removalRequest.tenant_id !== tenantId) {
+    if (deactivationRequest.tenant_id !== tenantId) {
       return NextResponse.json(
         { error: "Unauthorized - Request belongs to different tenant" },
         { status: 403 }
       );
     }
 
-    // Verify request is still pending
-    if (removalRequest.status !== "pending") {
-      return NextResponse.json(
-        { error: "Request has already been processed" },
-        { status: 409 }
-      );
-    }
-
     // Update request status
-    removalRequest.status = action;
-    removalRequest.reviewed_at = new Date().toISOString();
-    removalRequest.reviewed_by_id = admin_id;
-    removalRequest.reviewed_by_name = admin_name;
-    removalRequest.admin_notes = admin_notes || null;
-    removalRequest.updated_at = new Date().toISOString();
+    deactivationRequest.status = action;
+    deactivationRequest.reviewed_at = new Date().toISOString();
+    deactivationRequest.reviewed_by_id = admin_id;
+    deactivationRequest.reviewed_by_name = admin_name;
+    deactivationRequest.admin_notes = admin_notes || null;
+    deactivationRequest.updated_at = new Date().toISOString();
 
-    // If approved, actually remove/archive the DNC entry
+    // If approved, actually deactivate the DNC entry
     if (action === "approve") {
       const entries = DNC_ENTRIES[tenantId] || [];
-      const entryIndex = entries.findIndex((e) => e.id === removalRequest.entry_id);
+      const entryIndex = entries.findIndex((e) => e.id === deactivationRequest.entry_id);
 
       if (entryIndex === -1) {
         return NextResponse.json(
@@ -99,21 +91,21 @@ export async function PATCH(
         );
       }
 
-      // Remove the entry (could also archive instead of delete)
-      entries.splice(entryIndex, 1);
+      // Deactivate the entry
+      entries[entryIndex].status = "inactive";
     }
 
     // TODO: Send notification to requesting agent about the decision
     // This would integrate with your notification service
 
     return NextResponse.json({
-      message: `Removal request ${action}d successfully`,
-      request: removalRequest,
+      message: `Deactivation request ${action}d successfully`,
+      request: deactivationRequest,
     });
   } catch (error) {
-    console.error("Removal request review error:", error);
+    console.error("Deactivation request review error:", error);
     return NextResponse.json(
-      { error: "Failed to process removal request" },
+      { error: "Failed to process deactivation request" },
       { status: 500 }
     );
   }
@@ -137,18 +129,18 @@ export async function GET(
     const requestId = params.id;
 
     // Find the request
-    const requests = REMOVAL_REQUESTS[tenantId] || [];
-    const removalRequest = requests.find((req) => req.id === requestId);
+    const requests = DEACTIVATION_REQUESTS[tenantId] || [];
+    const deactivationRequest = requests.find((req) => req.id === requestId);
 
-    if (!removalRequest) {
+    if (!deactivationRequest) {
       return NextResponse.json(
-        { error: "Removal request not found" },
+        { error: "Deactivation request not found" },
         { status: 404 }
       );
     }
 
     // Verify request belongs to this tenant
-    if (removalRequest.tenant_id !== tenantId) {
+    if (deactivationRequest.tenant_id !== tenantId) {
       return NextResponse.json(
         { error: "Unauthorized - Request belongs to different tenant" },
         { status: 403 }
@@ -156,12 +148,12 @@ export async function GET(
     }
 
     return NextResponse.json({
-      request: removalRequest,
+      request: deactivationRequest,
     });
   } catch (error) {
-    console.error("Removal request fetch error:", error);
+    console.error("Deactivation request fetch error:", error);
     return NextResponse.json(
-      { error: "Failed to fetch removal request" },
+      { error: "Failed to fetch deactivation request" },
       { status: 500 }
     );
   }

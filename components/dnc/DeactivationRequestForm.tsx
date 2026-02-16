@@ -9,7 +9,7 @@ import { Textarea } from "../ui/textarea";
 import storageService from "@/services/storageService";
 import dncInternalService from "@/services/dncInternalService";
 
-interface RemovalRequestFormProps {
+interface DeactivationRequestFormProps {
   entry: DNCEntry;
   currentUser: {
     id: string;
@@ -30,14 +30,14 @@ interface UploadedFile {
   url: string;
 }
 
-export function RemovalRequestForm({
+export function DeactivationRequestForm({
   entry,
   currentUser,
   isOpen,
   onClose,
   onSubmit,
   loading = false,
-}: RemovalRequestFormProps) {
+}: DeactivationRequestFormProps) {
   const [agentNotes, setAgentNotes] = useState("");
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [dragActive, setDragActive] = useState(false);
@@ -106,7 +106,7 @@ export function RemovalRequestForm({
 
     try {
       // Use the storage service to upload the file
-      const key = `removal-requests/${currentUser.id}/${Date.now()}-${file.name}`;
+      const key = `deactivation-requests/${currentUser.id}/${Date.now()}-${file.name}`;
       const fileUrl = await storageService.uploadFile(file, key, ""); // Access token handled by axios interceptor/api
 
       const uploadedFile: UploadedFile = {
@@ -152,13 +152,13 @@ export function RemovalRequestForm({
     };
 
     try {
-      await dncInternalService.createRemovalRequest(requestData);
-      toast.success("Removal request submitted successfully");
+      await dncInternalService.createDeactivationRequest(requestData);
+      toast.success("Deactivation request submitted successfully");
       onSubmit(requestData);
       onClose();
     } catch (error: any) {
       console.error("Submission error:", error);
-      toast.error(error.message || "Failed to submit removal request");
+      toast.error(error.message || "Failed to submit deactivation request");
     }
   };
 
@@ -179,10 +179,10 @@ export function RemovalRequestForm({
         <div className="flex items-center justify-between p-6 border-b">
           <div>
             <h2 className="text-xl font-semibold text-gray-900">
-              Request Entry Removal
+              Request Entry Deactivation
             </h2>
             <p className="text-sm text-gray-600 mt-1">
-              Submit a request to remove this DNC entry for admin review
+              Submit a request to deactivate this DNC entry for admin review
             </p>
           </div>
           <Button
@@ -236,7 +236,7 @@ export function RemovalRequestForm({
             <Textarea
               value={agentNotes}
               onChange={(e) => setAgentNotes(e.target.value)}
-              placeholder="Please explain why this entry should be removed. Include details about the consumer's request and any relevant context."
+              placeholder="Please explain why this entry should be deactivated. Include details about the consumer's request and any relevant context."
               className="min-h-[120px]"
               required
             />
@@ -251,7 +251,7 @@ export function RemovalRequestForm({
               Proof of Consumer Request
             </label>
             <p className="text-xs text-gray-600 mb-3">
-              Upload supporting documents (PDF, images, or documents) that show the consumer requested removal in writing.
+              Upload supporting documents (PDF, images, or documents) that show the consumer requested deactivation in writing.
             </p>
 
             {/* Upload Area */}
@@ -335,8 +335,8 @@ export function RemovalRequestForm({
                   Compliance Notice
                 </h4>
                 <p className="text-xs text-amber-800 mt-1">
-                  This removal request will be reviewed by an administrator.
-                  The entry will only be removed after approval. False or misleading
+                  This deactivation request will be reviewed by an administrator.
+                  The entry status will only be changed after approval. False or misleading
                   information may result in disciplinary action.
                 </p>
               </div>
@@ -358,7 +358,7 @@ export function RemovalRequestForm({
               disabled={loading || uploading}
               className="bg-red-600 hover:bg-red-700 text-white"
             >
-              {loading ? "Submitting..." : "Submit Request"}
+              {loading ? "Submitting..." : "Submit Deactivation Request"}
             </Button>
           </div>
         </form>

@@ -4,9 +4,9 @@ import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useSelector, useDispatch } from "react-redux";
 import api from "@/services/api";
-import { 
-  Shield, FileCheck, Plus, Eye, History, Users, 
-  Clock, AlertCircle, CheckCircle2, Edit, Archive, Trash2, 
+import {
+  Shield, FileCheck, Plus, Eye, History, Users,
+  Clock, AlertCircle, CheckCircle2, Edit, Archive, Trash2,
   ExternalLink, Calendar, User, ChevronDown, ChevronUp,
   X, Save, FileText, Link as LinkIcon, ArrowUpDown, Download, Loader2, Filter,
   Search, GripVertical, ArrowUpDown as ArrowUpDownIcon, Info,
@@ -20,9 +20,9 @@ import { Input } from "@/components/ui/input";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "react-toastify";
 import { RootState, AppDispatch } from "@/store";
-import { 
-  clearComplianceMessages, 
-  ComplianceTerm as ReduxComplianceTerm 
+import {
+  clearComplianceMessages,
+  ComplianceTerm as ReduxComplianceTerm
 } from "@/store/actions/complianceActions";
 import {
   fetchComplianceTerms,
@@ -156,15 +156,15 @@ export default function ComplianceManagementPage() {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const { tenant } = useTenant();
-  
+
   // Redux state
   const complianceState = useSelector((state: RootState) => state.compliance || {});
-  const { 
-    items: reduxComplianceTerms = [], 
+  const {
+    items: reduxComplianceTerms = [],
     versionHistory: reduxVersionHistory = [],
-    loading: reduxLoading = false, 
-    error: reduxError = null, 
-    successMessage: reduxSuccessMessage = null 
+    loading: reduxLoading = false,
+    error: reduxError = null,
+    successMessage: reduxSuccessMessage = null
   } = complianceState;
 
   // Local state management
@@ -172,7 +172,7 @@ export default function ComplianceManagementPage() {
   const [complianceTerms, setComplianceTerms] = useState<ComplianceTerm[]>([]);
   const [versionHistory, setVersionHistory] = useState<ComplianceVersion[]>([]);
   const [acceptanceLogs, setAcceptanceLogs] = useState<ComplianceAcceptanceLog[]>([]);
-  
+
   // Collapsible Agent Logs state
   const [agentLogsCollapsed, setAgentLogsCollapsed] = useState(false);
   const [userAcceptanceHistory, setUserAcceptanceHistory] = useState<any[]>([]);
@@ -187,26 +187,26 @@ export default function ComplianceManagementPage() {
   const [isLoadingActivityLogs, setIsLoadingActivityLogs] = useState(false);
   const [selectedLog, setSelectedLog] = useState<any>(null);
   const [logDetailsModalOpen, setLogDetailsModalOpen] = useState(false);
-  
+
   // Ordering state
   const [isOrderingMode, setIsOrderingMode] = useState(false);
   const [orderedTerms, setOrderedTerms] = useState<ComplianceTerm[]>([]);
   const [draggedItem, setDraggedItem] = useState<ComplianceTerm | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [isUpdatingOrder, setIsUpdatingOrder] = useState(false);
-  
+
   // Search and filter
   const [searchTerm, setSearchTerm] = useState("");
   const [sortColumn, setSortColumn] = useState<keyof ComplianceTerm | "">("");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
-  
+
   // Acceptance logs filters
   const [logFilters, setLogFilters] = useState({
     dateRange: "",
     startDate: "",
     endDate: "",
   });
-  
+
   // Modal states
   const [addEditModalOpen, setAddEditModalOpen] = useState(false);
   const [viewModalOpen, setViewModalOpen] = useState(false);
@@ -216,12 +216,12 @@ export default function ComplianceManagementPage() {
   const [archiveConfirm, setArchiveConfirm] = useState<string | null>(null);
   const [activateConfirm, setActivateConfirm] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
-  
+
   // Form state
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
-  
+
   // Ref for auto-focus
   const titleInputRef = useRef<HTMLInputElement>(null);
   const versionInputRef = useRef<HTMLInputElement>(null);
@@ -285,10 +285,10 @@ export default function ComplianceManagementPage() {
     try {
       setIsLoadingAcceptanceHistory(true);
       const { default: complianceService } = await import("@/services/complianceService");
-      
+
       // Build query parameters for API
       const params: any = { page, limit };
-      
+
       if (filters) {
         if (filters.startDate) params.startDate = filters.startDate;
         if (filters.endDate) params.endDate = filters.endDate;
@@ -296,12 +296,12 @@ export default function ComplianceManagementPage() {
       } else if (searchTerm) {
         params.search = searchTerm;
       }
-      
+
       console.log('API Parameters being sent:', params);
-      
+
       const response = await complianceService.getAcceptanceLogs(page, limit, params);
-      console.log(response,"response1")
-      
+      console.log(response, "response1")
+
       // Handle the new API response structure with pagination
       const responseData = response.data || response;
       const paginationData = response.pagination || {
@@ -310,11 +310,11 @@ export default function ComplianceManagementPage() {
         total: 0,
         totalPages: 1
       };
-      
+
       console.log('API Response:', response);
       console.log('Response Data:', responseData);
       console.log('Pagination Data:', paginationData);
-      
+
       // Map the API response to our expected format
       const mappedData = Array.isArray(responseData) ? responseData.map((item: any) => ({
         id: item.acceptance_id,
@@ -327,9 +327,9 @@ export default function ComplianceManagementPage() {
         ipAddress: item.acceptance?.ip_address || '',
         status: "Accepted" // All items from this API are accepted
       })) : [];
-      
+
       console.log('Mapped Data:', mappedData);
-      
+
       setUserAcceptanceHistory(mappedData);
       const newPagination = {
         page: paginationData.page || page,
@@ -337,7 +337,7 @@ export default function ComplianceManagementPage() {
         total: paginationData.total || mappedData.length,
         totalPages: paginationData.totalPages || Math.ceil(mappedData.length / limit)
       };
-      
+
       console.log('Setting pagination:', newPagination);
       setAcceptanceHistoryPagination(newPagination);
     } catch (error: any) {
@@ -350,7 +350,7 @@ export default function ComplianceManagementPage() {
         total: 0,
         totalPages: 0
       });
-      
+
       toast.warning("Using demo data. Unable to connect to compliance service.");
     } finally {
       setIsLoadingAcceptanceHistory(false);
@@ -390,15 +390,15 @@ export default function ComplianceManagementPage() {
     setSearchTerm("");
     fetchUserAcceptanceHistory(1, acceptanceHistoryPagination.limit, resetFiltersData);
   };
-console.log(userAcceptanceHistory,"userAcceptanceHistory")
+  console.log(userAcceptanceHistory, "userAcceptanceHistory")
   // Fetch activity logs function
   const fetchActivityLogs = async () => {
     try {
       setIsLoadingActivityLogs(true);
       console.log('Fetching activity logs, userAcceptanceHistory length:', userAcceptanceHistory.length);
-      
+
       let mockActivityLogs: any[] = [];
-      
+
       // For now, we'll simulate activity logs with user acceptance history
       // In a real implementation, this would call a different API endpoint
       if (userAcceptanceHistory.length > 0) {
@@ -462,7 +462,7 @@ console.log(userAcceptanceHistory,"userAcceptanceHistory")
           }
         ];
       }
-      
+
       console.log('Generated activity logs:', mockActivityLogs);
       setActivityLogs(mockActivityLogs);
     } catch (error: any) {
@@ -544,9 +544,9 @@ console.log(userAcceptanceHistory,"userAcceptanceHistory")
       filtered = [...filtered].sort((a, b) => {
         const aVal = a[sortColumn as keyof ComplianceTerm];
         const bVal = b[sortColumn as keyof ComplianceTerm];
-        
+
         if (typeof aVal === 'string' && typeof bVal === 'string') {
-          return sortDirection === "asc" 
+          return sortDirection === "asc"
             ? aVal.localeCompare(bVal)
             : bVal.localeCompare(aVal);
         }
@@ -563,7 +563,7 @@ console.log(userAcceptanceHistory,"userAcceptanceHistory")
   const stats = useMemo(() => {
     console.log('Calculating stats, activityLogs length:', activityLogs.length);
     console.log('Pagination state:', acceptanceHistoryPagination);
-    
+
     // Use statistics from Redux if available
     if (reduxComplianceTerms.statistics) {
       const calculatedStats = {
@@ -605,14 +605,14 @@ console.log(userAcceptanceHistory,"userAcceptanceHistory")
     const totalLogs = acceptanceLogs.length;
     const accepted = acceptanceLogs.filter((l) => l.status === "Accepted").length;
     const pending = acceptanceLogs.filter((l) => l.status === "Pending").length;
-    
+
     // Calculate acceptance rate based on user acceptance history (more accurate)
     const totalUserHistory = userAcceptanceHistory.length;
     const userAccepted = userAcceptanceHistory.filter((h) => h.status === "Accepted").length;
     const userPending = userAcceptanceHistory.filter((h) => h.status === "Pending").length;
-    const acceptanceRate = totalUserHistory > 0 ? Math.round((userAccepted / totalUserHistory) * 100) : 
-                          (totalLogs > 0 ? Math.round((accepted / totalLogs) * 100) : 0);
-    
+    const acceptanceRate = totalUserHistory > 0 ? Math.round((userAccepted / totalUserHistory) * 100) :
+      (totalLogs > 0 ? Math.round((accepted / totalLogs) * 100) : 0);
+
     // Activity logs stats
     const totalActivities = activityLogs.length;
     const recentActivities = activityLogs.filter(log => {
@@ -623,13 +623,13 @@ console.log(userAcceptanceHistory,"userAcceptanceHistory")
     const acceptedActivities = activityLogs.filter(log => log.action === 'Compliance Accepted').length;
     const pendingActivities = activityLogs.filter(log => log.action === 'Compliance Pending').length;
 
-    const calculatedStats = { 
-      totalDocs, 
-      active, 
-      archived, 
-      totalLogs, 
-      accepted, 
-      pending, 
+    const calculatedStats = {
+      totalDocs,
+      active,
+      archived,
+      totalLogs,
+      accepted,
+      pending,
       acceptanceRate,
       totalUserHistory,
       userAccepted,
@@ -698,10 +698,10 @@ console.log(userAcceptanceHistory,"userAcceptanceHistory")
         // Use the dedicated archive API endpoint - same as activate pattern
         const { default: complianceService } = await import("@/services/complianceService");
         await complianceService.archive(archiveConfirm);
-        
+
         // Show success toast
         toast.success("Compliance term archived successfully! Users who haven't accepted will be notified when reactivated.");
-        
+
         // Refresh list
         dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
       } catch (error: any) {
@@ -722,10 +722,10 @@ console.log(userAcceptanceHistory,"userAcceptanceHistory")
         // Use the dedicated activate API endpoint
         const { default: complianceService } = await import("@/services/complianceService");
         await complianceService.activate(activateConfirm);
-        
+
         // Show success toast
         toast.success("Compliance term activated successfully! All users will be notified to accept the terms.");
-        
+
         // Refresh list
         dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
       } catch (error: any) {
@@ -745,7 +745,7 @@ console.log(userAcceptanceHistory,"userAcceptanceHistory")
     } else if (!/^[a-zA-Z\s]+$/.test(editingCompliance.title.trim())) {
       errors.title = "Compliance title should only contain letters and spaces (no numbers or special characters)";
     }
-    
+
     if (!editingCompliance?.version?.trim()) {
       errors.version = "Version number is required.";
     }
@@ -768,11 +768,11 @@ console.log(userAcceptanceHistory,"userAcceptanceHistory")
     }
 
     setFormErrors(errors);
-    
+
     // Auto-focus on first error field using refs
     if (Object.keys(errors).length > 0) {
       const firstErrorField = Object.keys(errors)[0];
-      
+
       // Focus on the appropriate field based on the error
       switch (firstErrorField) {
         case 'title':
@@ -798,17 +798,17 @@ console.log(userAcceptanceHistory,"userAcceptanceHistory")
           }
       }
     }
-    
+
     return Object.keys(errors).length === 0;
   };
   const handleSave = async () => {
     if (!validateForm() || !editingCompliance) return;
 
     const isEdit = editingCompliance.id;
-    
+
     // Clear previous messages
     setErrorMessage("");
-    
+
     // Check for duplicate compliance type (only for new compliance, not edits)
     if (!isEdit) {
       const duplicateType = complianceTerms.find(
@@ -821,12 +821,12 @@ console.log(userAcceptanceHistory,"userAcceptanceHistory")
         return;
       }
     }
-    
+
     // Check for duplicate version
     const duplicateVersion = complianceTerms.find(
-      t => t.type === editingCompliance.type && 
-      t.version === editingCompliance.version && 
-      t.id !== editingCompliance.id
+      t => t.type === editingCompliance.type &&
+        t.version === editingCompliance.version &&
+        t.id !== editingCompliance.id
     );
 
     if (duplicateVersion) {
@@ -904,16 +904,16 @@ console.log(userAcceptanceHistory,"userAcceptanceHistory")
   const handleDrop = (e: React.DragEvent, dropIndex: number) => {
     e.preventDefault();
     setDragOverIndex(null);
-    
+
     if (!draggedItem) return;
-    
+
     const draggedIndex = orderedTerms.findIndex(item => item.id === draggedItem.id);
     if (draggedIndex === dropIndex) return;
-    
+
     const newOrderedTerms = [...orderedTerms];
     newOrderedTerms.splice(draggedIndex, 1);
     newOrderedTerms.splice(dropIndex, 0, draggedItem);
-    
+
     setOrderedTerms(newOrderedTerms);
     setDraggedItem(null);
   };
@@ -940,7 +940,7 @@ console.log(userAcceptanceHistory,"userAcceptanceHistory")
     try {
       // Get auth token from localStorage or Redux state
       const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
-      
+
       if (!token) {
         toast.error('Authentication token not found');
         return;
@@ -957,7 +957,7 @@ console.log(userAcceptanceHistory,"userAcceptanceHistory")
 
       toast.success(`Order updated successfully! ${items.length} active compliance term${items.length !== 1 ? 's' : ''} reordered.`);
       setIsOrderingMode(false);
-      
+
       // Refresh the compliance terms list
       dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
     } catch (error: any) {
@@ -967,7 +967,7 @@ console.log(userAcceptanceHistory,"userAcceptanceHistory")
       setIsUpdatingOrder(false);
     }
   };
-return (
+  return (
     <>
       <DashboardLayout
         title="Compliance Management"
@@ -989,8 +989,8 @@ return (
                 </p>
               </div>
               <div className="flex items-center gap-2 sm:gap-3">
-               
-               
+
+
                 <button
                   onClick={() => router.push('/dnc/admin/compliance-terms/editor')}
                   className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors text-sm sm:text-base"
@@ -1058,7 +1058,7 @@ return (
                 icon={Users}
                 gradient="from-[#10B981] to-[#059669]"
               />
-              
+
             </div>
 
             {/* Tabs */}
@@ -1067,11 +1067,10 @@ return (
                 <div className="flex flex-col sm:flex-row">
                   <button
                     onClick={() => setActiveTab("list")}
-                    className={`flex-1 px-4 sm:px-6 py-3 sm:py-4 font-semibold transition-colors ${
-                      activeTab === "list"
+                    className={`flex-1 px-4 sm:px-6 py-3 sm:py-4 font-semibold transition-colors ${activeTab === "list"
                         ? "bg-white text-primary border-b-2 border-primary"
                         : "text-muted-foreground hover:text-foreground"
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center justify-center gap-2">
                       <FileCheck className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -1093,11 +1092,10 @@ return (
                   </button> */}
                   <button
                     onClick={() => setActiveTab("logs")}
-                    className={`flex-1 px-4 sm:px-6 py-3 sm:py-4 font-semibold transition-colors ${
-                      activeTab === "logs"
+                    className={`flex-1 px-4 sm:px-6 py-3 sm:py-4 font-semibold transition-colors ${activeTab === "logs"
                         ? "bg-white text-primary border-b-2 border-primary"
                         : "text-muted-foreground hover:text-foreground"
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center justify-center gap-2">
                       <Users className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -1131,85 +1129,83 @@ return (
                           />
                           <span className="text-nowrap">Show Archived</span>
                         </label>
-                       {!isOrderingMode ? (
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3">
-                    <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
-                      <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />
-                      <span className="text-xs text-blue-700 dark:text-blue-300 font-medium">
-                        Only active terms can be reordered • Archived items excluded
-                      </span>
-                    </div>
-                    <button
-                      onClick={toggleOrderingMode}
-                      className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-gradient-to-r from-orange-500 to-red-600 text-white rounded-lg hover:from-orange-600 hover:to-red-700 transition-all duration-200 shadow-md text-sm"
-                    >
-                      <ArrowUpDownIcon className="w-4 h-4" />
-                      <span className="hidden sm:inline">Set Order</span>
-                      <span className="sm:hidden">Order</span>
-                    </button>
-                    
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    <div className="flex gap-2 sm:gap-4 justify-end">
-                      <button
-                        onClick={updateOrder}
-                        disabled={isUpdatingOrder}
-                        className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg hover:from-green-600 hover:to-emerald-700 transition-all duration-200 shadow-md disabled:opacity-50 disabled:cursor-not-allowed text-sm"
-                      >
-                        {isUpdatingOrder ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            <span className="hidden sm:inline">Saving...</span>
-                            <span className="sm:hidden">Save</span>
-                          </>
+                        {!isOrderingMode ? (
+                          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3">
+                            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                              <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />
+                              <span className="text-xs text-blue-700 dark:text-blue-300 font-medium">
+                                Only active terms can be reordered • Archived items excluded
+                              </span>
+                            </div>
+                            <button
+                              onClick={toggleOrderingMode}
+                              className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-gradient-to-r from-orange-500 to-red-600 text-white rounded-lg hover:from-orange-600 hover:to-red-700 transition-all duration-200 shadow-md text-sm"
+                            >
+                              <ArrowUpDownIcon className="w-4 h-4" />
+                              <span className="hidden sm:inline">Set Order</span>
+                              <span className="sm:hidden">Order</span>
+                            </button>
+
+                          </div>
                         ) : (
-                          <>
-                            <Save className="w-4 h-4" />
-                            <span className="hidden sm:inline">Save Order</span>
-                            <span className="sm:hidden">Save</span>
-                          </>
+                          <div className="flex flex-col gap-2">
+                            <div className="flex gap-2 sm:gap-4 justify-end">
+                              <button
+                                onClick={updateOrder}
+                                disabled={isUpdatingOrder}
+                                className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg hover:from-green-600 hover:to-emerald-700 transition-all duration-200 shadow-md disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                              >
+                                {isUpdatingOrder ? (
+                                  <>
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                    <span className="hidden sm:inline">Saving...</span>
+                                    <span className="sm:hidden">Save</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Save className="w-4 h-4" />
+                                    <span className="hidden sm:inline">Save Order</span>
+                                    <span className="sm:hidden">Save</span>
+                                  </>
+                                )}
+                              </button>
+                              <button
+                                onClick={toggleOrderingMode}
+                                className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors text-sm"
+                              >
+                                <X className="w-4 h-4" />
+                                Cancel
+                              </button>
+                            </div>
+                            <div className="flex items-center gap-2 px-3 py-2 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-lg">
+                              <Info className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+                              <span className="text-xs text-emerald-700 dark:text-emerald-300">
+                                Drag and drop to reorder • Only active compliance terms • Archived terms excluded
+                              </span>
+                            </div>
+                          </div>
                         )}
-                      </button>
-                      <button
-                        onClick={toggleOrderingMode}
-                        className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors text-sm"
-                      >
-                        <X className="w-4 h-4" />
-                        Cancel
-                      </button>
-                    </div>
-                    <div className="flex items-center gap-2 px-3 py-2 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-lg">
-                      <Info className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-                      <span className="text-xs text-emerald-700 dark:text-emerald-300">
-                        Drag and drop to reorder • Only active compliance terms • Archived terms excluded
-                      </span>
-                    </div>
-                  </div>
-                )}
-                      {/* <button 
+                        {/* <button 
                         onClick={handleAddNew}
                         className="bg-gradient-to-r from-cyan-600 to-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
                       >
                         <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
                         Add Compliance
                       </button> */}
-                    </div>
+                      </div>
                     </div>
 
                     <div className="block lg:hidden">
                       {/* Mobile Card Layout */}
                       <div className="space-y-4">
                         {(isOrderingMode ? orderedTerms : filteredComplianceTerms).map((term, index) => (
-                          <div 
-                            key={term.id} 
-                            className={`bg-card border rounded-xl p-4 transition-all duration-200 ${
-                              isOrderingMode 
-                                ? 'hover:bg-primary/10 cursor-move' 
+                          <div
+                            key={term.id}
+                            className={`bg-card border rounded-xl p-4 transition-all duration-200 ${isOrderingMode
+                                ? 'hover:bg-primary/10 cursor-move'
                                 : 'hover:bg-primary/5'
-                            } ${
-                              dragOverIndex === index ? 'bg-primary/20 border-primary' : ''
-                            }`}
+                              } ${dragOverIndex === index ? 'bg-primary/20 border-primary' : ''
+                              }`}
                             draggable={isOrderingMode}
                             onDragStart={(e) => isOrderingMode && handleDragStart(e, term)}
                             onDragOver={(e) => isOrderingMode && handleDragOver(e, index)}
@@ -1233,13 +1229,12 @@ return (
                                 </div>
                               </div>
                               <span
-                                className={`inline-flex items-center gap-1 px-2 py-1 capitalize rounded-full text-xs font-semibold ${
-                                  term.status === "Active"
+                                className={`inline-flex items-center gap-1 px-2 py-1 uppercase rounded-full text-xs font-semibold ${term.status === "Active"
                                     ? "bg-[#1F56A3]/10 text-[#1F56A3]"
                                     : "bg-[#7A7B7B]/10 text-[#7A7B7B]"
-                                }`}
+                                  }`}
                               >
-                                {term.status}
+                                {term.status.toUpperCase()}
                               </span>
                             </div>
 
@@ -1249,7 +1244,7 @@ return (
                                 <h3 className="font-semibold text-foreground">{term.title}</h3>
                                 <p className="text-xs text-muted-foreground">{term.type}</p>
                               </div>
-                              
+
                               <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
                                 <div className="flex items-center gap-1">
                                   <span className="font-medium">Version:</span>
@@ -1323,7 +1318,7 @@ return (
                                 </div>
                               </th>
                             )}
-                            <th 
+                            <th
                               onClick={() => !isOrderingMode && handleSort("title")}
                               className={`text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground ${!isOrderingMode ? 'cursor-pointer hover:text-foreground transition-colors group' : ''}`}
                             >
@@ -1332,7 +1327,7 @@ return (
                                 {!isOrderingMode && <ArrowUpDown className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />}
                               </div>
                             </th>
-                            <th 
+                            <th
                               onClick={() => !isOrderingMode && handleSort("version")}
                               className={`text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground ${!isOrderingMode ? 'cursor-pointer hover:text-foreground transition-colors group' : ''}`}
                             >
@@ -1350,7 +1345,7 @@ return (
                                 {!isOrderingMode && <ArrowUpDown className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />}
                               </div>
                             </th> */}
-                            <th 
+                            <th
                               onClick={() => !isOrderingMode && handleSort("lastUpdated")}
                               className={`text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground ${!isOrderingMode ? 'cursor-pointer hover:text-foreground transition-colors group' : ''}`}
                             >
@@ -1365,15 +1360,13 @@ return (
                         </thead>
                         <tbody>
                           {(isOrderingMode ? orderedTerms : filteredComplianceTerms).map((term, index) => (
-                            <tr 
-                              key={term.id} 
-                              className={`border-b last:border-0 transition-all duration-200 group ${
-                                isOrderingMode 
-                                  ? 'hover:bg-primary/10 cursor-move' 
+                            <tr
+                              key={term.id}
+                              className={`border-b last:border-0 transition-all duration-200 group ${isOrderingMode
+                                  ? 'hover:bg-primary/10 cursor-move'
                                   : 'hover:bg-primary/5'
-                              } ${
-                                dragOverIndex === index ? 'bg-primary/20 border-primary' : ''
-                              }`}
+                                } ${dragOverIndex === index ? 'bg-primary/20 border-primary' : ''
+                                }`}
                               draggable={isOrderingMode}
                               onDragStart={(e) => isOrderingMode && handleDragStart(e, term)}
                               onDragOver={(e) => isOrderingMode && handleDragOver(e, index)}
@@ -1426,16 +1419,14 @@ return (
                               </td>
                               <td className="p-4 text-center">
                                 <span
-                                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 capitalize rounded-full text-xs font-semibold shadow-sm ${
-                                    term.status === "Active"
+                                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 uppercase rounded-full text-xs font-semibold shadow-sm ${term.status === "Active"
                                       ? "bg-[#1F56A3]/10 text-[#1F56A3] dark:bg-[#1F56A3]/30 dark:text-[#1F56A3]"
                                       : "bg-[#7A7B7B]/10 text-[#7A7B7B] dark:bg-[#7A7B7B]/30 dark:text-[#7A7B7B]"
-                                  }`}
+                                    }`}
                                 >
-                                  <div className={`w-1.5 h-1.5 rounded-full ${
-                                    term.status === "Active" ? "bg-[#1F56A3]" : "bg-[#7A7B7B]"
-                                  }`}></div>
-                                  {term.status}
+                                  <div className={`w-1.5 h-1.5 rounded-full ${term.status === "Active" ? "bg-[#1F56A3]" : "bg-[#7A7B7B]"
+                                    }`}></div>
+                                  {term.status.toUpperCase()}
                                 </span>
                               </td>
                               {!isOrderingMode && (
@@ -1499,7 +1490,7 @@ return (
                         <p className="text-sm text-muted-foreground">{versionHistory.length} versions</p>
                       </div>
                     </div>
-                    
+
                     {/* Original Version History Content */}
                     <div className="space-y-3">
                       {versionHistory.map((version) => {
@@ -1510,25 +1501,23 @@ return (
                               <div className="flex-1">
                                 <div className="flex items-center gap-3 mb-2">
                                   <div className="flex items-center gap-2">
-                                    <div className={`w-2 h-2 rounded-full ${
-                                      version.status === "Active" ? "bg-emerald-500" : "bg-gray-400"
-                                    }`}></div>
+                                    <div className={`w-2 h-2 rounded-full ${version.status === "Active" ? "bg-emerald-500" : "bg-gray-400"
+                                      }`}></div>
                                     <p className="font-bold text-lg">Version {version.version}</p>
                                   </div>
                                   <span
-                                    className={`text-xs px-3 py-1 rounded-full font-semibold ${
-                                      version.status === "Active"
+                                    className={`text-xs px-3 py-1 uppercase rounded-full font-semibold ${version.status === "Active"
                                         ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
                                         : "bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400"
-                                    }`}
+                                      }`}
                                   >
-                                    {version.status}
+                                    {version.status.toUpperCase()}
                                   </span>
                                 </div>
-                                
+
                                 <p className="text-sm font-medium text-foreground mb-1">{compliance?.title}</p>
                                 <p className="text-sm text-muted-foreground mb-3">{version.description}</p>
-                                
+
                                 <div className="flex items-center gap-4 text-xs text-muted-foreground">
                                   <div className="flex items-center gap-1.5">
                                     <Calendar className="w-3.5 h-3.5" />
@@ -1544,7 +1533,7 @@ return (
                                   </div>
                                 </div>
                               </div>
-                              
+
                               <button
                                 onClick={() => {
                                   const comp = complianceTerms.find(t => t.id === version.complianceId);
@@ -1560,7 +1549,7 @@ return (
                         );
                       })}
                     </div>
-                    
+
                     {/* Coming Soon Overlay */}
                     <div className="text-center py-12 border-2 border-dashed border-[#1F56A3]/20 rounded-xl bg-gradient-to-br from-[#F8F9FA] to-white mt-4">
                       <History className="w-16 h-16 text-[#1F56A3]/30 mx-auto mb-4" />
@@ -1623,7 +1612,7 @@ return (
                             <h3 className="text-lg font-semibold text-foreground">Filter History</h3>
                             <p className="text-xs text-muted-foreground">
                               {Object.entries(logFilters).filter(([key, value]) => value).length > 0 || searchTerm
-                                ? `${Object.entries(logFilters).filter(([key, value]) => value).length + (searchTerm ? 1 : 0)} filters active` 
+                                ? `${Object.entries(logFilters).filter(([key, value]) => value).length + (searchTerm ? 1 : 0)} filters active`
                                 : "No filters applied"
                               }
                             </p>
@@ -1650,11 +1639,10 @@ return (
                           </div>
                         </div>
                       </button>
-                      
+
                       {/* Filter Content */}
-                      <div className={`transition-all duration-300 ease-in-out ${
-                        agentLogsCollapsed ? 'max-h-0 overflow-hidden' : 'max-h-[1000px] overflow-visible'
-                      }`}>
+                      <div className={`transition-all duration-300 ease-in-out ${agentLogsCollapsed ? 'max-h-0 overflow-hidden' : 'max-h-[1000px] overflow-visible'
+                        }`}>
                         <div className="px-4 sm:px-6 pb-4 sm:pb-6 bg-gradient-to-r from-muted/30 via-muted/20 to-transparent">
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             {/* Search */}
@@ -1729,92 +1717,92 @@ return (
                           </thead>
                           <tbody>
                             {userAcceptanceHistory.length > 0 ? (
-                              userAcceptanceHistory.map((log:any, index:number) => (
-                              <tr key={log.id} className="border-b border-border/50 last:border-b-0 hover:bg-primary/3 transition-all duration-200 group">
-                                <td className="p-4">
-                                  <div className="flex items-center gap-3">
-                                    <div className="relative">
-                                      <div className="w-12 h-12 bg-gradient-to-br from-primary/20 to-primary/10 rounded-full flex items-center justify-center font-semibold text-primary shadow-sm border border-primary/10">
-                                        {log.agentName.split(' ').map((n:any) => n[0]).join('').toUpperCase()}
+                              userAcceptanceHistory.map((log: any, index: number) => (
+                                <tr key={log.id} className="border-b border-border/50 last:border-b-0 hover:bg-primary/3 transition-all duration-200 group">
+                                  <td className="p-4">
+                                    <div className="flex items-center gap-3">
+                                      <div className="relative">
+                                        <div className="w-12 h-12 bg-gradient-to-br from-primary/20 to-primary/10 rounded-full flex items-center justify-center font-semibold text-primary shadow-sm border border-primary/10">
+                                          {log.agentName.split(' ').map((n: any) => n[0]).join('').toUpperCase()}
+                                        </div>
+                                        <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-background"></div>
                                       </div>
-                                      <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-background"></div>
+                                      <div className="flex-1">
+                                        <p className="font-semibold text-foreground text-sm">{log.agentName}</p>
+                                        <p className="text-xs text-muted-foreground font-medium">{log.email}</p>
+                                      </div>
                                     </div>
-                                    <div className="flex-1">
-                                      <p className="font-semibold text-foreground text-sm">{log.agentName}</p>
-                                      <p className="text-xs text-muted-foreground font-medium">{log.email}</p>
+                                  </td>
+                                  <td className="p-4">
+                                    <div className="flex items-center gap-3">
+                                      <div className="w-10 h-10 bg-gradient-to-br from-blue-500/10 to-blue-600/5 rounded-xl flex items-center justify-center border border-blue-500/20">
+                                        <Shield className="w-5 h-5 text-blue-600" />
+                                      </div>
+                                      <div>
+                                        <span className="text-sm font-semibold text-foreground">{log.complianceType}</span>
+                                        <div className="text-xs text-muted-foreground mt-0.5">Compliance</div>
+                                      </div>
                                     </div>
-                                  </div>
-                                </td>
-                                <td className="p-4">
-                                  <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 bg-gradient-to-br from-blue-500/10 to-blue-600/5 rounded-xl flex items-center justify-center border border-blue-500/20">
-                                      <Shield className="w-5 h-5 text-blue-600" />
-                                    </div>
-                                    <div>
-                                      <span className="text-sm font-semibold text-foreground">{log.complianceType}</span>
-                                      <div className="text-xs text-muted-foreground mt-0.5">Compliance</div>
-                                    </div>
-                                  </div>
-                                </td>
-                                <td className="p-4">
-                                  <div className="flex items-center gap-2">
-                                    <div className="px-3 py-1.5 bg-gradient-to-r from-violet-500/10 to-purple-500/5 rounded-lg border border-violet-500/20">
-                                      <span className="text-sm font-bold text-violet-700 dark:text-violet-400">v{log.version}</span>
-                                    </div>
-                                  </div>
-                                </td>
-                                <td className="p-4">
-                                  <div className="space-y-1">
+                                  </td>
+                                  <td className="p-4">
                                     <div className="flex items-center gap-2">
-                                      <Calendar className="w-4 h-4 text-muted-foreground" />
-                                      <span className="text-sm font-semibold text-foreground">
-                                        {new Date(log.acceptedOn).toLocaleDateString('en-US', { 
-                                          month: 'short', 
-                                          day: 'numeric', 
-                                          year: 'numeric' 
-                                        })}
+                                      <div className="px-3 py-1.5 bg-gradient-to-r from-violet-500/10 to-purple-500/5 rounded-lg border border-violet-500/20">
+                                        <span className="text-sm font-bold text-violet-700 dark:text-violet-400">v{log.version}</span>
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td className="p-4">
+                                    <div className="space-y-1">
+                                      <div className="flex items-center gap-2">
+                                        <Calendar className="w-4 h-4 text-muted-foreground" />
+                                        <span className="text-sm font-semibold text-foreground">
+                                          {new Date(log.acceptedOn).toLocaleDateString('en-US', {
+                                            month: 'short',
+                                            day: 'numeric',
+                                            year: 'numeric'
+                                          })}
+                                        </span>
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        <Clock className="w-3.5 h-3.5 text-muted-foreground" />
+                                        <span className="text-xs text-muted-foreground font-medium">
+                                          {new Date(log.acceptedOn).toLocaleTimeString('en-US', {
+                                            hour: '2-digit',
+                                            minute: '2-digit'
+                                          })}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td className="p-4">
+                                    <div className="flex items-center gap-2">
+                                      <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
+                                      <span className="text-sm font-mono text-foreground font-medium">{log.ipAddress}</span>
+                                    </div>
+                                  </td>
+                                  <td className="p-4">
+                                    <div className="flex items-center gap-2">
+                                      <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
+                                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-gradient-to-r from-emerald-500/10 to-green-500/5 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                                        {log.status}
                                       </span>
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                      <Clock className="w-3.5 h-3.5 text-muted-foreground" />
-                                      <span className="text-xs text-muted-foreground font-medium">
-                                        {new Date(log.acceptedOn).toLocaleTimeString('en-US', { 
-                                          hour: '2-digit', 
-                                          minute: '2-digit' 
-                                        })}
-                                      </span>
+                                  </td>
+                                  <td className="p-4">
+                                    <div className="flex items-center justify-center">
+                                      <button
+                                        onClick={() => {
+                                          setSelectedLog(log);
+                                          setLogDetailsModalOpen(true);
+                                        }}
+                                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-primary/10 to-primary/5 text-primary hover:from-primary hover:to-primary hover:text-primary-foreground border border-primary/20 hover:border-primary transition-all duration-200 shadow-sm hover:shadow-md group"
+                                      >
+                                        <Eye className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                                        View Details
+                                      </button>
                                     </div>
-                                  </div>
-                                </td>
-                                <td className="p-4">
-                                  <div className="flex items-center gap-2">
-                                    <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
-                                    <span className="text-sm font-mono text-foreground font-medium">{log.ipAddress}</span>
-                                  </div>
-                                </td>
-                                <td className="p-4">
-                                  <div className="flex items-center gap-2">
-                                    <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
-                                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-gradient-to-r from-emerald-500/10 to-green-500/5 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
-                                      {log.status}
-                                    </span>
-                                  </div>
-                                </td>
-                                <td className="p-4">
-                                  <div className="flex items-center justify-center">
-                                    <button
-                                      onClick={() => {
-                                        setSelectedLog(log);
-                                        setLogDetailsModalOpen(true);
-                                      }}
-                                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-primary/10 to-primary/5 text-primary hover:from-primary hover:to-primary hover:text-primary-foreground border border-primary/20 hover:border-primary transition-all duration-200 shadow-sm hover:shadow-md group"
-                                    >
-                                      <Eye className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                                      View Details
-                                    </button>
-                                  </div>
-                                </td>
-                              </tr>
+                                  </td>
+                                </tr>
                               ))
                             ) : (
                               <tr>
@@ -1899,11 +1887,10 @@ return (
                                     <button
                                       key={pageNum}
                                       onClick={() => handleAcceptanceHistoryPageChange(pageNum)}
-                                      className={`w-10 h-10 rounded-lg font-semibold transition-all ${
-                                        acceptanceHistoryPagination.page === pageNum
+                                      className={`w-10 h-10 rounded-lg font-semibold transition-all ${acceptanceHistoryPagination.page === pageNum
                                           ? "bg-primary text-primary-foreground shadow-md"
                                           : "hover:bg-muted border"
-                                      }`}
+                                        }`}
                                     >
                                       {pageNum}
                                     </button>
@@ -1937,7 +1924,7 @@ return (
                     )}
 
                   </div>
-                  
+
                 )}
               </div>
             </div>
@@ -1972,14 +1959,12 @@ return (
               <div className="grid grid-cols-2 gap-4 p-4 bg-muted/30 rounded-xl">
                 <div>
                   <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Status</p>
-                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
-                    selectedComplianceLocal.status === "Active"
+                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${selectedComplianceLocal.status === "Active"
                       ? "bg-emerald-100 text-emerald-700"
                       : "bg-gray-100 text-gray-700"
-                  }`}>
-                    <div className={`w-1.5 h-1.5 rounded-full ${
-                      selectedComplianceLocal.status === "Active" ? "bg-emerald-500" : "bg-gray-500"
-                    }`}></div>
+                    }`}>
+                    <div className={`w-1.5 h-1.5 rounded-full ${selectedComplianceLocal.status === "Active" ? "bg-emerald-500" : "bg-gray-500"
+                      }`}></div>
                     {selectedComplianceLocal.status}
                   </span>
                 </div>
@@ -1999,7 +1984,7 @@ return (
 
               <div>
                 <h4 className="font-semibold text-foreground mb-3">Description</h4>
-                <div 
+                <div
                   className="prose prose-sm max-w-none text-muted-foreground"
                   dangerouslySetInnerHTML={{ __html: selectedComplianceLocal.description }}
                 />
@@ -2168,9 +2153,9 @@ return (
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Status</p>
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 uppercase rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-500">
                       <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full"></div>
-                      {selectedLog.status}
+                      {selectedLog.status.toUpperCase()}
                     </span>
                   </div>
                   <div>
@@ -2317,7 +2302,7 @@ return (
                 <RichTextEditor
                   ref={descriptionInputRef}
                   value={editingCompliance.description || ""}
-                  onChange={(value:any) => setEditingCompliance({ ...editingCompliance, description: value })}
+                  onChange={(value: any) => setEditingCompliance({ ...editingCompliance, description: value })}
                   placeholder="Enter compliance description..."
                   rows={4}
                   className={formErrors.description ? "border-red-500" : ""}
@@ -2449,7 +2434,7 @@ return (
                 <p className="text-sm text-muted-foreground">Version {editingCompliance.version}</p>
               </div>
 
-              <div 
+              <div
                 className="prose prose-sm max-w-none"
                 dangerouslySetInnerHTML={{ __html: editingCompliance.description || "" }}
               />

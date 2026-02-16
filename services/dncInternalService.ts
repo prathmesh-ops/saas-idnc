@@ -263,26 +263,26 @@ class DNCInternalService {
   }
 
   /**
-   * Submit a removal request for a DNC entry
+   * Submit a deactivation request for a DNC entry
    */
-  async createRemovalRequest(data: {
+  async createDeactivationRequest(data: {
     internal_dnc_id: number;
     reason: string;
     agent_notes: string;
     proof_files?: Array<{ name: string; size: number; type: string; url: string }>;
   }): Promise<any> {
     try {
-      const response = await api.post('/removal-requests', data);
+      const response = await api.post('/deactivation-requests', data);
       return response;
     } catch (error: any) {
-      throw new Error(error.response?.data?.message || 'Failed to submit removal request');
+      throw new Error(error.response?.data?.message || 'Failed to submit deactivation request');
     }
   }
 
   /**
-   * Get all removal requests (admin only)
+   * Get all deactivation requests (admin only)
    */
-  async getRemovalRequests(filters?: { status?: string; search?: string }): Promise<any> {
+  async getDeactivationRequests(filters?: { status?: string; search?: string }): Promise<any> {
     try {
       const params = new URLSearchParams();
       if (filters?.status && filters.status !== 'all') {
@@ -293,23 +293,23 @@ class DNCInternalService {
       }
 
       const queryString = params.toString();
-      const url = queryString ? `/removal-requests?${queryString}` : '/removal-requests';
+      const url = queryString ? `/deactivation-requests?${queryString}` : '/deactivation-requests';
       const response = await api.get(url);
       return response;
     } catch (error: any) {
-      throw new Error(error.response?.data?.message || 'Failed to fetch removal requests');
+      throw new Error(error.response?.data?.message || 'Failed to fetch deactivation requests');
     }
   }
 
   /**
-   * Review a removal request (admin only)
+   * Review a deactivation request (admin only)
    */
-  async reviewRemovalRequest(id: number, status: 'approved' | 'rejected', admin_notes?: string): Promise<any> {
+  async reviewDeactivationRequest(id: number, status: 'approved' | 'rejected', admin_notes?: string): Promise<any> {
     try {
-      const response = await api.patch(`/removal-requests/${id}/review`, { status, admin_notes });
+      const response = await api.patch(`/deactivation-requests/${id}/review`, { status, admin_notes });
       return response;
     } catch (error: any) {
-      throw new Error(error.response?.data?.message || 'Failed to review removal request');
+      throw new Error(error.response?.data?.message || 'Failed to review deactivation request');
     }
   }
 }

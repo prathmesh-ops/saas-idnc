@@ -53,7 +53,7 @@ import { AIInsightsButton } from "@/components/admin/ai-insights-button";
 import { AIInsightsSheet } from "@/components/admin/ai-insights-sheet";
 import { DNCAIInsights } from "@/components/admin/dnc-ai-insights";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import { RemovalRequestForm } from "@/components/dnc/RemovalRequestForm";
+import { DeactivationRequestForm } from "@/components/dnc/DeactivationRequestForm";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "react-toastify";
 import api from "@/services/api";
@@ -128,9 +128,9 @@ export default function InternalDNCPage() {
   } | null>(null);
   const [showResults, setShowResults] = useState(false);
   const [aiInsightsOpen, setAiInsightsOpen] = useState(false);
-  const [removalRequestOpen, setRemovalRequestOpen] = useState(false);
-  const [selectedEntryForRemoval, setSelectedEntryForRemoval] = useState<DNCEntry | null>(null);
-  const [submittingRemovalRequest, setSubmittingRemovalRequest] = useState(false);
+  const [deactivationRequestOpen, setDeactivationRequestOpen] = useState(false);
+  const [selectedEntryForDeactivation, setSelectedEntryForDeactivation] = useState<DNCEntry | null>(null);
+  const [submittingDeactivationRequest, setSubmittingDeactivationRequest] = useState(false);
   const { canAccess } = useAdminPermissions();
 
   // Collapsible Filters state
@@ -706,9 +706,9 @@ export default function InternalDNCPage() {
 
   const handleStatusChange = (entry: DNCEntry, action: "activate" | "deactivate" | "remove" | "recover") => {
     if (action === "remove") {
-      // Open removal request form instead of direct removal
-      setSelectedEntryForRemoval(entry);
-      setRemovalRequestOpen(true);
+      // Open deactivation request form instead of direct removal
+      setSelectedEntryForDeactivation(entry);
+      setDeactivationRequestOpen(true);
     } else {
       // Keep existing behavior for other actions
       setEntryToUpdate(entry);
@@ -717,18 +717,18 @@ export default function InternalDNCPage() {
     }
   };
 
-  const handleRemovalRequestSubmit = async (requestData: any) => {
-    setSubmittingRemovalRequest(true);
+  const handleDeactivationRequestSubmit = async (requestData: any) => {
+    setSubmittingDeactivationRequest(true);
     try {
-      await api.post("/removal-requests", requestData);
-      toast.success("Removal request submitted successfully for admin review");
-      setRemovalRequestOpen(false);
-      setSelectedEntryForRemoval(null);
+      await api.post("/deactivation-requests", requestData);
+      toast.success("Deactivation request submitted successfully for admin review");
+      setDeactivationRequestOpen(false);
+      setSelectedEntryForDeactivation(null);
     } catch (error: any) {
-      console.error("Failed to submit removal request:", error);
-      toast.error(error.message || "Failed to submit removal request");
+      console.error("Failed to submit deactivation request:", error);
+      toast.error(error.message || "Failed to submit deactivation request");
     } finally {
-      setSubmittingRemovalRequest(false);
+      setSubmittingDeactivationRequest(false);
     }
   };
 
@@ -891,7 +891,7 @@ export default function InternalDNCPage() {
               iconColor="text-[#1F56A3]"
             />
             <StatCard
-              title="Inactive Entries"
+              title="Deactivated Entries"
               value={stats.removed}
               icon={XCircle}
               gradient="from-[#BA2C2C] to-[#192B42]"
@@ -1135,12 +1135,12 @@ export default function InternalDNCPage() {
                               <span className="text-xs text-gray-500">IDNC Entry</span>
                             </div>
                           ) : entry?.status === "inactive" ? (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 capitalize rounded-full text-xs font-semibold shadow-sm bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400">
-                              <div className="w-1.5 h-1.5 rounded-full bg-yellow-500"></div>
-                              {entry?.status}
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 uppercase rounded-full text-xs font-semibold shadow-sm bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
+                              <div className="w-1.5 h-1.5 rounded-full bg-amber-500"></div>
+                              INACTIVE
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 capitalize rounded-full text-xs font-semibold shadow-sm bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 uppercase rounded-full text-xs font-semibold shadow-sm bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">
                               <div className="w-1.5 h-1.5 rounded-full bg-red-500"></div>
                               {entry?.status}
                             </span>
@@ -1165,8 +1165,8 @@ export default function InternalDNCPage() {
                             {canAccess("dnc_internal_registry", "manage") && <button
                               onClick={() => handleStatusChange(entry, entry?.status === "active" ? "deactivate" : "activate")}
                               className={`p-2 rounded-lg transition-all duration-200 group/btn ${entry?.status === "active"
-                                  ? "hover:bg-yellow-100 dark:hover:bg-yellow-900/30"
-                                  : "hover:bg-green-100 dark:hover:bg-green-900/30"
+                                ? "hover:bg-yellow-100 dark:hover:bg-yellow-900/30"
+                                : "hover:bg-green-100 dark:hover:bg-green-900/30"
                                 }`}
                               title={entry?.status === "active" ? "Deactivate" : "Activate"}
                             >
@@ -1176,7 +1176,7 @@ export default function InternalDNCPage() {
                             <button
                               onClick={() => handleStatusChange(entry, "remove")}
                               className="p-2 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg transition-all duration-200 group/btn"
-                              title="Request Removal"
+                              title={canAccess("dnc_internal_registry", "manage") ? "Hard Remove" : "Request Deactivation"}
                             >
                               <Trash2 className="w-4 h-4 text-red-600 group-hover/btn:scale-110 transition-transform" />
                             </button>
@@ -1251,8 +1251,8 @@ export default function InternalDNCPage() {
                             key={pageNum}
                             onClick={() => setCurrentPage(pageNum)}
                             className={`w-10 h-10 rounded-lg font-semibold transition-all ${currentPage === pageNum
-                                ? "bg-primary text-primary-foreground shadow-md"
-                                : "hover:bg-muted border"
+                              ? "bg-primary text-primary-foreground shadow-md"
+                              : "hover:bg-muted border"
                               }`}
                           >
                             {pageNum}
@@ -1376,11 +1376,11 @@ export default function InternalDNCPage() {
                         </span>
                       ) : viewEntry.status === "inactive" ? (
                         <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-md">
-                          {viewEntry.status}
+                          INACTIVE
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold bg-gradient-to-r from-red-500 to-red-600 text-white shadow-md">
-                          {viewEntry.status}
+                          {viewEntry.status?.toUpperCase()}
                         </span>
                       )}
                     </div>
@@ -1509,9 +1509,9 @@ export default function InternalDNCPage() {
               <button
                 onClick={confirmStatusChange}
                 className={`px-4 py-2 text-white rounded-xl font-semibold transition-colors ${statusAction === "activate" ? "bg-green-600 hover:bg-green-700" :
-                    statusAction === "deactivate" ? "bg-yellow-600 hover:bg-yellow-700" :
-                      statusAction === "remove" ? "bg-red-600 hover:bg-red-700" :
-                        "bg-blue-600 hover:bg-blue-700"
+                  statusAction === "deactivate" ? "bg-yellow-600 hover:bg-yellow-700" :
+                    statusAction === "remove" ? "bg-red-600 hover:bg-red-700" :
+                      "bg-blue-600 hover:bg-blue-700"
                   }`}
               >
                 {statusAction === "activate" && "Activate"}
@@ -1561,8 +1561,8 @@ export default function InternalDNCPage() {
                   type="button"
                   onClick={() => setUploadMode("manual")}
                   className={`flex-1 px-4 py-2.5 rounded-lg font-semibold transition-all duration-200 ${uploadMode === "manual"
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
                     }`}
                 >
                   Manual Entry
@@ -1571,8 +1571,8 @@ export default function InternalDNCPage() {
                   type="button"
                   onClick={() => setUploadMode("bulk")}
                   className={`flex-1 px-4 py-2.5 rounded-lg font-semibold transition-all duration-200 ${uploadMode === "bulk"
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
                     }`}
                 >
                   <Upload className="inline h-4 w-4 mr-1.5" />
@@ -1634,8 +1634,8 @@ export default function InternalDNCPage() {
                             onChange={(e) => updateEntry(index, "consumer_first_name", e.target.value)}
                             placeholder="John"
                             className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md ${addEntryErrors[index]?.consumer_first_name
-                                ? 'border-red-400 bg-red-50/50 focus:ring-red-500 focus:border-red-500'
-                                : 'border-border focus:ring-primary focus:border-primary'
+                              ? 'border-red-400 bg-red-50/50 focus:ring-red-500 focus:border-red-500'
+                              : 'border-border focus:ring-primary focus:border-primary'
                               }`}
                           />
                           {addEntryErrors[index]?.consumer_first_name && (
@@ -1686,8 +1686,8 @@ export default function InternalDNCPage() {
                             onChange={(e) => updateEntry(index, "phone_1", e.target.value)}
                             placeholder="555-123-4567"
                             className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md font-mono ${addEntryErrors[index]?.phone_1
-                                ? 'border-red-400 bg-red-50/50 focus:ring-red-500 focus:border-red-500'
-                                : 'border-border focus:ring-primary focus:border-primary'
+                              ? 'border-red-400 bg-red-50/50 focus:ring-red-500 focus:border-red-500'
+                              : 'border-border focus:ring-primary focus:border-primary'
                               }`}
                           />
                           {addEntryErrors[index]?.phone_1 && (
@@ -1714,8 +1714,8 @@ export default function InternalDNCPage() {
                             onChange={(e) => updateEntry(index, "phone_2", e.target.value)}
                             placeholder="555-987-6543"
                             className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md font-mono ${addEntryErrors[index]?.phone_2
-                                ? 'border-red-400 bg-red-50/50 focus:ring-red-500 focus:border-red-500'
-                                : 'border-border focus:ring-primary focus:border-primary'
+                              ? 'border-red-400 bg-red-50/50 focus:ring-red-500 focus:border-red-500'
+                              : 'border-border focus:ring-primary focus:border-primary'
                               }`}
                           />
                           {addEntryErrors[index]?.phone_2 && (
@@ -1844,8 +1844,8 @@ export default function InternalDNCPage() {
                         onDragOver={handleDrag}
                         onDrop={handleDrop}
                         className={`border-2 border-dashed rounded-2xl p-12 text-center transition-all duration-200 ${dragActive
-                            ? "border-primary bg-primary/5 scale-[1.02]"
-                            : "border-border hover:border-primary/50"
+                          ? "border-primary bg-primary/5 scale-[1.02]"
+                          : "border-border hover:border-primary/50"
                           }`}
                       >
                         <div className="flex flex-col items-center gap-4">
@@ -2183,22 +2183,22 @@ export default function InternalDNCPage() {
         availableAgents={agents}
       />
 
-      {/* Removal Request Form */}
-      {selectedEntryForRemoval && (
-        <RemovalRequestForm
-          entry={selectedEntryForRemoval}
+      {/* Deactivation Request Form */}
+      {selectedEntryForDeactivation && (
+        <DeactivationRequestForm
+          entry={selectedEntryForDeactivation}
           currentUser={{
             id: "current_user_id", // This should come from auth context
             name: "Current User",
             email: "user@example.com",
           }}
-          isOpen={removalRequestOpen}
+          isOpen={deactivationRequestOpen}
           onClose={() => {
-            setRemovalRequestOpen(false);
-            setSelectedEntryForRemoval(null);
+            setDeactivationRequestOpen(false);
+            setSelectedEntryForDeactivation(null);
           }}
-          onSubmit={handleRemovalRequestSubmit}
-          loading={submittingRemovalRequest}
+          onSubmit={handleDeactivationRequestSubmit}
+          loading={submittingDeactivationRequest}
         />
       )}
     </>

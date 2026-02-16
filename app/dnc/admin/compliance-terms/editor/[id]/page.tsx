@@ -94,18 +94,18 @@ export default function ComplianceEditorPage() {
     referenceUrl: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  
+
   // Refs for auto-scroll on validation errors
   const typeRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLDivElement>(null);
   const referenceUrlRef = useRef<HTMLInputElement>(null);
-// Fetch compliance terms if not loaded
-console.log(complianceTerms,"complianceTerms")
+  // Fetch compliance terms if not loaded
+  console.log(complianceTerms, "complianceTerms")
   useEffect(() => {
-  
-      dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
-    
+
+    dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
+
   }, []);
   // Fetch version history for the compliance term
   const fetchVersionHistory = useCallback(async (complianceId: string) => {
@@ -121,7 +121,7 @@ console.log(complianceTerms,"complianceTerms")
       setLoadingVersions(false);
     }
   }, []);
-console.log(complianceTerms,"complianceTerms")
+  console.log(complianceTerms, "complianceTerms")
   // Load existing compliance term if editing
   useEffect(() => {
     if (isEdit && params.id && complianceTerms?.data && complianceTerms.data.length > 0) {
@@ -144,7 +144,7 @@ console.log(complianceTerms,"complianceTerms")
     }
   }, [isEdit, params.id, complianceTerms]);
 
-  
+
 
   // Handle success/error messages
   useEffect(() => {
@@ -208,8 +208,8 @@ console.log(complianceTerms,"complianceTerms")
         console.log("Compliance term updated successfully!");
       }
 
-    toast.success("Compliance term updated successfully!") 
-     // Redirect back to list after successful save
+      toast.success("Compliance term updated successfully!")
+      // Redirect back to list after successful save
       router.push("/dnc/admin/compliance-terms");
     } catch (error) {
       console.error("Failed to save compliance term:", error);
@@ -275,7 +275,7 @@ console.log(complianceTerms,"complianceTerms")
   const handleDrop = (e: React.DragEvent, dropIndex: number) => {
     if (isPreviewMode) return;
     e.preventDefault();
-    
+
     if (draggedIndex === null || draggedIndex === dropIndex) {
       setDraggedIndex(null);
       setDragOverIndex(null);
@@ -284,18 +284,18 @@ console.log(complianceTerms,"complianceTerms")
 
     const newKeyPoints = [...formData.key_points];
     const draggedItem = newKeyPoints[draggedIndex];
-    
+
     // Remove dragged item
     newKeyPoints.splice(draggedIndex, 1);
-    
+
     // Insert at drop position
     newKeyPoints.splice(dropIndex, 0, draggedItem);
-    
+
     setFormData(prev => ({
       ...prev,
       key_points: newKeyPoints
     }));
-    
+
     setDraggedIndex(null);
     setDragOverIndex(null);
   };
@@ -367,9 +367,8 @@ console.log(complianceTerms,"complianceTerms")
                   onValueChange={(value) => handleInputChange("type", value)}
                 >
                   <SelectTrigger ref={typeRef}
-                    className={`w-full border-[#1F56A3]/30 h-[40px] focus:border-[#1F56A3] focus:ring-[#1F56A3]/20 ${
-                      errors.type ? "border-red-500 ring-red-200" : ""
-                    }`}
+                    className={`w-full border-[#1F56A3]/30 h-[40px] focus:border-[#1F56A3] focus:ring-[#1F56A3]/20 ${errors.type ? "border-red-500 ring-red-200" : ""
+                      }`}
                   >
                     <SelectValue placeholder="Select compliance type" />
                   </SelectTrigger>
@@ -402,9 +401,8 @@ console.log(complianceTerms,"complianceTerms")
                       handleInputChange("title", value);
                     }}
                     placeholder="Enter compliance term title"
-                    className={`border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-md transition-all duration-200 ${
-                      errors.title ? "border-red-500 ring-red-200" : ""
-                    }`}
+                    className={`border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-md transition-all duration-200 ${errors.title ? "border-red-500 ring-red-200" : ""
+                      }`}
                   />
                 </div>
                 {errors.title && (
@@ -442,9 +440,8 @@ console.log(complianceTerms,"complianceTerms")
                       handleInputChange("referenceUrl", e.target.value)
                     }
                     placeholder="https://example.com"
-                    className={`pl-10 border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-md transition-all duration-200 ${
-                      errors.referenceUrl ? "border-red-500 ring-red-200" : ""
-                    }`}
+                    className={`pl-10 border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-md transition-all duration-200 ${errors.referenceUrl ? "border-red-500 ring-red-200" : ""
+                      }`}
                   />
                 </div>
                 {errors.referenceUrl && (
@@ -501,16 +498,15 @@ console.log(complianceTerms,"complianceTerms")
                   {(formData.key_points || []).map((point, index) => (
                     <div
                       key={index}
-                      className={`bg-white rounded-lg border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow ${
-                        dragOverIndex === index ? 'border-[#1F56A3] bg-[#1F56A3]/5' : 'border-gray-200'
-                      }`}
+                      className={`bg-white rounded-lg border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow ${dragOverIndex === index ? 'border-[#1F56A3] bg-[#1F56A3]/5' : 'border-gray-200'
+                        }`}
                       onDragOver={(e) => handleDragOver(e, index)}
                       onDragLeave={handleDragLeave}
                       onDrop={(e) => handleDrop(e, index)}
                     >
                       <div className="flex items-start gap-3">
                         <div className="flex-shrink-0 mt-1">
-                          <div 
+                          <div
                             className="w-6 h-6 bg-[#1F56A3]/10 rounded-full flex items-center justify-center cursor-move hover:bg-[#1F56A3]/20 transition-colors"
                             draggable={!isPreviewMode}
                             onDragStart={() => handleDragStart(index)}
@@ -595,9 +591,8 @@ console.log(complianceTerms,"complianceTerms")
                 onChange={(value) => handleInputChange("description", value)}
                 placeholder="Enter detailed compliance description..."
                 height="400px"
-                className={`border-0 bg-transparent ${
-                  errors.description ? "ring-2 ring-red-200" : ""
-                }`}
+                className={`border-0 bg-transparent ${errors.description ? "ring-2 ring-red-200" : ""
+                  }`}
               />
             </div>
 
@@ -670,13 +665,12 @@ console.log(complianceTerms,"complianceTerms")
                               v{version.version}
                             </span>
                             <span
-                              className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-semibold ${
-                                version.status === "Active"
+                              className={`inline-flex items-center gap-1.5 px-2 py-1 uppercase rounded-full text-xs font-semibold ${version.status === "Active"
                                   ? "bg-[#1F56A3]/10 text-[#1F56A3]"
                                   : "bg-[#7A7B7B]/10 text-[#7A7B7B]"
-                              }`}
+                                }`}
                             >
-                              {version.status}
+                              {version.status.toUpperCase()}
                             </span>
                           </div>
                           <div className="text-sm text-muted-foreground">
@@ -710,7 +704,7 @@ console.log(complianceTerms,"complianceTerms")
             )}
 
             {/* Coming Soon Overlay */}
-           
+
           </div>
 
           {/* Agent Logs */}

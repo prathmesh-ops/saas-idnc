@@ -1281,25 +1281,25 @@ export default function ActivityLogsPage() {
                                   </div>
                                 </td>
                                 <td className="p-4">
-                                  <span className="text-sm text-muted-foreground capitalize">
+                                  <span className="text-sm text-muted-foreground uppercase">
                                     {activity.module}
                                   </span>
                                 </td>
                                 <td className="p-4 text-center">
                                   <span
-                                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${activity.status === "success"
-                                        ? "bg-green-100 text-green-800"
-                                        : "bg-red-100 text-red-800"
+                                    className={`inline-flex items-center px-2.5 py-0.5 uppercase rounded-full text-xs font-bold shadow-sm ${activity.status === "success"
+                                      ? "bg-green-100 text-green-800"
+                                      : "bg-red-100 text-red-800"
                                       }`}
                                   >
-                                    {activity.status}
+                                    {activity.status.toUpperCase()}
                                   </span>
                                 </td>
                                 <td className="p-4 text-center">
                                   <span
-                                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium capitalize ${colorStyles}`}
+                                    className={`inline-flex items-center px-2.5 py-0.5 uppercase rounded-full text-xs font-bold shadow-sm ${colorStyles}`}
                                   >
-                                    {activity.activityType}
+                                    {activity.activityType.toUpperCase()}
                                   </span>
                                 </td>
                                 <td className="p-4 text-center">
@@ -1425,8 +1425,8 @@ export default function ActivityLogsPage() {
                                       );
                                     }}
                                     className={`w-10 h-10 rounded-lg font-semibold transition-all ${pagination.page === pageNum
-                                        ? "bg-primary text-primary-foreground shadow-md"
-                                        : "hover:bg-muted border"
+                                      ? "bg-primary text-primary-foreground shadow-md"
+                                      : "hover:bg-muted border"
                                       }`}
                                   >
                                     {pageNum}
@@ -1629,12 +1629,12 @@ export default function ActivityLogsPage() {
                     <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</label>
                     <div className="flex items-center gap-3 p-3 bg-gradient-to-r from-slate-50 to-white border border-slate-200 rounded-lg">
                       <div className={`w-2 h-2 rounded-full animate-pulse flex-shrink-0 ${selectedActivity.status === "success"
-                          ? "bg-emerald-500"
-                          : "bg-red-500"
+                        ? "bg-emerald-500"
+                        : "bg-red-500"
                         }`} />
                       <span className={`px-3 py-1 rounded-lg border text-sm font-medium capitalize ${selectedActivity.status === "success"
-                          ? "text-emerald-700 bg-emerald-50 border-emerald-200"
-                          : "text-red-700 bg-red-50 border-red-200"
+                        ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                        : "text-red-700 bg-red-50 border-red-200"
                         }`}>
                         {selectedActivity.status}
                       </span>

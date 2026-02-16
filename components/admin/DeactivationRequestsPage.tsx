@@ -42,7 +42,7 @@ interface ProofFile {
   url: string;
 }
 
-interface RemovalRequest {
+interface DeactivationRequest {
   id: string;
   entry_id: string;
   organization_id: string;
@@ -70,15 +70,15 @@ const getStatusBadge = (status: string) => {
     rejected: "bg-rose-100 text-rose-700 border-rose-200",
   };
   return (
-    <Badge className={`${variants[status as keyof typeof variants]} border font-medium px-2.5 py-0.5 capitalize shadow-sm`}>
-      {status}
+    <Badge className={`${variants[status as keyof typeof variants]} border font-medium px-2.5 py-0.5 uppercase shadow-sm`}>
+      {status.toUpperCase()}
     </Badge>
   );
 };
 
 interface AdminReviewPanelProps {
   isOpen: boolean;
-  request: RemovalRequest | null;
+  request: DeactivationRequest | null;
   onClose: () => void;
   onReviewComplete: () => void;
   currentUser: {
@@ -112,7 +112,7 @@ function AdminReviewPanel({
 
     setLoading(true);
     try {
-      await dncInternalService.reviewRemovalRequest(
+      await dncInternalService.reviewDeactivationRequest(
         parseInt(request.id, 10),
         action === "approve" ? "approved" : "rejected",
         adminNotes.trim()
@@ -156,7 +156,7 @@ function AdminReviewPanel({
               <AlertCircle className="h-6 w-6" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-gray-900 leading-none">Review Removal Request</h2>
+              <h2 className="text-xl font-bold text-gray-900 leading-none">Review Deactivation Request</h2>
               <p className="text-sm text-gray-500 mt-1.5 font-mono">ID: {request.id}</p>
             </div>
           </div>
@@ -324,7 +324,7 @@ function AdminReviewPanel({
                     disabled={loading}
                     className="bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 px-8 font-semibold"
                   >
-                    {loading ? "Approving..." : "Approve & Remove Entry"}
+                    {loading ? "Approving..." : "Approve & Mark Entry INACTIVE"}
                   </Button>
                 </div>
               </div>
@@ -355,10 +355,10 @@ function AdminReviewPanel({
   );
 }
 
-export default function RemovalRequestsPage() {
-  const [requests, setRequests] = useState<RemovalRequest[]>([]);
+export default function DeactivationRequestsPage() {
+  const [requests, setRequests] = useState<DeactivationRequest[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedRequest, setSelectedRequest] = useState<RemovalRequest | null>(null);
+  const [selectedRequest, setSelectedRequest] = useState<DeactivationRequest | null>(null);
   const [reviewPanelOpen, setReviewPanelOpen] = useState(false);
   const [filters, setFilters] = useState({
     status: "all",
@@ -384,12 +384,12 @@ export default function RemovalRequestsPage() {
   const fetchRequests = async () => {
     try {
       setLoading(true);
-      const response = await dncInternalService.getRemovalRequests(filters);
+      const response = await dncInternalService.getDeactivationRequests(filters);
       const data = response.data?.requests || response.data || response || [];
       setRequests(data);
 
       // Calculate statistics
-      const stats = data.reduce((acc: any, req: RemovalRequest) => {
+      const stats = data.reduce((acc: any, req: DeactivationRequest) => {
         acc.total++;
         if (req.status === 'pending') acc.pending++;
         else if (req.status === 'approved') acc.approved++;
@@ -400,7 +400,7 @@ export default function RemovalRequestsPage() {
       setStatistics(stats);
     } catch (error: any) {
       console.error("Failed to fetch requests:", error);
-      toast.error(error.message || "Failed to fetch removal requests");
+      toast.error(error.message || "Failed to fetch deactivation requests");
     } finally {
       setLoading(false);
     }
@@ -422,8 +422,8 @@ export default function RemovalRequestsPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Removal Requests</h1>
-          <p className="text-gray-500 mt-1">Review and manage DNC entry removal requests submitted by agents</p>
+          <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Deactivation Requests</h1>
+          <p className="text-gray-500 mt-1">Review and manage DNC entry deactivation requests submitted by agents</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -516,14 +516,14 @@ export default function RemovalRequestsPage() {
           {loading ? (
             <div className="flex flex-col items-center justify-center py-20">
               <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary mb-4"></div>
-              <p className="text-gray-500 font-medium">Fetching removal requests...</p>
+              <p className="text-gray-500 font-medium">Fetching deactivation requests...</p>
             </div>
           ) : requests.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 text-gray-400">
               <div className="bg-gray-100 p-4 rounded-full mb-4">
                 <FileText className="h-10 w-10" />
               </div>
-              <p className="text-lg font-medium">No removal requests found</p>
+              <p className="text-lg font-medium">No deactivation requests found</p>
               <p className="text-sm">Try adjusting your filters or search term</p>
             </div>
           ) : (

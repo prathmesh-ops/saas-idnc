@@ -36,7 +36,7 @@ export default function AddEntryPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { hasPermission } = usePermissions();
-  
+
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -138,7 +138,7 @@ export default function AddEntryPage() {
         status: "active",
       },
     ]);
-    
+
     // Auto scroll to top after adding new entry
     setTimeout(() => {
       window.scrollTo({
@@ -160,7 +160,7 @@ export default function AddEntryPage() {
     value: string
   ) => {
     const newEntries = [...entries];
-    
+
     // Apply validation and formatting based on field
     if (field === 'consumer_first_name' || field === 'consumer_last_name') {
       // Only allow letters and spaces, no hyphens or apostrophes
@@ -179,14 +179,14 @@ export default function AddEntryPage() {
     } else {
       newEntries[index][field] = value;
     }
-    
+
     // Clear field error when user starts typing
     if (fieldErrors[index] && fieldErrors[index][field as keyof typeof fieldErrors[typeof index]]) {
       const newFieldErrors = { ...fieldErrors };
       delete newFieldErrors[index][field as keyof typeof fieldErrors[typeof index]];
       setFieldErrors(newFieldErrors);
     }
-    
+
     setEntries(newEntries);
   };
 
@@ -194,23 +194,23 @@ export default function AddEntryPage() {
     if (!name.trim()) {
       return { valid: false, error: `${fieldName} is required` };
     }
-    
+
     const cleanName = name.trim();
-    
+
     // Check length
     if (cleanName.length < 2) {
       return { valid: false, error: `${fieldName} must be at least 2 characters` };
     }
-    
+
     if (cleanName.length > 50) {
       return { valid: false, error: `${fieldName} must not exceed 50 characters` };
     }
-    
+
     // Check for valid characters (letters, spaces, hyphens, apostrophes)
     if (!/^[a-zA-Z\s]+$/.test(cleanName)) {
       return { valid: false, error: `${fieldName} can only contain letters, spaces, hyphens, and apostrophes` };
     }
-    
+
     return { valid: true };
   };
 
@@ -218,10 +218,10 @@ export default function AddEntryPage() {
     if (!phone.trim()) {
       return { valid: false, formatted: "", error: "Phone number is required" };
     }
-    
+
     // Remove all non-digit characters
     const cleanPhone = phone.replace(/\D/g, '');
-    
+
     // Handle country codes (+1, +44, etc.)
     if (phone.startsWith('+')) {
       // For international numbers, accept 11-15 digits (country code + number)
@@ -245,10 +245,10 @@ export default function AddEntryPage() {
   const formatPhoneNumber = (value: string): string => {
     // Remove all non-digit characters
     const digitsOnly = value.replace(/\D/g, '');
-    
+
     // Extract last 10 digits (for full numbers like +1-xxx-xxx-xxxx)
     const last10Digits = digitsOnly.length > 10 ? digitsOnly.slice(-10) : digitsOnly;
-    
+
     // Format as XXX-XXX-XXXX
     if (last10Digits.length <= 3) {
       return last10Digits;
@@ -334,11 +334,11 @@ export default function AddEntryPage() {
     if (hasErrors) {
       setFieldErrors(newFieldErrors);
       setLoading(false);
-      
+
       // Auto-focus on the first field with an error
       const firstErrorEntryIndex = Object.keys(newFieldErrors)[0];
       const firstErrorField = Object.keys(newFieldErrors[firstErrorEntryIndex])[0];
-      
+
       // Focus on the first error field
       const fieldRef = fieldRefs.current[firstErrorEntryIndex]?.[firstErrorField as keyof typeof fieldRefs.current[typeof firstErrorEntryIndex]];
       if (fieldRef) {
@@ -346,7 +346,7 @@ export default function AddEntryPage() {
         // Scroll the field into view smoothly
         fieldRef.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
-      
+
       return;
     }
 
@@ -378,15 +378,15 @@ export default function AddEntryPage() {
 
       // Step 2: Submit entries one by one with progress tracking
       toast.info(`Processing ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}...`);
-      
+
       let successCount = 0;
       let failedEntries: Array<{ index: number; entry: any; error: string }> = [];
-      
+
       // Process each entry individually
       for (let i = 0; i < entries.length; i++) {
         try {
           const response = await api.post("/dnc/entries", entries[i]);
-          
+
           if (response.success) {
             successCount++;
             // Update progress message
@@ -408,32 +408,32 @@ export default function AddEntryPage() {
           });
         }
       }
-      
+
       // Step 3: Handle results
       if (successCount > 0) {
         // Set comprehensive success data
         setFederalDncResults(federalDncChecks);
         setSuccess(true);
-        
+
         // Enhanced success message
         const federalDncCount = federalDncChecks.filter(check => check.inFederalDnc).length;
         let message = `${successCount} ${successCount === 1 ? 'entry' : 'entries'} successfully added to Internal DNC`;
-        
+
         if (federalDncCount > 0) {
           message += `. Warning: ${federalDncCount} number(s) already exist in Federal DNC.`;
         } else {
           message += ` and verified against Federal DNC.`;
         }
-        
+
         toast.success(message);
-        
+
         // Show failed entries if any
         if (failedEntries.length > 0) {
           failedEntries.forEach(failed => {
             toast.error(`Entry ${failed.index} (${failed.entry.phone_1}): ${failed.error}`);
           });
         }
-        
+
         // Reset to single empty entry
         setEntries([
           {
@@ -448,7 +448,7 @@ export default function AddEntryPage() {
         ]);
       } else {
         // All entries failed
-        const errorMessage = failedEntries.map(failed => 
+        const errorMessage = failedEntries.map(failed =>
           `Entry ${failed.index}: ${failed.error}`
         ).join('; ');
         setError(errorMessage);
@@ -489,27 +489,27 @@ export default function AddEntryPage() {
       return;
     }
     setCsvFile(file);
-    
+
     try {
       const text = await file.text();
       const lines = text.split("\n").filter(line => line.trim());
       const headers = lines[0].toLowerCase().split(",");
-      
+
       // Check for required headers (matching internal-dnc validation)
       const requiredHeaders = ['consumer_first_name', 'phone_1'];
-      const hasRequiredHeaders = requiredHeaders.some(header => 
+      const hasRequiredHeaders = requiredHeaders.some(header =>
         headers.some(h => h.includes(header))
       );
-      
+
       if (!hasRequiredHeaders) {
         toast.error("Invalid file format or missing required headers");
         setCsvFile(null);
         return;
       }
-      
+
       const parsed: EntryForm[] = [];
       const invalidEntries: Array<{ row: number; data: any; errors: string[] }> = [];
-      
+
       for (let i = 1; i < lines.length; i++) {
         const values = lines[i].split(",");
         const entry = {
@@ -520,7 +520,7 @@ export default function AddEntryPage() {
           address: "",
           remarks: "Customer requested to be added to DNC list",
         };
-        
+
         headers.forEach((header, index) => {
           const value = values[index]?.trim().replace(/^"|"$/g, "") || "";
           if (header.includes("first") || header.includes("firstname")) {
@@ -537,15 +537,15 @@ export default function AddEntryPage() {
             entry.remarks = value;
           }
         });
-        
+
         const rowErrors: string[] = [];
-        
+
         // Validate first name (matching internal-dnc validation)
         const firstNameValidation = validateName(entry.consumer_first_name, "First name");
         if (!firstNameValidation.valid) {
           rowErrors.push(firstNameValidation.error!);
         }
-        
+
         // Validate last name (optional field - only validate if provided)
         if (entry.consumer_last_name) {
           const lastNameValidation = validateName(entry.consumer_last_name, "Last name");
@@ -553,7 +553,7 @@ export default function AddEntryPage() {
             rowErrors.push(lastNameValidation.error!);
           }
         }
-        
+
         // Validate phone 1 (matching internal-dnc validation)
         const phone1Validation = validateAndFormatPhone(entry.phone_1);
         if (!phone1Validation.valid) {
@@ -561,7 +561,7 @@ export default function AddEntryPage() {
         } else {
           entry.phone_1 = phone1Validation.formatted;
         }
-        
+
         // Validate phone 2 (optional, matching internal-dnc validation)
         if (entry.phone_2) {
           const phone2Validation = validateAndFormatPhone(entry.phone_2);
@@ -571,7 +571,7 @@ export default function AddEntryPage() {
             entry.phone_2 = phone2Validation.formatted;
           }
         }
-        
+
         // If there are errors, add to invalid entries
         if (rowErrors.length > 0) {
           invalidEntries.push({
@@ -584,23 +584,23 @@ export default function AddEntryPage() {
           parsed.push(entry);
         }
       }
-      
+
       // Show validation results (matching internal-dnc validation)
       if (invalidEntries.length > 0) {
         const errorSummary = invalidEntries.slice(0, 5).map(
           entry => `Row ${entry.row}: ${entry.errors.join(', ')}`
         ).join('; ');
-        
+
         toast.error(
           `Found ${invalidEntries.length} invalid entries. ${invalidEntries.length > 5 ? 'First 5 errors: ' : ''}${errorSummary}`
         );
-        
+
         // Store entries for display
         setParsedEntries(parsed);
         setValidationErrors(invalidEntries.map(e => `Row ${e.row}: ${e.errors.join(', ')}`));
         return;
       }
-      
+
       setParsedEntries(parsed);
       setValidationErrors([]);
       toast.success(`Parsed ${parsed.length} entries from CSV`);
@@ -675,33 +675,33 @@ export default function AddEntryPage() {
         activeView="add"
       >
         <div className="space-y-3">
-        
-        {/* Header Section */}
-        <div className="bg-gradient-to-r from-[#1F56A3]/10 to-[#192B42]/10 border border-[#1F56A3]/30 rounded-xl p-6 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="p-3 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl shadow-md">
-                <Plus className="h-6 w-6 text-white" />
+
+          {/* Header Section */}
+          <div className="bg-gradient-to-r from-[#1F56A3]/10 to-[#192B42]/10 border border-[#1F56A3]/30 rounded-xl p-6 shadow-sm">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl shadow-md">
+                  <Plus className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <h1 className="text-2xl font-semibold text-gray-900">
+                    Add IDNC Entry
+                  </h1>
+                  <p className="text-sm text-gray-600 mt-1">
+                    Register new phone numbers to the Internal DNC registry
+                  </p>
+                </div>
               </div>
-              <div>
-                <h1 className="text-2xl font-semibold text-gray-900">
-                  Add IDNC Entry
-                </h1>
-                <p className="text-sm text-gray-600 mt-1">
-                  Register new phone numbers to the Internal DNC registry
-                </p>
-              </div>
+
+              {hasPermission("dnc_entries", "bulk_import") && <Button
+                onClick={() => setShowBulkUpload(true)}
+                className="gap-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white px-5 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+              >
+                <Upload className="h-4 w-4" />
+                Bulk Upload
+              </Button>}
             </div>
-            
-           { hasPermission("dnc_entries","bulk_import") && <Button
-              onClick={() => setShowBulkUpload(true)}
-              className="gap-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white px-5 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
-            >
-              <Upload className="h-4 w-4" />
-              Bulk Upload
-            </Button>}
           </div>
-        </div>
 
           {/* Success Message */}
           {success && (
@@ -714,7 +714,7 @@ export default function AddEntryPage() {
                   <h3 className="text-lg font-semibold text-green-900 mb-3">
                     Entry Successfully Added
                   </h3>
-                  
+
                   {/* DNC Verification Status Summary */}
                   <div className="space-y-4">
                     <div className="bg-white rounded-lg p-4 border border-green-200">
@@ -749,7 +749,7 @@ export default function AddEntryPage() {
                                 )}
                               </div>
                             </div>
-                            
+
                             {/* Internal DNC Entry Details */}
                             {result.inInternalDnc && result.internalDncEntry && (
                               <div className="mt-3 p-3 bg-orange-50 rounded-lg border border-orange-200">
@@ -763,7 +763,7 @@ export default function AddEntryPage() {
                                   </div>
                                   <div>
                                     <span className="font-medium text-gray-600">Status:</span>
-                                    <span className="ml-2 text-gray-900 capitalize">{result.internalDncEntry.status}</span>
+                                    <span className="ml-2 text-gray-900 uppercase">{result.internalDncEntry.status.toUpperCase()}</span>
                                   </div>
                                   <div>
                                     <span className="font-medium text-gray-600">Created:</span>
@@ -790,7 +790,7 @@ export default function AddEntryPage() {
                         ))}
                       </div>
                     </div>
-                    
+
                     {/* Action Buttons */}
                     <div className="flex gap-3 pt-2">
                       <Button
@@ -821,39 +821,34 @@ export default function AddEntryPage() {
 
           {/* Error Message */}
           {error && (
-            <div className={`${
-              error.includes('already present') || error.includes('already exists') 
-                ? 'bg-amber-50 border-amber-200' 
+            <div className={`${error.includes('already present') || error.includes('already exists')
+                ? 'bg-amber-50 border-amber-200'
                 : 'bg-red-50 border-red-200'
-            } border rounded-xl p-5 shadow-sm`}>
+              } border rounded-xl p-5 shadow-sm`}>
               <div className="flex items-start gap-4">
-                <div className={`p-2.5 ${
-                  error.includes('already present') || error.includes('already exists')
+                <div className={`p-2.5 ${error.includes('already present') || error.includes('already exists')
                     ? 'bg-amber-100'
                     : 'bg-red-100'
-                } rounded-xl flex-shrink-0`}>
-                  <AlertCircle className={`h-5 w-5 ${
-                    error.includes('already present') || error.includes('already exists')
+                  } rounded-xl flex-shrink-0`}>
+                  <AlertCircle className={`h-5 w-5 ${error.includes('already present') || error.includes('already exists')
                       ? 'text-amber-600'
                       : 'text-red-600'
-                  }`} />
+                    }`} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className={`text-sm font-semibold ${
-                    error.includes('already present') || error.includes('already exists')
+                  <h3 className={`text-sm font-semibold ${error.includes('already present') || error.includes('already exists')
                       ? 'text-amber-900'
                       : 'text-red-900'
-                  }`}>
-                    {error.includes('already present') || error.includes('already exists') 
-                      ? 'Phone Number Already Registered' 
+                    }`}>
+                    {error.includes('already present') || error.includes('already exists')
+                      ? 'Phone Number Already Registered'
                       : 'Error Occurred'
                     }
                   </h3>
-                  <p className={`text-sm mt-2 ${
-                    error.includes('already present') || error.includes('already exists')
+                  <p className={`text-sm mt-2 ${error.includes('already present') || error.includes('already exists')
                       ? 'text-amber-800'
                       : 'text-red-700'
-                  }`}>
+                    }`}>
                     {error}
                   </p>
                   {error.includes('already present') && (
@@ -870,7 +865,7 @@ export default function AddEntryPage() {
                                 // Extract phone number from error message
                                 const phoneMatch = error.match(/\d{3}[-.\s]?\d{3}[-.\s]?\d{4}/);
                                 const phoneNumber = phoneMatch ? phoneMatch[0].replace(/[-.\s]/g, '') : '';
-                                
+
                                 // Navigate to verify page with the phone number
                                 if (phoneNumber) {
                                   window.location.href = `/dnc/agent/verify?search=${phoneNumber}`;
@@ -948,11 +943,10 @@ export default function AddEntryPage() {
                         updateEntry(index, "consumer_first_name", e.target.value)
                       }
                       placeholder="Enter first name"
-                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base transition-all duration-200 ${
-                        fieldErrors[index]?.consumer_first_name
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base transition-all duration-200 ${fieldErrors[index]?.consumer_first_name
                           ? 'border-red-400 bg-red-50/50'
                           : 'border-gray-200 hover:border-gray-300 bg-white'
-                      }`}
+                        }`}
                     />
                     {fieldErrors[index]?.consumer_first_name && (
                       <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
@@ -978,11 +972,10 @@ export default function AddEntryPage() {
                         updateEntry(index, "consumer_last_name", e.target.value)
                       }
                       placeholder="Enter last name"
-                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base transition-all duration-200 ${
-                        fieldErrors[index]?.consumer_last_name
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base transition-all duration-200 ${fieldErrors[index]?.consumer_last_name
                           ? 'border-red-400 bg-red-50/50'
                           : 'border-gray-200 hover:border-gray-300 bg-white'
-                      }`}
+                        }`}
                     />
                     {fieldErrors[index]?.consumer_last_name && (
                       <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
@@ -1009,11 +1002,10 @@ export default function AddEntryPage() {
                       }
                       placeholder="XXX-XXX-XXXX"
                       maxLength={12}
-                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base font-mono transition-all duration-200 ${
-                        fieldErrors[index]?.phone_1
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base font-mono transition-all duration-200 ${fieldErrors[index]?.phone_1
                           ? 'border-red-400 bg-red-50/50'
                           : 'border-gray-200 hover:border-gray-300 bg-white'
-                      }`}
+                        }`}
                     />
                     {fieldErrors[index]?.phone_1 && (
                       <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
@@ -1040,11 +1032,10 @@ export default function AddEntryPage() {
                       }
                       placeholder="XXX-XXX-XXXX"
                       maxLength={12}
-                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base font-mono transition-all duration-200 ${
-                        fieldErrors[index]?.phone_2
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base font-mono transition-all duration-200 ${fieldErrors[index]?.phone_2
                           ? 'border-red-400 bg-red-50/50'
                           : 'border-gray-200 hover:border-gray-300 bg-white'
-                      }`}
+                        }`}
                     />
                     {fieldErrors[index]?.phone_2 && (
                       <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
@@ -1070,11 +1061,10 @@ export default function AddEntryPage() {
                       }
                       placeholder="Enter complete address"
                       rows={4}
-                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none text-base transition-all duration-200 ${
-                        fieldErrors[index]?.address
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none text-base transition-all duration-200 ${fieldErrors[index]?.address
                           ? 'border-red-400 bg-red-50/50'
                           : 'border-gray-200 hover:border-gray-300 bg-white'
-                      }`}
+                        }`}
                     />
                     {fieldErrors[index]?.address && (
                       <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
@@ -1100,11 +1090,10 @@ export default function AddEntryPage() {
                       }
                       placeholder="Add any additional notes or remarks"
                       rows={4}
-                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none text-base transition-all duration-200 ${
-                        fieldErrors[index]?.remarks
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none text-base transition-all duration-200 ${fieldErrors[index]?.remarks
                           ? 'border-red-400 bg-red-50/50'
                           : 'border-gray-200 hover:border-gray-300 bg-white'
-                      }`}
+                        }`}
                     />
                     {fieldErrors[index]?.remarks && (
                       <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
@@ -1133,7 +1122,7 @@ export default function AddEntryPage() {
                     {entries.length} {entries.length === 1 ? 'entry' : 'entries'} ready
                   </span>
                 </div>
-                
+
                 <div className="flex gap-3">
                   <Button
                     type="button"
@@ -1261,11 +1250,10 @@ export default function AddEntryPage() {
                     onDragLeave={handleDrag}
                     onDragOver={handleDrag}
                     onDrop={handleDrop}
-                    className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
-                      dragActive
+                    className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${dragActive
                         ? "border-primary bg-primary/5"
                         : "border-gray-300"
-                    }`}
+                      }`}
                   >
                     <Upload className="h-12 w-12 mx-auto text-gray-400 mb-4" />
                     <p className="text-sm font-medium mb-2">
@@ -1353,8 +1341,7 @@ export default function AddEntryPage() {
                         Uploading...
                       </span>
                     ) : (
-                      `Upload ${parsedEntries.length} ${
-                        parsedEntries.length === 1 ? "Entry" : "Entries"
+                      `Upload ${parsedEntries.length} ${parsedEntries.length === 1 ? "Entry" : "Entries"
                       }`
                     )}
                   </Button>
