@@ -57,9 +57,12 @@ export default function ManageRolePermissionsPage() {
     const module = modules.find(m => m.module_code === moduleCode);
     if (!module) return;
 
-    const modulePerms: Record<string, boolean> = {};
-    module.permissions.forEach(perm => {
-      modulePerms[perm.code] = enable;
+    const currentModulePerms = rolePermissions[moduleCode] || {};
+    const modulePerms: Record<string, boolean> = { ...currentModulePerms };
+
+    // Only toggle permissions that are already in the rolePermissions object (meaning they are not restricted)
+    Object.keys(currentModulePerms).forEach(permCode => {
+      modulePerms[permCode] = enable;
     });
 
     setRolePermissions(prev => ({
@@ -157,25 +160,15 @@ export default function ManageRolePermissionsPage() {
         <div className="space-y-6">
           {modules
             .filter(module => {
-              // If editing Agent role, filter out incompatible modules
-              const isAgentRole = roleInfo?.role_code === 'agent' ||
-                roleInfo?.role_code === 'organization_agent' ||
-                roleInfo?.role_name?.toLowerCase().includes('agent');
-
-              if (isAgentRole) {
-                const excludedModules = [
-                  'dnc_internal_registry',
-                  'dnc_federal_registry',
-                  'dnc_compliance'
-                ];
-                return !excludedModules.includes(module.module_code);
-              }
-              return true;
+              // Only show modules that have at least one visible permission key in the backend response
+              const modulePermissions = rolePermissions[module.module_code];
+              return modulePermissions && Object.keys(modulePermissions).length > 0;
             })
             .map(module => {
               const modulePermissions = rolePermissions[module.module_code] || {};
-              const enabledCount = Object.values(modulePermissions).filter(Boolean).length;
-              const totalCount = module.permissions.length;
+              const visiblePermissions = module.permissions.filter(perm => perm.code in modulePermissions);
+              const enabledCount = visiblePermissions.filter(perm => modulePermissions[perm.code] === true).length;
+              const totalCount = visiblePermissions.length;
 
               return (
                 <div
@@ -214,35 +207,37 @@ export default function ManageRolePermissionsPage() {
                   {/* Permissions Grid */}
                   <div className="p-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {module.permissions.map(perm => {
-                        const isEnabled = modulePermissions[perm.code] === true;
+                      {module.permissions
+                        .filter(perm => perm.code in modulePermissions)
+                        .map(perm => {
+                          const isEnabled = modulePermissions[perm.code] === true;
 
-                        return (
-                          <label
-                            key={perm.id}
-                            className={`flex items-start gap-3 p-4 rounded-lg border-2 cursor-pointer transition-all ${isEnabled
+                          return (
+                            <label
+                              key={perm.id}
+                              className={`flex items-start gap-3 p-4 rounded-lg border-2 cursor-pointer transition-all ${isEnabled
                                 ? 'border-[#1F56A3] bg-[#1F56A3]/5'
                                 : 'border-gray-200 hover:border-gray-300 bg-white'
-                              }`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={isEnabled}
-                              onChange={() => handleToggle(module.module_code, perm.code)}
-                              className="mt-1 w-5 h-5 text-[#1F56A3] rounded focus:ring-[#1F56A3]"
-                            />
-                            <div className="flex-1">
-                              <p className={`font-medium text-sm ${isEnabled ? 'text-[#1F56A3]' : 'text-gray-900'
-                                }`}>
-                                {perm.name}
-                              </p>
-                              <p className="text-xs text-gray-500 mt-1">
-                                {perm.code}
-                              </p>
-                            </div>
-                          </label>
-                        );
-                      })}
+                                }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isEnabled}
+                                onChange={() => handleToggle(module.module_code, perm.code)}
+                                className="mt-1 w-5 h-5 text-[#1F56A3] rounded focus:ring-[#1F56A3]"
+                              />
+                              <div className="flex-1">
+                                <p className={`font-medium text-sm ${isEnabled ? 'text-[#1F56A3]' : 'text-gray-900'
+                                  }`}>
+                                  {perm.name}
+                                </p>
+                                <p className="text-xs text-gray-500 mt-1">
+                                  {perm.code}
+                                </p>
+                              </div>
+                            </label>
+                          );
+                        })}
                     </div>
                   </div>
                 </div>
