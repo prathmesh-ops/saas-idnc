@@ -169,11 +169,13 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
     const notificationTitle = payload.notification?.title || 'Compliance Update';
     const notificationBody = payload.notification?.body || 'Please review and accept the updated terms.';
 
-    // Show toast notification and modal simultaneously
-    toast.warning(notificationTitle, {
-      position: 'top-right',
-      autoClose: 5000,
-    });
+    // Show toast notification only for certain sources to prevent duplicates
+    if (source === 'FCM foreground' || source === 'service worker') {
+      toast.warning(notificationTitle, {
+        position: 'top-right',
+        autoClose: 5000,
+      });
+    }
 
     // Show compliance modal immediately
     setComplianceNotificationData(payload);

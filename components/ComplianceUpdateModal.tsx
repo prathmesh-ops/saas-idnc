@@ -29,10 +29,7 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
     const handleEscapeKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
         console.log("Escape key pressed");
-        onClose();
-        if (setShowComplianceModal) {
-          setShowComplianceModal(false);
-        }
+        closeModal();
       }
     };
 
@@ -44,6 +41,13 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
     }
   }, [isOpen, onClose, setShowComplianceModal]);
 
+  const closeModal = () => {
+    onClose();
+    if (setShowComplianceModal) {
+      setShowComplianceModal(false);
+    }
+  };
+
   const handleAcceptCompliance = () => {
     // Prevent modal from reopening after redirect
     localStorage.setItem("compliance_popup_suppressed", "true");
@@ -52,11 +56,8 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
       autoClose: 1500,
     });
 
-    // Close modal properly
-    onClose();
-    if (setShowComplianceModal) {
-      setShowComplianceModal(false);
-    }
+    // Close modal immediately
+    closeModal();
 
     // Redirect after a short delay
     setTimeout(() => {
@@ -82,11 +83,8 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
       autoClose: 2000,
     });
 
-    // Close modal properly
-    onClose();
-    if (setShowComplianceModal) {
-      setShowComplianceModal(false);
-    }
+    // Close modal immediately
+    closeModal();
 
     // Redirect to login
     setTimeout(() => {
@@ -97,10 +95,7 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
   const handleLogout = async (e: any) => {
     e.preventDefault();
     setIsLoggingOut(true);
-    onClose();
-    if (setShowComplianceModal) {
-      setShowComplianceModal(false);
-    }
+    closeModal();
     try {
       await authService.logout();
       authService.clearAuthData();

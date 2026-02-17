@@ -537,9 +537,12 @@ export default function RoleManagementPage() {
                               <th className="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider hidden sm:table-cell">
                                 Email
                               </th>
-                              <th className="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider hidden md:table-cell">
-                                Organization
-                              </th>
+                                <th className="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider hidden md:table-cell">
+                                  Organization
+                                </th>
+                                <th className="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider hidden md:table-cell">
+                                  Status
+                                </th>
                               <th
                                 className="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hidden md:table-cell"
                                 onClick={() => handleSort("created_at")}
@@ -566,15 +569,17 @@ export default function RoleManagementPage() {
                                     <div className="text-sm font-medium text-gray-900">
                                       {subAdmin.first_name} {subAdmin.last_name}
                                     </div>
-                                    <div className="text-sm text-gray-500">
-                                      {subAdmin.email}
-                                    </div>
                                     {subAdmin.phone && (
                                       <div className="text-xs text-gray-400">
                                         {subAdmin.phone}
                                       </div>
                                     )}
                                   </div>
+                                </td>
+                                <td>
+                                  <div className="text-sm text-gray-500">
+                                      {subAdmin.email}
+                                    </div>
                                 </td>
                                 <td className="px-6 py-4 whitespace-nowrap">
                                   <div className="text-sm text-gray-900">
@@ -588,14 +593,14 @@ export default function RoleManagementPage() {
                                 </td>
                                 <td className="px-6 py-4 whitespace-nowrap">
                                   <div className="flex items-center gap-2 mt-1">
-                                    {subAdmin.status && (
+                                    {subAdmin.is_active !== undefined && (
                                       <span
-                                        className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium ${subAdmin.status === 'active'
+                                        className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium ${subAdmin.is_active
                                             ? "bg-green-100 text-green-800"
                                             : "bg-gray-100 text-gray-800"
                                           }`}
                                       >
-                                        {subAdmin.status === 'active' ? "Active" : "Inactive"}
+                                        {subAdmin.is_active ? "Active" : "Inactive"}
                                       </span>
                                     )}
                                   </div>

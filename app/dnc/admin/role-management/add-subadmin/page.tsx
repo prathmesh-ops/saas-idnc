@@ -171,7 +171,7 @@ export default function AddSubAdminPage() {
       setLoading(true);
 
       // Create sub-admin using the API endpoint
-      const response = await api.post('/users/sub-admin', {
+      const response = await api.post('/users/sub-admins', {
         firstName: formData.first_name,
         lastName: formData.last_name,
         email: formData.email,

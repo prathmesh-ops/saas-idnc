@@ -44,11 +44,11 @@ export function DashboardLayout({
           // If explicitly marked as not accepted or pending count > 0
           const pendingCount = parseInt(localStorage.getItem("pending_terms_count") || "0", 10);
 
-          if (acceptedTerms === "false" || pendingCount > 0) {
+          if ((acceptedTerms === "false" || pendingCount > 0 )&& JSON.parse(userStr).role_code === "agent") {
             // Check if we should show modal (to avoid spamming if user dismissed it temporarily)
             const suppressed = localStorage.getItem("compliance_popup_suppressed");
 
-            if (!suppressed) {
+            if (!suppressed ) {
               setComplianceNotificationData({
                 notification: {
                   title: "Action Required",
