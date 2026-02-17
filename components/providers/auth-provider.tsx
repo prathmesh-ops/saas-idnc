@@ -20,6 +20,7 @@ const PUBLIC_ROUTES = [
   "/dnc/signup",
   "/dnc/forgot-password",
   "/dnc/reset-password",
+  "/dnc/agent/terms-acceptance"
 ];
 
 const TERMS_ACCEPTANCE_ROUTES = ["/dnc/agent/terms-acceptance"];
@@ -500,7 +501,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   if (isChecking) {
     return <PageLoader message="Verifying authentication..." />;
   }
-
+  console.log("isAuthenticated", isAuthenticated);
+  console.log("isPublicRoute", isPublicRoute(pathname));
   if (!isAuthenticated && !isPublicRoute(pathname)) {
     return <PageLoader message="Redirecting to login..." />;
   }
