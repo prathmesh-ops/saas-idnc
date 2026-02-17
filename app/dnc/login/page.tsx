@@ -83,6 +83,24 @@ export default function LoginPage() {
 
       toast.success("Login successful!");
 
+      // Check compliance status from response
+      const { user_accepted_all_terms, pending_terms_count } = response;
+
+      // Store compliance status in localStorage
+      localStorage.setItem('user_accepted_all_terms', user_accepted_all_terms?.toString() || 'true');
+      localStorage.setItem('pending_terms_count', pending_terms_count?.toString() || '0');
+
+      // Check if user has pending compliances
+      if (user_accepted_all_terms === false && pending_terms_count > 0) {
+        // Suppress compliance popup since we're redirecting to compliance page
+        localStorage.setItem('compliance_popup_suppressed', 'true');
+
+        // Redirect to compliance acceptance page
+        toast.info(`You have ${pending_terms_count} pending compliance term${pending_terms_count > 1 ? 's' : ''} to accept.`);
+        router.push('/dnc/agent/terms-acceptance');
+        return;
+      }
+
       // Trigger AuthProvider to re-check authentication state
       if (typeof window !== "undefined" && (window as any).triggerAuthCheck) {
         (window as any).triggerAuthCheck();

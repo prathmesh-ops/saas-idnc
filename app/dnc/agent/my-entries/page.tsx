@@ -42,6 +42,7 @@ import { DeactivationRequestForm } from "@/components/dnc/DeactivationRequestFor
 import { DNCEntry } from "@/types/dnc";
 import { SearchFilter } from "@/components/admin/SearchFilter";
 import authService from "@/services/authService";
+import { useComplianceGuard } from "@/hooks/useComplianceGuard";
 
 interface Statistics {
   total: number;
@@ -53,6 +54,9 @@ interface Statistics {
 }
 
 export default function MyEntriesPage() {
+  // Enforce compliance check - redirect if pending compliances
+  useComplianceGuard();
+
   const router = useRouter();
   const [activeView, setActiveView] = useState("entries");
   const [entries, setEntries] = useState<DNCEntry[]>([]);

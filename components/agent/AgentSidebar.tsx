@@ -58,6 +58,15 @@ const menuItems = [
     requiredPermission: { module: "dnc_entries", permission: "view_own_only" },
   },
   {
+    id: "deactivation-requests",
+    label: "Deactivation Requests",
+    icon: FileText,
+    gradient: "from-[#1F56A3] to-[#192B42]",
+    iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#192B42]/20",
+    href: "/dnc/agent/deactivation-requests",
+    // requiredPermission: { module: "dnc_deactivation_requests", permission: "view_own" },
+  },
+  {
     id: "profile",
     label: "My Profile",
     icon: User,

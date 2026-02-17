@@ -21,6 +21,8 @@ import {
   RefreshCcw,
   X,
   Edit,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { StatCard } from "@/components/admin/stat-card";
 import { Button } from "@/components/ui/button";
@@ -363,7 +365,11 @@ export default function DeactivationRequestsPage() {
   const [filters, setFilters] = useState({
     status: "all",
     search: "",
+    searchType: "name",
+    startDate: "",
+    endDate: "",
   });
+  const [filtersCollapsed, setFiltersCollapsed] = useState(true);
 
   const [statistics, setStatistics] = useState({
     total: 0,
@@ -384,12 +390,18 @@ export default function DeactivationRequestsPage() {
   const fetchRequests = async () => {
     try {
       setLoading(true);
+
+      // Fetch filtered requests for display
       const response = await dncInternalService.getDeactivationRequests(filters);
       const data = response.data?.requests || response.data || response || [];
       setRequests(data);
 
-      // Calculate statistics
-      const stats = data.reduce((acc: any, req: DeactivationRequest) => {
+      // Fetch ALL requests (unfiltered) for statistics
+      const allRequestsResponse = await dncInternalService.getDeactivationRequests({ status: 'all', search: '' });
+      const allData = allRequestsResponse.data?.requests || allRequestsResponse.data || allRequestsResponse || [];
+
+      // Calculate statistics from ALL requests (not filtered)
+      const stats = allData.reduce((acc: any, req: DeactivationRequest) => {
         acc.total++;
         if (req.status === 'pending') acc.pending++;
         else if (req.status === 'approved') acc.approved++;
@@ -466,28 +478,145 @@ export default function DeactivationRequestsPage() {
         />
       </div>
 
-      {/* Filters */}
-      <Card className="border-none shadow-sm bg-gray-50/50">
-        <CardContent className="p-4">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <Input
-                placeholder="Search by name, phone, or agent..."
-                value={filters.search}
-                onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
-                className="pl-10 bg-white border-gray-200 focus:ring-blue-500 focus:border-blue-500"
-              />
+      {/* Collapsible Filters & Search */}
+      <div className="bg-card border rounded-2xl shadow-sm">
+        {/* Filter Header */}
+        <button
+          onClick={() => setFiltersCollapsed(!filtersCollapsed)}
+          className="w-full flex items-center justify-between p-4 sm:p-6 hover:bg-muted/50 transition-colors rounded-t-2xl focus:outline-none"
+        >
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-gradient-to-br from-blue-600/20 to-blue-600/10 rounded-xl">
+              <Filter className="w-5 h-5 text-blue-600" />
             </div>
-            <div className="flex items-center gap-4">
-              <div className="w-full md:w-48">
+            <div className="text-left">
+              <h3 className="text-lg font-semibold text-foreground">
+                Filters & Search
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                {(filters.search || filters.startDate || filters.endDate || (filters.status && filters.status !== "all"))
+                  ? `${Object.entries(filters).filter(([key, value]) => value && value !== "all").length} filters active`
+                  : "No filters applied"}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {(filters.search || filters.startDate || filters.endDate || (filters.status && filters.status !== "all")) && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setFilters({
+                    search: "",
+                    searchType: "name",
+                    startDate: "",
+                    endDate: "",
+                    status: "all",
+                  });
+                }}
+                className="text-xs text-muted-foreground hover:text-foreground px-2 py-1 rounded-md border border-border hover:bg-muted transition-colors"
+              >
+                Clear All
+              </button>
+            )}
+            <div className="p-1 rounded-md hover:bg-muted transition-colors">
+              {filtersCollapsed ? (
+                <ChevronDown className="w-5 h-5 text-muted-foreground" />
+              ) : (
+                <ChevronUp className="w-5 h-5 text-muted-foreground" />
+              )}
+            </div>
+          </div>
+        </button>
+
+        {/* Filter Content */}
+        <div
+          className={`transition-all duration-300 ease-in-out ${filtersCollapsed
+            ? "max-h-0 overflow-hidden"
+            : "max-h-[1000px] overflow-visible"
+            }`}
+        >
+          <div className="px-4 sm:px-6 pb-4 sm:pb-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* Search Field with Type Selector */}
+              <div className="lg:col-span-1">
+                <label className="block text-sm font-medium text-gray-700 mb-2 uppercase tracking-wider">
+                  <Search className="w-3.5 h-3.5 inline mr-1" />
+                  SEARCH
+                </label>
+                <div className="relative group">
+                  {/* Search Type Selector */}
+                  <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center gap-1 z-10">
+                    <Select
+                      value={filters.searchType}
+                      onValueChange={(value) => setFilters(prev => ({ ...prev, searchType: value, search: "" }))}
+                    >
+                      <SelectTrigger className="w-16 h-8 text-xs bg-transparent border-none outline-none cursor-pointer text-muted-foreground hover:text-primary transition-colors p-0 shadow-none focus:ring-0">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="name">Name</SelectItem>
+                        <SelectItem value="phone">Phone</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <div className="w-px h-3 bg-border mx-1" />
+                    {filters.searchType === "name" ? (
+                      <User className="w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                    ) : (
+                      <Phone className="w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                    )}
+                  </div>
+
+                  {/* Input Field */}
+                  <Input
+                    type="text"
+                    value={filters.search}
+                    onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
+                    placeholder={filters.searchType === "phone" ? "xxx-xxx-xxxx" : "Search..."}
+                    className="w-full pl-28 pr-4 bg-white border-gray-200 focus:ring-blue-500 focus:border-blue-500 transition-all rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* Start Date */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <Calendar className="w-4 h-4 inline mr-1" />
+                  START DATE
+                </label>
+                <Input
+                  type="date"
+                  value={filters.startDate}
+                  onChange={(e) => setFilters(prev => ({ ...prev, startDate: e.target.value }))}
+                  className="bg-white border-gray-200 focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+
+              {/* End Date */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <Calendar className="w-4 h-4 inline mr-1" />
+                  END DATE
+                </label>
+                <Input
+                  type="date"
+                  value={filters.endDate}
+                  onChange={(e) => setFilters(prev => ({ ...prev, endDate: e.target.value }))}
+                  className="bg-white border-gray-200 focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+
+              {/* Status Filter */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <Filter className="w-4 h-4 inline mr-1" />
+                  STATUS
+                </label>
                 <Select
                   value={filters.status}
                   onValueChange={(value) => setFilters(prev => ({ ...prev, status: value }))}
                 >
                   <SelectTrigger className="bg-white border-gray-200">
-                    <Filter className="h-4 w-4 mr-2 text-gray-400" />
-                    <SelectValue placeholder="Filter by status" />
+                    <SelectValue placeholder="Select Status" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Status</SelectItem>
@@ -499,8 +628,8 @@ export default function DeactivationRequestsPage() {
               </div>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Requests List */}
       <Card className="border-none shadow-md overflow-hidden bg-white/80 backdrop-blur-md">

@@ -121,6 +121,15 @@ export default function TermsAcceptancePage() {
 
   // Get user info on mount (client-side only)
   useEffect(() => {
+    // Check if user is authenticated by checking for access token
+    const token = localStorage.getItem("access_token");
+    if (!token) {
+      // No token means not logged in, redirect to login
+      router.replace("/dnc/login");
+      return;
+    }
+
+    // Try to get user info from localStorage
     const userStr = localStorage.getItem("user");
     if (userStr) {
       try {
@@ -139,11 +148,11 @@ export default function TermsAcceptancePage() {
           router.replace("/dnc/admin/dashboard");
         }
       } catch {
-        // Keep default values
+        // Keep default values if parsing fails
       }
-    } else {
-      router.replace("/dnc/login");
     }
+    // If user data isn't available yet but token exists, just keep default values
+    // The user data will be loaded eventually
   }, [router]);
 
   // Handle logout
@@ -771,11 +780,11 @@ export default function TermsAcceptancePage() {
                           acceptingTermId === currentTerm.id
                         }
                         className={`flex items-center gap-3 px-8 py-4 rounded-2xl font-bold text-lg transition-all duration-200 ${isCurrentStepAccepted &&
-                            acceptingTermId !== currentTerm.id
-                            ? isLastStep
-                              ? "bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700 shadow-xl hover:shadow-2xl hover:scale-105"
-                              : "bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700 shadow-xl hover:shadow-2xl hover:scale-105"
-                            : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                          acceptingTermId !== currentTerm.id
+                          ? isLastStep
+                            ? "bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700 shadow-xl hover:shadow-2xl hover:scale-105"
+                            : "bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700 shadow-xl hover:shadow-2xl hover:scale-105"
+                          : "bg-gray-200 text-gray-400 cursor-not-allowed"
                           }`}
                       >
                         {acceptingTermId === currentTerm.id ? (

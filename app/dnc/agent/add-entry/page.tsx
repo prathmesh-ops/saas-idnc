@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import api from "@/services/api";
 import { toast } from "react-toastify";
 import { usePermissions } from "@/contexts/PermissionContext";
+import { useComplianceGuard } from "@/hooks/useComplianceGuard";
 
 interface EntryForm {
   consumer_first_name: string;
@@ -33,6 +34,9 @@ interface EntryForm {
 }
 
 export default function AddEntryPage() {
+  // Enforce compliance check - redirect if pending compliances
+  useComplianceGuard();
+
   const searchParams = useSearchParams();
   const router = useRouter();
   const { hasPermission } = usePermissions();
@@ -822,23 +826,23 @@ export default function AddEntryPage() {
           {/* Error Message */}
           {error && (
             <div className={`${error.includes('already present') || error.includes('already exists')
-                ? 'bg-amber-50 border-amber-200'
-                : 'bg-red-50 border-red-200'
+              ? 'bg-amber-50 border-amber-200'
+              : 'bg-red-50 border-red-200'
               } border rounded-xl p-5 shadow-sm`}>
               <div className="flex items-start gap-4">
                 <div className={`p-2.5 ${error.includes('already present') || error.includes('already exists')
-                    ? 'bg-amber-100'
-                    : 'bg-red-100'
+                  ? 'bg-amber-100'
+                  : 'bg-red-100'
                   } rounded-xl flex-shrink-0`}>
                   <AlertCircle className={`h-5 w-5 ${error.includes('already present') || error.includes('already exists')
-                      ? 'text-amber-600'
-                      : 'text-red-600'
+                    ? 'text-amber-600'
+                    : 'text-red-600'
                     }`} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className={`text-sm font-semibold ${error.includes('already present') || error.includes('already exists')
-                      ? 'text-amber-900'
-                      : 'text-red-900'
+                    ? 'text-amber-900'
+                    : 'text-red-900'
                     }`}>
                     {error.includes('already present') || error.includes('already exists')
                       ? 'Phone Number Already Registered'
@@ -846,8 +850,8 @@ export default function AddEntryPage() {
                     }
                   </h3>
                   <p className={`text-sm mt-2 ${error.includes('already present') || error.includes('already exists')
-                      ? 'text-amber-800'
-                      : 'text-red-700'
+                    ? 'text-amber-800'
+                    : 'text-red-700'
                     }`}>
                     {error}
                   </p>
@@ -944,8 +948,8 @@ export default function AddEntryPage() {
                       }
                       placeholder="Enter first name"
                       className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base transition-all duration-200 ${fieldErrors[index]?.consumer_first_name
-                          ? 'border-red-400 bg-red-50/50'
-                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                        ? 'border-red-400 bg-red-50/50'
+                        : 'border-gray-200 hover:border-gray-300 bg-white'
                         }`}
                     />
                     {fieldErrors[index]?.consumer_first_name && (
@@ -973,8 +977,8 @@ export default function AddEntryPage() {
                       }
                       placeholder="Enter last name"
                       className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base transition-all duration-200 ${fieldErrors[index]?.consumer_last_name
-                          ? 'border-red-400 bg-red-50/50'
-                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                        ? 'border-red-400 bg-red-50/50'
+                        : 'border-gray-200 hover:border-gray-300 bg-white'
                         }`}
                     />
                     {fieldErrors[index]?.consumer_last_name && (
@@ -1003,8 +1007,8 @@ export default function AddEntryPage() {
                       placeholder="XXX-XXX-XXXX"
                       maxLength={12}
                       className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base font-mono transition-all duration-200 ${fieldErrors[index]?.phone_1
-                          ? 'border-red-400 bg-red-50/50'
-                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                        ? 'border-red-400 bg-red-50/50'
+                        : 'border-gray-200 hover:border-gray-300 bg-white'
                         }`}
                     />
                     {fieldErrors[index]?.phone_1 && (
@@ -1033,8 +1037,8 @@ export default function AddEntryPage() {
                       placeholder="XXX-XXX-XXXX"
                       maxLength={12}
                       className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base font-mono transition-all duration-200 ${fieldErrors[index]?.phone_2
-                          ? 'border-red-400 bg-red-50/50'
-                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                        ? 'border-red-400 bg-red-50/50'
+                        : 'border-gray-200 hover:border-gray-300 bg-white'
                         }`}
                     />
                     {fieldErrors[index]?.phone_2 && (
@@ -1062,8 +1066,8 @@ export default function AddEntryPage() {
                       placeholder="Enter complete address"
                       rows={4}
                       className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none text-base transition-all duration-200 ${fieldErrors[index]?.address
-                          ? 'border-red-400 bg-red-50/50'
-                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                        ? 'border-red-400 bg-red-50/50'
+                        : 'border-gray-200 hover:border-gray-300 bg-white'
                         }`}
                     />
                     {fieldErrors[index]?.address && (
@@ -1091,8 +1095,8 @@ export default function AddEntryPage() {
                       placeholder="Add any additional notes or remarks"
                       rows={4}
                       className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none text-base transition-all duration-200 ${fieldErrors[index]?.remarks
-                          ? 'border-red-400 bg-red-50/50'
-                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                        ? 'border-red-400 bg-red-50/50'
+                        : 'border-gray-200 hover:border-gray-300 bg-white'
                         }`}
                     />
                     {fieldErrors[index]?.remarks && (
@@ -1251,8 +1255,8 @@ export default function AddEntryPage() {
                     onDragOver={handleDrag}
                     onDrop={handleDrop}
                     className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${dragActive
-                        ? "border-primary bg-primary/5"
-                        : "border-gray-300"
+                      ? "border-primary bg-primary/5"
+                      : "border-gray-300"
                       }`}
                   >
                     <Upload className="h-12 w-12 mx-auto text-gray-400 mb-4" />
