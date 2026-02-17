@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Search, User, Phone } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Button } from "../ui/button";
 
 interface SearchFilterProps {
   onSearchChange: (value: string) => void;
@@ -18,9 +19,7 @@ export function SearchFilter({
   const [searchType, setSearchType] = useState<"name" | "phone">("name");
   const [inputValue, setInputValue] = useState("");
   const [displayValue, setDisplayValue] = useState("");
-
-  // Remove useEffect to prevent infinite loop
-  // useEffect(() => { ... }, [inputValue, searchType, onSearchChange]);
+  const [searchValue, setSearchValue] = useState(""); // Separate state for API calls
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -42,11 +41,11 @@ export function SearchFilter({
         }
       }
       setDisplayValue(formatted);
-      onSearchChange(numbersOnly);
+      // Don't call onSearchChange immediately - wait for button click
     } else {
       setInputValue(value);
       setDisplayValue(value);
-      onSearchChange(value);
+      // Don't call onSearchChange immediately - wait for button click
     }
   };
 
@@ -54,8 +53,26 @@ export function SearchFilter({
     setSearchType(newType);
     setInputValue("");
     setDisplayValue("");
+    setSearchValue("");
     onSearchChange("");
   };
+
+  const handleSearchClick = () => {
+    const valueToSearch = searchType === "phone" ? inputValue : displayValue;
+    setSearchValue(valueToSearch);
+    onSearchChange(valueToSearch);
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      handleSearchClick();
+    }
+  };
+
+  // Show search button if at least 3 characters typed (for name) or any digits (for phone)
+  const showSearchButton = searchType === "phone" 
+    ? inputValue.length > 0 
+    : displayValue.trim().length >= 3;
 
   return (
     <div className={`space-y-2 ${className}`}>
@@ -91,9 +108,21 @@ export function SearchFilter({
           type="text"
           value={displayValue}
           onChange={handleInputChange}
+          onKeyPress={handleKeyPress}
           placeholder={searchType === "phone" ? "xxx-xxx-xxxx" : placeholder}
-          className="w-full pl-28 pr-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 focus:border-primary transition-all"
+          className={`w-full pr-${showSearchButton ? '24' : '4'} pl-28 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 focus:border-primary transition-all`}
         />
+
+        {/* Search Button */}
+        {showSearchButton && (
+          <Button
+            size="sm"
+            onClick={handleSearchClick}
+            className="absolute right-2 top-1/2 -translate-y-1/2 h-6 px-2 text-xs bg-primary hover:bg-primary/90 transition-colors"
+          >
+            <Search className="w-3 h-3" />
+          </Button>
+        )}
       </div>
     </div>
   );

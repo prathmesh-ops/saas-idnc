@@ -209,7 +209,7 @@ export function GlobalFilter({
               type="date"
               value={filters.startDate || ""}
               onChange={(e) => handleStartDateChange(e.target.value)}
-              max={new Date().toISOString().split("T")[0]}
+              max={new Date().toISOString().split("T")[0] && filters.endDate}
               placeholder="Start Date"
               className="bg-background hover:border-primary/50 focus:border-primary transition-all"
             />
