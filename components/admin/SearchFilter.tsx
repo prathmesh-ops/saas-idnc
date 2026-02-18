@@ -43,9 +43,40 @@ export function SearchFilter({
       setDisplayValue(formatted);
       // Don't call onSearchChange immediately - wait for button click
     } else {
-      setInputValue(value);
-      setDisplayValue(value);
+      // For name search: only allow letters, spaces, hyphens, apostrophes, and periods
+      const nameOnly = value.replace(/[^a-zA-Z\s\-\.\']/g, "");
+      setInputValue(nameOnly);
+      setDisplayValue(nameOnly);
       // Don't call onSearchChange immediately - wait for button click
+    }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const pastedData = e.clipboardData.getData('text');
+    
+    if (searchType === "phone") {
+      // Extract only digits from pasted data, limit to 10
+      const numbersOnly = pastedData.replace(/\D/g, "").slice(0, 10);
+      setInputValue(numbersOnly);
+      
+      // Format for display
+      let formatted = numbersOnly;
+      if (numbersOnly.length > 0) {
+        if (numbersOnly.length <= 3) {
+          formatted = numbersOnly;
+        } else if (numbersOnly.length <= 6) {
+          formatted = `${numbersOnly.slice(0, 3)}-${numbersOnly.slice(3)}`;
+        } else {
+          formatted = `${numbersOnly.slice(0, 3)}-${numbersOnly.slice(3, 6)}-${numbersOnly.slice(6, 10)}`;
+        }
+      }
+      setDisplayValue(formatted);
+    } else {
+      // For name search: only allow letters, spaces, hyphens, apostrophes, and periods
+      const nameOnly = pastedData.replace(/[^a-zA-Z\s\-\.\']/g, "");
+      setInputValue(nameOnly);
+      setDisplayValue(nameOnly);
     }
   };
 
@@ -108,6 +139,7 @@ export function SearchFilter({
           type="text"
           value={displayValue}
           onChange={handleInputChange}
+          onPaste={handlePaste}
           onKeyPress={handleKeyPress}
           placeholder={searchType === "phone" ? "xxx-xxx-xxxx" : placeholder}
           className={`w-full pr-${showSearchButton ? '24' : '4'} pl-28 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 focus:border-primary transition-all`}
