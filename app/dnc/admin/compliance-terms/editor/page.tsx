@@ -83,6 +83,14 @@ export default function ComplianceCreatePage() {
     dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
   }, [dispatch]);
 
+  // Auto-focus first field on mount
+  useEffect(() => {
+    // Focus on title field when component mounts
+    if (titleRef.current) {
+      titleRef.current.focus();
+    }
+  }, []);
+
   // Handle success/error messages
   useEffect(() => {
     if (successMessage) {
@@ -346,7 +354,7 @@ console.log(existingComplianceTerms,"existingComplianceTerms")
                   name="type"
                   disabled={isPreviewMode}
                 >
-                  <SelectTrigger className={`w-full border-[#1F56A3]/30 h-[40px] focus:border-[#1F56A3] focus:ring-[#1F56A3]/20 ${
+                  <SelectTrigger ref={typeRef} className={`w-full border-[#1F56A3]/30 h-[40px] focus:border-[#1F56A3] focus:ring-[#1F56A3]/20 ${
                     errors.type ? "border-red-500 ring-red-200" : ""
                   }`}>
                     <SelectValue placeholder="Select compliance type" />
@@ -367,6 +375,7 @@ console.log(existingComplianceTerms,"existingComplianceTerms")
                 </label>
                 <div className="relative">
                   <Input
+                    ref={titleRef}
                     type="text"
                     name="title"
                     value={formData.title}
@@ -395,6 +404,7 @@ console.log(existingComplianceTerms,"existingComplianceTerms")
                     </svg>
                   </div>
                   <Input
+                    ref={referenceUrlRef}
                     type="url"
                     name="referenceUrl"
                     value={formData.referenceUrl}
@@ -517,7 +527,7 @@ console.log(existingComplianceTerms,"existingComplianceTerms")
               </div>
             </div>
             
-            <div className="bg-gradient-to-br from-gray-50 to-white rounded-xl border border-gray-200 p-2 shadow-inner">
+            <div ref={descriptionRef} className="bg-gradient-to-br from-gray-50 to-white rounded-xl border border-gray-200 p-2 shadow-inner">
               <AdvancedRichTextEditor
                 value={formData.description}
                 onChange={(value) => handleInputChange("description", value)}
