@@ -136,8 +136,9 @@ export default function InternalDNCPage() {
   // Collapsible Filters state
   const [filtersCollapsed, setFiltersCollapsed] = useState(true);
   const [globalFilters, setGlobalFilters] = useState<GlobalFilterState>({
-    searchName: "",
-    searchPhone: "",
+    search: "",
+    agentFilter: "all",
+    statusFilter: "all",
   });
   const [agents, setAgents] = useState<Array<{ id: string; name: string }>>([]);
 
@@ -190,7 +191,7 @@ export default function InternalDNCPage() {
       const response = await dncInternalService.getEntries(
         currentPage,
         pageLimit,
-        globalFilters.searchName || globalFilters.searchPhone,
+        globalFilters.search,
         globalFilters.agentFilter,
         globalFilters.statusFilter,
         globalFilters.dateRange,
@@ -962,9 +963,8 @@ export default function InternalDNCPage() {
                     onClick={(e) => {
                       e.stopPropagation();
                       setGlobalFilters({
-                        searchName: "",
-                        searchPhone: "",
-                        dateRange: "7days",
+                        search: "",
+                        dateRange: undefined,
                         agentFilter: "all",
                         statusFilter: "all",
                       });
@@ -1184,13 +1184,7 @@ export default function InternalDNCPage() {
                               <Power className={`w-4 h-4 group-hover/btn:scale-110 transition-transform ${entry?.status === "active" ? "text-yellow-600" : "text-green-600"
                                 }`} />
                             </button>}
-                            <button
-                              onClick={() => handleStatusChange(entry, "remove")}
-                              className="p-2 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg transition-all duration-200 group/btn"
-                              title={canAccess("dnc_internal_registry", "manage") ? "Hard Remove" : "Request Deactivation"}
-                            >
-                              <Trash2 className="w-4 h-4 text-red-600 group-hover/btn:scale-110 transition-transform" />
-                            </button>
+
                           </div>
                         </td>
                       </tr>

@@ -188,6 +188,7 @@ export function GlobalFilter({
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Search */}
         <SearchFilter
+          value={filters.search || ""}
           onSearchChange={(value) => {
             // Pass all search queries as unified 'search' parameter
             let processedValue = value;
