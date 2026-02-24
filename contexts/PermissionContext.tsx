@@ -141,8 +141,24 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
       }
     };
 
+    const handlePermissionsUpdated = () => {
+      const cachedPermissions = localStorage.getItem('user_permissions');
+      if (cachedPermissions) {
+        try {
+          setPermissions(JSON.parse(cachedPermissions));
+        } catch (error) {
+          console.error('Error parsing permissions from permissions_updated event:', error);
+          setPermissions({});
+        }
+      }
+    };
+
     window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
+    window.addEventListener('permissions_updated', handlePermissionsUpdated);
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('permissions_updated', handlePermissionsUpdated);
+    };
   }, []);
 
   // Check for permission updates periodically (every 5 minutes)

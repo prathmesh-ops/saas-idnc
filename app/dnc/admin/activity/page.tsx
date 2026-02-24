@@ -48,6 +48,7 @@ import {
 } from "@/redux/actions/adminActions";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { toast } from "react-toastify";
+import { useAdminPermissions } from "@/hooks/useAdminPermissions";
 import {
   BarChart,
   Bar,
@@ -210,6 +211,7 @@ export default function ActivityLogsPage() {
   const router = useRouter();
   const { tenant } = useTenant();
   const dispatch = useAppDispatch();
+  const { canAccess, isOrgAdmin } = useAdminPermissions();
   const {
     activityLogs,
     loading,
@@ -236,6 +238,37 @@ export default function ActivityLogsPage() {
     endDate: "",
     activityType: "", // This will be for activity types (create, update, delete, etc.)
   });
+
+  useEffect(() => {
+    if (isOrgAdmin) return;
+
+    // If filter permissions are removed, also clear any previously applied hidden filters
+    const next: GlobalFilterState = { ...globalFilters };
+
+    if (!canAccess("dnc_activity", "filter_by_date")) {
+      next.startDate = "";
+      next.endDate = "";
+    }
+
+    if (!canAccess("dnc_activity", "filter_by_user")) {
+      next.agentFilter = "all";
+    }
+
+    const changed =
+      next.startDate !== globalFilters.startDate ||
+      next.endDate !== globalFilters.endDate ||
+      next.agentFilter !== globalFilters.agentFilter;
+
+    if (changed) {
+      setGlobalFilters(next);
+    }
+  }, [isOrgAdmin, canAccess, globalFilters]);
+
+  useEffect(() => {
+    if (!isOrgAdmin && !canAccess("dnc_activity", "view")) {
+      router.replace("/dnc/admin/no-access");
+    }
+  }, [isOrgAdmin, canAccess, router]);
 
   // Handle page limit change
   const handlePageLimitChange = (newLimit: string) => {
@@ -446,6 +479,11 @@ export default function ActivityLogsPage() {
   };
 
   const handleExport = () => {
+    if (!isOrgAdmin && !canAccess("dnc_activity", "export")) {
+      toast.error("You don't have permission to export activity logs");
+      return;
+    }
+
     const filters = {
       search: globalFilters.search || undefined,
       dateRange: globalFilters.dateRange || undefined,
@@ -541,7 +579,9 @@ export default function ActivityLogsPage() {
                     activityTypeFilterLabel="Activity Type"
                     autoFocus={false}
                     hideHeader={true}
-                    showAgentFilter={false}
+                    showAgentFilter={isOrgAdmin || canAccess("dnc_activity", "filter_by_user")}
+                    availableAgents={availableAgents}
+                    showDateFilter={isOrgAdmin || canAccess("dnc_activity", "filter_by_date")}
                   />
                 </div>
               </div>
@@ -550,12 +590,6 @@ export default function ActivityLogsPage() {
                 <div className="bg-muted/30 border rounded-xl p-4">
                   <div className="flex items-center justify-between mb-3">
                     <h4 className="text-sm font-semibold text-foreground">Active Filters</h4>
-                    <button
-                      onClick={() => setGlobalFilters({ search: "", startDate: "", endDate: "", activityType: "" })}
-                      className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      Clear All
-                    </button>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {globalFilters.search && (
@@ -1145,6 +1179,24 @@ export default function ActivityLogsPage() {
 
               {/* Activity Table */}
               <div className="bg-card border rounded-xl shadow-sm overflow-hidden">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 border-b bg-gradient-to-r from-muted/30 to-muted/50">
+                  <div>
+                    <h3 className="text-base font-semibold text-foreground">Activity Logs</h3>
+                    <p className="text-xs text-muted-foreground">Audit trail for recent actions</p>
+                  </div>
+
+                  {(isOrgAdmin || canAccess("dnc_activity", "export")) && (
+                    <button
+                      type="button"
+                      onClick={handleExport}
+                      disabled={exportLoading}
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white hover:opacity-90 transition-opacity disabled:opacity-60"
+                    >
+                      <Download className={`w-4 h-4 ${exportLoading ? "animate-pulse" : ""}`} />
+                      {exportLoading ? "Exporting..." : "Export"}
+                    </button>
+                  )}
+                </div>
                 <div className="overflow-x-auto">
                   {loading ? (
                     <div className="p-16 text-center">

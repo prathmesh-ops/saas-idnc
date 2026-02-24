@@ -29,6 +29,7 @@ interface GlobalFilterProps {
   onFiltersChange: (filters: GlobalFilterState) => void;
   availableAgents?: Array<{ id: string; name: string }>;
   showAgentFilter?: boolean;
+  showDateFilter?: boolean;
   showStatusFilter?: boolean;
   showActivityTypeFilter?: boolean;
   statusOptions?: Array<{ value: string; label: string }>;
@@ -44,6 +45,7 @@ export function GlobalFilter({
   onFiltersChange,
   availableAgents = [],
   showAgentFilter = true,
+  showDateFilter = true,
   showStatusFilter = true,
   showActivityTypeFilter = true,
   statusOptions = [
@@ -198,42 +200,46 @@ export function GlobalFilter({
           }}
         />
 
-        {/* Start Date */}
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5" />
-            Start Date
-          </label>
-          <div className="relative group">
-            <Input
-              type="date"
-              value={filters.startDate || ""}
-              onChange={(e) => handleStartDateChange(e.target.value)}
-              max={new Date().toISOString().split("T")[0] && filters.endDate}
-              placeholder="Start Date"
-              className="bg-background hover:border-primary/50 focus:border-primary transition-all"
-            />
-          </div>
-        </div>
+        {showDateFilter && (
+          <>
+            {/* Start Date */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5" />
+                Start Date
+              </label>
+              <div className="relative group">
+                <Input
+                  type="date"
+                  value={filters.startDate || ""}
+                  onChange={(e) => handleStartDateChange(e.target.value)}
+                  max={new Date().toISOString().split("T")[0] && filters.endDate}
+                  placeholder="Start Date"
+                  className="bg-background hover:border-primary/50 focus:border-primary transition-all"
+                />
+              </div>
+            </div>
 
-        {/* End Date */}
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5" />
-            End Date
-          </label>
-          <div className="relative group">
-            <Input
-              type="date"
-              value={filters.endDate || ""}
-              onChange={(e) => handleEndDateChange(e.target.value)}
-              max={new Date().toISOString().split("T")[0]}
-              min={filters.startDate || ""}
-              placeholder="End Date"
-              className="bg-background hover:border-primary/50 focus:border-primary transition-all"
-            />
-          </div>
-        </div>
+            {/* End Date */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5" />
+                End Date
+              </label>
+              <div className="relative group">
+                <Input
+                  type="date"
+                  value={filters.endDate || ""}
+                  onChange={(e) => handleEndDateChange(e.target.value)}
+                  max={new Date().toISOString().split("T")[0]}
+                  min={filters.startDate || ""}
+                  placeholder="End Date"
+                  className="bg-background hover:border-primary/50 focus:border-primary transition-all"
+                />
+              </div>
+            </div>
+          </>
+        )}
 
         {/* Agent Filter */}
         {showAgentFilter && (

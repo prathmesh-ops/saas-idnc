@@ -35,7 +35,11 @@ export default function DNCLandingPage() {
         const userData = JSON.parse(user);
         const userRole = userData.role_code;
 
-        if (userRole === "organization_admin" || userRole === "admin") {
+        if (
+          userRole === "organization_admin" ||
+          userRole === "organization_subadmin" ||
+          userRole === "admin"
+        ) {
           router.push("/dnc/admin/dashboard");
         } else if (userRole === "agent") {
           router.push("/dnc/agent/dashboard");

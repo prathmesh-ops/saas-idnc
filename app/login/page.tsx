@@ -106,7 +106,11 @@ export default function LoginPage() {
       // Redirect based on role
       // Check permissions for non-super-admin users to prevent broken dashboard access for unauthorized agents
       // Super admins and Org admins bypass this check as they usually have full access
-      if (user.role_code !== "super_admin" && user.role_code !== "organization_admin") {
+      if (
+        user.role_code !== "super_admin" &&
+        user.role_code !== "organization_admin" &&
+        user.role_code !== "organization_subadmin"
+      ) {
         try {
           // Fetch permissions for the logged-in user
           const permResponse = await permissionService.getCurrentUserPermissions();

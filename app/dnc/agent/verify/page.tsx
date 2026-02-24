@@ -60,7 +60,10 @@ interface VerificationResult {
 export default function VerifyPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, loading: permissionsLoading } = usePermissions();
+
+  const canVerify = hasPermission("dnc_verification", "verify");
+  const canBulkVerify = hasPermission("dnc_verification", "bulk_verify");
 
   const [activeView, setActiveView] = useState("verify");
   const [phoneNumbers, setPhoneNumbers] = useState<string[]>([""]);
@@ -107,6 +110,20 @@ export default function VerifyPage() {
       setPhoneErrors([""]);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    if (permissionsLoading) return;
+
+    if (!canVerify) {
+      router.replace("/dnc/agent/no-access");
+      return;
+    }
+
+    const mode = searchParams.get("mode");
+    if (mode === "bulk" && !canBulkVerify) {
+      router.replace("/dnc/agent/no-access");
+    }
+  }, [canBulkVerify, canVerify, permissionsLoading, router, searchParams]);
 
   // Generate JSON-LD schemas
   const verificationSchemas = generateVerificationPageSchema(subdomain);
@@ -473,6 +490,11 @@ export default function VerifyPage() {
   };
 
   const handleBulkVerify = async () => {
+    if (!canBulkVerify) {
+      toast.error("You don't have permission to bulk verify.");
+      return;
+    }
+
     if (parsedNumbers.length === 0) {
       toast.error("No phone numbers to verify");
       return;
@@ -492,65 +514,6 @@ export default function VerifyPage() {
     setConfirmationTerms(false);
     setShowConfirmationModal(true);
     return;
-    if (!navigator.onLine) {
-      toast.error(
-        "No internet connection. Please check your network and try again."
-      );
-      return;
-    }
-
-    if (!acknowledged && parsedNumbers.length > 0) {
-      // Close drawer first, then show reminder
-      setShowBulkUpload(false);
-      setShowReminder(true);
-      return;
-    } else if (!acknowledged) {
-      // If no numbers parsed, just set acknowledged to true
-      setAcknowledged(true);
-    }
-
-    setIsVerifying(true);
-    setLoading(true);
-    try {
-      // Call bulk verify API
-      const response = await api.post("/dnc/bulk/verify", {
-        phoneNumbers: parsedNumbers,
-      });
-
-      if (response.success && response.data) {
-        // Transform API response to match our VerificationResult interface
-        const transformedResults: VerificationResult[] =
-          response.data.results.map((result: any) => ({
-            phone_number: result.phoneNumber,
-            status: (result.isInDnc
-              ? "Not Available To Call"
-              : "Available To Call") as
-              | "Available To Call"
-              | "Not Available To Call",
-            in_idnc: result.isInInternalDnc || false,
-            in_national_dnc: result.isInNationalDnc || false,
-            checked_at: new Date().toISOString(),
-            entry: result.internalDncEntry || null,
-            nationalDncInfo: {
-              phoneNumber: result.phoneNumber,
-              isInNationalDnc: result.isInNationalDnc || false,
-              verifiedAt: new Date().toISOString(),
-              collectionUsed: result.collectionUsed || "unknown",
-            },
-          }));
-
-        setResults(transformedResults);
-        toast.success(`Verified ${response.data.totalChecked} phone numbers`);
-        setShowBulkUpload(false);
-        setCsvFile(null);
-        setParsedNumbers([]);
-      }
-    } catch (err: any) {
-      toast.error(err.message || "Failed to verify numbers");
-    } finally {
-      setLoading(false);
-      setIsVerifying(false);
-    }
   };
 
   const handleCancelBulkUpload = () => {
@@ -693,6 +656,13 @@ export default function VerifyPage() {
     remarks: string;
     status: string;
   }) => {
+    if (!hasPermission("dnc_entries", "create")) {
+      toast.error("You don't have permission to add entries.");
+      setShowAddToIdnc(false);
+      setSelectedNumber("");
+      return;
+    }
+
     try {
       setLoading(true);
       const response = await api.post("/dnc/entries", formData);

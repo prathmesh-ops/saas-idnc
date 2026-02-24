@@ -79,7 +79,13 @@ export default function MyEntriesPage() {
   const [editFieldErrors, setEditFieldErrors] = useState<
     Record<string, string>
   >({});
-  const { hasPermission } = usePermissions();
+  const { hasPermission, loading: permissionsLoading } = usePermissions();
+
+  const canViewEntries =
+    hasPermission("dnc_entries", "view_all") ||
+    hasPermission("dnc_entries", "view_own_only");
+
+  const canViewAllEntries = hasPermission("dnc_entries", "view_all");
 
   console.log(hasPermission("dnc_entries", "update"), "usePermissions");
   // Refs for auto-focus on error fields
@@ -162,13 +168,27 @@ export default function MyEntriesPage() {
   const [filtersCollapsed, setFiltersCollapsed] = useState(true);
 
   useEffect(() => {
+    if (permissionsLoading) return;
+    if (!canViewEntries) {
+      router.replace("/dnc/agent/no-access");
+    }
+  }, [canViewEntries, permissionsLoading, router]);
+
+  useEffect(() => {
+    if (permissionsLoading) return;
+    if (!canViewAllEntries && agentFilter !== "All Agents") {
+      setAgentFilter("All Agents");
+    }
+  }, [agentFilter, canViewAllEntries, permissionsLoading]);
+
+  useEffect(() => {
     // Reset to page 1 when filters change (but not when only page changes)
     if (currentPage !== 1) {
       setCurrentPage(1);
     } else {
       fetchEntries();
     }
-  }, [search, agentFilter, statusFilter, startDate, endDate]);
+  }, [search, canViewAllEntries ? agentFilter : "All Agents", statusFilter, startDate, endDate]);
 
   useEffect(() => {
     fetchEntries();
@@ -222,7 +242,7 @@ export default function MyEntriesPage() {
       }
 
       // Add agent filter
-      if (agentFilter && agentFilter !== "All Agents") {
+      if (canViewAllEntries && agentFilter && agentFilter !== "All Agents") {
         params.agentId = agentFilter;
       }
 
@@ -379,6 +399,12 @@ export default function MyEntriesPage() {
   const handleDelete = async () => {
     if (!deleteId) return;
 
+    if (!hasPermission("dnc_entries", "delete")) {
+      toast.error("You don't have permission to delete entries.");
+      setDeleteId(null);
+      return;
+    }
+
     try {
       await api.delete(`/dnc/entries/${deleteId}`);
       setEntries(entries.filter((e) => e.id !== deleteId));
@@ -401,6 +427,13 @@ export default function MyEntriesPage() {
     proof_files: File[];
   }) => {
     if (!selectedEntryForDeactivation) return;
+
+    if (!hasPermission("dnc_entries", "update")) {
+      toast.error("You don't have permission to request deactivation.");
+      setDeactivationRequestOpen(false);
+      setSelectedEntryForDeactivation(null);
+      return;
+    }
 
     setSubmittingDeactivationRequest(true);
 
@@ -440,6 +473,12 @@ export default function MyEntriesPage() {
 
   const handleToggleStatus = async () => {
     if (!toggleStatusId || isTogglingStatus) return;
+
+    if (!hasPermission("dnc_entries", "update")) {
+      toast.error("You don't have permission to update entries.");
+      setToggleStatusId(null);
+      return;
+    }
 
     const entry = entries.find((e) => e.id === toggleStatusId);
     if (!entry) return;
@@ -515,6 +554,12 @@ export default function MyEntriesPage() {
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editEntry) return;
+
+    if (!hasPermission("dnc_entries", "update")) {
+      toast.error("You don't have permission to edit entries.");
+      setEditEntry(null);
+      return;
+    }
 
     // Validate form before submission
     if (!validateEditForm()) {
@@ -825,8 +870,12 @@ export default function MyEntriesPage() {
     return Object.keys(errors).length === 0;
   };
 
-  const handleAddEntrySubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAddEntry = async () => {
+    if (!hasPermission("dnc_entries", "create")) {
+      toast.error("You don't have permission to create entries.");
+      setAddEntryDrawerOpen(false);
+      return;
+    }
 
     if (!validateNewEntry()) {
       return;
@@ -984,6 +1033,14 @@ export default function MyEntriesPage() {
   };
 
   const handleBulkUpload = async () => {
+    if (!hasPermission("dnc_entries", "bulk_import")) {
+      toast.error("You don't have permission to bulk upload entries.");
+      setShowBulkUpload(false);
+      setCsvFile(null);
+      setParsedEntries([]);
+      return;
+    }
+
     if (parsedEntries.length === 0) {
       toast.error("No entries to upload");
       return;
@@ -2405,7 +2462,13 @@ export default function MyEntriesPage() {
 
               {/* Content */}
               <div className="flex-1 overflow-y-auto p-6">
-                <form onSubmit={handleAddEntrySubmit} className="space-y-6">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleAddEntry();
+                  }}
+                  className="space-y-6"
+                >
                   {/* Consumer Name */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -2574,7 +2637,7 @@ export default function MyEntriesPage() {
                     Cancel
                   </Button>
                   <Button
-                    onClick={handleAddEntrySubmit}
+                    onClick={handleAddEntry}
                     className="flex-1 bg-gradient-to-r from-primary to-primary/80"
                     disabled={addEntryLoading}
                   >

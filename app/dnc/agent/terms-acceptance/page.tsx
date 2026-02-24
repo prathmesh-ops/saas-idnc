@@ -289,6 +289,7 @@ export default function TermsAcceptancePage() {
           }, 100);
         } else if (
           userRole === "organization_admin" ||
+          userRole === "organization_subadmin" ||
           userRole === "admin" ||
           userRole === "Admin"
         ) {
