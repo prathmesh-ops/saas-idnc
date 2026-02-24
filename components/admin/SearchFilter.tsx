@@ -9,17 +9,29 @@ interface SearchFilterProps {
   onSearchChange: (value: string) => void;
   placeholder?: string;
   className?: string;
+  value?: string; // Controlled value from parent - when empty string, clears the input
 }
 
 export function SearchFilter({
   onSearchChange,
   placeholder = "Search...",
-  className = ""
+  className = "",
+  value: externalValue,
 }: SearchFilterProps) {
   const [searchType, setSearchType] = useState<"name" | "phone">("name");
   const [inputValue, setInputValue] = useState("");
   const [displayValue, setDisplayValue] = useState("");
-  const [searchValue, setSearchValue] = useState(""); // Separate state for API calls
+
+  // Sync with external value (e.g. when parent clears filters)
+  useEffect(() => {
+    if (externalValue === "" || externalValue === undefined) {
+      // Parent reset - clear internal state
+      if (inputValue !== "" || displayValue !== "") {
+        setInputValue("");
+        setDisplayValue("");
+      }
+    }
+  }, [externalValue]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -84,13 +96,13 @@ export function SearchFilter({
     setSearchType(newType);
     setInputValue("");
     setDisplayValue("");
-    setSearchValue("");
+    // setSearchValue("");
     onSearchChange("");
   };
 
   const handleSearchClick = () => {
     const valueToSearch = searchType === "phone" ? inputValue : displayValue;
-    setSearchValue(valueToSearch);
+    // setSearchValue(valueToSearch);
     onSearchChange(valueToSearch);
   };
 

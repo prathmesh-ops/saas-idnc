@@ -42,6 +42,7 @@ import { DeactivationRequestForm } from "@/components/dnc/DeactivationRequestFor
 import { DNCEntry } from "@/types/dnc";
 import { SearchFilter } from "@/components/admin/SearchFilter";
 import authService from "@/services/authService";
+import { useComplianceGuard } from "@/hooks/useComplianceGuard";
 
 interface Statistics {
   total: number;
@@ -53,6 +54,9 @@ interface Statistics {
 }
 
 export default function MyEntriesPage() {
+  // Enforce compliance check - redirect if pending compliances
+  useComplianceGuard();
+
   const router = useRouter();
   const [activeView, setActiveView] = useState("entries");
   const [entries, setEntries] = useState<DNCEntry[]>([]);
@@ -135,6 +139,7 @@ export default function MyEntriesPage() {
   // Bulk Upload State
   const [showBulkUpload, setShowBulkUpload] = useState(false);
   const [csvFile, setCsvFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Deactivation Request State
   const [deactivationRequestOpen, setDeactivationRequestOpen] = useState(false);
@@ -1021,6 +1026,7 @@ export default function MyEntriesPage() {
           "No valid entries found in CSV. Ensure first_name and phone_1 (10 digits) are present."
         );
         setCsvFile(null);
+        if (fileInputRef.current) fileInputRef.current.value = "";
         return;
       }
 
@@ -1029,6 +1035,7 @@ export default function MyEntriesPage() {
     } catch (err) {
       toast.error("Failed to parse CSV file");
       setCsvFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
@@ -1086,6 +1093,7 @@ export default function MyEntriesPage() {
     setShowBulkUpload(false);
     setCsvFile(null);
     setParsedEntries([]);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const downloadSample = () => {
@@ -1276,6 +1284,7 @@ export default function MyEntriesPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   {/* Search */}
                   <SearchFilter
+                    value={search}
                     onSearchChange={(value) => {
                       setSearch(value);
                     }}
@@ -2730,6 +2739,7 @@ export default function MyEntriesPage() {
                 <p className="text-sm text-muted-foreground mb-4">or</p>
                 <label className="cursor-pointer">
                   <input
+                    ref={fileInputRef}
                     type="file"
                     accept=".csv"
                     className="hidden"
@@ -2761,6 +2771,7 @@ export default function MyEntriesPage() {
                     onClick={() => {
                       setCsvFile(null);
                       setParsedEntries([]);
+                      if (fileInputRef.current) fileInputRef.current.value = "";
                     }}
                     className="p-2 hover:bg-green-100 dark:hover:bg-green-900 rounded-lg transition-colors"
                   >

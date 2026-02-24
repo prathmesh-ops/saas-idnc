@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AgentLayout } from "@/components/agent/AgentLayout";
+import { useComplianceGuard } from "@/hooks/useComplianceGuard";
 import { User, Mail, Phone, Shield, Calendar, BadgeCheck } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,9 @@ interface UserProfile {
 }
 
 export default function AgentProfilePage() {
+  // Enforce compliance check - redirect if pending compliances
+  useComplianceGuard();
+
   const [user, setUser] = useState<UserProfile | null>(null);
   const router = useRouter();
   const { hasPermission, loading: permissionsLoading } = usePermissions();

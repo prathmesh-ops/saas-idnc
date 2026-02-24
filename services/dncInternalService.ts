@@ -282,7 +282,7 @@ class DNCInternalService {
   /**
    * Get all deactivation requests (admin only)
    */
-  async getDeactivationRequests(filters?: { status?: string; search?: string; startDate?: string; endDate?: string }): Promise<any> {
+  async getDeactivationRequests(filters?: { status?: string; search?: string; searchType?: string; startDate?: string; endDate?: string }): Promise<any> {
     try {
       const params = new URLSearchParams();
       if (filters?.status && filters.status !== 'all') {
@@ -290,6 +290,9 @@ class DNCInternalService {
       }
       if (filters?.search) {
         params.append('search', filters.search);
+      }
+      if (filters?.searchType) {
+        params.append('searchType', filters.searchType);
       }
       if (filters?.startDate) {
         params.append('startDate', filters.startDate);
@@ -304,6 +307,37 @@ class DNCInternalService {
       return response;
     } catch (error: any) {
       throw new Error(error.response?.data?.message || 'Failed to fetch deactivation requests');
+    }
+  }
+
+  /**
+   * Get my deactivation requests (agent only)
+   */
+  async getMyDeactivationRequests(filters?: { status?: string; search?: string; searchType?: string; startDate?: string; endDate?: string }): Promise<any> {
+    try {
+      const params = new URLSearchParams();
+      if (filters?.status && filters.status !== 'all') {
+        params.append('status', filters.status);
+      }
+      if (filters?.search) {
+        params.append('search', filters.search);
+      }
+      if (filters?.searchType) {
+        params.append('searchType', filters.searchType);
+      }
+      if (filters?.startDate) {
+        params.append('startDate', filters.startDate);
+      }
+      if (filters?.endDate) {
+        params.append('endDate', filters.endDate);
+      }
+
+      const queryString = params.toString();
+      const url = queryString ? `/deactivation-requests/my-requests?${queryString}` : '/deactivation-requests/my-requests';
+      const response = await api.get(url);
+      return response;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to fetch my deactivation requests');
     }
   }
 

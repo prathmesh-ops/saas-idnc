@@ -95,13 +95,30 @@ export default function LoginPage() {
       // Call real API
       const response = await authService.login({ email, password });
 
-      const { user, access_token, refresh_token, expires_in } = response;
+      const { user, access_token, refresh_token, expires_in, user_accepted_all_terms, pending_terms_count } = response;
 
       // Dispatch login success to Redux
       dispatch(loginSuccess(user, access_token, refresh_token, expires_in));
 
       // Clear error state
       dispatch(setAuthError(null));
+
+      // Store compliance status in localStorage
+      localStorage.setItem('user_accepted_all_terms', user_accepted_all_terms?.toString() || 'true');
+      localStorage.setItem('pending_terms_count', pending_terms_count?.toString() || '0');
+
+      // Check compliance status BEFORE permission check
+      // If user has pending terms, redirect to terms acceptance page
+      if (user_accepted_all_terms === false && pending_terms_count > 0) {
+        // Suppress compliance popup since we're redirecting to compliance page
+        localStorage.setItem('compliance_popup_suppressed', 'true');
+
+        toast.info(`You have ${pending_terms_count} pending compliance term${pending_terms_count > 1 ? 's' : ''} to accept.`);
+        router.push('/dnc/agent/terms-acceptance');
+        setLoading(false);
+        dispatch(setAuthLoading(false));
+        return;
+      }
 
       // Redirect based on role
       // Check permissions for non-super-admin users to prevent broken dashboard access for unauthorized agents

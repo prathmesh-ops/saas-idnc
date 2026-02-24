@@ -111,6 +111,14 @@ export default function ComplianceEditorPage() {
     dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
 
   }, []);
+
+  // Auto-focus first field on mount
+  useEffect(() => {
+    // Focus on title field when component mounts
+    if (titleRef.current) {
+      titleRef.current.focus();
+    }
+  }, []);
   // Fetch version history for the compliance term
   const fetchVersionHistory = useCallback(async (complianceId: string) => {
     setLoadingVersions(true);

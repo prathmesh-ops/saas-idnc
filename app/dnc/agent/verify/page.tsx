@@ -29,6 +29,7 @@ import { generateVerificationPageSchema } from "@/lib/jsonld";
 import * as XLSX from "xlsx";
 import { usePermissions } from "@/contexts/PermissionContext";
 import { AreaCodeDisclaimer } from "@/components/dnc/AreaCodeDisclaimer";
+import { useComplianceGuard } from "@/hooks/useComplianceGuard";
 
 interface VerificationResult {
   phone_number: string;
@@ -58,6 +59,9 @@ interface VerificationResult {
 }
 
 export default function VerifyPage() {
+  // Enforce compliance check - redirect if pending compliances
+  useComplianceGuard();
+
   const searchParams = useSearchParams();
   const router = useRouter();
   const { hasPermission, loading: permissionsLoading } = usePermissions();

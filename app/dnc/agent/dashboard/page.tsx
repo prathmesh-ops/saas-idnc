@@ -48,6 +48,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "react-toastify";
+import { useComplianceGuard } from "@/hooks/useComplianceGuard";
 import api from "@/services/api";
 import { StatCard } from "@/components/admin/stat-card";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -91,6 +92,9 @@ interface DNCStats {
 }
 
 export default function AgentDashboard() {
+  // Enforce compliance check - redirect if pending compliances
+  useComplianceGuard();
+
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [termsAccepted, setTermsAccepted] = useState<boolean | null>(null);
