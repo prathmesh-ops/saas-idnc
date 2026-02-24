@@ -143,6 +143,27 @@ function AdminReviewPanel({
     return new Date(dateString).toLocaleString();
   };
 
+  const handleDownloadProof = async (file: ProofFile) => {
+    try {
+      const response = await fetch(file.url, { credentials: "include" });
+      if (!response.ok) {
+        throw new Error("Failed to download file");
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      window.open(file.url, "_blank", "noopener,noreferrer");
+    }
+  };
+
   if (!isOpen || !request) return null;
 
   return (

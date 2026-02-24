@@ -68,7 +68,12 @@ export const getDefaultRouteForUser = (permissions: any, userRole: string): stri
   }
   
   // For other roles, return appropriate default
-  if (userRole === 'admin' || userRole === 'Admin') {
+  if (
+    userRole === 'admin' ||
+    userRole === 'Admin' ||
+    userRole === 'organization_admin' ||
+    userRole === 'organization_subadmin'
+  ) {
     return '/dnc/admin/dashboard';
   }
   

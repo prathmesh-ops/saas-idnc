@@ -132,9 +132,6 @@ export function AdminSidebar({ activeView }: AdminSidebarProps | any) {
 
   // Filter menu items based on user permissions only (no role restrictions)
   const filteredMenuItems = menuItems.filter(item => {
-    // Always show dashboard
-    if (item.id === 'overview') return true;
-
     // Organization Admin has full access - bypass permission checks
     if (isOrgAdmin) return true;
 
@@ -156,7 +153,9 @@ export function AdminSidebar({ activeView }: AdminSidebarProps | any) {
           <div className="p-2 sm:p-3 bg-gradient-to-br from-white to-white rounded-2xl backdrop-blur-sm">
             <WestUSALogo size="lg" variant="light" />
           </div>
-          <div className="text-xs text-white/80 font-semibold tracking-wider">ADMIN PORTAL</div>
+          <div className="text-xs text-white/80 font-semibold tracking-wider">
+            {isSubAdmin ? "SUB-ADMIN PORTAL" : "ADMIN PORTAL"}
+          </div>
         </div>
       </div>
 

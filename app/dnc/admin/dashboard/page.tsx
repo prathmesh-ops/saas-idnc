@@ -133,7 +133,7 @@ export default function AdminDashboardPage() {
   const router = useRouter();
   const { branding } = useBranding();
   const dispatch = useAppDispatch();
-  const { canAccess } = useAdminPermissions();
+  const { canAccess, isOrgAdmin } = useAdminPermissions();
 
   // Use Redux state
   const {
@@ -147,6 +147,12 @@ export default function AdminDashboardPage() {
   } = useDashboardStats();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isOrgAdmin && !canAccess("dnc_dashboard", "view")) {
+      router.replace("/dnc/admin/no-access");
+    }
+  }, [isOrgAdmin, canAccess, router]);
 
   // Issue #23: Add dashboard filter state
   const [searchQuery, setSearchQuery] = useState("");
@@ -743,151 +749,153 @@ export default function AdminDashboardPage() {
         )}
 
         {/* Recent Activity */}
-        <div className="mt-8 bg-card border rounded-2xl shadow-lg overflow-hidden">
-          <div className="flex items-center justify-between p-4 sm:p-6 border-b bg-gradient-to-r from-muted/30 to-muted/50">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-gradient-to-br from-[#FFC20E]/20 to-[#BA2C2C]/20 rounded-xl">
-                <Clock className="w-5 h-5 text-[#FFC20E]" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-foreground">Recent Activity</h3>
-                <p className="text-xs text-muted-foreground">Live system activity feed</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => dispatch(fetchAdminStats())}
-                className="inline-flex items-center gap-2 px-3 py-2 bg-gradient-to-r from-primary/10 to-primary/5 text-primary hover:from-primary hover:to-primary hover:text-primary-foreground border border-primary/20 hover:border-primary transition-all duration-200 rounded-lg text-xs font-semibold shadow-sm hover:shadow-md"
-                disabled={loading}
-              >
-                <RotateCcw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-                Refresh
-              </button>
-              <button
-                onClick={() => router.push('/dnc/admin/activity')}
-                className="text-xs text-primary hover:text-primary/80 font-medium transition-colors cursor-pointer flex items-center gap-1 rounded px-2 py-1"
-                tabIndex={0}
-              >
-                View All <ArrowRight className="w-3 h-3" />
-              </button>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            {loading ? (
-              <div className="text-center py-8">
-                <LoadingSpinner size="md" message="Loading activity..." />
-              </div>
-            ) : recentActivity?.length === 0 ? (
-              <div className="text-center py-8">
-                <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-3">
-                  <Activity className="w-6 h-6 text-muted-foreground" />
+        {canAccess('dnc_activity', 'view') && (
+          <div className="mt-8 bg-card border rounded-2xl shadow-lg overflow-hidden">
+            <div className="flex items-center justify-between p-4 sm:p-6 border-b bg-gradient-to-r from-muted/30 to-muted/50">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-gradient-to-br from-[#FFC20E]/20 to-[#BA2C2C]/20 rounded-xl">
+                  <Clock className="w-5 h-5 text-[#FFC20E]" />
                 </div>
-                <p className="text-sm text-muted-foreground">No recent activity</p>
+                <div>
+                  <h3 className="text-lg font-semibold text-foreground">Recent Activity</h3>
+                  <p className="text-xs text-muted-foreground">Live system activity feed</p>
+                </div>
               </div>
-            ) : (
-              <table className="w-full">
-                <thead>
-                  <tr className="bg-gradient-to-r from-muted to-muted/50 border-b">
-                    <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
-                      Time
-                    </th>
-                    <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
-                      User
-                    </th>
-                    <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
-                      Activity
-                    </th>
-                    <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
-                      Module
-                    </th>
-                    <th className="text-center p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
-                      Type
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recentActivity?.map((activity: any, index: number) => {
-                    const style = getActivityStyleForType(activity.type);
-                    const IconComponent = style.icon;
-                    const timestamp = new Date(activity.timestamp);
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => dispatch(fetchAdminStats())}
+                  className="inline-flex items-center gap-2 px-3 py-2 bg-gradient-to-r from-primary/10 to-primary/5 text-primary hover:from-primary hover:to-primary hover:text-primary-foreground border border-primary/20 hover:border-primary transition-all duration-200 rounded-lg text-xs font-semibold shadow-sm hover:shadow-md"
+                  disabled={loading}
+                >
+                  <RotateCcw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                  Refresh
+                </button>
+                <button
+                  onClick={() => router.push('/dnc/admin/activity')}
+                  className="text-xs text-primary hover:text-primary/80 font-medium transition-colors cursor-pointer flex items-center gap-1 rounded px-2 py-1"
+                  tabIndex={0}
+                >
+                  View All <ArrowRight className="w-3 h-3" />
+                </button>
+              </div>
+            </div>
 
-                    return (
-                      <tr
-                        key={index}
-                        className="border-b last:border-0 hover:bg-primary/5 transition-all duration-200 group"
-                      >
-                        <td className="p-4">
-                          <div className="space-y-1">
-                            <div className="text-xs font-mono text-muted-foreground">
-                              {formatTimestamp(activity.timestamp)}
-                            </div>
-                            <div className="text-xs text-muted-foreground">
-                              {formatDistanceToNow(timestamp, {
-                                addSuffix: true,
-                              })}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="p-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 bg-gradient-to-br from-primary/20 to-primary/10 rounded-full flex items-center justify-center font-semibold text-primary">
-                              {activity.userName
-                                ? activity.userName
-                                  .split(" ")
-                                  .map((n: string) => n[0])
-                                  .join("")
-                                  .toUpperCase()
-                                  .slice(0, 2)
-                                : "SY"}
-                            </div>
-                            <div>
-                              <div className="font-semibold text-foreground">
-                                {activity.userName || "System"}
+            <div className="overflow-x-auto">
+              {loading ? (
+                <div className="text-center py-8">
+                  <LoadingSpinner size="md" message="Loading activity..." />
+                </div>
+              ) : recentActivity?.length === 0 ? (
+                <div className="text-center py-8">
+                  <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-3">
+                    <Activity className="w-6 h-6 text-muted-foreground" />
+                  </div>
+                  <p className="text-sm text-muted-foreground">No recent activity</p>
+                </div>
+              ) : (
+                <table className="w-full">
+                  <thead>
+                    <tr className="bg-gradient-to-r from-muted to-muted/50 border-b">
+                      <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
+                        Time
+                      </th>
+                      <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
+                        User
+                      </th>
+                      <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
+                        Activity
+                      </th>
+                      <th className="text-left p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
+                        Module
+                      </th>
+                      <th className="text-center p-4 font-semibold text-xs uppercase tracking-wider text-muted-foreground">
+                        Type
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {recentActivity?.map((activity: any, index: number) => {
+                      const style = getActivityStyleForType(activity.type);
+                      const IconComponent = style.icon;
+                      const timestamp = new Date(activity.timestamp);
+
+                      return (
+                        <tr
+                          key={index}
+                          className="border-b last:border-0 hover:bg-primary/5 transition-all duration-200 group"
+                        >
+                          <td className="p-4">
+                            <div className="space-y-1">
+                              <div className="text-xs font-mono text-muted-foreground">
+                                {formatTimestamp(activity.timestamp)}
                               </div>
                               <div className="text-xs text-muted-foreground">
-                                {activity.source || "System"}
+                                {formatDistanceToNow(timestamp, {
+                                  addSuffix: true,
+                                })}
                               </div>
                             </div>
-                          </div>
-                        </td>
-                        <td className="p-4">
-                          <div className="flex items-center gap-3">
-                            <div
-                              className={`w-8 h-8 ${style.bgColor} rounded-lg flex items-center justify-center flex-shrink-0`}
-                            >
-                              <IconComponent className={`w-4 h-4 ${style.iconColor}`} />
+                          </td>
+                          <td className="p-4">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 bg-gradient-to-br from-primary/20 to-primary/10 rounded-full flex items-center justify-center font-semibold text-primary">
+                                {activity.userName
+                                  ? activity.userName
+                                    .split(" ")
+                                    .map((n: string) => n[0])
+                                    .join("")
+                                    .toUpperCase()
+                                    .slice(0, 2)
+                                  : "SY"}
+                              </div>
+                              <div>
+                                <div className="font-semibold text-foreground">
+                                  {activity.userName || "System"}
+                                </div>
+                                <div className="text-xs text-muted-foreground">
+                                  {activity.source || "System"}
+                                </div>
+                              </div>
                             </div>
-                            <div
-                              className="text-sm text-foreground max-w-xs line-clamp-2"
-                              title={activity.message}
-                            >
-                              {activity.message}
+                          </td>
+                          <td className="p-4">
+                            <div className="flex items-center gap-3">
+                              <div
+                                className={`w-8 h-8 ${style.bgColor} rounded-lg flex items-center justify-center flex-shrink-0`}
+                              >
+                                <IconComponent className={`w-4 h-4 ${style.iconColor}`} />
+                              </div>
+                              <div
+                                className="text-sm text-foreground max-w-xs line-clamp-2"
+                                title={activity.message}
+                              >
+                                {activity.message}
+                              </div>
                             </div>
-                          </div>
-                        </td>
-                        <td className="p-4">
-                          <span className="text-sm text-muted-foreground uppercase">
-                            {activity.module
-                              ?.replace(/_/g, " ")
-                              .replace(/\b\w/g, (char: string) => char.toUpperCase()) || "System"}
-                          </span>
-                        </td>
-                        <td className="p-4 text-center">
-                          <span
-                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium capitalize ${style.badgeColor}`}
-                          >
-                            {activity.type || "unknown"}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
+                          </td>
+                          <td className="p-4">
+                            <span className="text-sm text-muted-foreground uppercase">
+                              {activity.module
+                                ?.replace(/_/g, " ")
+                                .replace(/\b\w/g, (char: string) => char.toUpperCase()) || "System"}
+                            </span>
+                          </td>
+                          <td className="p-4 text-center">
+                            <span
+                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium capitalize ${style.badgeColor}`}
+                            >
+                              {activity.type || "unknown"}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </DashboardLayout>
   );

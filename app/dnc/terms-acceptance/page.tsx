@@ -103,7 +103,12 @@ export default function TermsAcceptancePage() {
       if (userStr) {
         const user = JSON.parse(userStr);
         const userRole = user.role_code || user.role_name;
-        if (userRole === "organization_admin" || userRole === "admin" || userRole === "Admin") {
+        if (
+          userRole === "organization_admin" ||
+          userRole === "organization_subadmin" ||
+          userRole === "admin" ||
+          userRole === "Admin"
+        ) {
           router.replace("/dnc/admin/dashboard");
         } else if (userRole === "agent" || userRole === "Agent") {
           router.replace("/dnc/agent/dashboard");
@@ -175,7 +180,12 @@ export default function TermsAcceptancePage() {
       if (userStr) {
         const user = JSON.parse(userStr);
         const userRole = user.role_code || user.role_name;
-        if (userRole === "organization_admin" || userRole === "admin" || userRole === "Admin") {
+        if (
+          userRole === "organization_admin" ||
+          userRole === "organization_subadmin" ||
+          userRole === "admin" ||
+          userRole === "Admin"
+        ) {
           router.replace("/dnc/admin/dashboard");
         } else if (userRole === "agent" || userRole === "Agent") {
           router.replace("/dnc/agent/dashboard");

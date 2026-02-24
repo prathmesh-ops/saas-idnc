@@ -110,6 +110,7 @@ export default function LoginPage() {
       const userRole = response.user.role_code || response.user.role_name;
       if (
         userRole === "organization_admin" ||
+        userRole === "organization_subadmin" ||
         userRole === "admin" ||
         userRole === "Admin"
       ) {

@@ -3,14 +3,49 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useTenant } from "@/app/tenant/TenantContext";
+import permissionService from "@/services/permissionService";
 
 export default function AdminIndexPage() {
   const router = useRouter();
   const { tenant } = useTenant();
 
   useEffect(() => {
-    // Admin goes directly to dashboard (no terms acceptance for admin)
-    router.replace("/dnc/admin/dashboard");
+    const redirect = async () => {
+      const userStr = localStorage.getItem("user");
+      const role = userStr ? (JSON.parse(userStr)?.role_code || JSON.parse(userStr)?.role_name || "") : "";
+
+      // Org admin always goes to admin dashboard
+      if (role === "organization_admin") {
+        router.replace("/dnc/admin/dashboard");
+        return;
+      }
+
+      // For sub-admin and any other admin-role user, enforce dashboard permission
+      try {
+        const cached = localStorage.getItem("user_permissions");
+        const cachedPermissions = cached ? JSON.parse(cached) : null;
+        const canViewDashboard = cachedPermissions?.dnc_dashboard?.view === true;
+
+        if (canViewDashboard) {
+          router.replace("/dnc/admin/dashboard");
+          return;
+        }
+
+        const res = await permissionService.getCurrentUserPermissions();
+        localStorage.setItem("user_permissions", JSON.stringify(res.permissions));
+
+        if (res?.permissions?.dnc_dashboard?.view === true) {
+          router.replace("/dnc/admin/dashboard");
+          return;
+        }
+      } catch (e) {
+        // fall through to no-access
+      }
+
+      router.replace("/dnc/admin/no-access");
+    };
+
+    redirect();
   }, [router]);
 
   return (

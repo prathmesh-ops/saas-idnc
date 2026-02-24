@@ -33,6 +33,7 @@ import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { RootState, AppDispatch } from "@/store";
+import { usePermissions } from "@/contexts/PermissionContext";
 import {
   clearComplianceMessages,
   ComplianceTerm as ReduxComplianceTerm,
@@ -70,6 +71,7 @@ export default function ComplianceEditorPage() {
   const params = useParams();
   const { tenant } = useTenant();
   const dispatch = useDispatch<AppDispatch>();
+  const { hasPermission } = usePermissions();
   const isEdit = true; // This is always an edit page since we have an ID
 
   const {
@@ -100,6 +102,8 @@ export default function ComplianceEditorPage() {
   const titleRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLDivElement>(null);
   const referenceUrlRef = useRef<HTMLInputElement>(null);
+
+  const canViewAuditLogs = hasPermission("dnc_compliance", "view_audit_logs");
   // Fetch compliance terms if not loaded
   console.log(complianceTerms, "complianceTerms")
   useEffect(() => {
@@ -119,12 +123,29 @@ export default function ComplianceEditorPage() {
   const fetchVersionHistory = useCallback(async (complianceId: string) => {
     setLoadingVersions(true);
     try {
-      const data = await api.get<any>(`/compliance/${complianceId}/versions?page=1&limit=10`);
-      if (data.success && data.data) {
-        setVersionHistory(data.data);
-      }
+      const { complianceService } = await import("@/services/complianceService");
+      const response = await complianceService.getVersionHistory(complianceId, {
+        page: 1,
+        limit: 10,
+      });
+
+      const versions = (response as any)?.versions || [];
+      const normalized: ComplianceVersion[] = versions.map((v: any) => ({
+        id: String(v.id),
+        complianceId: String(v.compliance_id ?? v.complianceId ?? complianceId),
+        version: v.version,
+        effectiveDate: v.effective_date ?? v.effectiveDate ?? v.created_at ?? v.createdAt,
+        status:
+          (String(v.status || "").toLowerCase() === "active" ? "Active" : "Archived") as any,
+        lastUpdated: v.updated_at ?? v.lastUpdated ?? v.updatedAt ?? "",
+        modifiedBy: v.modified_by ?? v.modifiedBy ?? v.created_by ?? v.createdBy ?? "",
+        description: v.description || "",
+      }));
+
+      setVersionHistory(normalized);
     } catch (error) {
       console.error("Failed to fetch version history:", error);
+      setVersionHistory([]);
     } finally {
       setLoadingVersions(false);
     }
@@ -142,11 +163,15 @@ export default function ComplianceEditorPage() {
       const { complianceService } = await import("@/services/complianceService");
       const response = await complianceService.getAcceptanceLogs(1, 100, { complianceId });
 
-      if (response && response.data) {
-        setAgentLogs(response.data);
-      }
+      const payload =
+        (response as any)?.data?.data ??
+        (response as any)?.data ??
+        (response as any);
+
+      setAgentLogs(Array.isArray(payload) ? payload : []);
     } catch (error) {
       console.error("Failed to fetch agent logs:", error);
+      setAgentLogs([]);
     } finally {
       setLoadingLogs(false);
     }
@@ -170,10 +195,14 @@ export default function ComplianceEditorPage() {
         // Fetch version history for this compliance term
         fetchVersionHistory(existingTerm.id);
         // Fetch agent logs
-        fetchAgentLogs(existingTerm.id);
+        if (canViewAuditLogs) {
+          fetchAgentLogs(existingTerm.id);
+        } else {
+          setAgentLogs([]);
+        }
       }
     }
-  }, [isEdit, params.id, complianceTerms, fetchVersionHistory, fetchAgentLogs]);
+  }, [isEdit, params.id, complianceTerms, fetchVersionHistory, fetchAgentLogs, canViewAuditLogs]);
 
 
 
@@ -735,76 +764,78 @@ export default function ComplianceEditorPage() {
         </div>
 
         {/* Agent Logs */}
-        <div className="bg-card border rounded-xl p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold flex items-center gap-2">
-              <FileText className="w-5 h-5" />
-              Agent Logs
-            </h3>
-          </div>
+        {canViewAuditLogs && (
+          <div className="bg-card border rounded-xl p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold flex items-center gap-2">
+                <FileText className="w-5 h-5" />
+                Agent Logs
+              </h3>
+            </div>
 
-          {loadingLogs ? (
-            <div className="flex items-center justify-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-              <span className="ml-2 text-sm text-muted-foreground">
-                Loading agent logs...
-              </span>
-            </div>
-          ) : agentLogs.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground border-2 border-dashed border-gray-200 rounded-lg">
-              <FileText className="w-12 h-12 mx-auto mb-2 opacity-50" />
-              <p className="text-sm">No agent acceptance logs found</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b text-sm text-muted-foreground">
-                    <th className="text-left py-3 px-4 font-medium">Agent</th>
-                    <th className="text-left py-3 px-4 font-medium">Version</th>
-                    <th className="text-left py-3 px-4 font-medium">Accepted On</th>
-                    <th className="text-left py-3 px-4 font-medium">IP Address</th>
-                    <th className="text-left py-3 px-4 font-medium">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {agentLogs.map((log: any) => (
-                    <tr key={log.acceptance_id || log.id} className="hover:bg-muted/30 transition-colors text-sm">
-                      <td className="py-3 px-4">
-                        <div className="font-medium text-gray-900">{log.user?.full_name || 'Unknown'}</div>
-                        <div className="text-xs text-muted-foreground">{log.user?.email}</div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
-                          v{log.acceptance?.version_accepted || log.version_accepted}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-gray-600">
-                        {new Date(log.acceptance?.accepted_at || log.accepted_at).toLocaleString()}
-                      </td>
-                      <td className="py-3 px-4 text-gray-600 font-mono text-xs">
-                        {log.acceptance?.ip_address || log.ip_address || '-'}
-                      </td>
-                      <td className="py-3 px-4">
-                        {log.acceptance?.is_latest_version ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">
-                            <CheckCircle2 className="w-3 h-3" />
-                            Current
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-600 bg-amber-50 px-2 py-1 rounded-full">
-                            <History className="w-3 h-3" />
-                            Outdated
-                          </span>
-                        )}
-                      </td>
+            {loadingLogs ? (
+              <div className="flex items-center justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                <span className="ml-2 text-sm text-muted-foreground">
+                  Loading agent logs...
+                </span>
+              </div>
+            ) : agentLogs.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground border-2 border-dashed border-gray-200 rounded-lg">
+                <FileText className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                <p className="text-sm">No agent acceptance logs found</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b text-sm text-muted-foreground">
+                      <th className="text-left py-3 px-4 font-medium">Agent</th>
+                      <th className="text-left py-3 px-4 font-medium">Version</th>
+                      <th className="text-left py-3 px-4 font-medium">Accepted On</th>
+                      <th className="text-left py-3 px-4 font-medium">IP Address</th>
+                      <th className="text-left py-3 px-4 font-medium">Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+                  </thead>
+                  <tbody className="divide-y">
+                    {agentLogs.map((log: any) => (
+                      <tr key={log.acceptance_id || log.id} className="hover:bg-muted/30 transition-colors text-sm">
+                        <td className="py-3 px-4">
+                          <div className="font-medium text-gray-900">{log.user?.full_name || 'Unknown'}</div>
+                          <div className="text-xs text-muted-foreground">{log.user?.email}</div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
+                            v{log.acceptance?.version_accepted || log.version_accepted}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-gray-600">
+                          {new Date(log.acceptance?.accepted_at || log.accepted_at).toLocaleString()}
+                        </td>
+                        <td className="py-3 px-4 text-gray-600 font-mono text-xs">
+                          {log.acceptance?.ip_address || log.ip_address || '-'}
+                        </td>
+                        <td className="py-3 px-4">
+                          {log.acceptance?.is_latest_version ? (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">
+                              <CheckCircle2 className="w-3 h-3" />
+                              Current
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-600 bg-amber-50 px-2 py-1 rounded-full">
+                              <History className="w-3 h-3" />
+                              Outdated
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Status Messages */}
         {successMessage && (

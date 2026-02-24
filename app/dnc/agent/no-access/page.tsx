@@ -1,17 +1,55 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { AlertTriangle, Mail, Settings, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AgentHeader } from "@/components/agent/AgentHeader";
+import permissionService from "@/services/permissionService";
+import { getDefaultRouteForUser } from "@/utils/agentRoutePermissions";
+import { toast } from "react-toastify";
 
 export default function NoAccessPage() {
   const router = useRouter();
+  const [refreshing, setRefreshing] = useState(false);
 
-  const handleRefresh = () => {
-    // Clear permissions cache and reload
-    localStorage.removeItem("user_permissions");
-    window.location.reload();
+  const handleRefresh = async () => {
+    try {
+      setRefreshing(true);
+
+      const token = localStorage.getItem("access_token");
+      const userStr = localStorage.getItem("user");
+
+      if (!token || !userStr) {
+        router.replace("/dnc/login");
+        return;
+      }
+
+      localStorage.removeItem("user_permissions");
+
+      const res = await permissionService.getCurrentUserPermissions();
+      localStorage.setItem("user_permissions", JSON.stringify(res.permissions));
+
+      const user = JSON.parse(userStr);
+      const role = user?.role_code || user?.role_name || "";
+
+      const hasAnyPermission = Object.values(res.permissions || {}).some(
+        (modulePerms: any) => Object.values(modulePerms || {}).some((v) => v === true)
+      );
+
+      if (!hasAnyPermission) {
+        toast.info("Your permissions are still not assigned. Please contact your administrator.");
+        return;
+      }
+
+      const nextRoute = getDefaultRouteForUser(res.permissions, role);
+      router.replace(nextRoute);
+    } catch (error: any) {
+      console.error("Failed to refresh permissions:", error);
+      toast.error(error?.message || "Failed to refresh permissions");
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   // Get user info from localStorage
@@ -123,10 +161,11 @@ export default function NoAccessPage() {
                 <div className="flex flex-col sm:flex-row gap-3 pt-4">
                   <Button
                     onClick={handleRefresh}
+                    disabled={refreshing}
                     className="flex-1 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:opacity-90"
                   >
-                    <RefreshCw className="h-4 w-4 mr-2" />
-                    Refresh Permissions
+                    <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? "animate-spin" : ""}`} />
+                    {refreshing ? "Refreshing..." : "Refresh Permissions"}
                   </Button>
                   <Button
                     variant="outline"
@@ -142,10 +181,16 @@ export default function NoAccessPage() {
                 <div className="border-t pt-4 mt-4">
                   <p className="text-sm text-gray-600 text-center">
                     Need help? Contact your administrator or{" "}
-                    <a href="mailto:support@westusa.com" className="text-[#1F56A3] hover:underline font-medium">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        window.location.href = "mailto:support@idnc.onpointsoft.com";
+                      }}
+                      className="text-[#1F56A3] hover:underline font-medium"
+                    >
                       <Mail className="h-3 w-3 inline mr-1" />
                       email support
-                    </a>
+                    </button>
                   </p>
                 </div>
               </div>

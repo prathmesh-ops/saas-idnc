@@ -39,7 +39,10 @@ export default function AddEntryPage() {
 
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, loading: permissionsLoading } = usePermissions();
+
+  const canCreateEntry = hasPermission("dnc_entries", "create");
+  const canBulkImport = hasPermission("dnc_entries", "bulk_import");
 
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -122,12 +125,26 @@ export default function AddEntryPage() {
 
   // Check for bulk mode parameter and open bulk upload sidebar
   useEffect(() => {
-    const mode = searchParams.get('mode');
-    if (mode === 'bulk') {
-      setActiveView('bulk');
+    if (permissionsLoading) return;
+
+    const mode = searchParams.get("mode");
+    const isBulkMode = mode === "bulk";
+
+    if (isBulkMode) {
+      if (!canBulkImport) {
+        router.replace("/dnc/agent/no-access");
+        return;
+      }
+
+      setActiveView("bulk");
       setShowBulkUpload(true);
+      return;
     }
-  }, [searchParams]);
+
+    if (!canCreateEntry) {
+      router.replace("/dnc/agent/no-access");
+    }
+  }, [canBulkImport, canCreateEntry, permissionsLoading, router, searchParams]);
 
   const addEntry = () => {
     setEntries([
