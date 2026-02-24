@@ -584,7 +584,7 @@ export default function AgentDashboard() {
               {canQuickVerify && (
                 <Button
                   onClick={() => handleQuickAction("verify")}
-                  className="group h-auto w-full justify-start gap-3 !px-5 !py-4 bg-white hover:bg-[#F8FAFC] text-[#192B42] border border-[#1F56A3]/15 rounded-xl shadow-sm hover:shadow-md transition-all duration-300"
+                  className="group h-auto w-full justify-start gap-3 !px-5 !py-4 bg-white hover:bg-[#F8FAFC] text-[#192B42] border border-[#1F56A3]/15 rounded-xl shadow-sm hover:shadow-md transition-all duration-300 hover:text-[#1F56A3]"
                   variant="outline"
                 >
                   <div className="p-2.5 bg-[#1F56A3]/10 rounded-xl border border-[#1F56A3]/15 group-hover:bg-[#1F56A3]/15 transition-colors">
@@ -600,7 +600,7 @@ export default function AgentDashboard() {
               {canQuickAdd && (
                 <Button
                   onClick={() => handleQuickAction("add")}
-                  className="group h-auto w-full justify-start gap-3 !px-5 !py-4 bg-white hover:bg-[#F8FAFC] text-[#192B42] border border-[#1F56A3]/15 rounded-xl shadow-sm hover:shadow-md transition-all duration-300"
+                  className="group h-auto w-full justify-start gap-3 !px-5 !py-4 bg-white hover:bg-[#F8FAFC] text-[#192B42] border border-[#1F56A3]/15 rounded-xl shadow-sm hover:shadow-md transition-all duration-300 hover:text-[#1F56A3]"
                   variant="outline"
                 >
                   <div className="p-2.5 bg-[#192B42]/10 rounded-xl border border-[#192B42]/15 group-hover:bg-[#192B42]/15 transition-colors">
@@ -616,7 +616,7 @@ export default function AgentDashboard() {
               {canQuickBulkUpload && (
                 <Button
                   onClick={() => handleQuickAction("bulk")}
-                  className="group h-auto w-full justify-start gap-3 !px-5 !py-4 bg-white hover:bg-[#F8FAFC] text-[#192B42] border border-[#1F56A3]/15 rounded-xl shadow-sm hover:shadow-md transition-all duration-300"
+                  className="group h-auto w-full justify-start gap-3 !px-5 !py-4 bg-white hover:bg-[#F8FAFC] text-[#192B42] border border-[#1F56A3]/15 rounded-xl shadow-sm hover:shadow-md transition-all duration-300 hover:text-[#1F56A3]"
                   variant="outline"
                 >
                   <div className="p-2.5 bg-[#FFC20E]/20 rounded-xl border border-[#FFC20E]/30 group-hover:bg-[#FFC20E]/25 transition-colors">
@@ -632,7 +632,7 @@ export default function AgentDashboard() {
               {canQuickMyEntries && (
                 <Button
                   onClick={() => handleQuickAction("entries")}
-                  className="group h-auto w-full justify-start gap-3 !px-5 !py-4 bg-white hover:bg-[#F8FAFC] text-[#192B42] border border-[#1F56A3]/15 rounded-xl shadow-sm hover:shadow-md transition-all duration-300"
+                  className="group h-auto w-full justify-start gap-3 !px-5 !py-4 bg-white hover:bg-[#F8FAFC] text-[#192B42] border border-[#1F56A3]/15 rounded-xl shadow-sm hover:shadow-md transition-all duration-300 hover:text-[#1F56A3]"
                   variant="outline"
                 >
                   <div className="p-2.5 bg-[#1F56A3]/10 rounded-xl border border-[#1F56A3]/15 group-hover:bg-[#1F56A3]/15 transition-colors">
