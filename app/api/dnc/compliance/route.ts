@@ -137,3 +137,57 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+// PATCH /api/dnc/compliance/[id]/status - Update compliance status
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const tenantId = request.headers.get("x-tenant-id");
+    
+    if (!tenantId) {
+      return NextResponse.json(
+        { error: "Unauthorized - No tenant context" },
+        { status: 401 }
+      );
+    }
+
+    const id = params.id;
+    const body = await request.json();
+    const { status } = body;
+
+    if (!status || !["active", "archived"].includes(status)) {
+      return NextResponse.json(
+        { error: "Invalid status. Must be 'active' or 'archived'" },
+        { status: 400 }
+      );
+    }
+
+    // Get compliance records for this tenant
+    const records = COMPLIANCE_RECORDS[tenantId] || [];
+    const recordIndex = records.findIndex((record) => record.id === id);
+
+    if (recordIndex === -1) {
+      return NextResponse.json(
+        { error: "Compliance record not found" },
+        { status: 404 }
+      );
+    }
+
+    // Update the status
+    records[recordIndex].status = status === "active" ? "Active" : "Archived";
+    records[recordIndex].updated_at = new Date().toISOString();
+
+    return NextResponse.json({
+      message: `Compliance record ${status === "active" ? "activated" : "archived"} successfully`,
+      record: records[recordIndex],
+    });
+  } catch (error) {
+    console.error("Compliance status update error:", error);
+    return NextResponse.json(
+      { error: "Failed to update compliance status" },
+      { status: 500 }
+    );
+  }
+}

@@ -2,152 +2,254 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Shield, LogOut, Menu, Settings, Save, Globe, Plus, Trash2, Edit, Users, Mail, Building } from "lucide-react";
+import {
+  Shield,
+  LogOut,
+  Menu,
+  Settings,
+  Save,
+  Globe,
+  Plus,
+  Trash2,
+  Edit,
+  Users,
+  Mail,
+  Building,
+  Loader2,
+  X,
+  Power,
+} from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { toast } from "react-toastify";
+import { getOrganizationId } from "@/utils/organizationHelper";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
+import { useAppSelector } from "@/redux/hooks/useRedux";
 
-interface DomainAccess {
+interface WhitelistDomain {
   id: string;
   domain: string;
-  isActive: boolean;
-  createdAt: string;
+  status: "active" | "inactive";
+  created_at: string;
+  updated_at?: string;
   description?: string;
 }
 
 export default function SettingsPage() {
   const router = useRouter();
   const { tenant } = useTenant();
+  const user = useAppSelector((state) => state.auth.user);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"general" | "domain">("general");
-  const [settings, setSettings] = useState({
-    enableNationalDNC: true,
-    autoComplianceCheck: true,
-    retentionDays: 365,
-    requireApproval: false,
-    emailNotifications: true,
-    smsNotifications: false,
-  });
   const [activeView, setActiveView] = useState("settings");
 
-  // Load settings on mount
+  // Whitelist domain state
+  const [whitelistDomains, setWhitelistDomains] = useState<WhitelistDomain[]>(
+    []
+  );
+  const [domainsLoading, setDomainsLoading] = useState(false);
+  const [domainsError, setDomainsError] = useState<string | null>(null);
+
+  // Load whitelist domains on mount
   useEffect(() => {
-    const loadSettings = async () => {
-      try {
-        const { default: settingsService } = await import("@/services/settingsService");
-        const loadedSettings = await settingsService.get();
-        setSettings(loadedSettings);
-      } catch (error) {
-        console.error("Failed to load settings:", error);
-      }
-    };
-    loadSettings();
+    loadWhitelistDomains();
   }, []);
 
-  // Domain Access State
-  const [domainAccesses, setDomainAccesses] = useState<DomainAccess[]>([
-    {
-      id: "1",
-      domain: "company1.com",
-      isActive: true,
-      createdAt: "2024-01-15",
-      description: "Main company domain for sales team",
-    },
-    {
-      id: "2", 
-      domain: "company2.com",
-      isActive: true,
-      createdAt: "2024-01-20",
-      description: "Secondary domain for marketing team",
-    },
-  ]);
+  const loadWhitelistDomains = async () => {
+    // Get organization ID based on domain
+    const organizationId = getOrganizationId();
+
+    if (!organizationId) {
+      setDomainsError("Organization ID not found. Please log in again.");
+      return;
+    }
+
+    setDomainsLoading(true);
+    setDomainsError(null);
+    try {
+      const { default: whitelistDomainService } = await import(
+        "@/services/whitelistDomainService"
+      );
+      const domains = await whitelistDomainService.getAll(
+        parseInt(organizationId)
+      );
+      setWhitelistDomains(domains);
+    } catch (error: any) {
+      console.error("Load domains error:", error);
+      setDomainsError(error.message);
+      toast.error(error.message || "Failed to load whitelist domains");
+    } finally {
+      setDomainsLoading(false);
+    }
+  };
 
   const [showAddDomainModal, setShowAddDomainModal] = useState(false);
-  const [editingDomain, setEditingDomain] = useState<DomainAccess | null>(null);
+  const [editingDomain, setEditingDomain] = useState<WhitelistDomain | null>(
+    null
+  );
   const [newDomain, setNewDomain] = useState({
     domain: "",
     description: "",
-    isActive: true,
+    status: "active" as "active" | "inactive",
   });
 
-  const handleSave = async () => {
-    try {
-      const { default: settingsService } = await import("@/services/settingsService");
-      await settingsService.update(settings);
-      toast.success("Settings saved successfully!");
-    } catch (error: any) {
-      toast.error(error.message || "Failed to save settings");
-    }
-  };
+  // Confirmation modal states
+  const [confirmAction, setConfirmAction] = useState<{
+    type: "deactivate" | "delete";
+    domainId: string;
+    domainName: string;
+    currentStatus?: "active" | "inactive";
+  } | null>(null);
+  console.log(newDomain, "newDomain");
 
-  const handleTestNotification = async (type: 'email' | 'sms') => {
-    try {
-      const { default: settingsService } = await import("@/services/settingsService");
-      await settingsService.sendTestNotification(type);
-      toast.success(`${type === 'email' ? 'Email' : 'SMS'} test notification sent!`);
-    } catch (error: any) {
-      toast.error(error.message || `Failed to send ${type} test notification`);
-    }
-  };
+  // Whitelist Domain Management Functions
+  const handleAddDomain = async () => {
+    console.log(newDomain.domain.trim(), user, "newdomain");
 
-  // Domain Management Functions
-  const handleAddDomain = () => {
     if (!newDomain.domain.trim()) {
       toast.error("Domain is required");
       return;
     }
 
-    if (editingDomain) {
-      // Update existing domain
-      setDomainAccesses(prev => 
-        prev.map(domain => 
-          domain.id === editingDomain.id 
-            ? { ...domain, ...newDomain, createdAt: domain.createdAt }
-            : domain
-        )
+    // Check for duplicate domain (only for new domains, not edits)
+    if (!editingDomain) {
+      const isDuplicate = whitelistDomains.some(
+        (domain) =>
+          domain.domain.toLowerCase() === newDomain.domain.trim().toLowerCase()
       );
-      toast.success("Domain access updated successfully!");
-      setEditingDomain(null);
-    } else {
-      // Add new domain
-      const newDomainEntry: DomainAccess = {
-        id: Date.now().toString(),
-        ...newDomain,
-        createdAt: new Date().toISOString().split('T')[0],
-      };
-      setDomainAccesses(prev => [...prev, newDomainEntry]);
-      toast.success("Domain access added successfully!");
+
+      if (isDuplicate) {
+        toast.error(
+          "This domain already exists. Please use a different domain name."
+        );
+        return;
+      }
     }
 
-    setNewDomain({ domain: "", description: "", isActive: true });
-    setShowAddDomainModal(false);
+    // Get organization ID based on domain
+    const organizationId = getOrganizationId();
+
+    if (!organizationId) {
+      toast.error("Organization ID not found. Please log in again.");
+      return;
+    }
+
+    try {
+      const { default: whitelistDomainService } = await import(
+        "@/services/whitelistDomainService"
+      );
+
+      if (editingDomain) {
+        // Update existing domain
+        await whitelistDomainService.update(
+          parseInt(organizationId),
+          editingDomain.id,
+          {
+            status: newDomain.status,
+            description: newDomain.description || undefined,
+          }
+        );
+        toast.success("Domain updated successfully!");
+        setEditingDomain(null);
+      } else {
+        // Add new domain
+        await whitelistDomainService.create(parseInt(organizationId), {
+          domain: newDomain.domain,
+          status: newDomain.status,
+          description: newDomain.description || undefined,
+        });
+        toast.success("Domain added successfully!");
+      }
+
+      setNewDomain({ domain: "", description: "", status: "active" });
+      setShowAddDomainModal(false);
+      loadWhitelistDomains(); // Reload the list
+    } catch (error: any) {
+      console.error("Domain save error:", error);
+      toast.error(error.message || "Failed to save domain");
+    }
   };
 
-  const handleEditDomain = (domain: DomainAccess) => {
+  const handleEditDomain = (domain: WhitelistDomain) => {
     setEditingDomain(domain);
     setNewDomain({
       domain: domain.domain,
       description: domain.description || "",
-      isActive: domain.isActive,
+      status: domain.status,
     });
     setShowAddDomainModal(true);
   };
 
-  const handleDeleteDomain = (id: string) => {
-    setDomainAccesses(prev => prev.filter(domain => domain.id !== id));
-    toast.success("Domain access removed successfully!");
+  const handleDeleteDomain = async (id: string) => {
+    // Find the domain to get its name for the confirmation
+    const domain = whitelistDomains.find((d) => d.id === id);
+    if (!domain) return;
+
+    setConfirmAction({
+      type: "delete",
+      domainId: id,
+      domainName: domain.domain,
+    });
   };
 
-  const handleToggleDomainStatus = (id: string) => {
-    setDomainAccesses(prev => 
-      prev.map(domain => 
-        domain.id === id 
-          ? { ...domain, isActive: !domain.isActive }
-          : domain
-      )
-    );
+  const handleToggleDomainStatus = async (
+    id: string,
+    currentStatus: "active" | "inactive"
+  ) => {
+    // Find the domain to get its name for the confirmation
+    const domain = whitelistDomains.find((d) => d.id === id);
+    if (!domain) return;
+
+    setConfirmAction({
+      type: "deactivate",
+      domainId: id,
+      domainName: domain.domain,
+      currentStatus,
+    });
   };
+
+  const handleConfirmAction = async () => {
+    if (!confirmAction) return;
+
+    const { type, domainId, currentStatus } = confirmAction;
+    // Get organization ID based on domain
+    const organizationId = getOrganizationId();
+
+    if (!organizationId) {
+      toast.error("Organization ID not found. Please log in again.");
+      setConfirmAction(null);
+      return;
+    }
+
+    try {
+      const { default: whitelistDomainService } = await import(
+        "@/services/whitelistDomainService"
+      );
+
+      if (type === "delete") {
+        await whitelistDomainService.delete(parseInt(organizationId), domainId);
+        toast.success("Domain deleted successfully!");
+      } else if (type === "deactivate") {
+        await whitelistDomainService.toggleStatus(
+          parseInt(organizationId),
+          domainId,
+          currentStatus!
+        );
+        toast.success(
+          `Domain ${
+            currentStatus === "active" ? "deactivated" : "activated"
+          } successfully!`
+        );
+      }
+
+      loadWhitelistDomains(); // Reload the list
+    } catch (error: any) {
+      console.error(`${type} domain error:`, error);
+      toast.error(error.message || `Failed to ${type} domain`);
+    } finally {
+      setConfirmAction(null);
+    }
+  };
+
   const handleViewChange = (view: string) => {
     setActiveView(view);
     if (view !== "settings") {
@@ -156,245 +258,148 @@ export default function SettingsPage() {
   };
   return (
     <DashboardLayout
-            title="Configuration"
-            subtitle="Settings"
-            sidebar={
-              <AdminSidebar
-                activeView={activeView}
-              />
-            }>
-      
-
+      title="Configuration"
+      subtitle="Settings"
+      sidebar={<AdminSidebar activeView={activeView} />}
+    >
       <div className="flex flex-1 overflow-hidden">
-        
-
         <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-background/70 backdrop-blur">
           <div className="max-w-6xl mx-auto space-y-6">
             <div className="flex justify-between items-center">
-              <h2 className="text-2xl font-bold text-foreground">System Settings</h2>
-              <button onClick={handleSave} className="bg-slate-600 text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center gap-2">
-                <Save className="w-5 h-5" />
-                Save Changes
-              </button>
+              <div className="flex items-center gap-3">
+                <h2 className="text-2xl font-bold text-foreground">
+                  Domain Access Settings
+                </h2>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setShowAddDomainModal(true)}
+                  className="bg-gradient-to-r from-primary to-primary/80 text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center gap-2"
+                >
+                  <Plus className="w-5 h-5" />
+                  Add Domain
+                </button>
+              </div>
             </div>
 
-            {/* Tabs */}
-            <div className="flex bg-muted rounded-lg p-1">
-              <button
-                onClick={() => setActiveTab("general")}
-                className={`flex-1 px-4 py-2 rounded-md font-medium transition-colors ${
-                  activeTab === "general"
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                General Settings
-              </button>
-              <button
-                onClick={() => setActiveTab("domain")}
-                className={`flex-1 px-4 py-2 rounded-md font-medium transition-colors flex items-center justify-center gap-2 ${
-                  activeTab === "domain"
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Globe className="w-4 h-4" />
-                Domain Access
-              </button>
-            </div>
-
-            {activeTab === "general" && (
-              <>
-                {/* DNC Settings */}
-                <div className="bg-card border rounded-2xl p-6 shadow-lg space-y-6">
-                  <div>
-                    <h3 className="text-lg font-bold text-foreground mb-4">DNC Registry Settings</h3>
-                    <div className="space-y-4">
-                      <label className="flex items-center justify-between p-4 bg-muted rounded-lg cursor-pointer hover:bg-muted/80">
-                        <div>
-                          <p className="font-medium">Enable National DNC Check</p>
-                          <p className="text-sm text-muted-foreground">Verify against National DNC Registry</p>
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={settings.enableNationalDNC}
-                          onChange={(e) => setSettings({ ...settings, enableNationalDNC: e.target.checked })}
-                          className="w-5 h-5 rounded border-border text-primary focus:ring-2 focus:ring-primary"
-                        />
-                      </label>
-
-                      <label className="flex items-center justify-between p-4 bg-muted rounded-lg cursor-pointer hover:bg-muted/80">
-                        <div>
-                          <p className="font-medium">Auto Compliance Check</p>
-                          <p className="text-sm text-muted-foreground">Automatically check compliance on entry</p>
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={settings.autoComplianceCheck}
-                          onChange={(e) => setSettings({ ...settings, autoComplianceCheck: e.target.checked })}
-                          className="w-5 h-5 rounded border-border text-primary focus:ring-2 focus:ring-primary"
-                        />
-                      </label>
-
-                      <label className="flex items-center justify-between p-4 bg-muted rounded-lg cursor-pointer hover:bg-muted/80">
-                        <div>
-                          <p className="font-medium">Require Admin Approval</p>
-                          <p className="text-sm text-muted-foreground">New entries need admin approval</p>
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={settings.requireApproval}
-                          onChange={(e) => setSettings({ ...settings, requireApproval: e.target.checked })}
-                          className="w-5 h-5 rounded border-border text-primary focus:ring-2 focus:ring-primary"
-                        />
-                      </label>
-
-                      <div className="p-4 bg-muted rounded-lg">
-                        <label className="block">
-                          <p className="font-medium mb-2">Data Retention (Days)</p>
-                          <input
-                            type="number"
-                            value={settings.retentionDays}
-                            onChange={(e) => setSettings({ ...settings, retentionDays: parseInt(e.target.value) })}
-                            className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
-                          />
-                        </label>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Notification Settings */}
-                  <div>
-                    <h3 className="text-lg font-bold text-foreground mb-4">Notification Settings</h3>
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
-                        <div className="flex-1">
-                          <p className="font-medium">Email Notifications</p>
-                          <p className="text-sm text-muted-foreground">Receive email alerts</p>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <button
-                            onClick={() => handleTestNotification('email')}
-                            className="px-3 py-1 text-sm bg-primary/10 text-primary rounded hover:bg-primary/20 transition-colors"
-                          >
-                            Test
-                          </button>
-                          <input
-                            type="checkbox"
-                            checked={settings.emailNotifications}
-                            onChange={(e) => setSettings({ ...settings, emailNotifications: e.target.checked })}
-                            className="w-5 h-5 rounded border-border text-primary focus:ring-2 focus:ring-primary"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
-                        <div className="flex-1">
-                          <p className="font-medium">SMS Notifications</p>
-                          <p className="text-sm text-muted-foreground">Receive SMS alerts</p>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <button
-                            onClick={() => handleTestNotification('sms')}
-                            className="px-3 py-1 text-sm bg-primary/10 text-primary rounded hover:bg-primary/20 transition-colors"
-                          >
-                            Test
-                          </button>
-                          <input
-                            type="checkbox"
-                            checked={settings.smsNotifications}
-                            onChange={(e) => setSettings({ ...settings, smsNotifications: e.target.checked })}
-                            className="w-5 h-5 rounded border-border text-primary focus:ring-2 focus:ring-primary"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+            <div className="bg-gradient-to-br from-white to-slate-50/50 border border-slate-200/50 rounded-2xl p-6 shadow-lg">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center">
+                  <Globe className="w-5 h-5 text-white" />
                 </div>
-              </>
-            )}
-
-            {activeTab === "domain" && (
-              <div className="space-y-6">
-                {/* Domain Access Management */}
-                <div className="bg-card border rounded-2xl p-6 shadow-lg">
-                  <div className="flex justify-between items-center mb-6">
-                    <div>
-                      <h3 className="text-lg font-bold text-foreground">Domain Access Control</h3>
-                      <p className="text-sm text-muted-foreground">Manage allowed domains for system access</p>
-                    </div>
-                    <button
-                      onClick={() => setShowAddDomainModal(true)}
-                      className="bg-primary text-white px-4 py-2 rounded-lg font-medium hover:opacity-90 transition-opacity flex items-center gap-2"
-                    >
-                      <Plus className="w-4 h-4" />
-                      Add Domain
-                    </button>
-                  </div>
-
-                  {/* Domain List */}
-                  <div className="space-y-4">
-                    {domainAccesses.map((domainAccess) => (
-                      <div key={domainAccess.id} className="border rounded-lg p-4 space-y-4">
-                        <div className="flex justify-between items-start">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-3 mb-2">
-                              <Globe className="w-5 h-5 text-primary" />
-                              <h4 className="font-semibold text-foreground">{domainAccess.domain}</h4>
-                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                domainAccess.isActive 
-                                  ? "bg-green-100 text-green-800" 
-                                  : "bg-gray-100 text-gray-800"
-                              }`}>
-                                {domainAccess.isActive ? "Active" : "Inactive"}
-                              </span>
-                            </div>
-                            <div className="text-sm text-muted-foreground">
-                              <p>Created: {domainAccess.createdAt}</p>
-                              {domainAccess.description && (
-                                <p className="mt-1">{domainAccess.description}</p>
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <button
-                              onClick={() => handleToggleDomainStatus(domainAccess.id)}
-                              className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
-                                domainAccess.isActive
-                                  ? "bg-yellow-100 text-yellow-800 hover:bg-yellow-200"
-                                  : "bg-green-100 text-green-800 hover:bg-green-200"
-                              }`}
-                            >
-                              {domainAccess.isActive ? "Deactivate" : "Activate"}
-                            </button>
-                            <button
-                              onClick={() => handleEditDomain(domainAccess)}
-                              className="p-2 bg-blue-100 text-blue-800 rounded-lg hover:bg-blue-200 transition-colors"
-                            >
-                              <Edit className="w-4 h-4" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteDomain(domainAccess.id)}
-                              className="p-2 bg-red-100 text-red-800 rounded-lg hover:bg-red-200 transition-colors"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                <div>
+                  <h3 className="text-lg font-bold text-foreground">
+                    Domain Access Control
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    Manage whitelist domains for secure access
+                  </p>
                 </div>
               </div>
-            )}
+
+              {/* Domain List */}
+              <div className="space-y-4">
+                {whitelistDomains.map((domain) => (
+                  <div
+                    key={domain.id}
+                    className="bg-gradient-to-r from-slate-50 to-white border border-slate-200 rounded-xl p-4 hover:shadow-md transition-shadow"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <Globe className="w-5 h-5 text-primary" />
+                        <div className="flex gap-4">
+                          <h4 className="font-semibold text-foreground">
+                            {domain.domain}
+                          </h4>
+                          <span
+                            className={`px-2 py-1 rounded-full text-xs font-medium ${
+                              domain.status === "active"
+                                ? "bg-green-100 text-green-800"
+                                : "bg-gray-100 text-gray-800"
+                            }`}
+                          >
+                            {domain.status === "active" ? "Active" : "Inactive"}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() =>
+                            handleToggleDomainStatus(domain.id, domain.status)
+                          }
+                          className={`group relative px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
+                            domain.status === "active"
+                              ? "bg-gradient-to-r from-amber-50 to-orange-50 text-amber-700 border border-amber-200 hover:from-amber-100 hover:to-orange-100 hover:shadow-md hover:scale-[1.02]"
+                              : "bg-gradient-to-r from-emerald-50 to-green-50 text-emerald-700 border border-emerald-200 hover:from-emerald-100 hover:to-green-100 hover:shadow-md hover:scale-[1.02]"
+                          }`}
+                        >
+                          {domain.status === "active" ? (
+                            <>
+                              <Power className="w-4 h-4" />
+                              Deactivate
+                            </>
+                          ) : (
+                            <>
+                              <Power className="w-4 h-4" />
+                              Activate
+                            </>
+                          )}
+                        </button>
+                        <button
+                          onClick={() => handleEditDomain(domain)}
+                          className="group relative p-2.5 bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 rounded-xl border border-blue-200 hover:from-blue-100 hover:to-indigo-100 hover:shadow-md hover:scale-[1.02] transition-all duration-200"
+                        >
+                          <Edit className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteDomain(domain.id)}
+                          className="group relative p-2.5 bg-gradient-to-r from-red-50 to-rose-50 text-red-700 rounded-xl border border-red-200 hover:from-red-100 hover:to-rose-100 hover:shadow-md hover:scale-[1.02] transition-all duration-200"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                    {domain.description && (
+                      <div className="mt-3 text-sm text-muted-foreground">
+                        <p>{domain.description}</p>
+                      </div>
+                    )}
+                    <div className="mt-2 text-xs text-muted-foreground">
+                      <p>
+                        Last updated:{" "}
+                        {domain.updated_at
+                          ? (() => {
+                              const date = new Date(domain.updated_at);
+                              return isNaN(date.getTime())
+                                ? "Invalid Date"
+                                : date.toLocaleDateString();
+                            })()
+                          : (() => {
+                              const date = new Date(domain.created_at);
+                              return isNaN(date.getTime())
+                                ? "Invalid Date"
+                                : date.toLocaleDateString();
+                            })()}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </main>
       </div>
 
       {mobileMenuOpen && (
-        <div className="fixed inset-0 bg-black/50 z-50 md:hidden" onClick={() => setMobileMenuOpen(false)}>
-          <div className="w-72 bg-white h-full" onClick={(e) => e.stopPropagation()}>
-            <AdminSidebar activeView="settings"  />
+        <div
+          className="fixed inset-0 bg-black/50 z-50 md:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <div
+            className="w-72 bg-white h-full"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <AdminSidebar activeView="settings" />
           </div>
         </div>
       )}
@@ -411,22 +416,30 @@ export default function SettingsPage() {
                 onClick={() => {
                   setShowAddDomainModal(false);
                   setEditingDomain(null);
-                  setNewDomain({ domain: "", description: "", isActive: true });
+                  setNewDomain({
+                    domain: "",
+                    description: "",
+                    status: "active",
+                  });
                 }}
                 className="p-2 hover:bg-muted rounded-lg transition-colors"
               >
-                <Shield className="w-5 h-5" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="space-y-6">
               {/* Domain Input */}
               <div>
-                <label className="block text-sm font-medium mb-2">Domain Name *</label>
+                <label className="block text-sm font-medium mb-2">
+                  Domain Name *
+                </label>
                 <input
                   type="text"
                   value={newDomain.domain}
-                  onChange={(e) => setNewDomain({ ...newDomain, domain: e.target.value })}
+                  onChange={(e) =>
+                    setNewDomain({ ...newDomain, domain: e.target.value })
+                  }
                   placeholder="example.com"
                   className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                 />
@@ -434,14 +447,31 @@ export default function SettingsPage() {
 
               {/* Description Input */}
               <div>
-                <label className="block text-sm font-medium mb-2">Description</label>
+                <label className="block text-sm font-medium mb-2">
+                  Description
+                  <span className="text-muted-foreground ml-2">
+                    ({newDomain.description.length}/250 characters)
+                  </span>
+                </label>
                 <textarea
                   value={newDomain.description}
-                  onChange={(e) => setNewDomain({ ...newDomain, description: e.target.value })}
-                  placeholder="Optional description for this domain"
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (value.length <= 250) {
+                      setNewDomain({ ...newDomain, description: value });
+                    } else {
+                      toast.error("Description cannot exceed 250 characters");
+                    }
+                  }}
+                  placeholder="Optional description for this domain (max 250 characters)"
                   rows={3}
                   className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary resize-none"
                 />
+                {newDomain.description.length > 200 && (
+                  <p className="text-xs text-amber-600 mt-1">
+                    {250 - newDomain.description.length} characters remaining
+                  </p>
+                )}
               </div>
 
               {/* Status Toggle */}
@@ -449,12 +479,19 @@ export default function SettingsPage() {
                 <label className="flex items-center justify-between p-4 bg-muted rounded-lg cursor-pointer hover:bg-muted/80">
                   <div>
                     <p className="font-medium">Active Status</p>
-                    <p className="text-sm text-muted-foreground">Enable this domain access rule</p>
+                    <p className="text-sm text-muted-foreground">
+                      Enable this domain access rule
+                    </p>
                   </div>
                   <input
                     type="checkbox"
-                    checked={newDomain.isActive}
-                    onChange={(e) => setNewDomain({ ...newDomain, isActive: e.target.checked })}
+                    checked={newDomain.status === "active"}
+                    onChange={(e) =>
+                      setNewDomain({
+                        ...newDomain,
+                        status: e.target.checked ? "active" : "inactive",
+                      })
+                    }
                     className="w-5 h-5 rounded border-border text-primary focus:ring-2 focus:ring-primary"
                   />
                 </label>
@@ -466,7 +503,11 @@ export default function SettingsPage() {
                   onClick={() => {
                     setShowAddDomainModal(false);
                     setEditingDomain(null);
-                    setNewDomain({ domain: "", description: "", isActive: true });
+                    setNewDomain({
+                      domain: "",
+                      description: "",
+                      status: "active",
+                    });
                   }}
                   className="px-4 py-2 border border-border rounded-lg font-medium hover:bg-muted transition-colors"
                 >
@@ -483,7 +524,87 @@ export default function SettingsPage() {
           </div>
         </div>
       )}
-          </DashboardLayout>
 
+      {/* Confirmation Modal */}
+      {confirmAction && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-card border rounded-2xl p-6 w-full max-w-md shadow-2xl">
+            <div className="flex items-center gap-4 mb-6">
+              <div
+                className={`w-12 h-12 rounded-full flex items-center justify-center ${
+                  confirmAction.type === "delete"
+                    ? "bg-gradient-to-br from-red-100 to-rose-100"
+                    : confirmAction.currentStatus === "active"
+                    ? "bg-gradient-to-br from-amber-100 to-orange-100"
+                    : "bg-gradient-to-br from-emerald-100 to-green-100"
+                }`}
+              >
+                {confirmAction.type === "delete" ? (
+                  <Trash2 className="w-6 h-6 text-red-600" />
+                ) : (
+                  <Power
+                    className={`w-6 h-6 ${
+                      confirmAction.currentStatus === "active"
+                        ? "text-amber-600"
+                        : "text-emerald-600"
+                    }`}
+                  />
+                )}
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-foreground">
+                  {confirmAction.type === "delete"
+                    ? "Delete Domain"
+                    : confirmAction.currentStatus === "active"
+                    ? "Deactivate Domain"
+                    : "Activate Domain"}
+                </h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {confirmAction.type === "delete"
+                    ? "This action cannot be undone. The domain will be permanently removed."
+                    : `This will ${
+                        confirmAction.currentStatus === "active"
+                          ? "deactivate"
+                          : "activate"
+                      } the domain access.`}
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-muted/50 rounded-lg p-4 mb-6">
+              <p className="text-sm font-medium text-foreground">Domain:</p>
+              <p className="text-lg font-semibold text-primary mt-1">
+                {confirmAction.domainName}
+              </p>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => setConfirmAction(null)}
+                className="flex-1 px-4 py-3 border border-border rounded-xl font-medium hover:bg-muted transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmAction}
+                className={`flex-1 px-4 py-3 rounded-xl font-medium text-white transition-all duration-200 ${
+                  confirmAction.type === "delete"
+                    ? "bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 hover:shadow-lg"
+                    : confirmAction.currentStatus === "active"
+                    ? "bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 hover:shadow-lg"
+                    : "bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 hover:shadow-lg"
+                }`}
+              >
+                {confirmAction.type === "delete"
+                  ? "Delete Domain"
+                  : confirmAction.currentStatus === "active"
+                  ? "Deactivate"
+                  : "Activate"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </DashboardLayout>
   );
 }

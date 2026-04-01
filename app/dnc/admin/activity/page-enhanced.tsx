@@ -59,10 +59,11 @@ export default function ActivityLogsPage() {
 
   const filteredActivities = useMemo(() => {
     return activities.filter((activity) => {
+      const search = (globalFilters.search ?? "").toLowerCase();
       const matchesSearch =
-        globalFilters.search === "" ||
-        activity.user.toLowerCase().includes(globalFilters.search.toLowerCase()) ||
-        activity.action.toLowerCase().includes(globalFilters.search.toLowerCase());
+        search === "" ||
+        activity.user.toLowerCase().includes(search) ||
+        activity.action.toLowerCase().includes(search);
 
       const matchesAgent =
         globalFilters.agentFilter === "all" || activity.user === globalFilters.agentFilter;
@@ -202,14 +203,19 @@ export default function ActivityLogsPage() {
             />
 
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-              <div>
+              <div className="flex items-center gap-2">
                 <h2 className="text-2xl font-bold text-foreground">Recent Activity</h2>
-                <p className="text-sm text-muted-foreground">{filteredActivities.length} activities found</p>
+                <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-semibold bg-[#FFC20E]/10 text-[#FFC20E]">
+                  Coming Soon
+                </span>
               </div>
-              <button onClick={handleExport} className="bg-orange-600 text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center gap-2">
-                <Download className="w-5 h-5" />
-                Export CSV
-              </button>
+              <div className="flex items-center gap-2">
+                <p className="text-sm text-muted-foreground">{filteredActivities.length} activities found</p>
+                <button onClick={handleExport} className="bg-orange-600 text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center gap-2">
+                  <Download className="w-5 h-5" />
+                  Export CSV
+                </button>
+              </div>
             </div>
 
             <div className="space-y-6">
@@ -261,6 +267,19 @@ export default function ActivityLogsPage() {
                   <p className="text-muted-foreground">No activities found</p>
                 </div>
               )}
+            </div>
+            
+            {/* Coming Soon Overlay */}
+            <div className="text-center py-12 border-2 border-dashed border-[#1F56A3]/20 rounded-xl bg-gradient-to-br from-[#F8F9FA] to-white mt-4">
+              <Activity className="w-16 h-16 text-[#1F56A3]/30 mx-auto mb-4" />
+              <h4 className="text-lg font-semibold text-[#192B42] mb-2">Activity Monitoring Feature</h4>
+              <p className="text-[#7A7B7B] mb-6 max-w-md mx-auto">
+                Monitor and track all system activities including user actions, compliance events, and audit trails with advanced filtering and real-time updates.
+              </p>
+              <div className="flex items-center justify-center gap-2 text-sm text-[#1F56A3] font-medium">
+                <div className="w-2 h-2 bg-[#1F56A3] rounded-full animate-pulse"></div>
+                This feature will be available soon
+              </div>
             </div>
           </div>
         </main>

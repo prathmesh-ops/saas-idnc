@@ -42,6 +42,7 @@ interface AdvancedRichTextEditorProps {
   className?: string;
   height?: string;
   rows?: number;
+  disabled?: boolean;
 }
 
 export function AdvancedRichTextEditor({ 
@@ -50,7 +51,8 @@ export function AdvancedRichTextEditor({
   placeholder = "Enter content...", 
   className = "",
   height = "400px",
-  rows = 4
+  rows = 4,
+  disabled = false
 }: AdvancedRichTextEditorProps) {
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const editorRef = useRef<HTMLDivElement>(null);
@@ -187,11 +189,13 @@ export function AdvancedRichTextEditor({
   const changeTextColor = (color: string) => {
     execCommand("foreColor", color);
     setTextColor(color);
+    setShowColorPicker(false); // Hide color picker after selection
   };
 
   const changeBgColor = (color: string) => {
     execCommand("hiliteColor", color);
     setBgColor(color);
+    setShowColorPicker(false); // Hide color picker after selection
   };
 
   const formatBlock = (tag: string) => {
@@ -246,48 +250,48 @@ const formattingGroups: ToolbarGroup[] = [
         { icon: Subscript, command: "subscript", title: "Subscript" },
       ]
     },
-    {
-      title: "Headings",
-      buttons: [
-        { icon: Heading1, command: () => formatBlock("h1"), title: "Heading 1", custom: true },
-        { icon: Heading2, command: () => formatBlock("h2"), title: "Heading 2", custom: true },
-        { icon: Heading3, command: () => formatBlock("h3"), title: "Heading 3", custom: true },
-        { icon: Type, command: () => formatBlock("p"), title: "Paragraph", custom: true },
-      ]
-    },
-    {
-      title: "Alignment",
-      buttons: [
-        { icon: AlignLeft, command: "justifyLeft", title: "Align Left" },
-        { icon: AlignCenter, command: "justifyCenter", title: "Align Center" },
-        { icon: AlignRight, command: "justifyRight", title: "Align Right" },
-        { icon: AlignJustify, command: "justifyFull", title: "Justify" },
-      ]
-    },
-    {
-      title: "Lists",
-      buttons: [
-        { icon: List, command: () => insertList(false), title: "Bullet List", custom: true },
-        { icon: ListOrdered, command: () => insertList(true), title: "Numbered List", custom: true },
-      ]
-    },
+    // {
+    //   title: "Headings",
+    //   buttons: [
+    //     { icon: Heading1, command: () => formatBlock("h1"), title: "Heading 1", custom: true },
+    //     { icon: Heading2, command: () => formatBlock("h2"), title: "Heading 2", custom: true },
+    //     { icon: Heading3, command: () => formatBlock("h3"), title: "Heading 3", custom: true },
+    //     { icon: Type, command: () => formatBlock("p"), title: "Paragraph", custom: true },
+    //   ]
+    // },
+    // {
+    //   title: "Alignment",
+    //   buttons: [
+    //     { icon: AlignLeft, command: "justifyLeft", title: "Align Left" },
+    //     { icon: AlignCenter, command: "justifyCenter", title: "Align Center" },
+    //     { icon: AlignRight, command: "justifyRight", title: "Align Right" },
+    //     { icon: AlignJustify, command: "justifyFull", title: "Justify" },
+    //   ]
+    // },
+    // {
+    //   title: "Lists",
+    //   buttons: [
+    //     { icon: List, command: () => insertList(false), title: "Bullet List", custom: true },
+    //     { icon: ListOrdered, command: () => insertList(true), title: "Numbered List", custom: true },
+    //   ]
+    // },
     {
       title: "Insert",
       buttons: [
         { icon: Link, command: () => setShowLinkDialog(true), title: "Insert Link", custom: true },
         { icon: Image, command: () => setShowImageDialog(true), title: "Insert Image", custom: true },
-        { icon: Table, command: () => setShowTableDialog(true), title: "Insert Table", custom: true },
-        { icon: Quote, command: "formatBlock", value: "blockquote", title: "Blockquote" },
-        { icon: Code, command: "formatBlock", value: "pre", title: "Code Block" },
+        // { icon: Table, command: () => setShowTableDialog(true), title: "Insert Table", custom: true },
+        // { icon: Quote, command: "formatBlock", value: "blockquote", title: "Blockquote" },
+        // { icon: Code, command: "formatBlock", value: "pre", title: "Code Block" },
       ]
     },
-    {
-      title: "Colors",
-      buttons: [
-        { icon: Palette, command: () => setShowColorPicker(!showColorPicker), title: "Text Color", custom: true },
-        { icon: Highlighter, command: () => changeBgColor(bgColor), title: "Highlight" },
-      ]
-    },
+    // {
+    //   title: "Colors",
+    //   buttons: [
+    //     { icon: Palette, command: () => setShowColorPicker(!showColorPicker), title: "Text Color", custom: true },
+    //     { icon: Highlighter, command: () => changeBgColor(bgColor), title: "Highlight" },
+    //   ]
+    // },
     {
       title: "History",
       buttons: [
@@ -408,10 +412,11 @@ const formattingGroups: ToolbarGroup[] = [
                   variant="ghost"
                   size="sm"
                   onClick={() => custom ? (command as () => void)() : execCommand(command as string, value)}
-                  className="h-8 w-8 p-0"
+                  className="h-8 w-8 p-0 min-w-[32px] flex items-center justify-center"
                   title={title}
+                  disabled={disabled}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-4 h-4 flex-shrink-0" />
                 </Button>
               ))}
             </div>
@@ -428,6 +433,7 @@ const formattingGroups: ToolbarGroup[] = [
                 value={textColor}
                 onChange={(e) => changeTextColor(e.target.value)}
                 className="w-8 h-8 border rounded cursor-pointer"
+                disabled={disabled}
               />
             </div>
             <div className="flex items-center gap-2">
@@ -437,8 +443,18 @@ const formattingGroups: ToolbarGroup[] = [
                 value={bgColor}
                 onChange={(e) => changeBgColor(e.target.value)}
                 className="w-8 h-8 border rounded cursor-pointer"
+                disabled={disabled}
               />
             </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowColorPicker(false)}
+              disabled={disabled}
+            >
+              Close
+            </Button>
           </div>
         )}
 
@@ -452,6 +468,7 @@ const formattingGroups: ToolbarGroup[] = [
             size="sm"
             onClick={() => setIsPreviewMode(!isPreviewMode)}
             className="h-8 px-2"
+            disabled={disabled}
           >
             {isPreviewMode ? <Edit3 className="w-4 h-4 mr-1" /> : <Eye className="w-4 h-4 mr-1" />}
             {isPreviewMode ? "Edit" : "Preview"}
@@ -460,10 +477,10 @@ const formattingGroups: ToolbarGroup[] = [
       </div>
 
       {/* Editor/Preview */}
-      <div style={{ height }}>
+      <div style={{ height }} key={isPreviewMode ? 'preview' : 'edit'}>
         {isPreviewMode ? (
           <div className="rich-editor p-4 h-full overflow-auto prose prose-sm max-w-none">
-            <div dangerouslySetInnerHTML={{ __html: value }} />
+            <div dangerouslySetInnerHTML={{ __html: value || '' }} />
             {!value && (
               <p className="text-muted-foreground italic">{placeholder}</p>
             )}
@@ -471,7 +488,7 @@ const formattingGroups: ToolbarGroup[] = [
         ) : (
           <div
             ref={editorRef}
-            contentEditable
+            contentEditable={!disabled}
             onInput={handleInput}
             onKeyDown={handleKeyDown}
             onPaste={(e) => {
@@ -490,7 +507,8 @@ const formattingGroups: ToolbarGroup[] = [
             className="rich-editor p-4 h-full overflow-auto focus:outline-none"
             style={{
               minHeight: height ? height : `${rows * 25}px`,
-              lineHeight: '1.6'
+              lineHeight: '1.6',
+              backgroundColor: disabled ? '#f9fafb' : 'transparent'
             }}
             suppressContentEditableWarning={true}
           />

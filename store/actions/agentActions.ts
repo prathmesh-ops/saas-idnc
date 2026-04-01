@@ -22,6 +22,9 @@ export interface Agent {
   role_name: string;
   role_code: string;
   name?: string;
+  created_by_name?: string;
+  created_by_email?: string;
+  created_by_id?: string;
 }
 
 export interface ActivityLog {
@@ -126,17 +129,14 @@ export const fetchAgent = (agentId: string | any) => {
 
     try {
       const response = await api.get(`/agents/${agentId}`);
-      
-      console.log("Basic API Response:", response);
-      
+
       // Handle different response structures
       let agentData = response.data;
       if (response.data && response.data) {
         agentData = response.data;
       }
-      
-      console.log("Processed Agent Data:", agentData);
-      
+
+
       if (agentData) {
         dispatch({
           type: FETCH_AGENT_SUCCESS,
@@ -164,11 +164,8 @@ export const fetchAgentStats = (agentId: string | any) => {
 
     try {
       const response = await api.get(`/agents/stats/${agentId}`);
-      
-      console.log("Stats API Response:", response);
-      
+
       if (response.data && response.data) {
-        console.log("Processed Stats Data:", response.data);
         dispatch({
           type: FETCH_AGENT_STATS_SUCCESS,
           payload: { agentId, data: response.data },

@@ -7,7 +7,7 @@ export interface UserComplianceTerm {
   title: string;
   version: string;
   description: string;
-  key_points: string;
+  key_points: string[] | any;
   reference_url: string | null;
   effective_date: string;
   is_accepted: boolean;
@@ -72,15 +72,15 @@ export interface AcceptanceHistoryResponse {
 }
 
 // Constants
-const ORGANIZATION_ID = 41; // Hardcoded org_id as specified
-
+import { getOrganizationId } from '@/utils/organizationHelper';
 // Get auth headers with organization ID
 const getAuthHeaders = () => {
-  const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
+  const token =
+    typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
   return {
     Authorization: token ? `Bearer ${token}` : "",
     "Content-Type": "application/json",
-    "x-organization-id": ORGANIZATION_ID.toString(),
+    "x-organization-id": getOrganizationId(),
   };
 };
 

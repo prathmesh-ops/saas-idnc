@@ -41,10 +41,10 @@ export const complianceService = {
     });
     // Transform API response to match Redux expected format
     return {
-      items: response.data || [],
-      total: response.pagination?.total || 0,
-      page: response.pagination?.page || page,
-      limit: response.pagination?.limit || limit,
+      items: response || [],
+      total: response?.pagination?.total || 0,
+      page: response?.pagination?.page || page,
+      limit: response?.pagination?.limit || limit,
     };
   },
 
@@ -54,6 +54,57 @@ export const complianceService = {
       headers: getAuthHeaders(),
     });
     return response.data;
+  },
+
+  // Get compliance details with version history (combined endpoint)
+  async getDetailsWithVersions(id: string): Promise<{
+    compliance: ComplianceTerm;
+    versions: ComplianceVersion[];
+  }> {
+    const response = await api.get(`/compliance/${id}`, {
+      headers: getAuthHeaders(),
+    });
+
+    // The API returns compliance data with versions array
+    const data = response.data;
+
+    // Transform the response to match our interfaces
+    const compliance: ComplianceTerm = {
+      id: data.id,
+      compliance_type: data.compliance_type,
+      version: data.current_version || data.version,
+      title: data.title,
+      description: data.description,
+      key_points: data.key_points || [],
+      reference_url: data.reference_url,
+      effective_date: data.effective_date,
+      status: data.status,
+      created_at: data.created_at,
+      updated_at: data.updated_at,
+      modified_by: data.created_by || data.modified_by || ""
+    };
+
+    // Transform versions if they exist
+    const versions: ComplianceVersion[] = (data.versions || []).map((v: any) => ({
+      id: v.id,
+      compliance_id: v.compliance_id || id,
+      compliance_type: v.compliance_type || data.compliance_type,
+      title: v.title,
+      version: v.version,
+      effective_date: v.effective_date,
+      status: v.status,
+      created_at: v.created_at,
+      updated_at: v.updated_at,
+      modified_by: v.modified_by || v.created_by || "",
+      description: v.description,
+      reference_url: v.reference_url,
+      created_by: v.created_by
+    }));
+
+    return {
+      compliance,
+      versions
+    };
   },
 
   // Create new compliance term
@@ -84,7 +135,7 @@ export const complianceService = {
     id: string,
     params?: PaginationParams
   ): Promise<{
-    items: ComplianceVersion[];
+    versions: ComplianceVersion[];
     total: number;
   }> {
     const { page = 1, limit = 10 } = params || {};
@@ -107,17 +158,70 @@ export const complianceService = {
     return response.data;
   },
 
+  // Archive compliance term (change status to archived)
+  async archive(id: string): Promise<ComplianceTerm> {
+    const response = await api.patch(
+      `/compliance/${id}/status`,
+      { status: "archived" },
+      {
+        headers: getAuthHeaders(),
+      }
+    );
+    return response.data;
+  },
+
+  // Activate compliance term (change status from archived to active)
+  async activate(id: string): Promise<ComplianceTerm> {
+    const response = await api.patch(
+      `/compliance/${id}/status`,
+      { status: "active" },
+      {
+        headers: getAuthHeaders(),
+      }
+    );
+    return response.data;
+  },
+
   // Get agent acceptance logs
   async getAcceptanceLogs(
     page: number = 1,
     limit: number = 50,
-    filters?: {
+    params?: {
       status?: string;
       complianceType?: string;
       startDate?: string;
       endDate?: string;
       search?: string;
+      complianceId?: string;
     }
+  ): Promise<any> {
+    try {
+      const queryParams: any = { page, limit };
+
+      if (params) {
+        if (params.status && params.status !== 'all') queryParams.status = params.status;
+        if (params.complianceType && params.complianceType !== 'all') queryParams.complianceType = params.complianceType;
+        if (params.startDate) queryParams.startDate = params.startDate;
+        if (params.endDate) queryParams.endDate = params.endDate;
+        if (params.search) queryParams.search = params.search;
+        if (params.complianceId) queryParams.complianceId = params.complianceId;
+      }
+
+      const response = await api.get('/compliance/acceptance-logs', {
+        headers: getAuthHeaders(),
+        params: queryParams,
+      });
+
+      return response;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to fetch acceptance logs');
+    }
+  },
+
+  // Get user acceptance history
+  async getUserAcceptanceHistory(
+    page: number = 1,
+    limit: number = 20
   ): Promise<{
     items: ComplianceAcceptanceLog[];
     total: number;
@@ -126,24 +230,14 @@ export const complianceService = {
     totalPages: number;
   }> {
     try {
-      const params: any = { page, limit };
-
-      if (filters) {
-        if (filters.status && filters.status !== 'all') params.status = filters.status;
-        if (filters.complianceType && filters.complianceType !== 'all') params.complianceType = filters.complianceType;
-        if (filters.startDate) params.startDate = filters.startDate;
-        if (filters.endDate) params.endDate = filters.endDate;
-        if (filters.search) params.search = filters.search;
-      }
-
-      const response = await api.get('/compliance/acceptance-logs', {
+      const response = await api.get('/compliance/user/history', {
         headers: getAuthHeaders(),
-        params,
+        params: { page, limit },
       });
 
       return response.data;
     } catch (error: any) {
-      throw new Error(error.response?.data?.message || 'Failed to fetch acceptance logs');
+      throw new Error(error.response?.data?.message || 'Failed to fetch user acceptance history');
     }
   },
 };

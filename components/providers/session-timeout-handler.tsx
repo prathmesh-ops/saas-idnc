@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
+import authService from "@/services/authService";
 
 // Handle session timeout from API responses
 export function SessionTimeoutHandler() {
@@ -11,20 +12,39 @@ export function SessionTimeoutHandler() {
   useEffect(() => {
     // Listen for storage events from other tabs
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === "session_expired") {
+      // Don't redirect if already on login page
+      if (e.key === "session_expired" && !window.location.pathname.includes('/login')) {
+        // Check if compliance popup is showing - don't redirect if it is
+        const isCompliancePopupShowing = localStorage.getItem('compliance_popup_showing') === 'true';
+        if (isCompliancePopupShowing) {
+          return;
+        }
+        
         toast.error("Your session has expired. Please login again.");
         router.push("/dnc/login");
       }
     };
 
     // Listen for custom events from API interceptors
-    const handleSessionExpired = () => {
-      // Clear auth data
-      localStorage.removeItem("access_token");
-      localStorage.removeItem("refresh_token");
-      localStorage.removeItem("user");
-      localStorage.removeItem("remember_me");
-      sessionStorage.clear();
+    const handleSessionExpired = async () => {
+      // Don't redirect if already on login page
+      if (window.location.pathname.includes('/login')) {
+        return;
+      }
+      
+      // Check if compliance popup is showing - don't redirect if it is
+      const isCompliancePopupShowing = localStorage.getItem('compliance_popup_showing') === 'true';
+      if (isCompliancePopupShowing) {
+        return;
+      }
+      
+      try {
+        // Call logout API to properly terminate session
+        await authService.logout();
+      } catch (error) {
+        // Continue with local cleanup even if API call fails
+        authService.clearAuthData();
+      }
       
       // Notify other tabs
       localStorage.setItem("session_expired", Date.now().toString());

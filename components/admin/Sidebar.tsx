@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Building2, Shield, Activity } from "lucide-react";
+import { LayoutDashboard, Building2, Shield, Activity, Database } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { WestUSALogo } from "@/components/ui/WestUSALogo";
@@ -12,6 +12,7 @@ const navigation = [
   { name: "Organization Configuration", href: "/admin/organizations", icon: Building2 },
   { name: "Role Management", href: "/admin/roles", icon: Shield },
   { name: "Activity Logs", href: "/admin/activity", icon: Activity },
+  { name: "Fed DNC", href: "/admin/fed-dnc", icon: Database },
 ];
 
 export interface SidebarProps {

@@ -80,6 +80,9 @@ interface AgentDetails {
   role_name: string;
   role_code: string;
   name?: string;
+  created_by_name?: string;
+  created_by_email?: string;
+  created_by_id?: string;
 }
 
 interface AgentData {
@@ -116,13 +119,13 @@ export default function AgentDetailsPage() {
   });
   const basicAgent = agentData?.basicInfo || null;
   const statsData = agentData?.statsData || null;
-  console.log(fallbackStats,"agentData")
+  console.log(fallbackStats, "agentData")
   // Use Redux data if available, otherwise fallback
   const agent = statsData?.agent || basicAgent || fallbackAgent;
   const stats = statsData?.stats || fallbackStats;
   const activityLogs = statsData?.recentActivityLogs || [];
   const dncEntries = statsData?.recentIdncEntries || [];
-  
+
   const loading = agentData?.loading || agentData?.statsLoading || fallbackLoading;
   const error = agentData?.error || agentData?.statsError || fallbackError;
 
@@ -141,6 +144,11 @@ export default function AgentDetailsPage() {
     AgentFormValues | undefined
   >(undefined);
   const [loadingModal, setLoadingModal] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState<{
+    isOpen: boolean;
+    action: "activate" | "deactivate";
+    agentName: string;
+  } | null>(null);
 
   useEffect(() => {
     if (agentId) {
@@ -148,14 +156,14 @@ export default function AgentDetailsPage() {
       console.log("Fetching data for agentId:", agentId);
       dispatch(fetchAgent(agentId));
       dispatch(fetchAgentStats(agentId));
-      
+
       // Fallback API call if Redux isn't working
       const fetchFallbackData = async () => {
         try {
           setFallbackLoading(true);
           const { default: dncAgentsService } = await import("@/services/dncAgentsService");
           const response = await dncAgentsService.getAgentById(parseInt(agentId));
-          
+
           console.log("Fallback API Response:", response);
           //@ts-ignore
           if (response.data) {
@@ -175,9 +183,9 @@ export default function AgentDetailsPage() {
         try {
           const { default: api } = await import("@/services/api");
           const response = await api.get(`/agents/stats/${agentId}`);
-          
+
           console.log("Fallback Stats API Response:", response);
-          
+
           if (response.data) {
             setFallbackStats(response.data);
           }
@@ -186,7 +194,7 @@ export default function AgentDetailsPage() {
           // Don't set error here, as basic agent info is more critical
         }
       };
-      
+
       fetchFallbackData();
       fetchFallbackStatsData();
     }
@@ -197,7 +205,7 @@ export default function AgentDetailsPage() {
       toast.error(error);
     }
   }, [error]);
-
+  console.log(dncEntries, "dncEntries")
   // Debug logging
   useEffect(() => {
     console.log("Agent Data:", agentData);
@@ -208,8 +216,19 @@ export default function AgentDetailsPage() {
     console.log("Error:", error);
   }, [agentData, basicAgent, statsData, agent, loading, error]);
 
-  const handleStatusToggle = async () => {
+  const handleStatusToggle = () => {
     if (!agent) return;
+
+    // Show confirmation dialog
+    setConfirmDialog({
+      isOpen: true,
+      action: agent.is_active ? "deactivate" : "activate",
+      agentName: `${agent.first_name} ${agent.last_name}`,
+    });
+  };
+
+  const handleConfirmStatusChange = async () => {
+    if (!confirmDialog || !agent) return;
 
     try {
       const { default: dncAgentsService } = await import(
@@ -232,7 +251,13 @@ export default function AgentDetailsPage() {
     } catch (error: any) {
       console.error("Failed to update agent status:", error);
       toast.error(error.message || "Failed to update agent status");
+    } finally {
+      setConfirmDialog(null);
     }
+  };
+
+  const handleCancelStatusChange = () => {
+    setConfirmDialog(null);
   };
 
   const handleEditAgent = () => {
@@ -420,11 +445,10 @@ export default function AgentDetailsPage() {
                   {agent.first_name?.charAt(0)}{agent.last_name?.charAt(0)}
                 </div>
                 <div>
-                  <h1 className="text-2xl font-bold mb-2">{fullName}</h1>
+                  <h1 className="text-2xl font-bold mb-2 text-white">{fullName}</h1>
                   <div className="flex items-center gap-3">
-                    <span className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium ${
-                      agent.is_active ? "bg-white/20 text-white" : "bg-white/20 text-white"
-                    }`}>
+                    <span className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium ${agent.is_active ? "bg-white/20 text-white" : "bg-white/20 text-white"
+                      }`}>
                       <div className={`w-2 h-2 rounded-full ${agent.is_active ? "bg-white" : "bg-white/50"}`}></div>
                       {agent.is_active ? "Active" : "Inactive"}
                     </span>
@@ -444,9 +468,8 @@ export default function AgentDetailsPage() {
                 </button>
                 <button
                   onClick={handleStatusToggle}
-                  className={`p-2 backdrop-blur-sm rounded-lg transition-all ${
-                    agent.is_active ? "bg-white/20 hover:bg-white/30 text-white" : "bg-white/20 hover:bg-white/30 text-white"
-                  }`}
+                  className={`p-2 backdrop-blur-sm rounded-lg transition-all ${agent.is_active ? "bg-white/20 hover:bg-white/30 text-white" : "bg-white/20 hover:bg-white/30 text-white"
+                    }`}
                   title={agent.is_active ? "Deactivate Agent" : "Activate Agent"}
                 >
                   {agent.is_active ? <UserX className="w-4 h-4" /> : <UserCheck className="w-4 h-4" />}
@@ -508,29 +531,86 @@ export default function AgentDetailsPage() {
               </div>
             </div>
 
+            {/* Admin Details */}
+            {(agent.created_by_name || agent.created_by_email) && (
+              <div className="bg-card border rounded-xl p-6 shadow-sm">
+                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                  <User className="w-5 h-5 text-[#1F56A3]" />
+                  Created By
+                </h3>
+                <div className="space-y-4">
+                  {agent.created_by_name && (
+                    <div>
+                      <label className="text-sm font-medium text-muted-foreground mb-1 block">Admin Name</label>
+                      <p className="font-medium">{agent.created_by_name}</p>
+                    </div>
+                  )}
+                  {agent.created_by_email && (
+                    <div>
+                      <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-1">
+                        <Mail className="w-4 h-4" />
+                        Admin Email
+                      </label>
+                      <p className="font-medium">{agent.created_by_email}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Activity Summary */}
-            <div className="bg-card border rounded-xl p-6 shadow-sm">
+            <div className="bg-card border rounded-xl p-6 shadow-sm col-span-1 lg:col-span-3">
               <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                 <Activity className="w-5 h-5 text-[#1F56A3]" />
                 Activity Summary
               </h3>
-              <div className="space-y-4">
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-1">
-                    <FileText className="w-4 h-4" />
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                <div className="bg-muted/30 p-4 rounded-lg">
+                  <label className="text-xs font-medium text-muted-foreground block mb-1">
                     Total Entries
                   </label>
-                  <p className="text-2xl font-bold text-[#1F56A3]">{stats.stats?.totalEntries || 0}</p>
+                  <p className="text-2xl font-bold text-[#1F56A3]">
+                    {stats?.totalEntries || 0}
+                  </p>
                 </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-1">
-                    <Clock className="w-4 h-4" />
-                    Last Activity
+                <div className="bg-muted/30 p-4 rounded-lg">
+                  <label className="text-xs font-medium text-muted-foreground block mb-1">
+                    Active
                   </label>
-                  <p className="text-sm font-medium">
-                    {stats.stats?.lastActivity
-                      ? formatDistanceToNow(new Date(stats.stats.lastActivity), { addSuffix: true })
-                      : "No activity"}
+                  <p className="text-2xl font-bold text-emerald-600">
+                    {stats?.active || 0}
+                  </p>
+                </div>
+                <div className="bg-muted/30 p-4 rounded-lg">
+                  <label className="text-xs font-medium text-muted-foreground block mb-1">
+                    Removed
+                  </label>
+                  <p className="text-2xl font-bold text-red-600">
+                    {stats?.removed || 0}
+                  </p>
+                </div>
+                <div className="bg-muted/30 p-4 rounded-lg">
+                  <label className="text-xs font-medium text-muted-foreground block mb-1">
+                    Added Today
+                  </label>
+                  <p className="text-2xl font-bold text-blue-600">
+                    {stats?.addedToday || 0}
+                  </p>
+                </div>
+                <div className="bg-muted/30 p-4 rounded-lg">
+                  <label className="text-xs font-medium text-muted-foreground block mb-1">
+                    This Week
+                  </label>
+                  <p className="text-2xl font-bold text-indigo-600">
+                    {stats?.addedThisWeek || 0}
+                  </p>
+                </div>
+                <div className="bg-muted/30 p-4 rounded-lg">
+                  <label className="text-xs font-medium text-muted-foreground block mb-1">
+                    This Month
+                  </label>
+                  <p className="text-2xl font-bold text-violet-600">
+                    {stats?.addedThisMonth || 0}
                   </p>
                 </div>
               </div>
@@ -543,11 +623,10 @@ export default function AgentDetailsPage() {
               <div className="flex">
                 <button
                   onClick={() => setActiveTab("activity")}
-                  className={`flex-1 px-6 py-3 font-medium transition-colors ${
-                    activeTab === "activity"
-                      ? "text-[#1F56A3] border-b-2 border-[#1F56A3] bg-white/50"
-                      : "text-muted-foreground hover:text-[#1F56A3] hover:bg-white/30"
-                  }`}
+                  className={`flex-1 px-6 py-3 font-medium transition-colors ${activeTab === "activity"
+                    ? "text-[#1F56A3] border-b-2 border-[#1F56A3] bg-white/50"
+                    : "text-muted-foreground hover:text-[#1F56A3] hover:bg-white/30"
+                    }`}
                 >
                   <div className="flex items-center justify-center gap-2">
                     <Activity className="w-4 h-4" />
@@ -556,11 +635,10 @@ export default function AgentDetailsPage() {
                 </button>
                 <button
                   onClick={() => setActiveTab("entries")}
-                  className={`flex-1 px-6 py-3 font-medium transition-colors ${
-                    activeTab === "entries"
-                      ? "text-[#1F56A3] border-b-2 border-[#1F56A3] bg-white/50"
-                      : "text-muted-foreground hover:text-[#1F56A3] hover:bg-white/30"
-                  }`}
+                  className={`flex-1 px-6 py-3 font-medium transition-colors ${activeTab === "entries"
+                    ? "text-[#1F56A3] border-b-2 border-[#1F56A3] bg-white/50"
+                    : "text-muted-foreground hover:text-[#1F56A3] hover:bg-white/30"
+                    }`}
                 >
                   <div className="flex items-center justify-center gap-2">
                     <FileText className="w-4 h-4" />
@@ -574,20 +652,23 @@ export default function AgentDetailsPage() {
               {activeTab === "activity" && (
                 <div className="space-y-4">
                   <h3 className="text-lg font-semibold mb-4">Activity Logs</h3>
-                  {stats?.recentActivityLogs?.length > 0 ? (
+                  {activityLogs?.length > 0 ? (
                     <div className="space-y-3">
-                      {stats?.recentActivityLogs?.map((log:any) => (
+                      {activityLogs?.map((log: any) => (
                         <div key={log._id} className="bg-muted/30 rounded-lg p-4 hover:bg-muted/50 transition-colors">
                           <div className="flex items-start justify-between">
                             <div className="flex-1">
                               <div className="flex items-center gap-2 mb-2">
-                                <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                  log.status === "success" ? "bg-[#1F56A3]/10 text-[#1F56A3]" : "bg-[#BA2C2C]/10 text-[#BA2C2C]"
-                                }`}>
+                                <span className={`px-2 py-1 rounded-full text-xs font-medium ${log.status?.toLowerCase() === "success" ? "bg-[#1F56A3]/10 text-[#1F56A3]" : "bg-[#BA2C2C]/10 text-[#BA2C2C]"
+                                  }`}>
                                   {log.status}
                                 </span>
                                 <span className="text-sm text-muted-foreground">{log.module}</span>
-                                <span className="text-sm text-muted-foreground">• {log.activityType}</span>
+                                <span className="text-sm text-muted-foreground">• {
+                                  log.activityType === 'AGENT_CREATED' ? 'Agent Created' :
+                                    log.activityType === 'compliance_accepted' ? 'Compliance Accepted' :
+                                      log.activityType.charAt(0).toUpperCase() + log.activityType.slice(1)
+                                }</span>
                               </div>
                               <p className="text-sm font-medium text-foreground mb-1">{log.description}</p>
                               <p className="text-xs text-muted-foreground">
@@ -617,7 +698,7 @@ export default function AgentDetailsPage() {
               {activeTab === "entries" && (
                 <div className="space-y-4">
                   <h3 className="text-lg font-semibold mb-4">Recent DNC Entries</h3>
-                  {stats?.recentIdncEntries?.length > 0 ? (
+                  {dncEntries?.length > 0 ? (
                     <div className="overflow-x-auto">
                       <table className="w-full">
                         <thead>
@@ -629,7 +710,7 @@ export default function AgentDetailsPage() {
                           </tr>
                         </thead>
                         <tbody>
-                          {stats?.recentIdncEntries?.map((entry:any) => (
+                          {dncEntries?.map((entry: any) => (
                             <tr key={entry.id} className="border-b hover:bg-muted/30">
                               <td className="py-3 px-4">
                                 <div className="font-medium">
@@ -640,12 +721,11 @@ export default function AgentDetailsPage() {
                                 <div className="font-mono text-sm">{entry.phone_1}</div>
                               </td>
                               <td className="py-3 px-4">
-                                <span className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${
-                                  entry.status === "active" ? "bg-[#1F56A3]/10 text-[#1F56A3]" :
+                                <span className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${entry.status === "active" ? "bg-[#1F56A3]/10 text-[#1F56A3]" :
                                   entry.status === "inactive" ? "bg-[#FFC20E]/10 text-[#FFC20E]" :
-                                  entry.status === "removed" ? "bg-[#BA2C2C]/10 text-[#BA2C2C]" :
-                                  "bg-[#7A7B7B]/10 text-[#7A7B7B]"
-                                }`}>
+                                    entry.status === "removed" ? "bg-[#BA2C2C]/10 text-[#BA2C2C]" :
+                                      "bg-[#7A7B7B]/10 text-[#7A7B7B]"
+                                  }`}>
                                   {entry.status}
                                 </span>
                               </td>
@@ -685,11 +765,10 @@ export default function AgentDetailsPage() {
             </button>
             <button
               onClick={handleStatusToggle}
-              className={`flex-1 px-6 py-3 rounded-lg font-semibold transition-all duration-200 flex items-center justify-center gap-2 shadow-md hover:shadow-lg ${
-                agent.is_active
-                  ? "bg-gradient-to-r from-[#BA2C2C] to-[#192B42] text-white hover:from-[#BA2C2C]/90 hover:to-[#192B42]/90"
-                  : "bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white hover:from-[#1F56A3]/90 hover:to-[#192B42]/90"
-              }`}
+              className={`flex-1 px-6 py-3 rounded-lg font-semibold transition-all duration-200 flex items-center justify-center gap-2 shadow-md hover:shadow-lg ${agent.is_active
+                ? "bg-gradient-to-r from-[#BA2C2C] to-[#192B42] text-white hover:from-[#BA2C2C]/90 hover:to-[#192B42]/90"
+                : "bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white hover:from-[#1F56A3]/90 hover:to-[#192B42]/90"
+                }`}
             >
               {agent.is_active ? (
                 <><UserX className="w-5 h-5" /> Deactivate</>
@@ -700,6 +779,54 @@ export default function AgentDetailsPage() {
           </div>
         </div>
       </DashboardLayout>
+
+      {/* Confirmation Dialog */}
+      {confirmDialog && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full mx-4 p-6">
+            <div className="flex items-center gap-3 mb-4">
+              <div className={`w-12 h-12 rounded-full flex items-center justify-center ${confirmDialog.action === "deactivate" ? "bg-red-100" : "bg-green-100"
+                }`}>
+                {confirmDialog.action === "deactivate" ? (
+                  <UserX className={`w-6 h-6 text-red-600`} />
+                ) : (
+                  <UserCheck className={`w-6 h-6 text-green-600`} />
+                )}
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                  {confirmDialog.action === "deactivate" ? "Deactivate Agent" : "Activate Agent"}
+                </h3>
+                <p className="text-gray-600 text-sm">
+                  Are you sure you want to {confirmDialog.action} <strong>{confirmDialog.agentName}</strong>?
+                  {confirmDialog.action === "deactivate"
+                    ? " This will prevent them from accessing the system."
+                    : " This will allow them to access the system."
+                  }
+                </p>
+              </div>
+            </div>
+
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={handleCancelStatusChange}
+                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmStatusChange}
+                className={`flex-1 px-4 py-2 rounded-lg font-medium transition-colors ${confirmDialog.action === "deactivate"
+                  ? "bg-red-600 text-white hover:bg-red-700"
+                  : "bg-green-600 text-white hover:bg-green-700"
+                  }`}
+              >
+                {confirmDialog.action === "deactivate" ? "Deactivate" : "Activate"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Loading Modal */}
       {loadingModal && (

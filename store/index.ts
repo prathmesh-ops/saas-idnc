@@ -44,13 +44,7 @@ const thunk = (store: Store) => (next: any) => (action: any) => {
 
 // Simple logger middleware for development
 const logger = (store: Store) => (next: any) => (action: any) => {
-  if (process.env.NODE_ENV === "development") {
-    console.log("dispatching", action);
-  }
   const result = next(action);
-  if (process.env.NODE_ENV === "development") {
-    console.log("next state", store.getState());
-  }
   return result;
 };
 

@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import Image from "next/image";
+import { useAppSelector } from "@/redux/hooks/useRedux";
+import { getOrganizationId } from "@/utils/organizationHelper";
 import Link from "next/link";
 import {
   Eye,
@@ -21,13 +22,47 @@ import {
   Mail,
   Key,
   AlertCircle,
+  FileCheck,
+  BarChart3,
+  Globe,
+  Check,
+  Search,
+  FileText,
 } from "lucide-react";
+import Image from "next/image";
 
 const features = [
-  { icon: Shield, text: "Enterprise-Grade Security" },
-  { icon: TrendingUp, text: "Real-Time Analytics Dashboard" },
-  { icon: Users, text: "Multi-Agent Management" },
-  { icon: Lock, text: "Secure Two-Factor Authentication" },
+  { icon: Shield, text: "DNC Compliance Management" },
+  { icon: FileCheck, text: "Real-time Phone Number Verification" },
+  { icon: BarChart3, text: "Advanced Analytics & Reporting" },
+  { icon: Users, text: "Multi-Agent Collaboration" },
+];
+
+const steps = [
+  {
+    icon: FileCheck,
+    title: "Register Your Account",
+    description:
+      "Create your secure account using your organization email address and complete the required TCPA acknowledgment.",
+    color: "from-[#1F56A3] to-[#192B42]",
+    borderColor: "border-[#1F56A3]/20",
+  },
+  {
+    icon: Globe,
+    title: "Add Numbers to IDNC",
+    description:
+      "Register phone numbers individually or in bulk to your Internal DNC list, ensuring compliance.",
+    color: "from-[#FFC20E] to-[#1F56A3]",
+    borderColor: "border-[#FFC20E]/20",
+  },
+  {
+    icon: Shield,
+    title: "Verify & Monitor",
+    description:
+      "Search any phone number instantly to verify registration status across both IDNC and National DNC databases.",
+    color: "from-[#BA2C2C] to-[#1F56A3]",
+    borderColor: "border-[#BA2C2C]/20",
+  },
 ];
 
 interface SignupFormData {
@@ -35,40 +70,46 @@ interface SignupFormData {
   lastName: string;
   email: string;
   phone: string;
-  password: string;
-  confirmPassword: string;
 }
 
-export default function DNCSignupPage() {
+export default function SignupPage() {
   const router = useRouter();
-  const [currentStep, setCurrentStep] = useState(1);
+  const [scrolled, setScrolled] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  
+  const [signupSuccess, setSignupSuccess] = useState(false);
+  const [domainValidationLoading, setDomainValidationLoading] = useState(false);
+  const [domainValidationError, setDomainValidationError] = useState("");
+  const [resendLoading, setResendLoading] = useState(false);
+  const [resendMessage, setResendMessage] = useState("");
+  const [resendSuccess, setResendSuccess] = useState(false);
+
+  // Refs for auto-focus
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  const firstNameInputRef = useRef<HTMLInputElement>(null);
+  const lastNameInputRef = useRef<HTMLInputElement>(null);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
+
   const [formData, setFormData] = useState<SignupFormData>({
     firstName: "",
     lastName: "",
     email: "",
     phone: "",
-    password: "",
-    confirmPassword: "",
   });
 
-  const [twoFactorCode, setTwoFactorCode] = useState(["", "", "", "", "", ""]);
-  const [emailSent, setEmailSent] = useState(false);
-  const inputRef1 = useRef<HTMLInputElement>(null);
-  const inputRef2 = useRef<HTMLInputElement>(null);
-  const inputRef3 = useRef<HTMLInputElement>(null);
-  const inputRef4 = useRef<HTMLInputElement>(null);
-  const inputRef5 = useRef<HTMLInputElement>(null);
-  const inputRef6 = useRef<HTMLInputElement>(null);
-  const inputRefs = [inputRef1, inputRef2, inputRef3, inputRef4, inputRef5, inputRef6];
-
-  const primaryColor = "#065f46";
+  const primaryColor = "#1F56A3";
   const secondaryColor = "#047857";
+
+  // Scroll detection for header behavior
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 50);
+    };
+
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   // Shuffle animation for cards
   useEffect(() => {
@@ -78,151 +119,217 @@ export default function DNCSignupPage() {
     return () => clearInterval(timer);
   }, []);
 
-  // Validation functions
-  const validateField = (name: string, value: string): string => {
-    switch (name) {
-      case 'firstName':
-        if (!value.trim()) return 'First name is required';
-        if (!/^[a-zA-Z\s]+$/.test(value)) return 'First name should contain only letters and spaces';
-        if (value.trim().length < 2) return 'First name must be at least 2 characters long';
-        return '';
-      
-      case 'lastName':
-        if (!value.trim()) return 'Last name is required';
-        if (!/^[a-zA-Z\s]+$/.test(value)) return 'Last name should contain only letters and spaces';
-        if (value.trim().length < 2) return 'Last name must be at least 2 characters long';
-        return '';
-      
-      case 'email':
-        if (!value.trim()) return 'Email is required';
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(value)) return 'Please enter a valid email address';
-        return '';
-      
-      case 'phone':
-        if (!value.trim()) return 'Phone number is required';
-        if (!/^\d{3}-\d{3}-\d{4}$/.test(value)) return 'Phone number must be in XXX-XXX-XXXX format';
-        return '';
-      
-      case 'password':
-        if (!value) return 'Password is required';
-        if (value.length < 8) return 'Password must be at least 8 characters long';
-        if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(value)) {
-          return 'Password must contain at least one uppercase letter, one lowercase letter, and one number';
-        }
-        return '';
-      
-      case 'confirmPassword':
-        if (!value) return 'Please confirm your password';
-        if (value !== formData.password) return 'Passwords do not match';
-        return '';
-      
-      default:
-        return '';
+  // Auto-focus email input on mount
+  useEffect(() => {
+    if (emailInputRef.current) {
+      emailInputRef.current.focus();
+    }
+  }, []);
+
+  // Domain validation function using cached service
+  const validateEmailDomain = async (email: string): Promise<boolean> => {
+    setDomainValidationLoading(true);
+    setDomainValidationError("");
+
+    try {
+      const { default: domainValidationService } = await import(
+        "@/services/domainValidationService"
+      );
+      const result = await domainValidationService.validateEmailDomain(email);
+
+      if (!result.isValid) {
+        setDomainValidationError(
+          result.error || "Email domain is not allowed for registration"
+        );
+        // Focus email input when domain validation fails
+        setTimeout(() => {
+          if (emailInputRef.current) {
+            emailInputRef.current.focus();
+          }
+        }, 100);
+        return false;
+      }
+
+      return true;
+    } catch (error: any) {
+      console.error("Domain validation error:", error);
+      // Don't block signup if validation service fails
+      return true;
+    } finally {
+      setDomainValidationLoading(false);
     }
   };
 
-  const updateField = (name: keyof SignupFormData, value: string) => {
+  // Resend verification email handler
+  const handleResendEmail = async () => {
+    setResendLoading(true);
+    setResendMessage("");
+    setResendSuccess(false);
+
+    try {
+      const { default: domainValidationService } = await import(
+        "@/services/domainValidationService"
+      );
+      const result = await domainValidationService.resendVerificationEmail(
+        formData.email
+      );
+
+      if (result.success) {
+        setResendSuccess(true);
+        setResendMessage(
+          "Another verification email has been sent. Please check your inbox."
+        );
+        toast.success("Verification email sent successfully!");
+      } else {
+        setResendSuccess(false);
+        setResendMessage(result.message);
+        toast.error(result.message);
+      }
+    } catch (error: any) {
+      setResendSuccess(false);
+      setResendMessage(
+        "Failed to resend verification email. Please try again."
+      );
+      toast.error("Failed to resend verification email. Please try again.");
+    } finally {
+      setResendLoading(false);
+    }
+  };
+
+  // Validation functions
+
+  const updateField = async (name: keyof SignupFormData, value: string) => {
     let filteredValue = value;
-    
+
     // Apply input filtering
     switch (name) {
-      case 'firstName':
-      case 'lastName':
-        filteredValue = value.replace(/[^a-zA-Z\s]/g, '');
+      case "firstName":
+      case "lastName":
+        filteredValue = value.replace(/[^a-zA-Z\s]/g, "");
         break;
-      case 'phone':
-        filteredValue = value.replace(/\D/g, '');
+      case "phone":
+        filteredValue = value.replace(/\D/g, "");
         if (filteredValue.length > 6) {
-          filteredValue = `${filteredValue.slice(0, 3)}-${filteredValue.slice(3, 6)}-${filteredValue.slice(6, 10)}`;
+          filteredValue = `${filteredValue.slice(0, 3)}-${filteredValue.slice(
+            3,
+            6
+          )}-${filteredValue.slice(6, 10)}`;
         } else if (filteredValue.length > 3) {
-          filteredValue = `${filteredValue.slice(0, 3)}-${filteredValue.slice(3)}`;
+          filteredValue = `${filteredValue.slice(0, 3)}-${filteredValue.slice(
+            3
+          )}`;
         }
         break;
+      case "email":
+        filteredValue = value.toLowerCase();
+        break;
     }
-    
+
     setFormData({ ...formData, [name]: filteredValue });
-    
+
     // Clear error for this field
     if (fieldErrors[name]) {
-      setFieldErrors(prev => {
+      setFieldErrors((prev) => {
         const newErrors = { ...prev };
         delete newErrors[name];
         return newErrors;
       });
     }
-  };
 
-  const formatPhoneNumber = (value: string): string => {
-    const cleaned = value.replace(/\D/g, '');
-    if (cleaned.length <= 3) return cleaned;
-    if (cleaned.length <= 6) return `${cleaned.slice(0, 3)}-${cleaned.slice(3)}`;
-    return `${cleaned.slice(0, 3)}-${cleaned.slice(3, 6)}-${cleaned.slice(6, 10)}`;
-  };
-
-  const validateStep1 = (): boolean => {
-    const errors: Record<string, string> = {};
-    
-    const firstNameError = validateField('firstName', formData.firstName);
-    if (firstNameError) errors.firstName = firstNameError;
-    
-    const lastNameError = validateField('lastName', formData.lastName);
-    if (lastNameError) errors.lastName = lastNameError;
-    
-    const emailError = validateField('email', formData.email);
-    if (emailError) errors.email = emailError;
-    
-    const phoneError = validateField('phone', formData.phone);
-    if (phoneError) errors.phone = phoneError;
-    
-    setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  const validateStep2 = (): boolean => {
-    const errors: Record<string, string> = {};
-    
-    const passwordError = validateField('password', formData.password);
-    if (passwordError) errors.password = passwordError;
-    
-    const confirmPasswordError = validateField('confirmPassword', formData.confirmPassword);
-    if (confirmPasswordError) errors.confirmPassword = confirmPasswordError;
-    
-    setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  const handleNextStep = () => {
-    if (currentStep === 1) {
-      if (validateStep1()) {
-        setCurrentStep(2);
-      } else {
-      }
-    } else if (currentStep === 2) {
-      if (validateStep2()) {
-        handleSignup();
-      } else {
-      }
+    // Validate domain when email changes
+    if (name === "email" && filteredValue.includes("@")) {
+      await validateEmailDomain(filteredValue);
     }
   };
 
-  const handlePreviousStep = () => {
-    if (currentStep > 1) {
-      setCurrentStep(currentStep - 1);
-    }
-  };
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    // Validate all fields
+    const errors: Record<string, string> = {};
 
-  const handleSignup = async () => {
+    if (!formData.firstName.trim()) errors.firstName = "First name is required";
+    if (!formData.lastName.trim()) errors.lastName = "Last name is required";
+    if (!formData.email.trim()) errors.email = "Email is required";
+    if (!formData.phone.trim()) errors.phone = "Phone is required";
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (formData.email && !emailRegex.test(formData.email)) {
+      errors.email = "Please enter a valid email address";
+    }
+
+    // Validate domain whitelist
+    if (formData.email && emailRegex.test(formData.email)) {
+      const isDomainValid = await validateEmailDomain(formData.email);
+      if (!isDomainValid) {
+        errors.email =
+          domainValidationError ||
+          "Email domain is not allowed for registration";
+        // Focus email input when domain validation fails
+        setTimeout(() => {
+          if (emailInputRef.current) {
+            emailInputRef.current.focus();
+          }
+        }, 100);
+      }
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+
+      // Auto-focus on first error field
+      const firstErrorField = Object.keys(errors)[0];
+
+      // Focus on the appropriate field based on the error
+      switch (firstErrorField) {
+        case 'firstName':
+          firstNameInputRef.current?.focus();
+          break;
+        case 'lastName':
+          lastNameInputRef.current?.focus();
+          break;
+        case 'email':
+          emailInputRef.current?.focus();
+          break;
+        case 'phone':
+          phoneInputRef.current?.focus();
+          break;
+        default:
+          // Fallback to email input
+          emailInputRef.current?.focus();
+      }
+
+      return;
+    }
+
     setLoading(true);
     setError("");
+    setFieldErrors({});
 
     try {
-      // Simulate API call for signup
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      // Show two-factor screen
-      setCurrentStep(3);
-      toast.success("Account created successfully! Please verify your email.");
+      // Use auth service for signup like login
+      const { default: dncAuthService } = await import(
+        "@/services/dncAuthService"
+      );
+      const organizationId = getOrganizationId();
+      // Create signup request
+      const signupResponse = await dncAuthService.register({
+        agentName: `${formData.firstName} ${formData.lastName}`,
+        email: formData.email,
+        phone: formData.phone,
+        organizationId: organizationId, // Will be updated from API response
+      });
+
+      toast.success(
+        "Account created successfully! Please check your email for verification."
+      );
+      setSignupSuccess(true);
+
+      // Store tokens for immediate session (optional)
+      if (signupResponse.access_token) {
+        // User can optionally be logged in immediately after signup
+        // This depends on your business logic
+      }
     } catch (err: any) {
       const errorMessage = err.message || "Signup failed. Please try again.";
       setError(errorMessage);
@@ -232,553 +339,372 @@ export default function DNCSignupPage() {
     }
   };
 
-  const handleTwoFactorChange = (index: number, value: string) => {
-    if (value.length > 1) return;
-    
-    const newCode = [...twoFactorCode];
-    newCode[index] = value;
-    setTwoFactorCode(newCode);
-    
-    // Auto-focus next input
-    if (value && index < 5) {
-      inputRefs[index + 1].current?.focus();
-    }
-    
-    // Check if all digits are entered
-    if (newCode.every(digit => digit !== "")) {
-      handleTwoFactorSubmit(newCode.join(""));
-    }
-  };
-
-  const handleTwoFactorSubmit = async (code: string) => {
-    setLoading(true);
-    setError("");
-
-    try {
-      // Simulate API call for two-factor verification
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // Show email sent screen
-      setEmailSent(true);
-      toast.success("Email verified successfully!");
-    } catch (err: any) {
-      const errorMessage = err.message || "Invalid verification code";
-      setError(errorMessage);
-      toast.error(errorMessage);
-      setTwoFactorCode(["", "", "", "", "", ""]);
-      inputRefs[0].current?.focus();
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleKeyDown = (index: number, e: React.KeyboardEvent) => {
-    if (e.key === "Backspace" && !twoFactorCode[index] && index > 0) {
-      inputRefs[index - 1].current?.focus();
-    }
-  };
-
-  const handlePaste = (e: React.ClipboardEvent) => {
-    e.preventDefault();
-    const pastedData = e.clipboardData.getData("text").slice(0, 6);
-    const digits = pastedData.split("").filter(char => /\d/.test(char));
-    
-    const newCode = ["", "", "", "", "", ""];
-    digits.forEach((digit, index) => {
-      if (index < 6) newCode[index] = digit;
-    });
-    
-    setTwoFactorCode(newCode);
-    if (digits.length > 0) {
-      inputRefs[Math.min(digits.length, 5)].current?.focus();
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row">
-      {/* Left Side - Signup Form */}
-      <div className="w-full lg:w-1/2 flex flex-col justify-center items-center py-8 px-4 sm:px-6 lg:px-8 min-h-screen lg:min-h-0">
-        <div className="mb-8 sm:mb-12 text-center">
-          <div onClick={() => router.push("/dnc")} className="flex items-center gap-3 mb-2 justify-center">
-            <Image
-              src={"https://idnc-media.s3.us-east-1.amazonaws.com/organizations/logos/West%20USA-logos1.png"}
-              alt={"Logo"}
-              width={40}
-              height={40}
-              className="rounded-lg w-fit h-auto cursor-pointer"
-              unoptimized
-            />
+    <div className="min-h-screen bg-gradient-to-br from-[#1F56A3] via-[#192B42] to-[#0F172A] relative flex flex-col">
+      {/* Background Pattern */}
+      <div className="absolute inset-0 opacity-10">
+        <div
+          className="h-full w-full"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.1) 1px, transparent 1px)",
+            backgroundSize: "50px 50px",
+          }}
+        />
+      </div>
+
+      {/* Header */}
+      <header className="relative z-10 bg-white/95 backdrop-blur-sm border-b border-white/20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-center items-center h-30">
+            <div className="flex items-center">
+              <Image
+                src="/logo.png"
+                alt="DNC Logo"
+                width={170}
+                height={90}
+                className="h-28 w-auto"
+              />
+            </div>
+            {/* <nav className="flex justify-end space-x-4">
+              <button
+                onClick={() => router.push("/dnc/login")}
+                className="px-4 py-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 text-white text-sm font-medium rounded-lg transition-all duration-200"
+              >
+                Sign In
+              </button>
+            </nav> */}
           </div>
         </div>
+      </header>
 
-        <div className="absolute top-8 right-8 hidden lg:block">
-          <Link
-            href="/dnc/login"
-            className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Login</span>
-          </Link>
-        </div>
-
-        <div className="w-full max-w-lg md:max-w-md mx-auto px-4 sm:px-0">
-          {/* Progress Steps */}
-          <div className="mb-8">
-            <div className="flex items-center justify-between space-x-2">
-              {[1, 2, 3].map((step) => (
-                <div key={step} className="flex items-center">
-                  <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-colors ${
-                      step <= currentStep
-                        ? "bg-emerald-600 text-white"
-                        : "bg-gray-200 text-gray-500"
-                    }`}
-                  >
-                    {step < 3 ? step : <CheckCircle className="w-4 h-4" />}
-                  </div>
-                  {step < 3 && (
-                    <div
-                      className={`w-8 h-0.5 mx-2 transition-colors ${
-                        step < currentStep ? "bg-emerald-600" : "bg-gray-200"
-                      }`}
-                    />
-                  )}
-                </div>
-              ))}
-            </div>
-            <div className="flex justify-between w-full mt-2 space-x-8">
-              <span className={`text-xs ${currentStep >= 1 ? "text-emerald-600 font-medium" : "text-gray-500"}`}>
-                Personal Info
-              </span>
-              <span className={`text-xs ${currentStep >= 2 ? "text-emerald-600 font-medium" : "text-gray-500"}`}>
-                Security
-              </span>
-              <span className={`text-xs ${currentStep >= 3 ? "text-emerald-600 font-medium" : "text-gray-500"}`}>
-                Verification
-              </span>
-            </div>
-          </div>
-
-          {error && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm flex items-center gap-2">
-              <AlertCircle className="w-4 h-4" />
-              {error}
-            </div>
-          )}
-
-          {/* Step 1: Personal Information */}
-          {currentStep === 1 && (
-            <div className="space-y-6">
-              <div>
-                <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-2">Create Account</h1>
-                <p className="text-gray-600">Tell us about yourself</p>
+      {/* Main Content */}
+      <main className="relative z-10 flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-12">
+        <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
+          {/* Signup Form */}
+          <div className="max-w-lg mx-auto w-full">
+            <div className="bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 p-6 sm:p-8">
+              <div className="text-center mb-6 sm:mb-8">
+                <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-2">
+                  Create Account
+                </h1>
+                <p className="text-sm text-slate-600">
+                  Join DNC compliance platform
+                </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    First Name <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input
-                      type="text"
-                      value={formData.firstName}
-                      onChange={(e) => updateField('firstName', e.target.value)}
-                      placeholder="John"
-                      className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base transition-all duration-200 ${
-                        fieldErrors.firstName
-                          ? 'border-red-400 bg-red-50/50'
-                          : 'border-gray-200 hover:border-gray-300 bg-white'
-                      }`}
-                    />
+              {/* Success Message or Form */}
+              {signupSuccess ? (
+                <div className="text-center space-y-6">
+                  <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-green-500/30 to-green-600/30 backdrop-blur-sm border border-green-400/30">
+                    <CheckCircle className="h-8 w-8 text-green-600" />
                   </div>
-                  {fieldErrors.firstName && (
-                    <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
-                      <AlertCircle className="w-4 h-4" />
-                      {fieldErrors.firstName}
+                  <h3 className="mb-2 text-2xl font-bold text-slate-900">
+                    Account Created Successfully!
+                  </h3>
+                  <p className="mb-6 text-lg text-slate-600 leading-relaxed">
+                    We've sent a confirmation email to{" "}
+                    <strong className="text-slate-900">{formData.email}</strong>.
+                    Please check your inbox and click the verification link to
+                    activate your account.
+                  </p>
+                  <div className="space-y-6">
+                    <p className="text-base text-slate-600">
+                      Didn't receive the email? Check your spam folder or
+                      <button
+                        onClick={handleResendEmail}
+                        disabled={resendLoading}
+                        className="text-blue-600 hover:text-blue-700 font-medium ml-1 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {resendLoading ? (
+                          <>
+                            <div className="inline-flex items-center">
+                              <div className="h-4 w-4 animate-spin rounded-full border-2 border-blue-600 border-t-transparent mr-2"></div>
+                              sending...
+                            </div>
+                          </>
+                        ) : (
+                          "click here to resend"
+                        )}
+                      </button>
                     </p>
-                  )}
-                </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Last Name <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input
-                      type="text"
-                      value={formData.lastName}
-                      onChange={(e) => updateField('lastName', e.target.value)}
-                      placeholder="Doe"
-                      className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base transition-all duration-200 ${
-                        fieldErrors.lastName
-                          ? 'border-red-400 bg-red-50/50'
-                          : 'border-gray-200 hover:border-gray-300 bg-white'
-                      }`}
-                    />
+                    {/* Resend message */}
+                    {resendMessage && (
+                      <div
+                        className={`text-sm p-3 rounded-lg text-center ${resendSuccess
+                            ? "bg-green-50 border border-green-200 text-green-700"
+                            : "bg-red-50 border border-red-200 text-red-700"
+                          }`}
+                      >
+                        {resendMessage}
+                      </div>
+                    )}
+
+                    <Link
+                      href="/dnc/login"
+                      className="inline-flex items-center justify-center px-8 py-4 border border-transparent text-lg font-semibold rounded-xl text-white bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-[1.02]"
+                    >
+                      Go to Login
+                    </Link>
                   </div>
-                  {fieldErrors.lastName && (
-                    <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
-                      <AlertCircle className="w-4 h-4" />
-                      {fieldErrors.lastName}
-                    </p>
+                </div>
+              ) : (
+                <form onSubmit={handleSignup} className="space-y-4 sm:space-y-6">
+                  {/* Name Fields */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="firstName" className="block text-sm font-medium text-slate-700 mb-2">
+                        First Name <span className="text-red-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                          <User className="h-5 w-5 text-slate-400" />
+                        </div>
+                        <input
+                          ref={firstNameInputRef}
+                          id="firstName"
+                          name="firstName"
+                          type="text"
+                          value={formData.firstName}
+                          onChange={(e) => updateField("firstName", e.target.value)}
+                          className={`block w-full pl-10 pr-3 py-3 border rounded-lg placeholder-slate-400 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent transition-all duration-200 hover:border-slate-400 ${fieldErrors.firstName
+                              ? "border-red-300 bg-red-50"
+                              : "border-slate-300"
+                            }`}
+                          placeholder="John"
+                        />
+                      </div>
+                      {fieldErrors.firstName && (
+                        <p className="text-red-600 text-xs mt-1.5 flex items-center gap-1">
+                          <AlertCircle className="w-3.5 h-3.5" />
+                          {fieldErrors.firstName}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label htmlFor="lastName" className="block text-sm font-medium text-slate-700 mb-2">
+                        Last Name <span className="text-red-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                          <User className="h-5 w-5 text-slate-400" />
+                        </div>
+                        <input
+                          ref={lastNameInputRef}
+                          id="lastName"
+                          name="lastName"
+                          type="text"
+                          value={formData.lastName}
+                          onChange={(e) => updateField("lastName", e.target.value)}
+                          className={`block w-full pl-10 pr-3 py-3 border rounded-lg placeholder-slate-400 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent transition-all duration-200 hover:border-slate-400 ${fieldErrors.lastName
+                              ? "border-red-300 bg-red-50"
+                              : "border-slate-300"
+                            }`}
+                          placeholder="Doe"
+                        />
+                      </div>
+                      {fieldErrors.lastName && (
+                        <p className="text-red-600 text-xs mt-1.5 flex items-center gap-1">
+                          <AlertCircle className="w-3.5 h-3.5" />
+                          {fieldErrors.lastName}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Email Field */}
+                  <div>
+                    <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">
+                      Email Address <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <Mail className="h-5 w-5 text-slate-400" />
+                      </div>
+                      <input
+                        ref={emailInputRef}
+                        id="email"
+                        name="email"
+                        type="email"
+                        value={formData.email}
+                        onChange={(e) => updateField("email", e.target.value)}
+                        className={`block w-full pl-10 pr-10 py-3 border rounded-lg placeholder-slate-400 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent transition-all duration-200 hover:border-slate-400 ${fieldErrors.email || domainValidationError
+                            ? "border-red-300 bg-red-50"
+                            : "border-slate-300"
+                          }`}
+                        placeholder="john@example.com"
+                      />
+                      {domainValidationLoading && (
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-400 border-t-transparent"></div>
+                        </div>
+                      )}
+                    </div>
+                    {fieldErrors.email && (
+                      <p className="text-red-600 text-xs mt-1.5 flex items-center gap-1">
+                        <AlertCircle className="w-3.5 h-3.5" />
+                        {fieldErrors.email}
+                      </p>
+                    )}
+                    {domainValidationError && !fieldErrors.email && (
+                      <p className="text-red-600 text-xs mt-1.5 flex items-center gap-1">
+                        <AlertCircle className="w-3.5 h-3.5" />
+                        {domainValidationError}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Phone Field */}
+                  <div>
+                    <label htmlFor="phone" className="block text-sm font-medium text-slate-700 mb-2">
+                      Phone Number <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <Phone className="h-5 w-5 text-slate-400" />
+                      </div>
+                      <input
+                        ref={phoneInputRef}
+                        id="phone"
+                        name="phone"
+                        type="tel"
+                        value={formData.phone}
+                        onChange={(e) => updateField("phone", e.target.value)}
+                        className={`block w-full pl-10 pr-3 py-3 border rounded-lg placeholder-slate-400 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent transition-all duration-200 hover:border-slate-400 ${fieldErrors.phone
+                            ? "border-red-300 bg-red-50"
+                            : "border-slate-300"
+                          }`}
+                        placeholder="+1234567890"
+                      />
+                    </div>
+                    {fieldErrors.phone && (
+                      <p className="text-red-600 text-xs mt-1.5 flex items-center gap-1">
+                        <AlertCircle className="w-3.5 h-3.5" />
+                        {fieldErrors.phone}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Error Message */}
+                  {error && (
+                    <div className="rounded-lg border border-red-200 bg-red-50 p-4">
+                      <div className="flex items-center">
+                        <AlertCircle className="h-5 w-5 text-red-400" />
+                        <p className="ml-3 text-sm text-red-700">{error}</p>
+                      </div>
+                    </div>
                   )}
-                </div>
-              </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Email Address <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => updateField('email', e.target.value)}
-                    placeholder="john@example.com"
-                    className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base transition-all duration-200 ${
-                      fieldErrors.email
-                        ? 'border-red-400 bg-red-50/50'
-                        : 'border-gray-200 hover:border-gray-300 bg-white'
-                    }`}
-                  />
-                </div>
-                {fieldErrors.email && (
-                  <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
-                    <AlertCircle className="w-4 h-4" />
-                    {fieldErrors.email}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Phone Number <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input
-                    type="tel"
-                    value={formData.phone}
-                    onChange={(e) => updateField('phone', e.target.value)}
-                    placeholder="XXX-XXX-XXXX"
-                    maxLength={12}
-                    className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base font-mono transition-all duration-200 ${
-                      fieldErrors.phone
-                        ? 'border-red-400 bg-red-50/50'
-                        : 'border-gray-200 hover:border-gray-300 bg-white'
-                    }`}
-                  />
-                </div>
-                {fieldErrors.phone && (
-                  <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
-                    <AlertCircle className="w-4 h-4" />
-                    {fieldErrors.phone}
-                  </p>
-                )}
-              </div>
-
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => router.push("/dnc/login")}
-                  className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={handleNextStep}
-                  className="flex-1 px-6 py-3 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white rounded-xl hover:from-emerald-700 hover:to-emerald-800 transition-all duration-200 flex items-center justify-center gap-2"
-                >
-                  Next Step
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Step 2: Password Setup */}
-          {currentStep === 2 && (
-            <div className="space-y-6">
-              <div>
-                <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-2">Set Password</h1>
-                <p className="text-gray-600">Create a secure password for your account</p>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Password <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    value={formData.password}
-                    onChange={(e) => updateField('password', e.target.value)}
-                    placeholder="Create a strong password"
-                    className={`w-full pl-10 pr-12 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base transition-all duration-200 ${
-                      fieldErrors.password
-                        ? 'border-red-400 bg-red-50/50'
-                        : 'border-gray-200 hover:border-gray-300 bg-white'
-                    }`}
-                  />
+                  {/* Submit Button */}
                   <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-                {fieldErrors.password && (
-                  <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
-                    <AlertCircle className="w-4 h-4" />
-                    {fieldErrors.password}
-                  </p>
-                )}
-                <div className="mt-2 space-y-1">
-                  <p className="text-xs text-gray-500">Password must contain:</p>
-                  <ul className="text-xs text-gray-500 space-y-1">
-                    <li className="flex items-center gap-1">
-                      <div className={`w-3 h-3 rounded-full ${formData.password.length >= 8 ? "bg-emerald-500" : "bg-gray-300"}`} />
-                      At least 8 characters
-                    </li>
-                    <li className="flex items-center gap-1">
-                      <div className={`w-3 h-3 rounded-full ${/[A-Z]/.test(formData.password) ? "bg-emerald-500" : "bg-gray-300"}`} />
-                      One uppercase letter
-                    </li>
-                    <li className="flex items-center gap-1">
-                      <div className={`w-3 h-3 rounded-full ${/[a-z]/.test(formData.password) ? "bg-emerald-500" : "bg-gray-300"}`} />
-                      One lowercase letter
-                    </li>
-                    <li className="flex items-center gap-1">
-                      <div className={`w-3 h-3 rounded-full ${/\d/.test(formData.password) ? "bg-emerald-500" : "bg-gray-300"}`} />
-                      One number
-                    </li>
-                  </ul>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Confirm Password <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input
-                    type={showConfirmPassword ? "text" : "password"}
-                    value={formData.confirmPassword}
-                    onChange={(e) => updateField('confirmPassword', e.target.value)}
-                    placeholder="Confirm your password"
-                    className={`w-full pl-10 pr-12 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-base transition-all duration-200 ${
-                      fieldErrors.confirmPassword
-                        ? 'border-red-400 bg-red-50/50'
-                        : 'border-gray-200 hover:border-gray-300 bg-white'
-                    }`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  >
-                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-                {fieldErrors.confirmPassword && (
-                  <p className="text-red-500 text-sm mt-2 flex items-center gap-1.5">
-                    <AlertCircle className="w-4 h-4" />
-                    {fieldErrors.confirmPassword}
-                  </p>
-                )}
-              </div>
-
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  onClick={handlePreviousStep}
-                  className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  onClick={handleNextStep}
-                  disabled={loading}
-                  className="flex-1 px-6 py-3 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white rounded-xl hover:from-emerald-700 hover:to-emerald-800 transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
-                >
-                  {loading ? (
-                    "Creating Account..."
-                  ) : (
-                    <>
-                      Create Account
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Step 3: Two-Factor Authentication */}
-          {currentStep === 3 && !emailSent && (
-            <div className="space-y-6">
-              <div className="text-center">
-                <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Key className="w-8 h-8 text-emerald-600" />
-                </div>
-                <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-2">Two-Factor Authentication</h1>
-                <p className="text-gray-600">Enter the 6-digit code sent to your email</p>
-                <p className="text-sm text-emerald-600 mt-2">{formData.email}</p>
-              </div>
-
-              <div className="flex justify-center gap-2">
-                {twoFactorCode.map((digit, index) => (
-                  <input
-                    key={index}
-                    ref={inputRefs[index]}
-                    type="text"
-                    value={digit}
-                    onChange={(e) => handleTwoFactorChange(index, e.target.value)}
-                    onKeyDown={(e) => handleKeyDown(index, e)}
-                    onPaste={index === 0 ? handlePaste : undefined}
-                    maxLength={1}
-                    className="w-12 h-12 text-center text-2xl font-bold border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all duration-200"
+                    type="submit"
                     disabled={loading}
-                  />
-                ))}
-              </div>
-
-              <div className="text-center">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTwoFactorCode(["", "", "", "", "", ""]);
-                    inputRefs[0].current?.focus();
-                  }}
-                  className="text-sm text-emerald-600 hover:text-emerald-700"
-                >
-                  Clear Code
-                </button>
-              </div>
-
-              <div className="text-center">
-                <p className="text-sm text-gray-500">
-                  Didn't receive the code?{" "}
-                  <button className="text-emerald-600 hover:text-emerald-700 font-medium">
-                    Resend
+                    className="w-full flex items-center justify-center px-4 py-3 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-gradient-to-r from-[#1F56A3] to-[#192B42] hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1F56A3] disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 transform hover:scale-[1.02]"
+                  >
+                    {loading ? (
+                      <>
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2"></div>
+                        Creating Account...
+                      </>
+                    ) : (
+                      <>
+                        Create Account
+                        <ArrowRight className="ml-2 h-4 w-4" />
+                      </>
+                    )}
                   </button>
-                </p>
-              </div>
+
+                  {/* Sign In Link */}
+                  <div className="text-center pt-4 border-t border-slate-200">
+                    <span className="text-sm text-slate-600">
+                      Already have an account?{" "}
+                    </span>
+                    <Link
+                      href="/dnc/login"
+                      className="text-sm font-medium text-[#1F56A3] hover:text-[#1F56A3]/80 transition-colors"
+                    >
+                      Sign in
+                    </Link>
+                  </div>
+                </form>
+              )}
             </div>
-          )}
-
-          {/* Step 4: Email Sent Confirmation */}
-          {emailSent && (
-            <div className="space-y-6 text-center">
-              <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <CheckCircle className="w-8 h-8 text-emerald-600" />
-              </div>
-              
-              <div>
-                <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-2">Check Your Email</h1>
-                <p className="text-gray-600 mb-4">
-                  We've sent a confirmation email to:
-                </p>
-                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 mb-6">
-                  <p className="text-emerald-700 font-medium">{formData.email}</p>
-                </div>
-                <p className="text-sm text-gray-500 mb-6">
-                  Click the confirmation link in the email to activate your account. 
-                  If you don't see it, check your spam folder.
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                <button
-                  type="button"
-                  onClick={() => router.push("/dnc/login")}
-                  className="w-full px-6 py-3 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white rounded-xl hover:from-emerald-700 hover:to-emerald-800 transition-all duration-200"
-                >
-                  Go to Login
-                </button>
-                <button
-                  type="button"
-                  onClick={() => window.location.reload()}
-                  className="w-full px-6 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors"
-                >
-                  Create Another Account
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Right Side - Features */}
-      <div className="relative hidden w-1/2 overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 lg:block">
-        {/* Subtle Background Pattern */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute inset-0" style={{
-            backgroundImage: 'linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px)',
-            backgroundSize: '50px 50px'
-          }} />
-        </div>
-
-        {/* Content */}
-        <div className="relative z-10 flex h-full flex-col justify-between p-12 text-white">
-          {/* Logo */}
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 backdrop-blur-sm">
-              <Shield className="h-6 w-6" />
-            </div>
-            <span className="text-2xl font-semibold tracking-tight">DNC Shield</span>
           </div>
 
-          {/* Welcome Message */}
-          <div className="space-y-8">
-            <div className="space-y-4">
-              <h1 className="text-4xl font-semibold leading-tight tracking-tight transition-all duration-500 text-white">
-                Join Our Secure Platform
-              </h1>
-              <div className="h-0.5 w-16 bg-white/30" />
+          {/* 3-Step Process */}
+          <div className="hidden lg:block lg:pl-12">
+            <div className="text-center mb-12">
+              <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full mb-6">
+                <div className="w-2 h-2 bg-[#FFC20E] rounded-full animate-pulse"></div>
+                <span className="text-sm font-semibold text-white">
+                  GET STARTED
+                </span>
+              </div>
+              <h2 className="text-4xl font-bold text-white mb-4">
+                Get Started in 3 Simple Steps
+              </h2>
+              <p className="text-lg text-white/80">
+                Complete compliance management made easy
+              </p>
             </div>
 
-            {/* Features */}
-            <div className="space-y-3">
-              {features.map((feature, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center gap-3 opacity-0 animate-fade-in"
-                  style={{ animationDelay: `${idx * 150}ms`, animationFillMode: "forwards" }}
-                >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-md bg-white/10 backdrop-blur-sm">
-                    <feature.icon className="h-5 w-5" />
+            <div className="space-y-6">
+              {steps.map((step, index) => (
+                <div key={index} className="flex items-start space-x-4 group">
+                  <div className="flex-shrink-0">
+                    <div className={`flex items-center justify-center w-14 h-14 rounded-xl bg-gradient-to-br ${step.color} text-white font-bold text-lg shadow-lg group-hover:shadow-xl transition-all duration-300 group-hover:scale-110`}>
+                      {index + 1}
+                    </div>
                   </div>
-                  <span className="text-sm font-medium text-white/90">{feature.text}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center mb-2">
+                      <step.icon className="h-6 w-6 text-[#FFC20E] mr-3" />
+                      <h3 className="text-xl font-semibold text-white">
+                        {step.title}
+                      </h3>
+                    </div>
+                    <p className="text-white/70 leading-relaxed">{step.description}</p>
+                  </div>
+                  {/* {index < steps.length - 1 && (
+                    <div className="flex-shrink-0 hidden lg:block">
+                      <ArrowRight className="h-6 w-6 text-white/40" />
+                    </div>
+                  )} */}
                 </div>
               ))}
             </div>
-          </div>
 
-          {/* Footer Info */}
-          <div className="space-y-3">
-            <p className="text-sm font-medium text-white/70">Trusted by organizations worldwide</p>
-            <div className="flex gap-3">
-              <div className="rounded-md bg-white/10 px-3 py-1.5 backdrop-blur-sm">
-                <p className="text-xs font-medium">99.9% Uptime</p>
-              </div>
-              <div className="rounded-md bg-white/10 px-3 py-1.5 backdrop-blur-sm">
-                <p className="text-xs font-medium">ISO 27001 Certified</p>
+            {/* Agent Operations */}
+            <div className="mt-12 pt-8 border-t border-white/20">
+              <div className="flex items-center justify-center space-x-8">
+                <div className="flex items-center text-white/80">
+                  <Users className="h-5 w-5 text-blue-400 mr-2" />
+                  <span className="text-sm font-medium">Add to IDNC</span>
+                </div>
+                <div className="flex items-center text-white/80">
+                  <Search className="h-5 w-5 text-green-400 mr-2" />
+                  <span className="text-sm font-medium">Verify to Fed And IDNC</span>
+                </div>
+                <div className="flex items-center text-white/80">
+                  <Shield className="h-5 w-5 text-purple-400 mr-2" />
+                  <span className="text-sm font-medium">My Entries</span>
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </main>
+
+      {/* Footer */}
+      <footer className="relative z-10 bg-white/10 backdrop-blur-sm border-t border-white/20 mt-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="text-center text-sm text-white/80">
+            © {new Date().getFullYear()} WestUSA IDNC. All rights reserved.
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { useSelector } from "react-redux";
@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { AdvancedRichTextEditor } from "@/components/ui/advanced-rich-text-editor";
+import { KeyPointEditor } from "@/components/ui/key-point-editor";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { useTenant } from "@/app/tenant/TenantContext";
@@ -56,6 +57,8 @@ export default function ComplianceCreatePage() {
   );
 
   const [isPreviewMode, setIsPreviewMode] = useState(false);
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState<ComplianceFormData>({
     type: "TCPA",
@@ -65,11 +68,28 @@ export default function ComplianceCreatePage() {
     referenceUrl: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  
+  // Refs for auto-scroll on validation errors
+  const typeRef = useRef<HTMLButtonElement>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+  const descriptionRef = useRef<HTMLDivElement>(null);
+  const referenceUrlRef = useRef<HTMLInputElement>(null);
+  const { items: existingComplianceTerms = [] } = useSelector(
+    (state: RootState) => state.compliance || {}
+  );
 
   // Fetch compliance terms on mount
   useEffect(() => {
     dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
   }, [dispatch]);
+
+  // Auto-focus first field on mount
+  useEffect(() => {
+    // Focus on title field when component mounts
+    if (titleRef.current) {
+      titleRef.current.focus();
+    }
+  }, []);
 
   // Handle success/error messages
   useEffect(() => {
@@ -92,7 +112,7 @@ export default function ComplianceCreatePage() {
       dispatch(clearComplianceMessages());
     }
   }, [successMessage, error, dispatch]);
-
+console.log(existingComplianceTerms,"existingComplianceTerms")
   const validateForm = useCallback(() => {
     const newErrors: Record<string, string> = {};
 
@@ -103,7 +123,16 @@ export default function ComplianceCreatePage() {
     if (!formData.title.trim()) {
       newErrors.title = "Enter Valid Compliance Title";
     } else if (!/^[a-zA-Z\s]+$/.test(formData.title.trim())) {
-      newErrors.title = "Enter Valid Compliance Title";
+      newErrors.title = "Title should only contain letters and spaces";
+    } else {
+      // Check for duplicate title within the same compliance type
+      const duplicateTitle = existingComplianceTerms?.data.find(
+        (term:any) => term.compliance_type === formData.type && 
+        term.title.toLowerCase() === formData.title.trim().toLowerCase()
+      );
+      if (duplicateTitle) {
+        newErrors.title = `A compliance term with this title already exists for ${formData.type}`;
+      }
     }
     
     // Check description content (strip HTML)
@@ -123,22 +152,36 @@ export default function ComplianceCreatePage() {
     
     setErrors(newErrors);
     
-    // Auto-focus on first invalid field
+    // Auto-focus and scroll to first error field
     if (Object.keys(newErrors).length > 0) {
       const firstErrorField = Object.keys(newErrors)[0];
-      const fieldElement = document.querySelector(`[name="${firstErrorField}"]`) as HTMLElement;
-      if (fieldElement) {
-        fieldElement.focus();
-        fieldElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      
+      // Use refs for precise targeting
+      if (firstErrorField === 'type' && typeRef.current) {
+        typeRef.current.focus();
+        typeRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else if (firstErrorField === 'title' && titleRef.current) {
+        titleRef.current.focus();
+        titleRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else if (firstErrorField === 'description' && descriptionRef.current) {
+        descriptionRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        // Focus on the editor within
+        const editorElement = descriptionRef.current.querySelector('[contenteditable="true"]') as HTMLElement;
+        if (editorElement) {
+          editorElement.focus();
+        }
+      } else if (firstErrorField === 'referenceUrl' && referenceUrlRef.current) {
+        referenceUrlRef.current.focus();
+        referenceUrlRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     }
     
     return Object.keys(newErrors).length === 0;
-  }, [formData]);
+  }, [formData, existingComplianceTerms]);
 
   const handleSave = useCallback(async () => {
     if (!validateForm()) {
-      toast.error("Please fix all validation errors before submitting");
+      // Don't show generic error - field-level errors are already displayed
       return;
     }
 
@@ -161,8 +204,7 @@ export default function ComplianceCreatePage() {
       }, 1500);
     } catch (error: any) {
       console.error("Failed to save compliance term:", error);
-      const errorMessage = error.response?.data?.message || error.message || "Failed to create compliance term";
-      toast.error(errorMessage);
+      // Error is handled by Redux state and shown in useEffect
     } finally {
       setIsSaving(false);
     }
@@ -173,6 +215,7 @@ export default function ComplianceCreatePage() {
   };
 
   const handleInputChange = (field: keyof ComplianceFormData, value: string) => {
+    if (isPreviewMode) return; // Prevent editing in preview mode
     setFormData(prev => ({ ...prev, [field]: value }));
     // Clear error for this field
     if (errors[field]) {
@@ -181,6 +224,7 @@ export default function ComplianceCreatePage() {
   };
 
   const handleKeyPointChange = (index: number, value: string) => {
+    if (isPreviewMode) return; // Prevent editing in preview mode
     setFormData((prev:any) => ({
       ...prev,
       key_points: prev.key_points.map((point:any, i:any) => i === index ? value : point)
@@ -188,6 +232,7 @@ export default function ComplianceCreatePage() {
   };
 
   const addKeyPoint = () => {
+    if (isPreviewMode) return; // Prevent editing in preview mode
     setFormData((prev:any) => ({
       ...prev,
       key_points: [...prev.key_points, ""]
@@ -195,10 +240,54 @@ export default function ComplianceCreatePage() {
   };
 
   const removeKeyPoint = (index: number) => {
-    setFormData((prev:any) => ({
+    if (isPreviewMode) return; // Prevent editing in preview mode
+    setFormData(prev => ({
       ...prev,
-      key_points: prev.key_points.filter((_:any, i:any) => i !== index)
+      key_points: prev.key_points?.filter((_, i) => i !== index) || []
     }));
+  };
+
+  const handleDragStart = (index: number) => {
+    if (isPreviewMode) return;
+    setDraggedIndex(index);
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    if (isPreviewMode) return;
+    e.preventDefault();
+    setDragOverIndex(index);
+  };
+
+  const handleDragLeave = () => {
+    setDragOverIndex(null);
+  };
+
+  const handleDrop = (e: React.DragEvent, dropIndex: number) => {
+    if (isPreviewMode) return;
+    e.preventDefault();
+    
+    if (draggedIndex === null || draggedIndex === dropIndex) {
+      setDraggedIndex(null);
+      setDragOverIndex(null);
+      return;
+    }
+
+    const newKeyPoints = [...(formData.key_points || [])];
+    const draggedItem = newKeyPoints[draggedIndex];
+    
+    // Remove dragged item
+    newKeyPoints.splice(draggedIndex, 1);
+    
+    // Insert at drop position
+    newKeyPoints.splice(dropIndex, 0, draggedItem);
+    
+    setFormData(prev => ({
+      ...prev,
+      key_points: newKeyPoints
+    }));
+    
+    setDraggedIndex(null);
+    setDragOverIndex(null);
   };
 
   return (
@@ -243,7 +332,7 @@ export default function ComplianceCreatePage() {
         {/* Form Content */}
         <div className="space-y-6">
           {/* Basic Information */}
-          <div className="bg-gradient-to-br from-white to-[#F8FAFC] border border-[#1F56A3]/20 rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-300 min-h-[600px]">
+          <div className="bg-gradient-to-br from-white to-[#F8FAFC] border border-[#1F56A3]/20 rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-300">
             <div className="flex items-center gap-4 mb-8">
               <div className="p-3 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl shadow-lg">
                 <FileText className="w-6 h-6 text-white" />
@@ -263,8 +352,9 @@ export default function ComplianceCreatePage() {
                   value={formData.type}
                   onValueChange={(value) => handleInputChange("type", value)}
                   name="type"
+                  disabled={isPreviewMode}
                 >
-                  <SelectTrigger className={`w-full border-[#1F56A3]/30 h-[40px] focus:border-[#1F56A3] focus:ring-[#1F56A3]/20 ${
+                  <SelectTrigger ref={typeRef} className={`w-full border-[#1F56A3]/30 h-[40px] focus:border-[#1F56A3] focus:ring-[#1F56A3]/20 ${
                     errors.type ? "border-red-500 ring-red-200" : ""
                   }`}>
                     <SelectValue placeholder="Select compliance type" />
@@ -285,15 +375,17 @@ export default function ComplianceCreatePage() {
                 </label>
                 <div className="relative">
                   <Input
+                    ref={titleRef}
                     type="text"
                     name="title"
                     value={formData.title}
                     onChange={(e) => {
-                      // Only allow letters and spaces
+                      // Allow only letters and spaces
                       const value = e.target.value.replace(/[^a-zA-Z\s]/g, '');
                       handleInputChange("title", value);
                     }}
                     placeholder="Enter compliance term title"
+                    disabled={isPreviewMode}
                     className={`border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-md transition-all duration-200 ${errors.title ? "border-red-500 ring-red-200" : ""}`}
                   />
                 </div>
@@ -312,11 +404,13 @@ export default function ComplianceCreatePage() {
                     </svg>
                   </div>
                   <Input
+                    ref={referenceUrlRef}
                     type="url"
                     name="referenceUrl"
                     value={formData.referenceUrl}
                     onChange={(e) => handleInputChange("referenceUrl", e.target.value)}
                     placeholder="https://example.com"
+                    disabled={isPreviewMode}
                     className={`pl-10 border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-md transition-all duration-200 ${errors.referenceUrl ? "border-red-500 ring-red-200" : ""}`}
                   />
                 </div>
@@ -360,20 +454,33 @@ export default function ComplianceCreatePage() {
               ) : (
                 <>
                   {(formData.key_points || []).map((point, index) => (
-                    <div key={index} className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow">
+                    <div 
+                      key={index} 
+                      className={`bg-white rounded-lg border p-4 shadow-sm hover:shadow-md transition-shadow ${
+                        dragOverIndex === index ? 'border-[#1F56A3] bg-[#1F56A3]/5' : 'border-gray-200'
+                      }`}
+                      onDragOver={(e) => handleDragOver(e, index)}
+                      onDragLeave={handleDragLeave}
+                      onDrop={(e) => handleDrop(e, index)}
+                    >
                       <div className="flex items-start gap-3">
                         <div className="flex-shrink-0 mt-1">
-                          <div className="w-6 h-6 bg-[#1F56A3]/10 rounded-full flex items-center justify-center">
+                          <div 
+                            className="w-6 h-6 bg-[#1F56A3]/10 rounded-full flex items-center justify-center cursor-move hover:bg-[#1F56A3]/20 transition-colors"
+                            draggable={!isPreviewMode}
+                            onDragStart={() => handleDragStart(index)}
+                            title="Drag to reorder"
+                          >
                             <span className="text-xs font-semibold text-[#1F56A3]">{index + 1}</span>
                           </div>
                         </div>
                         <div className="flex-1 min-w-0">
-                          <Input
-                            type="text"
+                          <KeyPointEditor
                             value={point}
-                            onChange={(e) => handleKeyPointChange(index, e.target.value)}
+                            onChange={(value) => handleKeyPointChange(index, value)}
                             placeholder={`Enter key point ${index + 1}...`}
-                            className="border-0 bg-transparent px-0 py-0 text-gray-900 placeholder-gray-400 focus:ring-0 focus:border-0 shadow-none"
+                            disabled={isPreviewMode}
+                            className="border-0 bg-transparent"
                           />
                         </div>
                         <div className="flex items-center gap-2">
@@ -382,7 +489,8 @@ export default function ComplianceCreatePage() {
                             variant="ghost"
                             size="sm"
                             onClick={() => removeKeyPoint(index)}
-                            className="text-red-500 hover:text-red-700 hover:bg-red-50 p-2"
+                            disabled={isPreviewMode}
+                            className="text-red-500 hover:text-red-700 hover:bg-red-50 p-2 disabled:opacity-50"
                           >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -397,7 +505,8 @@ export default function ComplianceCreatePage() {
                     type="button"
                     variant="outline"
                     onClick={addKeyPoint}
-                    className="w-full border-dashed border-[#1F56A3]/30 text-[#1F56A3] hover:bg-[#1F56A3]/10 hover:border-[#1F56A3]/50 py-3"
+                    disabled={isPreviewMode}
+                    className="w-full border-dashed border-[#1F56A3]/30 text-[#1F56A3] hover:bg-[#1F56A3]/10 hover:border-[#1F56A3]/50 hover:text-[#1F56A3] py-3 transition-all duration-200 disabled:opacity-50"
                   >
                     <span className="mr-2">+</span> Add Another Key Point
                   </Button>
@@ -418,12 +527,13 @@ export default function ComplianceCreatePage() {
               </div>
             </div>
             
-            <div className="bg-gradient-to-br from-gray-50 to-white rounded-xl border border-gray-200 p-2 shadow-inner">
+            <div ref={descriptionRef} className="bg-gradient-to-br from-gray-50 to-white rounded-xl border border-gray-200 p-2 shadow-inner">
               <AdvancedRichTextEditor
                 value={formData.description}
                 onChange={(value) => handleInputChange("description", value)}
                 placeholder="Enter detailed compliance description..."
                 height="400px"
+                disabled={isPreviewMode}
                 // name="description"
                 className={`border-0 bg-transparent ${errors.description ? "ring-2 ring-red-200" : ""}`}
               />
@@ -446,6 +556,23 @@ export default function ComplianceCreatePage() {
               <span className="text-green-800">{successMessage}</span>
             </div>
           )}
+
+          {/* Footer Actions */}
+          <div className="bg-gradient-to-br from-white to-[#F8FAFC] border border-[#1F56A3]/20 rounded-2xl p-6 shadow-lg">
+            <div className="flex items-center justify-between">
+              <div className="text-sm text-gray-600">
+                {isPreviewMode ? "Preview Mode - Editing is disabled" : "Edit Mode - Make changes to your compliance term"}
+              </div>
+              <button
+                onClick={handleSave}
+                disabled={isSaving || loading || isPreviewMode}
+                className="flex items-center gap-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white px-8 py-3 rounded-lg font-semibold hover:from-[#1F56A3]/90 hover:to-[#192B42]/90 transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50"
+              >
+                <Save className="w-4 h-4" />
+                {isSaving ? "Saving..." : "Create Compliance Term"}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </DashboardLayout>

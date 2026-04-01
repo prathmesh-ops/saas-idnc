@@ -1,4 +1,5 @@
 import api from './api';
+import permissionService from './permissionService';
 
 export interface LoginRequest {
   email: string;
@@ -30,10 +31,10 @@ export interface LoginResponse {
 }
 
 export interface RegisterRequest {
-  fullName: string;
+  agentName: string;
   email: string;
-  password: string;
-  organizationName: string;
+  phone: string;
+  organizationId: string | number;
 }
 
 class DNCAuthService {
@@ -52,6 +53,21 @@ class DNCAuthService {
         // Store terms acceptance status
         localStorage.setItem('user_accepted_all_terms', String(response.user_accepted_all_terms ?? true));
         localStorage.setItem('pending_terms_count', String(response.pending_terms_count ?? 0));
+        
+        // Fetch and store user permissions immediately
+        try {
+          const permissionsResponse = await permissionService.getCurrentUserPermissions();
+          localStorage.setItem('user_permissions', JSON.stringify(permissionsResponse.permissions));
+          
+          // Trigger permission context update in other components
+          window.dispatchEvent(new StorageEvent('storage', {
+            key: 'user_permissions',
+            newValue: JSON.stringify(permissionsResponse.permissions)
+          }));
+        } catch (permissionError) {
+          console.warn('Failed to fetch permissions during login:', permissionError);
+          // Don't fail login if permissions fetch fails, permissions will be fetched later
+        }
       }
       
       return response;
@@ -65,24 +81,70 @@ class DNCAuthService {
    */
   async register(data: RegisterRequest): Promise<LoginResponse> {
     try {
-      const response = await api.post<LoginResponse>('/auth/register', {
+      // Use api service for agent signup
+      const result = await api.post<any>('/public/agents/signup', {
+        agentName: data.agentName,
         email: data.email,
-        password: data.password,
-        first_name: data.fullName.split(' ')[0],
-        last_name: data.fullName.split(' ').slice(1).join(' ') || '',
-        organization_name: data.organizationName,
+        organizationId: data.organizationId,
+        phone: data.phone,
       });
+
+      if (!result.success) {
+        throw new Error(result.message || 'Registration failed');
+      }
+
+      // Map API response to expected format
+      const registerResponse: LoginResponse = {
+        access_token: result.data?.access_token || result.access_token || '',
+        refresh_token: result.data?.refresh_token || result.refresh_token || '',
+        expires_in: result.data?.expires_in,
+        user: result.data?.user || {
+          id: result.data?.id || 0,
+          email: data.email,
+          role_id: result.data?.role_id,
+          role_code: result.data?.role_code,
+          role_name: result.data?.role_name,
+          organization_id: result.data?.organization_id || data.organizationId,
+          organization_name: result.data?.organization_name,
+          first_name: data.agentName.split(' ')[0],
+          last_name: data.agentName.split(' ').slice(1).join(' ') || '',
+          phone: data.phone,
+          status: result.data?.status || 'pending',
+          created_at: result.data?.created_at,
+          updated_at: result.data?.updated_at,
+        },
+        user_accepted_all_terms: false, // Default to false for new users
+        pending_terms_count: result.data?.pending_terms_count ?? 0,
+      };
       
-      // Store tokens in localStorage
-      if (response.access_token) {
-        localStorage.setItem('access_token', response.access_token);
-        localStorage.setItem('refresh_token', response.refresh_token);
-        localStorage.setItem('user', JSON.stringify(response.user));
+      // Store tokens in localStorage (optional - depends on business logic)
+      if (registerResponse.access_token) {
+        localStorage.setItem('access_token', registerResponse.access_token);
+        localStorage.setItem('refresh_token', registerResponse.refresh_token);
+        localStorage.setItem('user', JSON.stringify(registerResponse.user));
+        // Store terms acceptance status
+        localStorage.setItem('user_accepted_all_terms', String(registerResponse.user_accepted_all_terms));
+        localStorage.setItem('pending_terms_count', String(registerResponse.pending_terms_count));
+        
+        // Fetch and store user permissions immediately
+        try {
+          const permissionsResponse = await permissionService.getCurrentUserPermissions();
+          localStorage.setItem('user_permissions', JSON.stringify(permissionsResponse.permissions));
+          
+          // Trigger permission context update in other components
+          window.dispatchEvent(new StorageEvent('storage', {
+            key: 'user_permissions',
+            newValue: JSON.stringify(permissionsResponse.permissions)
+          }));
+        } catch (permissionError) {
+          console.warn('Failed to fetch permissions during registration:', permissionError);
+          // Don't fail registration if permissions fetch fails, permissions will be fetched later
+        }
       }
       
-      return response;
+      return registerResponse;
     } catch (error: any) {
-      throw new Error(error.response?.data?.message || 'Registration failed');
+      throw new Error(error.message || 'Registration failed');
     }
   }
 
@@ -96,6 +158,13 @@ class DNCAuthService {
     localStorage.removeItem('user_accepted_all_terms');
     localStorage.removeItem('pending_terms_count');
     localStorage.removeItem('remember_me');
+    localStorage.removeItem('user_permissions');
+    
+    // Trigger permission context update
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: 'user_permissions',
+      newValue: null
+    }));
   }
 
   /**

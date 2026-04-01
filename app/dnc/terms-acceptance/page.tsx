@@ -78,6 +78,9 @@ export default function TermsAcceptancePage() {
 
   // Handle logout
   const handleLogout = () => {
+    // Clear compliance popup flag first to prevent any popups during logout
+    localStorage.removeItem('compliance_popup_showing');
+    
     localStorage.clear();
     sessionStorage.clear();
     router.push("/dnc/login");
@@ -100,7 +103,12 @@ export default function TermsAcceptancePage() {
       if (userStr) {
         const user = JSON.parse(userStr);
         const userRole = user.role_code || user.role_name;
-        if (userRole === "organization_admin" || userRole === "admin" || userRole === "Admin") {
+        if (
+          userRole === "organization_admin" ||
+          userRole === "organization_subadmin" ||
+          userRole === "admin" ||
+          userRole === "Admin"
+        ) {
           router.replace("/dnc/admin/dashboard");
         } else if (userRole === "agent" || userRole === "Agent") {
           router.replace("/dnc/agent/dashboard");
@@ -172,7 +180,12 @@ export default function TermsAcceptancePage() {
       if (userStr) {
         const user = JSON.parse(userStr);
         const userRole = user.role_code || user.role_name;
-        if (userRole === "organization_admin" || userRole === "admin" || userRole === "Admin") {
+        if (
+          userRole === "organization_admin" ||
+          userRole === "organization_subadmin" ||
+          userRole === "admin" ||
+          userRole === "Admin"
+        ) {
           router.replace("/dnc/admin/dashboard");
         } else if (userRole === "agent" || userRole === "Agent") {
           router.replace("/dnc/agent/dashboard");
@@ -245,7 +258,6 @@ export default function TermsAcceptancePage() {
         <div className="px-6 sm:px-8 py-4 flex items-center justify-between bg-white/95 backdrop-blur-sm">
           <div className="flex items-center gap-4 sm:gap-6">
             <div className="relative">
-              <Image src="/dnc-logo.png" alt="DNC Logo" width={140} height={45} className="h-10 w-auto" />
               <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full animate-pulse" />
             </div>
             <div className="hidden sm:block border-l border-gray-200 pl-6">

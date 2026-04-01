@@ -100,7 +100,8 @@ interface FetchComplianceRequestAction {
 interface FetchComplianceSuccessAction {
   type: typeof COMPLIANCE_ACTIONS.FETCH_COMPLIANCE_SUCCESS;
   payload: {
-    items: ComplianceTerm[];
+    data?: ComplianceTerm[];
+    items?: ComplianceTerm[];
     total: number;
     page: number;
     limit: number;
@@ -175,7 +176,7 @@ interface FetchVersionHistoryRequestAction {
 interface FetchVersionHistorySuccessAction {
   type: typeof COMPLIANCE_ACTIONS.FETCH_VERSION_HISTORY_SUCCESS;
   payload: {
-    items: ComplianceVersion[];
+    versions: ComplianceVersion[];
     total: number;
   };
 }
@@ -301,7 +302,7 @@ export const deleteComplianceFailure = (error: string): DeleteComplianceFailureA
 });
 
 export const fetchVersionHistorySuccess = (data: {
-  items: ComplianceVersion[];
+  versions: ComplianceVersion[];
   total: number;
 }): FetchVersionHistorySuccessAction => ({
   type: COMPLIANCE_ACTIONS.FETCH_VERSION_HISTORY_SUCCESS,

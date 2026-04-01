@@ -284,8 +284,8 @@ export default function ActivityLogsPage() {
               </thead>
               <tbody className="divide-y divide-border">
                 {filteredLogs.map((log, index) => (
-                  <tr 
-                    key={log.id} 
+                  <tr
+                    key={log.id}
                     className="group hover:bg-gradient-to-r hover:from-primary/5 hover:to-purple-500/5 dark:hover:from-primary/10 dark:hover:to-purple-500/10 transition-all duration-300 border-l-4 border-l-transparent hover:border-l-primary"
                     style={{ animationDelay: `${index * 30}ms` }}
                   >
@@ -307,13 +307,13 @@ export default function ActivityLogsPage() {
                     <td className="px-6 py-4">
                       <span
                         className={cn(
-                          "inline-flex rounded-full px-3 py-1 text-xs font-medium",
+                          "inline-flex rounded-full px-3 py-1 text-xs font-medium uppercase",
                           log.status === "success" && "bg-success/10 text-success",
                           log.status === "failed" && "bg-destructive/10 text-destructive",
                           log.status === "pending" && "bg-warning/10 text-warning"
                         )}
                       >
-                        {log.status}
+                        {log.status.toUpperCase()}
                       </span>
                     </td>
                   </tr>

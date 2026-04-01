@@ -5,8 +5,12 @@ import "react-toastify/dist/ReactToastify.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TenantProvider } from "@/app/tenant/TenantContext";
 import { ReduxProvider } from "@/store/ReduxProvider";
+import { AuthProvider } from "@/components/AuthProvider";
+import { PermissionProvider } from "@/contexts/PermissionContext";
 import { ToastContainer } from "react-toastify";
 import { generateSuperAdminOrganization, generateWebSite } from "@/lib/jsonld";
+import { NotificationHandler } from "@/components/NotificationHandler";
+import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 
 const inter = Inter({ 
   subsets: ["latin"], 
@@ -77,18 +81,25 @@ export default function RootLayout({
         <ReduxProvider>
           <TenantProvider>
             <ThemeProvider defaultTheme="light" storageKey="theme">
-              {children}
-              <ToastContainer
-                position="top-right"
-                autoClose={3000}
-                hideProgressBar={false}
-                newestOnTop={false}
-                closeOnClick
-                rtl={false}
-                draggable
-                pauseOnHover
-                theme="light"
-              />
+              <AuthProvider>
+                <PermissionProvider>
+                  <NotificationHandler>
+                    <ServiceWorkerRegister />
+                    {children}
+                    <ToastContainer
+                      position="top-right"
+                      autoClose={3000}
+                      hideProgressBar={false}
+                      newestOnTop={false}
+                      closeOnClick
+                      rtl={false}
+                      draggable
+                      pauseOnHover
+                      theme="light"
+                    />
+                  </NotificationHandler>
+                </PermissionProvider>
+              </AuthProvider>
             </ThemeProvider>
           </TenantProvider>
         </ReduxProvider>

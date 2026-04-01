@@ -37,7 +37,7 @@ export function StatCard({
           <div className={`p-3 bg-gradient-to-br ${gradient} rounded-xl shadow-lg group-hover:scale-110 transition-transform duration-300`}>
             <Icon className="w-6 h-6 text-white" />
           </div>
-          {trend && (
+          {/* {trend && (
             <div className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${
               trend.isPositive 
                 ? 'bg-[#1F56A3]/10 text-[#1F56A3] dark:bg-[#1F56A3]/30 dark:text-[#1F56A3]' 
@@ -46,7 +46,7 @@ export function StatCard({
               {trend.isPositive ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}
               {Math.abs(trend.value)}%
             </div>
-          )}
+          )} */}
         </div>
         <div className="space-y-1">
           <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>

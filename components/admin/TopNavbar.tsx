@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Menu, LogOut, User, ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
+import authService from "@/services/authService";
 
 interface TopNavbarProps {
   title?: string;
@@ -22,11 +23,15 @@ export function TopNavbar({
   
   const userInfo = typeof window !== "undefined" ? JSON.parse(localStorage.getItem("user") || "{}") : null;
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setIsDropdownOpen(false);
-    router.push("/");
-    localStorage.clear();
-    sessionStorage.clear();
+    try {
+      await authService.logout();
+    } catch (error) {
+      // Continue with redirect even if API call fails
+      authService.clearAuthData();
+    }
+    router.push("/dnc/login");
   };
 
   const handleProfile = () => {

@@ -6,7 +6,7 @@ import {
 } from "../actions/complianceActions";
 
 export interface ComplianceState {
-  items: ComplianceTerm[];
+  items: any;
   selectedCompliance: ComplianceTerm | null;
   versionHistory: ComplianceVersion[];
   total: number;
@@ -15,6 +15,12 @@ export interface ComplianceState {
   loading: boolean;
   error: string | null;
   successMessage: string | null;
+  statistics?: {
+    total_compliance: number;
+    active_compliance: number;
+    archived_compliance: number;
+    acceptance_rate: number;
+  };
 }
 
 const initialState: ComplianceState = {
@@ -45,10 +51,10 @@ export function complianceReducer(
     case COMPLIANCE_ACTIONS.FETCH_COMPLIANCE_SUCCESS:
       return {
         ...state,
-        items: action.payload.items,
-        total: action.payload.total,
-        page: action.payload.page,
-        limit: action.payload.limit,
+        items: action.payload.data || action.payload.items || [],
+        total: action.payload.total || 0,
+        page: action.payload.page || 1,
+        limit: action.payload.limit || 10,
         loading: false,
         error: null,
       };
@@ -95,7 +101,9 @@ export function complianceReducer(
     case COMPLIANCE_ACTIONS.CREATE_COMPLIANCE_SUCCESS:
       return {
         ...state,
-        items: [action.payload, ...state.items],
+        items: Array.isArray(state.items) 
+          ? [action.payload, ...state.items]
+          : [action.payload],
         total: state.total + 1,
         loading: false,
         error: null,
@@ -122,9 +130,11 @@ export function complianceReducer(
     case COMPLIANCE_ACTIONS.UPDATE_COMPLIANCE_SUCCESS:
       return {
         ...state,
-        items: state.items.map((item) =>
-          item.id === action.payload.id ? action.payload : item
-        ),
+        items: Array.isArray(state.items) 
+          ? state.items.map((item:any) =>
+              item.id === action.payload.id ? action.payload : item
+            )
+          : [],
         selectedCompliance:
           state.selectedCompliance?.id === action.payload.id
             ? action.payload
@@ -154,7 +164,9 @@ export function complianceReducer(
     case COMPLIANCE_ACTIONS.DELETE_COMPLIANCE_SUCCESS:
       return {
         ...state,
-        items: state.items.filter((item) => item.id !== action.payload),
+        items: Array.isArray(state.items) 
+          ? state.items.filter((item:any) => item.id !== action.payload)
+          : [],
         total: state.total - 1,
         selectedCompliance:
           state.selectedCompliance?.id === action.payload
@@ -184,7 +196,7 @@ export function complianceReducer(
     case COMPLIANCE_ACTIONS.FETCH_VERSION_HISTORY_SUCCESS:
       return {
         ...state,
-        versionHistory: action.payload.items,
+        versionHistory: action.payload.versions,
         loading: false,
         error: null,
       };
@@ -208,9 +220,11 @@ export function complianceReducer(
     case COMPLIANCE_ACTIONS.PUBLISH_COMPLIANCE_SUCCESS:
       return {
         ...state,
-        items: state.items.map((item) =>
-          item.id === action.payload.id ? action.payload : item
-        ),
+        items: Array.isArray(state.items)
+          ? state.items.map((item:any) =>
+              item.id === action.payload.id ? action.payload : item
+            )
+          : [],
         selectedCompliance:
           state.selectedCompliance?.id === action.payload.id
             ? action.payload

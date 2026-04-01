@@ -43,7 +43,7 @@ export default function OrganizationDetailsPage() {
     createdAt: currentOrganization.created_at,
     description: currentOrganization.description || currentOrganization.tagline,
     admin: {
-      name: currentOrganization.admins?.[0] 
+      name: currentOrganization.admins?.[0]
         ? `${currentOrganization.admins[0].first_name} ${currentOrganization.admins[0].last_name}`.trim()
         : "Admin User",
       email: currentOrganization.admins?.[0]?.email || "admin@" + currentOrganization.custom_domain,
@@ -163,7 +163,7 @@ export default function OrganizationDetailsPage() {
             <div className="flex items-center gap-3">
               <span
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold shadow-lg",
+                  "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold shadow-lg uppercase",
                   transformedOrganization.status === "active" && "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400",
                   transformedOrganization.status === "pending_activation" && "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
                   transformedOrganization.status === "suspended" && "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
@@ -176,7 +176,7 @@ export default function OrganizationDetailsPage() {
                 {transformedOrganization.status === "active" && (
                   <CheckCircle className="h-4 w-4" />
                 )}
-                {transformedOrganization.status.replace('_', ' ')}
+                {transformedOrganization.status.replace('_', ' ').toUpperCase()}
               </span>
             </div>
           </div>
@@ -211,7 +211,7 @@ export default function OrganizationDetailsPage() {
             </div>
           </CardContent>
         </Card>
-      
+
         <Card className="group cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-105 hover:-translate-y-1 border-2 hover:border-orange-500/50 dark:hover:border-orange-500/30 bg-gradient-to-br from-card to-card/50 dark:from-card dark:to-card/80">
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
@@ -231,23 +231,23 @@ export default function OrganizationDetailsPage() {
       <Card className="border-2 bg-gradient-to-br from-card to-card/50 dark:from-card dark:to-card/80">
         <CardContent className="p-6">
           <div className="flex flex-wrap gap-3">
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={() => router.push(`/admin/organizations/new?edit=${transformedOrganization.id}`)}
               className="gap-2 hover:bg-primary/10 dark:hover:bg-primary/20 transition-all"
             >
               <Edit className="h-4 w-4" />
               Edit Organization
             </Button>
-            <Button 
+            <Button
               variant="outline"
               className="gap-2 hover:bg-blue-500/10 dark:hover:bg-blue-500/20 transition-all"
             >
               <Mail className="h-4 w-4" />
               Resend Invite
             </Button>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={handleSuspend}
               disabled={isSuspending}
               className="gap-2 hover:bg-orange-500/10 dark:hover:bg-orange-500/20 transition-all"
@@ -259,8 +259,8 @@ export default function OrganizationDetailsPage() {
               )}
               {transformedOrganization.status === "suspended" ? "Activate Organization" : "Suspend Organization"}
             </Button>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               className="gap-2 text-red-600 dark:text-red-400 hover:bg-red-500/10 dark:hover:bg-red-500/20 transition-all"
               onClick={handleDelete}
               disabled={isDeleting}

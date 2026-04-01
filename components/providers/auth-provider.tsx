@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { PageLoader } from "@/components/ui/page-loader";
 import { toast } from "react-toastify";
+import api from "@/services/api";
+import { PermissionProvider } from "@/contexts/PermissionContext";
+import { hasRoutePermission, getDefaultRouteForUser, getFallbackRoute } from "@/utils/agentRoutePermissions";
 
 interface AuthProviderProps {
   children: React.ReactNode;
@@ -17,6 +20,7 @@ const PUBLIC_ROUTES = [
   "/dnc/signup",
   "/dnc/forgot-password",
   "/dnc/reset-password",
+  "/dnc/agent/terms-acceptance"
 ];
 
 const TERMS_ACCEPTANCE_ROUTES = ["/dnc/agent/terms-acceptance"];
@@ -32,6 +36,23 @@ const isTermsAcceptanceRoute = (pathname: string) =>
   );
 
 /* -------------------- UTILS -------------------- */
+
+// Save the current URL before authentication redirect
+const saveCurrentUrl = (pathname: string) => {
+  if (!isPublicRoute(pathname) && !isTermsAcceptanceRoute(pathname)) {
+    sessionStorage.setItem('intended_url', pathname);
+  }
+};
+
+// Get the saved URL or return null
+const getSavedUrl = (): string | null => {
+  return sessionStorage.getItem('intended_url');
+};
+
+// Clear the saved URL
+const clearSavedUrl = () => {
+  sessionStorage.removeItem('intended_url');
+};
 
 const isTokenValid = (token: string): boolean => {
   try {
@@ -49,6 +70,21 @@ const isTokenValid = (token: string): boolean => {
 };
 
 const needsTermsAcceptance = (): boolean => {
+  // Check role first - ONLY AGENTS need terms acceptance
+  const userStr = localStorage.getItem("user");
+  if (userStr) {
+    try {
+      const user = JSON.parse(userStr);
+      const role = user.role_code || user.role_name;
+      // If not an agent, they never need terms acceptance
+      if (role !== "agent" && role !== "Agent") {
+        return false;
+      }
+    } catch (e) {
+      console.error("Error parsing user for compliance check:", e);
+    }
+  }
+
   const accepted = localStorage.getItem("user_accepted_all_terms");
   const pending = parseInt(
     localStorage.getItem("pending_terms_count") || "0",
@@ -79,21 +115,8 @@ const refreshAccessToken = async (): Promise<boolean> => {
       return false;
     }
 
-    const response = await fetch("https://api-idnc.onpointsoft.com/api/v1/auth/refresh", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      "Authorization": `Bearer ${refreshToken}`
-      },
-      body: JSON.stringify({ refresh_token: refreshToken })
-    });
+    const data = await api.post<any>("/auth/refresh", { refresh_token: refreshToken });
 
-    if (!response.ok) {
-      throw new Error("Session expired");
-    }
-
-    const data = await response.json();
-    
     // Update tokens in localStorage
     localStorage.setItem("access_token", data.access_token);
     if (data.refresh_token) {
@@ -118,6 +141,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [authTrigger, setAuthTrigger] = useState(0);
 
   const redirectingRef = useRef(false);
+  const intendedUrlRef = useRef<string | null>(null);
+
+  // Reset redirectingRef after a delay to prevent getting stuck
+  const resetRedirectingRef = () => {
+    setTimeout(() => {
+      redirectingRef.current = false;
+    }, 1000);
+  };
 
   // Expose auth trigger function globally for login success
   useEffect(() => {
@@ -125,21 +156,36 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setIsChecking(true); // Set checking state while re-authenticating
       setAuthTrigger(prev => prev + 1);
     };
+
+    // Store intended URL when user navigates to a protected route
+    if (!isPublicRoute(pathname) && pathname !== "/dnc/login") {
+      intendedUrlRef.current = pathname;
+    }
+
     return () => {
       delete (window as any).triggerAuthCheck;
     };
-  }, []);
+  }, [pathname]);
 
   /* ---------- AUTH CHECK ---------- */
 
   useEffect(() => {
     const checkAuth = async () => {
       try {
+        // Check if compliance popup is showing - don't clear auth data if it is
+        const isCompliancePopupShowing = localStorage.getItem('compliance_popup_showing') === 'true';
+        if (isCompliancePopupShowing) {
+          setIsAuthenticated(true); // Keep user authenticated
+          setIsChecking(false);
+          return;
+        }
+
         const token = localStorage.getItem("access_token");
         const user = localStorage.getItem("user");
 
         if (!token || !user) {
           setIsAuthenticated(false);
+          localStorage.removeItem('compliance_popup_showing');
           clearAuthData();
           return;
         }
@@ -171,7 +217,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           setIsAuthenticated(true);
           sessionStorage.setItem("was_authenticated", "true");
         }
-      } catch {
+      } catch (error) {
         setIsAuthenticated(false);
         clearAuthData();
       } finally {
@@ -186,12 +232,33 @@ export function AuthProvider({ children }: AuthProviderProps) {
   /* ---------- REDIRECTION LOGIC ---------- */
 
   useEffect(() => {
+    // Immediate check for agent dashboard terms acceptance - bypass redirectingRef
+    if (
+      isAuthenticated &&
+      !isChecking &&
+      pathname === "/dnc/agent/dashboard" &&
+      needsTermsAcceptance()
+    ) {
+      const user = localStorage.getItem("user");
+      const role: any = user ? JSON.parse(user)?.role_code : null;
+
+      if (role === "agent" || role === "Agent") {
+        window.location.href = "/dnc/agent/terms-acceptance";
+        return;
+      }
+    }
+
     if (isChecking || isAuthenticated === null || redirectingRef.current) return;
+
+    /* Save current URL for authenticated users on protected routes */
+    if (isAuthenticated && !isPublicRoute(pathname) && !isTermsAcceptanceRoute(pathname)) {
+      saveCurrentUrl(pathname);
+    }
 
     /* Not logged in */
     if (!isAuthenticated && !isPublicRoute(pathname)) {
       redirectingRef.current = true;
-      router.replace("/dnc/login");
+      router.replace("/dnc");
       return;
     }
 
@@ -203,33 +270,106 @@ export function AuthProvider({ children }: AuthProviderProps) {
       needsTermsAcceptance()
     ) {
       redirectingRef.current = true;
-       const user = localStorage.getItem("user");
-      const role:any = user ? JSON.parse(user)?.role_code : null;
-      console.log(role,"role");
-      if(role!=="agent" || role!=="Agent"){
-        router.replace("/dnc/admin/dashboard");
-      return;
+      const user = localStorage.getItem("user");
+      const role: any = user ? JSON.parse(user)?.role_code : null;
+
+      if (role === "agent" || role === "Agent") {
+        router.replace("/dnc/agent/terms-acceptance");
+        return;
       }
-      router.replace("/dnc/agent/terms-acceptance");
+      // router.replace("/dnc/admin/dashboard");
       return;
     }
 
-    /* On terms page but already accepted → redirect to dashboard */
+    /* User is authenticated - check permissions for protected routes */
+    if (
+      isAuthenticated &&
+      !isPublicRoute(pathname) &&
+      !isTermsAcceptanceRoute(pathname) &&
+      !needsTermsAcceptance() &&
+      pathname !== "/dnc/login"
+    ) {
+      // Get user permissions and role from localStorage
+      const cachedPermissions = localStorage.getItem('user_permissions');
+      const user = localStorage.getItem('user');
+
+      if (cachedPermissions && user) {
+        try {
+          const permissions = JSON.parse(cachedPermissions);
+          const userRole = JSON.parse(user)?.role_code;
+
+          // Check if user has permission for this route
+          if (!hasRoutePermission(pathname, permissions)) {
+            redirectingRef.current = true;
+            toast.error("You don't have permission to access this page.");
+
+            // Redirect to appropriate fallback route
+            const fallbackRoute = getFallbackRoute(pathname);
+            router.replace(fallbackRoute);
+            resetRedirectingRef();
+            return;
+          }
+        } catch (error) {
+          console.error('Error checking permissions:', error);
+          // On error, allow access but log the issue
+        }
+      }
+      // User is authenticated - allow access
+      return;
+    }
+
+    /* Agent on dashboard but needs terms acceptance */
+    if (
+      isAuthenticated &&
+      pathname === "/dnc/agent/dashboard" &&
+      needsTermsAcceptance()
+    ) {
+      if (!redirectingRef.current) {
+        redirectingRef.current = true;
+        const user = localStorage.getItem("user");
+        const role: any = user ? JSON.parse(user)?.role_code : null;
+
+        if (role === "agent" || role === "Agent") {
+          router.replace("/dnc/agent/terms-acceptance");
+          resetRedirectingRef();
+        }
+        return;
+      }
+    }
+
+    /* On terms page but already accepted → redirect to intended URL or dashboard */
     else if (isAuthenticated && isTermsAcceptanceRoute(pathname)) {
       const accepted = localStorage.getItem("user_accepted_all_terms");
       const user = localStorage.getItem("user");
-      
+
       // If user has already accepted all terms, they should not be on this page
       if (accepted === "true") {
         redirectingRef.current = true;
         try {
           const role = user ? JSON.parse(user)?.role_code : null;
-          console.log(accepted,accepted === "true",role,"accepted")
-          
-          // This is /dnc/agent/terms-acceptance - only agents should be here
-          // If admin somehow gets here, redirect them to admin dashboard
-          if (role === "agent" || role === "Agent") {
-            router.replace("/dnc/agent/dashboard");
+          const cachedPermissions = localStorage.getItem('user_permissions');
+
+          // Check if there's an intended URL to redirect to
+          const intendedUrl = intendedUrlRef.current;
+
+          if (intendedUrl && intendedUrl !== "/dnc/login" && !isTermsAcceptanceRoute(intendedUrl)) {
+            // Redirect to intended URL
+            router.replace(intendedUrl);
+            intendedUrlRef.current = null; // Clear after use
+          } else if (role === "agent" || role === "Agent") {
+            // For agents, use permission-based routing
+            if (cachedPermissions) {
+              try {
+                const permissions = JSON.parse(cachedPermissions);
+                const defaultRoute = getDefaultRouteForUser(permissions, role);
+                router.replace(defaultRoute);
+              } catch (error) {
+                console.error('Error parsing permissions:', error);
+                router.replace("/dnc/agent/dashboard");
+              }
+            } else {
+              router.replace("/dnc/agent/dashboard");
+            }
           } else {
             // Admin should not be on agent terms page - redirect to admin dashboard
             router.replace("/dnc/admin/dashboard");
@@ -239,7 +379,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
         return;
       }
-      
+
       // If user is not agent but trying to access agent terms page, redirect them
       try {
         const role = user ? JSON.parse(user)?.role_code : null;
@@ -258,19 +398,54 @@ export function AuthProvider({ children }: AuthProviderProps) {
     /* On login while authenticated */
     if (isAuthenticated && pathname === "/dnc/login") {
       const user = localStorage.getItem("user");
+      const cachedPermissions = localStorage.getItem('user_permissions');
 
       try {
         const role = user ? JSON.parse(user)?.role_code : null;
 
         redirectingRef.current = true;
 
+        // Check if there's an intended URL to redirect to
+        const intendedUrl = intendedUrlRef.current;
+
         if (needsTermsAcceptance()) {
-          console.log("needsTermsAcceptance")
-          router.replace("/dnc/agent/terms-acceptance");
-        } else if (role === "agent" || role === "Agent") {
-          router.replace("/dnc/agent/dashboard");
+          if (role === "agent" || role === "Agent") {
+            router.replace("/dnc/agent/terms-acceptance");
+          } else {
+            router.replace("/dnc/admin/dashboard");
+          }
+        } else if (intendedUrl && intendedUrl !== "/dnc/login") {
+          // Redirect to intended URL
+          router.replace(intendedUrl);
+          intendedUrlRef.current = null; // Clear after use
         } else {
-          router.replace("/dnc/admin/dashboard");
+          // Check if there's a saved URL from before refresh
+          const savedUrl = getSavedUrl();
+          if (savedUrl && savedUrl !== pathname) {
+            // If we have a saved URL and it's different from current, redirect there
+            router.replace(savedUrl);
+            clearSavedUrl(); // Clear after use
+            return;
+          }
+
+          // No saved URL, use default routing based on role
+          if (role === "agent" || role === "Agent") {
+            // For agents, use permission-based routing
+            if (cachedPermissions) {
+              try {
+                const permissions = JSON.parse(cachedPermissions);
+                const defaultRoute = getDefaultRouteForUser(permissions, role);
+                router.replace(defaultRoute);
+              } catch (error) {
+                console.error('Error parsing permissions:', error);
+                router.replace("/dnc/agent/dashboard");
+              }
+            } else {
+              router.replace("/dnc/agent/dashboard");
+            }
+          } else {
+            router.replace("/dnc/admin/dashboard");
+          }
         }
       } catch {
         router.replace("/dnc/admin/dashboard");
@@ -281,12 +456,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
   /* ---------- VISIBILITY TOKEN CHECK ---------- */
 
   useEffect(() => {
+    // Don't run auth checks on login page
     if (isPublicRoute(pathname)) return;
 
     const onVisibilityChange = async () => {
       if (document.hidden) return;
 
+      // Check if compliance popup is showing - don't redirect if it is
+      const isCompliancePopupShowing = localStorage.getItem('compliance_popup_showing') === 'true';
+      if (isCompliancePopupShowing) {
+        return;
+      }
+
       const token = localStorage.getItem("access_token");
+
       if (!token || !isTokenValid(token)) {
         // Try to refresh token first
         const refreshSuccess = await refreshAccessToken();
@@ -294,12 +477,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
           const newToken = localStorage.getItem("access_token");
           if (!newToken || !isTokenValid(newToken)) {
             setIsAuthenticated(false);
+            localStorage.removeItem('compliance_popup_showing');
             clearAuthData();
             router.replace("/dnc/login");
           }
         } else {
           // Refresh failed, clear auth and redirect to login
           setIsAuthenticated(false);
+          localStorage.removeItem('compliance_popup_showing');
           clearAuthData();
           router.replace("/dnc/login");
         }
@@ -316,10 +501,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
   if (isChecking) {
     return <PageLoader message="Verifying authentication..." />;
   }
-
+  console.log("isAuthenticated", isAuthenticated);
+  console.log("isPublicRoute", isPublicRoute(pathname));
   if (!isAuthenticated && !isPublicRoute(pathname)) {
     return <PageLoader message="Redirecting to login..." />;
   }
 
-  return <>{children}</>;
+  return (
+    <PermissionProvider>
+      {children}
+    </PermissionProvider>
+  );
 }

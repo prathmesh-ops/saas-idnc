@@ -60,7 +60,8 @@ export const createComplianceTerm = (data: CompliancePayload) => {
     dispatch(createComplianceRequest());
     try {
       const result = await complianceService.create(data);
-      dispatch(createComplianceSuccess(result));
+      //@ts-ignore
+      dispatch(createComplianceSuccess(result.data));
       return result;
     } catch (error: any) {
       const message = error.response?.data?.message || "Failed to create compliance term";
