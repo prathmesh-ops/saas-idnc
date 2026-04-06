@@ -45,24 +45,29 @@ interface ProofFile {
 }
 
 interface DeactivationRequest {
-  id: string;
-  entry_id: string;
-  organization_id: string;
-  requested_by: string;
-  requested_by_name: string;
-  requested_by_email: string;
+  id: number;
+  organization_id: number;
+  internal_dnc_id: number;
+  requested_by: number;
+  reason: string;
   agent_notes: string;
+  proof_files: ProofFile[];
   status: string;
+  reviewed_by: number | null;
   admin_notes: string | null;
-  reviewed_by: string | null;
-  reviewed_by_name: string | null;
   reviewed_at: string | null;
   created_at: string;
   updated_at: string;
   entry_phone_number: string;
   entry_first_name: string;
   entry_last_name: string;
-  proof_files: ProofFile[];
+  requested_by_name: string;
+  requested_by_email: string;
+  reviewed_by_name: string;
+  created_by: string;
+  created_by_name: string;
+  created_by_email: string;
+  request_raised_by_another_agent: boolean;
 }
 
 const getStatusBadge = (status: string) => {
@@ -115,7 +120,7 @@ function AdminReviewPanel({
     setLoading(true);
     try {
       await dncInternalService.reviewDeactivationRequest(
-        parseInt(request.id, 10),
+        request.id,
         action === "approve" ? "approved" : "rejected",
         adminNotes.trim()
       );
@@ -210,7 +215,7 @@ function AdminReviewPanel({
                 </div>
                 <div>
                   <label className="text-xs font-medium text-gray-500 uppercase">Original Entry ID</label>
-                  <p className="text-sm font-mono text-gray-600">#{request.entry_id}</p>
+                  <p className="text-sm font-mono text-gray-600">#{request.internal_dnc_id}</p>
                 </div>
               </div>
             </div>
@@ -233,6 +238,24 @@ function AdminReviewPanel({
                       <p className="text-xs text-gray-500">{request.requested_by_email}</p>
                     </div>
                   </div>
+                </div>
+                {request.request_raised_by_another_agent && (
+                  <div>
+                    <label className="text-xs font-medium text-gray-500 uppercase">Created By</label>
+                    <div className="flex items-center gap-2 mt-1">
+                      <div className="h-8 w-8 rounded-full bg-green-600 flex items-center justify-center text-white text-xs font-bold">
+                        {request.created_by_name?.charAt(0) || 'A'}
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-gray-900">{request.created_by_name}</p>
+                        <p className="text-xs text-gray-500">{request.created_by_email}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                <div>
+                  <label className="text-xs font-medium text-gray-500 uppercase">Reason</label>
+                  <p className="text-sm font-medium text-gray-900 mt-1 capitalize">{request.reason}</p>
                 </div>
                 <div>
                   <label className="text-xs font-medium text-gray-500 uppercase">Submission Date</label>
@@ -712,6 +735,9 @@ export default function DeactivationRequestsPage() {
                           <span className="truncate">
                             By <span className="font-medium text-gray-900">{request.requested_by_name}</span>
                           </span>
+                          {request.request_raised_by_another_agent && (
+                            <span className="text-amber-600 font-medium">(Created by {request.created_by_name})</span>
+                          )}
                         </div>
 
                         {/* Date - Hidden on semi-small screens */}
