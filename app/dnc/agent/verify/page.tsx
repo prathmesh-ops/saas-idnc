@@ -30,6 +30,8 @@ import * as XLSX from "xlsx";
 import { usePermissions } from "@/contexts/PermissionContext";
 import { AreaCodeDisclaimer } from "@/components/dnc/AreaCodeDisclaimer";
 import { useComplianceGuard } from "@/hooks/useComplianceGuard";
+import { RemovalRequestForm } from "@/components/dnc/RemovalRequestForm";
+import authService from "@/services/authService";
 
 interface VerificationResult {
   phone_number: string;
@@ -73,6 +75,9 @@ export default function VerifyPage() {
   const [phoneNumbers, setPhoneNumbers] = useState<string[]>([""]);
   const [showAddToIdnc, setShowAddToIdnc] = useState(false);
   const [selectedNumber, setSelectedNumber] = useState<string>("");
+  const [removalRequestOpen, setRemovalRequestOpen] = useState(false);
+  const [selectedEntryForRemoval, setSelectedEntryForRemoval] = useState<any>(null);
+  const [submittingRemovalRequest, setSubmittingRemovalRequest] = useState(false);
   const [phoneErrors, setPhoneErrors] = useState<string[]>([""]);
   const [acknowledged, setAcknowledged] = useState(false);
   const [showReminder, setShowReminder] = useState(false);
@@ -710,6 +715,72 @@ export default function VerifyPage() {
       toast.error(errorMessage);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRemovalRequest = (phoneNumber: string, entry?: any) => {
+    if (!hasPermission("dnc_entries", "delete")) {
+      toast.error("You don't have permission to request removal.");
+      return;
+    }
+
+    setSelectedEntryForRemoval(entry);
+    setRemovalRequestOpen(true);
+  };
+
+  const handleRemovalRequestSubmit = async (requestData: any) => {
+    if (!selectedEntryForRemoval) return;
+
+    if (!hasPermission("dnc_entries", "delete")) {
+      toast.error("You don't have permission to request removal.");
+      setRemovalRequestOpen(false);
+      setSelectedEntryForRemoval(null);
+      return;
+    }
+
+    setSubmittingRemovalRequest(true);
+
+    try {
+      toast.success('Removal request submitted successfully. Admin will review it shortly.');
+      setRemovalRequestOpen(false);
+      setSelectedEntryForRemoval(null);
+
+      // Re-verify only the submitted phone number to update its result
+      const phoneNumber = requestData.internal_dnc_id ? 
+        selectedEntryForRemoval.phone_number : 
+        requestData.phoneNumber || selectedNumber;
+      
+      if (phoneNumber) {
+        const verifyResponse = await api.get(`/dnc/check/${phoneNumber}`);
+        if (verifyResponse.data) {
+          const updatedResult: VerificationResult = {
+            phone_number: phoneNumber,
+            status: (verifyResponse.data.isInAnyDnc
+              ? "Not Available To Call"
+              : "Available To Call") as
+              | "Available To Call"
+              | "Not Available To Call",
+            in_idnc: verifyResponse.data.isInInternalDnc || false,
+            in_national_dnc: verifyResponse.data.isInNationalDnc || false,
+            isAreaCodeSupported: verifyResponse.data.isAreaCodeSupported ?? (verifyResponse.data.areaCodeSupported || false),
+            checked_at: new Date().toISOString(),
+            entry: verifyResponse.data.internalDncEntry || null,
+            nationalDncInfo: verifyResponse.data.nationalDncInfo || null,
+          };
+
+          // Update only the specific phone number in the results array
+          setResults((prevResults) =>
+            prevResults.map((r) =>
+              r.phone_number === phoneNumber ? updatedResult : r
+            )
+          );
+        }
+      }
+    } catch (error: any) {
+      console.error('Failed to submit removal request:', error);
+      toast.error(error?.response?.data?.message || 'Failed to submit removal request');
+    } finally {
+      setSubmittingRemovalRequest(false);
     }
   };
 
@@ -1460,6 +1531,30 @@ export default function VerifyPage() {
                                     </Button>
                                   </div>
                                 )}
+
+                                {/* Removal Request Button - Only for numbers in Internal DNC */}
+                                {result.in_idnc && (
+                                  <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-orange-200 bg-orange-50/50 p-3">
+                                    <div className="min-w-0">
+                                      <div className="text-xs font-medium text-orange-900">
+                                        Removal Request
+                                      </div>
+                                      <div className="text-xs text-orange-700 truncate">
+                                        Request removal from Internal DNC registry.
+                                      </div>
+                                    </div>
+                                    <Button
+                                      onClick={() =>
+                                        handleRemovalRequest(result.phone_number, result.entry)
+                                      }
+                                      size="sm"
+                                      className="h-8 px-3 gap-2 bg-orange-600 hover:bg-orange-700 text-white shadow-sm"
+                                    >
+                                      <X className="h-3 w-3" />
+                                      Request Removal
+                                    </Button>
+                                  </div>
+                                )}
                               </div>
                             </div>
                           </div>
@@ -2115,6 +2210,26 @@ export default function VerifyPage() {
             </div>
           </div>
         </>
+      )}
+
+      {/* Removal Request Form */}
+      {selectedEntryForRemoval && (
+        <RemovalRequestForm
+          phoneNumber={selectedEntryForRemoval.phone_number || selectedNumber}
+          entry={selectedEntryForRemoval}
+          currentUser={{
+            id: authService.getCurrentUser()?.id || "unknown",
+            name: `${authService.getCurrentUser()?.first_name || ""} ${authService.getCurrentUser()?.last_name || ""}`.trim() || "Current Agent",
+            email: authService.getCurrentUser()?.email || "agent@example.com",
+          }}
+          isOpen={removalRequestOpen}
+          onClose={() => {
+            setRemovalRequestOpen(false);
+            setSelectedEntryForRemoval(null);
+          }}
+          onSubmit={handleRemovalRequestSubmit}
+          loading={submittingRemovalRequest}
+        />
       )}
     </>
   );
