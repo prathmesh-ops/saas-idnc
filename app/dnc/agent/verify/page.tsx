@@ -35,7 +35,7 @@ import authService from "@/services/authService";
 
 interface VerificationResult {
   phone_number: string;
-  status: "Available To Call" | "Not Available To Call";
+  status: "Available To Call" | "Not Available To Call" | "Not Supported Area Code";
   in_idnc: boolean;
   in_national_dnc: boolean;
   isAreaCodeSupported?: boolean;
@@ -89,7 +89,7 @@ export default function VerifyPage() {
   const [isVerifying, setIsVerifying] = useState(false);
   const [results, setResults] = useState<VerificationResult[]>([]);
   const [filterStatus, setFilterStatus] = useState<
-    "all" | "Available To Call" | "Not Available To Call"
+    "all" | "Available To Call" | "Not Available To Call" | "Not Supported Area Code"
   >("all");
   const [showConfirmationModal, setShowConfirmationModal] = useState(false);
   const [confirmationType, setConfirmationType] = useState<
@@ -266,134 +266,6 @@ export default function VerifyPage() {
     setConfirmationTerms(false);
     setShowConfirmationModal(true);
     return;
-
-    // Check network connectivity first (Bug #8)
-    if (!navigator.onLine) {
-      toast.error(
-        "No internet connection. Please check your network and try again."
-      );
-      return;
-    }
-
-    // Validate all phone numbers before submission
-    const newErrors = [...phoneErrors];
-    let hasErrors = false;
-
-    phoneNumbers.forEach((number, index) => {
-      if (number.trim() && !validatePhone(number)) {
-        const digitsOnly = number.replace(/\D/g, "");
-        if (digitsOnly.length < 10) {
-          newErrors[index] = "Phone number must be at least 10 digits";
-        } else if (digitsOnly.length > 15) {
-          newErrors[index] = "Phone number cannot exceed 15 digits";
-        } else {
-          newErrors[index] = "Invalid phone number format";
-        }
-        hasErrors = true;
-      } else if (number.trim() && number.replace(/\D/g, "").length === 10) {
-        const digits = number.replace(/\D/g, "");
-        if (
-          digits === "0000000000" ||
-          digits === "1111111111" ||
-          digits === "2222222222" ||
-          digits === "3333333333" ||
-          digits === "4444444444" ||
-          digits === "5555555555" ||
-          digits === "6666666666" ||
-          digits === "7777777777" ||
-          digits === "8888888888" ||
-          digits === "9999999999"
-        ) {
-          newErrors[index] = "Please enter a valid phone number";
-          hasErrors = true;
-        } else {
-          newErrors[index] = "";
-        }
-      }
-    });
-
-    if (hasErrors) {
-      setPhoneErrors(newErrors);
-      toast.error("Please fix the errors before submitting");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      // Get valid phone numbers
-      const validNumbers = phoneNumbers
-        .map((number, index) => {
-          const trimmedNumber = number.trim();
-          return trimmedNumber && validatePhone(trimmedNumber) && !phoneErrors[index]
-            ? trimmedNumber
-            : null;
-        })
-        .filter(Boolean) as string[];
-
-      if (validNumbers.length === 0) {
-        toast.error("Please enter at least one valid phone number");
-        return;
-      }
-
-      // Check for duplicates and keep only unique numbers
-      const uniqueNumbers = Array.from(new Set(validNumbers));
-      if (uniqueNumbers.length !== validNumbers.length) {
-        toast.warning("Duplicate phone numbers detected and removed");
-      }
-
-      // Validate phone number format
-      for (let i = 0; i < uniqueNumbers.length; i++) {
-        if (!validatePhone(uniqueNumbers[i])) {
-          throw new Error(
-            `Phone number ${i + 1} must be a valid phone number (10-15 digits)`
-          );
-        }
-      }
-
-      // Call API for each phone number (using unique numbers only)
-      const verificationPromises: any = uniqueNumbers.map(
-        async (phoneNumber) => {
-          try {
-            const response = await api.get(`/dnc/check/${phoneNumber}`);
-            return {
-              phone_number: phoneNumber,
-              status: (response.data.isInAnyDnc
-                ? "Not Available To Call"
-                : "Available To Call") as
-                | "Available To Call"
-                | "Not Available To Call",
-              in_idnc: response.data.isInInternalDnc || false,
-              in_national_dnc: response.data.isInNationalDnc || false,
-              isAreaCodeSupported: response.data.isAreaCodeSupported ?? (response.data.areaCodeSupported || false),
-              checked_at: new Date().toISOString(),
-              entry: response.data.internalDncEntry || null,
-              nationalDncInfo: response.data.nationalDncInfo || null,
-            };
-          } catch (error) {
-            return {
-              phone_number: phoneNumber,
-              status: "Available To Call" as const,
-              in_idnc: false,
-              in_national_dnc: false,
-              isAreaCodeSupported: false,
-              checked_at: new Date().toISOString(),
-              entry: null,
-              nationalDncInfo: null,
-            };
-          }
-        }
-      );
-
-      const verificationResults = await Promise.all(verificationPromises);
-      setResults(verificationResults);
-      toast.success(`Verified ${verificationResults.length} phone numbers`);
-    } catch (err: any) {
-      const errorMessage =
-        err.response?.data?.message || err.message || "Verification failed";
-      toast.error(errorMessage);
-    } finally {
-      setLoading(false);
-    }
   };
 
   const handleDrag = (e: React.DragEvent) => {
@@ -585,13 +457,19 @@ export default function VerifyPage() {
         async (phoneNumber) => {
           try {
             const response = await api.get(`/dnc/check/${phoneNumber}`);
+            console.log(response.data,"response.data");
             return {
               phone_number: phoneNumber,
-              status: (response.data.isInAnyDnc
-                ? "Not Available To Call"
-                : "Available To Call") as
+              status: (
+                !response.data.isAreaCodeSupported && !response.data.isInAnyDnc
+                  ? "Not Supported Area Code"
+                  : !response.data.isInAnyDnc
+                    ? "Not Available To Call"
+                    : "Available To Call"
+              ) as
                 | "Available To Call"
-                | "Not Available To Call",
+                | "Not Available To Call"
+                | "Not Supported Area Code",
               in_idnc: response.data.isInInternalDnc || false,
               in_national_dnc: response.data.isInNationalDnc || false,
               isAreaCodeSupported: response.data.isAreaCodeSupported ?? (response.data.areaCodeSupported || false),
@@ -686,11 +564,16 @@ export default function VerifyPage() {
         if (verifyResponse.data) {
           const updatedResult: VerificationResult = {
             phone_number: formData.phone_1,
-            status: (verifyResponse.data.isInAnyDnc
-              ? "Not Available To Call"
-              : "Available To Call") as
+            status: (
+              !verifyResponse.data.isAreaCodeSupported && !verifyResponse.data.isInAnyDnc
+                ? "Not Supported Area Code"
+                : !verifyResponse.data.isInAnyDnc
+                  ? "Not Available To Call"
+                  : "Available To Call"
+            ) as
               | "Available To Call"
-              | "Not Available To Call",
+              | "Not Available To Call"
+              | "Not Supported Area Code",
             in_idnc: verifyResponse.data.isInInternalDnc || false,
             in_national_dnc: verifyResponse.data.isInNationalDnc || false,
             isAreaCodeSupported: verifyResponse.data.isAreaCodeSupported ?? (verifyResponse.data.areaCodeSupported || false),
@@ -755,11 +638,16 @@ export default function VerifyPage() {
         if (verifyResponse.data) {
           const updatedResult: VerificationResult = {
             phone_number: phoneNumber,
-            status: (verifyResponse.data.isInAnyDnc
-              ? "Not Available To Call"
-              : "Available To Call") as
+            status: (
+              !verifyResponse.data.isAreaCodeSupported && !verifyResponse.data.isInAnyDnc
+                ? "Not Supported Area Code"
+                : !verifyResponse.data.isInAnyDnc
+                  ? "Not Available To Call"
+                  : "Available To Call"
+            ) as
               | "Available To Call"
-              | "Not Available To Call",
+              | "Not Available To Call"
+              | "Not Supported Area Code",
             in_idnc: verifyResponse.data.isInInternalDnc || false,
             in_national_dnc: verifyResponse.data.isInNationalDnc || false,
             isAreaCodeSupported: verifyResponse.data.isAreaCodeSupported ?? (verifyResponse.data.areaCodeSupported || false),
@@ -904,7 +792,7 @@ export default function VerifyPage() {
       toast.success("Results exported as CSV");
     }
   };
-
+  console.log(results,"results")
   const filteredResults = results.filter((r) => {
     if (filterStatus === "all") return true;
     return r.status === filterStatus;
@@ -1283,6 +1171,19 @@ export default function VerifyPage() {
                         <CheckCircle className="h-4 w-4" />
                         Available
                       </Button>
+                      <Button
+                        onClick={() => setFilterStatus("Not Supported Area Code")}
+                        variant={
+                          filterStatus === "Not Supported Area Code"
+                            ? "default"
+                            : "ghost"
+                        }
+                        size="sm"
+                        className="gap-2 px-4 py-2 rounded-lg transition-colors"
+                      >
+                        <AlertCircle className="h-4 w-4" />
+                        Not Supported
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -1321,9 +1222,12 @@ export default function VerifyPage() {
                             <div className="flex items-center gap-3">
                               {/* Compact Status Icon */}
                               <div
-                                className={`p-2 rounded-lg flex-shrink-0 ${(result.status === "Available To Call" && result.isAreaCodeSupported !== false)
-                                  ? "bg-emerald-100 text-emerald-600"
-                                  : "bg-red-100 text-red-600"
+                                className={`p-2 rounded-lg flex-shrink-0 ${
+                                  (result.status === "Available To Call" && result.isAreaCodeSupported !== false)
+                                    ? "bg-emerald-100 text-emerald-600"
+                                    : result.status === "Not Supported Area Code"
+                                      ? "bg-amber-100 text-amber-600"
+                                      : "bg-red-100 text-red-600"
                                   }`}
                               >
                                 <Phone className="h-4 w-4" />
@@ -1337,14 +1241,19 @@ export default function VerifyPage() {
                                       {result.phone_number}
                                     </span>
                                     <span
-                                      className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${(result.status === "Available To Call" && result.isAreaCodeSupported !== false)
-                                        ? "bg-emerald-100 text-emerald-700"
-                                        : "bg-red-100 text-red-700"
+                                      className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${
+                                        (result.status === "Available To Call" && result.isAreaCodeSupported !== false)
+                                          ? "bg-emerald-100 text-emerald-700"
+                                          : result.status === "Not Supported Area Code"
+                                            ? "bg-amber-100 text-amber-700"
+                                            : "bg-red-100 text-red-700"
                                         }`}
                                     >
                                       {(result.status === "Available To Call" && result.isAreaCodeSupported !== false)
                                         ? "Available"
-                                        : "Not Available"}
+                                        : result.status === "Not Supported Area Code"
+                                          ? "Not Supported Area Code"
+                                          : "Not Available"}
                                     </span>
                                   </div>
 
