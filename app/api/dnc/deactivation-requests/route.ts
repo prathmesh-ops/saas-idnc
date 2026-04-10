@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import notificationService from "@/services/notificationService";
 
-// Mock removal requests database - replace with actual database in production
-const REMOVAL_REQUESTS: Record<string, any[]> = {
+// Mock deactivation requests database - replace with actual database in production
+const DEACTIVATION_REQUESTS: Record<string, any[]> = {
   tenant_default: [],
   tenant_1: [],
   tenant_2: [],
@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get("search");
 
     // Get requests for this tenant
-    let requests = REMOVAL_REQUESTS[tenantId] || [];
+    let requests = DEACTIVATION_REQUESTS[tenantId] || [];
 
     // Filter by status if specified
     if (status) {
@@ -61,9 +61,9 @@ export async function GET(request: NextRequest) {
       tenant_id: tenantId,
     });
   } catch (error) {
-    console.error("Removal requests fetch error:", error);
+    console.error("Deactivation requests fetch error:", error);
     return NextResponse.json(
-      { error: "Failed to fetch removal requests" },
+      { error: "Failed to fetch deactivation requests" },
       { status: 500 }
     );
   }
@@ -105,7 +105,7 @@ export async function POST(request: NextRequest) {
     // Verify the entry exists and belongs to this tenant
     const entries = DNC_ENTRIES[tenantId] || [];
     const entry = entries.find((e) => e.id === entry_id && e.tenant_id === tenantId);
-    
+
     if (!entry) {
       return NextResponse.json(
         { error: "Entry not found or does not belong to this tenant" },
@@ -114,21 +114,21 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if there's already a pending request for this entry
-    const existingRequests = REMOVAL_REQUESTS[tenantId] || [];
+    const existingRequests = DEACTIVATION_REQUESTS[tenantId] || [];
     const existingPendingRequest = existingRequests.find(
       (req) => req.entry_id === entry_id && req.status === "pending"
     );
 
     if (existingPendingRequest) {
       return NextResponse.json(
-        { error: "A removal request for this entry is already pending review" },
+        { error: "A deactivation request for this entry is already pending review" },
         { status: 409 }
       );
     }
 
-    // Create new removal request
+    // Create new deactivation request
     const newRequest = {
-      id: `removal_req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      id: `deactivation_req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       tenant_id: tenantId,
       entry_id,
       entry_phone_number,
@@ -149,14 +149,14 @@ export async function POST(request: NextRequest) {
     };
 
     // Add to database
-    if (!REMOVAL_REQUESTS[tenantId]) {
-      REMOVAL_REQUESTS[tenantId] = [];
+    if (!DEACTIVATION_REQUESTS[tenantId]) {
+      DEACTIVATION_REQUESTS[tenantId] = [];
     }
-    REMOVAL_REQUESTS[tenantId].push(newRequest);
+    DEACTIVATION_REQUESTS[tenantId].push(newRequest);
 
     // Send notification to admins
     try {
-      await notificationService.sendRemovalRequestNotification(newRequest);
+      await notificationService.sendDeactivationRequestNotification(newRequest);
     } catch (notificationError) {
       console.error("Failed to send notification:", notificationError);
       // Don't fail the request if notification fails, but log it
@@ -164,15 +164,15 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       {
-        message: "Removal request submitted successfully",
+        message: "Deactivation request submitted successfully",
         request: newRequest,
       },
       { status: 201 }
     );
   } catch (error) {
-    console.error("Removal request creation error:", error);
+    console.error("Deactivation request creation error:", error);
     return NextResponse.json(
-      { error: "Failed to create removal request" },
+      { error: "Failed to create deactivation request" },
       { status: 500 }
     );
   }

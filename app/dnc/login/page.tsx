@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import Image from "next/image";
@@ -25,6 +25,10 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+  // Refs for auto-focus on validation errors
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   // Prefetch dashboard pages for better performance
   useEffect(() => {
@@ -54,6 +58,14 @@ export default function LoginPage() {
     if (!trimmedEmail || !trimmedPassword) {
       setError("Please fill in all fields.");
       toast.error("Please fill in all fields.");
+
+      // Auto-focus on first empty field
+      if (!trimmedEmail && emailRef.current) {
+        emailRef.current.focus();
+      } else if (!trimmedPassword && passwordRef.current) {
+        passwordRef.current.focus();
+      }
+
       setLoading(false);
       return;
     }
@@ -71,6 +83,24 @@ export default function LoginPage() {
 
       toast.success("Login successful!");
 
+      // Check compliance status from response
+      const { user_accepted_all_terms, pending_terms_count } = response;
+
+      // Store compliance status in localStorage
+      localStorage.setItem('user_accepted_all_terms', user_accepted_all_terms?.toString() || 'true');
+      localStorage.setItem('pending_terms_count', pending_terms_count?.toString() || '0');
+
+      // Check if user has pending compliances
+      if (user_accepted_all_terms === false && pending_terms_count > 0) {
+        // Suppress compliance popup since we're redirecting to compliance page
+        localStorage.setItem('compliance_popup_suppressed', 'true');
+
+        // Redirect to compliance acceptance page
+        toast.info(`You have ${pending_terms_count} pending compliance term${pending_terms_count > 1 ? 's' : ''} to accept.`);
+        router.push('/dnc/agent/terms-acceptance');
+        return;
+      }
+
       // Trigger AuthProvider to re-check authentication state
       if (typeof window !== "undefined" && (window as any).triggerAuthCheck) {
         (window as any).triggerAuthCheck();
@@ -80,6 +110,7 @@ export default function LoginPage() {
       const userRole = response.user.role_code || response.user.role_name;
       if (
         userRole === "organization_admin" ||
+        userRole === "organization_subadmin" ||
         userRole === "admin" ||
         userRole === "Admin"
       ) {
@@ -127,8 +158,8 @@ export default function LoginPage() {
     },
     {
       icon: Shield,
-      title: "Manage DNC Lists",
-      description: "Add phone numbers to your Internal DNC registry individually or in bulk",
+      title: "Manage IDNC Lists",
+      description: "Add phone numbers to your Internal IDNC registry individually or in bulk",
       color: "from-[#FFC20E] to-[#1F56A3]",
       borderColor: "border-[#FFC20E]/20",
     },
@@ -162,7 +193,7 @@ export default function LoginPage() {
             <div className="flex items-center">
               <Image
                 src="/logo.png"
-                alt="DNC Logo"
+                alt="IDNC Logo"
                 width={170}
                 height={90}
                 className="h-28 w-auto"
@@ -191,7 +222,7 @@ export default function LoginPage() {
                   Sign In
                 </h1>
                 <p className="text-sm text-slate-600">
-                  Access your DNC compliance dashboard
+                  Access your IDNC compliance dashboard
                 </p>
               </div>
 
@@ -206,6 +237,7 @@ export default function LoginPage() {
                       <Mail className="h-5 w-5 text-slate-400" />
                     </div>
                     <input
+                      ref={emailRef}
                       id="email"
                       name="email"
                       type="email"
@@ -228,6 +260,7 @@ export default function LoginPage() {
                       <Lock className="h-5 w-5 text-slate-400" />
                     </div>
                     <input
+                      ref={passwordRef}
                       id="password"
                       name="password"
                       type={showPassword ? "text" : "password"}

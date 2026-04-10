@@ -276,10 +276,10 @@ export default function SignupPage() {
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
-      
+
       // Auto-focus on first error field
       const firstErrorField = Object.keys(errors)[0];
-      
+
       // Focus on the appropriate field based on the error
       switch (firstErrorField) {
         case 'firstName':
@@ -298,7 +298,7 @@ export default function SignupPage() {
           // Fallback to email input
           emailInputRef.current?.focus();
       }
-      
+
       return;
     }
 
@@ -311,7 +311,7 @@ export default function SignupPage() {
       const { default: dncAuthService } = await import(
         "@/services/dncAuthService"
       );
-       const organizationId = getOrganizationId();
+      const organizationId = getOrganizationId();
       // Create signup request
       const signupResponse = await dncAuthService.register({
         agentName: `${formData.firstName} ${formData.lastName}`,
@@ -432,11 +432,10 @@ export default function SignupPage() {
                     {/* Resend message */}
                     {resendMessage && (
                       <div
-                        className={`text-sm p-3 rounded-lg text-center ${
-                          resendSuccess
+                        className={`text-sm p-3 rounded-lg text-center ${resendSuccess
                             ? "bg-green-50 border border-green-200 text-green-700"
                             : "bg-red-50 border border-red-200 text-red-700"
-                        }`}
+                          }`}
                       >
                         {resendMessage}
                       </div>
@@ -456,7 +455,7 @@ export default function SignupPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label htmlFor="firstName" className="block text-sm font-medium text-slate-700 mb-2">
-                        First Name
+                        First Name <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -469,11 +468,10 @@ export default function SignupPage() {
                           type="text"
                           value={formData.firstName}
                           onChange={(e) => updateField("firstName", e.target.value)}
-                          className={`block w-full pl-10 pr-3 py-3 border rounded-lg placeholder-slate-400 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent transition-all duration-200 hover:border-slate-400 ${
-                            fieldErrors.firstName
+                          className={`block w-full pl-10 pr-3 py-3 border rounded-lg placeholder-slate-400 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent transition-all duration-200 hover:border-slate-400 ${fieldErrors.firstName
                               ? "border-red-300 bg-red-50"
                               : "border-slate-300"
-                          }`}
+                            }`}
                           placeholder="John"
                         />
                       </div>
@@ -487,7 +485,7 @@ export default function SignupPage() {
 
                     <div>
                       <label htmlFor="lastName" className="block text-sm font-medium text-slate-700 mb-2">
-                        Last Name
+                        Last Name <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -500,11 +498,10 @@ export default function SignupPage() {
                           type="text"
                           value={formData.lastName}
                           onChange={(e) => updateField("lastName", e.target.value)}
-                          className={`block w-full pl-10 pr-3 py-3 border rounded-lg placeholder-slate-400 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent transition-all duration-200 hover:border-slate-400 ${
-                            fieldErrors.lastName
+                          className={`block w-full pl-10 pr-3 py-3 border rounded-lg placeholder-slate-400 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent transition-all duration-200 hover:border-slate-400 ${fieldErrors.lastName
                               ? "border-red-300 bg-red-50"
                               : "border-slate-300"
-                          }`}
+                            }`}
                           placeholder="Doe"
                         />
                       </div>
@@ -520,7 +517,7 @@ export default function SignupPage() {
                   {/* Email Field */}
                   <div>
                     <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">
-                      Email Address
+                      Email Address <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -533,11 +530,10 @@ export default function SignupPage() {
                         type="email"
                         value={formData.email}
                         onChange={(e) => updateField("email", e.target.value)}
-                        className={`block w-full pl-10 pr-10 py-3 border rounded-lg placeholder-slate-400 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent transition-all duration-200 hover:border-slate-400 ${
-                          fieldErrors.email || domainValidationError
+                        className={`block w-full pl-10 pr-10 py-3 border rounded-lg placeholder-slate-400 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent transition-all duration-200 hover:border-slate-400 ${fieldErrors.email || domainValidationError
                             ? "border-red-300 bg-red-50"
                             : "border-slate-300"
-                        }`}
+                          }`}
                         placeholder="john@example.com"
                       />
                       {domainValidationLoading && (
@@ -563,7 +559,7 @@ export default function SignupPage() {
                   {/* Phone Field */}
                   <div>
                     <label htmlFor="phone" className="block text-sm font-medium text-slate-700 mb-2">
-                      Phone Number
+                      Phone Number <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -576,11 +572,10 @@ export default function SignupPage() {
                         type="tel"
                         value={formData.phone}
                         onChange={(e) => updateField("phone", e.target.value)}
-                        className={`block w-full pl-10 pr-3 py-3 border rounded-lg placeholder-slate-400 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent transition-all duration-200 hover:border-slate-400 ${
-                          fieldErrors.phone
+                        className={`block w-full pl-10 pr-3 py-3 border rounded-lg placeholder-slate-400 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent transition-all duration-200 hover:border-slate-400 ${fieldErrors.phone
                             ? "border-red-300 bg-red-50"
                             : "border-slate-300"
-                        }`}
+                          }`}
                         placeholder="+1234567890"
                       />
                     </div>

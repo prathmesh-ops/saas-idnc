@@ -29,6 +29,7 @@ interface GlobalFilterProps {
   onFiltersChange: (filters: GlobalFilterState) => void;
   availableAgents?: Array<{ id: string; name: string }>;
   showAgentFilter?: boolean;
+  showDateFilter?: boolean;
   showStatusFilter?: boolean;
   showActivityTypeFilter?: boolean;
   statusOptions?: Array<{ value: string; label: string }>;
@@ -44,12 +45,13 @@ export function GlobalFilter({
   onFiltersChange,
   availableAgents = [],
   showAgentFilter = true,
+  showDateFilter = true,
   showStatusFilter = true,
   showActivityTypeFilter = true,
   statusOptions = [
-    { value: "all", label: "All Status" },
-    { value: "active", label: "Active" },
-    { value: "inactive", label: "Inactive" },
+    { value: "all", label: "ALL STATUS" },
+    { value: "active", label: "ACTIVE" },
+    { value: "inactive", label: "INACTIVE" },
   ],
   activityTypeOptions = [
     { value: "all", label: "All Types" },
@@ -85,16 +87,16 @@ export function GlobalFilter({
     const emailPattern = /^[\w\.-]+@[\w\.-]+\.[a-zA-Z]{2,}$/;
     const namePattern = /^[a-zA-Z\s\-\.']+$/;
     const generalPattern = /^[\w\s\-\.@]+$/;
-    
+
     // For phone numbers, also accept plain digits (without hyphens)
     const plainDigitsPattern = /^[\d]+$/;
-    
-    return value === '' || 
-           phonePattern.test(value) || 
-           plainDigitsPattern.test(value) || 
-           emailPattern.test(value) || 
-           namePattern.test(value) || 
-           generalPattern.test(value);
+
+    return value === '' ||
+      phonePattern.test(value) ||
+      plainDigitsPattern.test(value) ||
+      emailPattern.test(value) ||
+      namePattern.test(value) ||
+      generalPattern.test(value);
   };
 
   const handleStartDateChange = (value: string) => {
@@ -188,6 +190,7 @@ export function GlobalFilter({
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Search */}
         <SearchFilter
+          value={filters.search || ""}
           onSearchChange={(value) => {
             // Pass all search queries as unified 'search' parameter
             let processedValue = value;
@@ -198,42 +201,46 @@ export function GlobalFilter({
           }}
         />
 
-        {/* Start Date */}
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5" />
-            Start Date
-          </label>
-          <div className="relative group">
-            <Input
-              type="date"
-              value={filters.startDate || ""}
-              onChange={(e) => handleStartDateChange(e.target.value)}
-              max={new Date().toISOString().split("T")[0]}
-              placeholder="Start Date"
-              className="bg-background hover:border-primary/50 focus:border-primary transition-all"
-            />
-          </div>
-        </div>
+        {showDateFilter && (
+          <>
+            {/* Start Date */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5" />
+                Start Date
+              </label>
+              <div className="relative group">
+                <Input
+                  type="date"
+                  value={filters.startDate || ""}
+                  onChange={(e) => handleStartDateChange(e.target.value)}
+                  max={new Date().toISOString().split("T")[0] && filters.endDate}
+                  placeholder="Start Date"
+                  className="bg-background hover:border-primary/50 focus:border-primary transition-all"
+                />
+              </div>
+            </div>
 
-        {/* End Date */}
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5" />
-            End Date
-          </label>
-          <div className="relative group">
-            <Input
-              type="date"
-              value={filters.endDate || ""}
-              onChange={(e) => handleEndDateChange(e.target.value)}
-              max={new Date().toISOString().split("T")[0] }
-              min={filters.startDate || ""}
-              placeholder="End Date"
-              className="bg-background hover:border-primary/50 focus:border-primary transition-all"
-            />
-          </div>
-        </div>
+            {/* End Date */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5" />
+                End Date
+              </label>
+              <div className="relative group">
+                <Input
+                  type="date"
+                  value={filters.endDate || ""}
+                  onChange={(e) => handleEndDateChange(e.target.value)}
+                  max={new Date().toISOString().split("T")[0]}
+                  min={filters.startDate || ""}
+                  placeholder="End Date"
+                  className="bg-background hover:border-primary/50 focus:border-primary transition-all"
+                />
+              </div>
+            </div>
+          </>
+        )}
 
         {/* Agent Filter */}
         {showAgentFilter && (

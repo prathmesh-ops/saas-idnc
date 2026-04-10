@@ -29,13 +29,16 @@ import { generateVerificationPageSchema } from "@/lib/jsonld";
 import * as XLSX from "xlsx";
 import { usePermissions } from "@/contexts/PermissionContext";
 import { AreaCodeDisclaimer } from "@/components/dnc/AreaCodeDisclaimer";
+import { useComplianceGuard } from "@/hooks/useComplianceGuard";
+import { RemovalRequestForm } from "@/components/dnc/RemovalRequestForm";
+import authService from "@/services/authService";
 
 interface VerificationResult {
   phone_number: string;
-  status: "Available To Call" | "Not Available To Call";
+  status: "Available To Call" | "Not Available To Call" | "Not Supported Area Code";
   in_idnc: boolean;
   in_national_dnc: boolean;
-  areaCodeSupported?: boolean;
+  isAreaCodeSupported?: boolean;
   checked_at?: string;
   entry?: {
     id: string;
@@ -53,19 +56,28 @@ interface VerificationResult {
     isInNationalDnc: boolean;
     verifiedAt: string;
     collectionUsed: string;
-    listingDate?:string;
+    listingDate?: string;
   };
 }
 
 export default function VerifyPage() {
+  // Enforce compliance check - redirect if pending compliances
+  useComplianceGuard();
+
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, loading: permissionsLoading } = usePermissions();
+
+  const canVerify = hasPermission("dnc_verification", "verify");
+  const canBulkVerify = hasPermission("dnc_verification", "bulk_verify");
 
   const [activeView, setActiveView] = useState("verify");
   const [phoneNumbers, setPhoneNumbers] = useState<string[]>([""]);
   const [showAddToIdnc, setShowAddToIdnc] = useState(false);
   const [selectedNumber, setSelectedNumber] = useState<string>("");
+  const [removalRequestOpen, setRemovalRequestOpen] = useState(false);
+  const [selectedEntryForRemoval, setSelectedEntryForRemoval] = useState<any>(null);
+  const [submittingRemovalRequest, setSubmittingRemovalRequest] = useState(false);
   const [phoneErrors, setPhoneErrors] = useState<string[]>([""]);
   const [acknowledged, setAcknowledged] = useState(false);
   const [showReminder, setShowReminder] = useState(false);
@@ -77,7 +89,7 @@ export default function VerifyPage() {
   const [isVerifying, setIsVerifying] = useState(false);
   const [results, setResults] = useState<VerificationResult[]>([]);
   const [filterStatus, setFilterStatus] = useState<
-    "all" | "Available To Call" | "Not Available To Call"
+    "all" | "Available To Call" | "Not Available To Call" | "Not Supported Area Code"
   >("all");
   const [showConfirmationModal, setShowConfirmationModal] = useState(false);
   const [confirmationType, setConfirmationType] = useState<
@@ -107,6 +119,20 @@ export default function VerifyPage() {
       setPhoneErrors([""]);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    if (permissionsLoading) return;
+
+    if (!canVerify) {
+      router.replace("/dnc/agent/no-access");
+      return;
+    }
+
+    const mode = searchParams.get("mode");
+    if (mode === "bulk" && !canBulkVerify) {
+      router.replace("/dnc/agent/no-access");
+    }
+  }, [canBulkVerify, canVerify, permissionsLoading, router, searchParams]);
 
   // Generate JSON-LD schemas
   const verificationSchemas = generateVerificationPageSchema(subdomain);
@@ -240,134 +266,6 @@ export default function VerifyPage() {
     setConfirmationTerms(false);
     setShowConfirmationModal(true);
     return;
-
-    // Check network connectivity first (Bug #8)
-    if (!navigator.onLine) {
-      toast.error(
-        "No internet connection. Please check your network and try again."
-      );
-      return;
-    }
-
-    // Validate all phone numbers before submission
-    const newErrors = [...phoneErrors];
-    let hasErrors = false;
-
-    phoneNumbers.forEach((number, index) => {
-      if (number.trim() && !validatePhone(number)) {
-        const digitsOnly = number.replace(/\D/g, "");
-        if (digitsOnly.length < 10) {
-          newErrors[index] = "Phone number must be at least 10 digits";
-        } else if (digitsOnly.length > 15) {
-          newErrors[index] = "Phone number cannot exceed 15 digits";
-        } else {
-          newErrors[index] = "Invalid phone number format";
-        }
-        hasErrors = true;
-      } else if (number.trim() && number.replace(/\D/g, "").length === 10) {
-        const digits = number.replace(/\D/g, "");
-        if (
-          digits === "0000000000" ||
-          digits === "1111111111" ||
-          digits === "2222222222" ||
-          digits === "3333333333" ||
-          digits === "4444444444" ||
-          digits === "5555555555" ||
-          digits === "6666666666" ||
-          digits === "7777777777" ||
-          digits === "8888888888" ||
-          digits === "9999999999"
-        ) {
-          newErrors[index] = "Please enter a valid phone number";
-          hasErrors = true;
-        } else {
-          newErrors[index] = "";
-        }
-      }
-    });
-
-    if (hasErrors) {
-      setPhoneErrors(newErrors);
-      toast.error("Please fix the errors before submitting");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      // Get valid phone numbers
-      const validNumbers = phoneNumbers
-        .map((number, index) => {
-          const trimmedNumber = number.trim();
-          return trimmedNumber && validatePhone(trimmedNumber) && !phoneErrors[index]
-            ? trimmedNumber
-            : null;
-        })
-        .filter(Boolean) as string[];
-
-      if (validNumbers.length === 0) {
-        toast.error("Please enter at least one valid phone number");
-        return;
-      }
-
-      // Check for duplicates and keep only unique numbers
-      const uniqueNumbers = Array.from(new Set(validNumbers));
-      if (uniqueNumbers.length !== validNumbers.length) {
-        toast.warning("Duplicate phone numbers detected and removed");
-      }
-
-      // Validate phone number format
-      for (let i = 0; i < uniqueNumbers.length; i++) {
-        if (!validatePhone(uniqueNumbers[i])) {
-          throw new Error(
-            `Phone number ${i + 1} must be a valid phone number (10-15 digits)`
-          );
-        }
-      }
-
-      // Call API for each phone number (using unique numbers only)
-      const verificationPromises: any = uniqueNumbers.map(
-        async (phoneNumber) => {
-          try {
-            const response = await api.get(`/dnc/check/${phoneNumber}`);
-            return {
-              phone_number: phoneNumber,
-              status: (response.data.isInAnyDnc
-                ? "Not Available To Call"
-                : "Available To Call") as
-                | "Available To Call"
-                | "Not Available To Call",
-              in_idnc: response.data.isInInternalDnc || false,
-              in_national_dnc: response.data.isInNationalDnc || false,
-              areaCodeSupported: response.data.areaCodeSupported || false,
-              checked_at: new Date().toISOString(),
-              entry: response.data.internalDncEntry || null,
-              nationalDncInfo: response.data.nationalDncInfo || null,
-            };
-          } catch (error) {
-            return {
-              phone_number: phoneNumber,
-              status: "Available To Call" as const,
-              in_idnc: false,
-              in_national_dnc: false,
-              areaCodeSupported: false,
-              checked_at: new Date().toISOString(),
-              entry: null,
-              nationalDncInfo: null,
-            };
-          }
-        }
-      );
-
-      const verificationResults = await Promise.all(verificationPromises);
-      setResults(verificationResults);
-      toast.success(`Verified ${verificationResults.length} phone numbers`);
-    } catch (err: any) {
-      const errorMessage =
-        err.response?.data?.message || err.message || "Verification failed";
-      toast.error(errorMessage);
-    } finally {
-      setLoading(false);
-    }
   };
 
   const handleDrag = (e: React.DragEvent) => {
@@ -473,6 +371,11 @@ export default function VerifyPage() {
   };
 
   const handleBulkVerify = async () => {
+    if (!canBulkVerify) {
+      toast.error("You don't have permission to bulk verify.");
+      return;
+    }
+
     if (parsedNumbers.length === 0) {
       toast.error("No phone numbers to verify");
       return;
@@ -492,65 +395,6 @@ export default function VerifyPage() {
     setConfirmationTerms(false);
     setShowConfirmationModal(true);
     return;
-    if (!navigator.onLine) {
-      toast.error(
-        "No internet connection. Please check your network and try again."
-      );
-      return;
-    }
-
-    if (!acknowledged && parsedNumbers.length > 0) {
-      // Close drawer first, then show reminder
-      setShowBulkUpload(false);
-      setShowReminder(true);
-      return;
-    } else if (!acknowledged) {
-      // If no numbers parsed, just set acknowledged to true
-      setAcknowledged(true);
-    }
-
-    setIsVerifying(true);
-    setLoading(true);
-    try {
-      // Call bulk verify API
-      const response = await api.post("/dnc/bulk/verify", {
-        phoneNumbers: parsedNumbers,
-      });
-
-      if (response.success && response.data) {
-        // Transform API response to match our VerificationResult interface
-        const transformedResults: VerificationResult[] =
-          response.data.results.map((result: any) => ({
-            phone_number: result.phoneNumber,
-            status: (result.isInDnc
-              ? "Not Available To Call"
-              : "Available To Call") as
-              | "Available To Call"
-              | "Not Available To Call",
-            in_idnc: result.isInInternalDnc || false,
-            in_national_dnc: result.isInNationalDnc || false,
-            checked_at: new Date().toISOString(),
-            entry: result.internalDncEntry || null,
-            nationalDncInfo: {
-              phoneNumber: result.phoneNumber,
-              isInNationalDnc: result.isInNationalDnc || false,
-              verifiedAt: new Date().toISOString(),
-              collectionUsed: result.collectionUsed || "unknown",
-            },
-          }));
-
-        setResults(transformedResults);
-        toast.success(`Verified ${response.data.totalChecked} phone numbers`);
-        setShowBulkUpload(false);
-        setCsvFile(null);
-        setParsedNumbers([]);
-      }
-    } catch (err: any) {
-      toast.error(err.message || "Failed to verify numbers");
-    } finally {
-      setLoading(false);
-      setIsVerifying(false);
-    }
   };
 
   const handleCancelBulkUpload = () => {
@@ -613,16 +457,22 @@ export default function VerifyPage() {
         async (phoneNumber) => {
           try {
             const response = await api.get(`/dnc/check/${phoneNumber}`);
+            console.log(response.data,"response.data");
             return {
               phone_number: phoneNumber,
-              status: (response.data.isInAnyDnc
-                ? "Not Available To Call"
-                : "Available To Call") as
+              status: (
+                !response.data.isAreaCodeSupported && !response.data.isInAnyDnc
+                  ? "Not Supported Area Code"
+                  : !response.data.isInAnyDnc
+                    ? "Not Available To Call"
+                    : "Available To Call"
+              ) as
                 | "Available To Call"
-                | "Not Available To Call",
+                | "Not Available To Call"
+                | "Not Supported Area Code",
               in_idnc: response.data.isInInternalDnc || false,
               in_national_dnc: response.data.isInNationalDnc || false,
-              areaCodeSupported: response.data.areaCodeSupported || false,
+              isAreaCodeSupported: response.data.isAreaCodeSupported ?? (response.data.areaCodeSupported || false),
               checked_at: new Date().toISOString(),
               entry: response.data.internalDncEntry || null,
               nationalDncInfo: response.data.nationalDncInfo || null,
@@ -633,7 +483,7 @@ export default function VerifyPage() {
               status: "Available To Call" as const,
               in_idnc: false,
               in_national_dnc: false,
-              areaCodeSupported: false,
+              isAreaCodeSupported: false,
               checked_at: new Date().toISOString(),
               entry: null,
               nationalDncInfo: null,
@@ -693,6 +543,13 @@ export default function VerifyPage() {
     remarks: string;
     status: string;
   }) => {
+    if (!hasPermission("dnc_entries", "create")) {
+      toast.error("You don't have permission to add entries.");
+      setShowAddToIdnc(false);
+      setSelectedNumber("");
+      return;
+    }
+
     try {
       setLoading(true);
       const response = await api.post("/dnc/entries", formData);
@@ -707,14 +564,19 @@ export default function VerifyPage() {
         if (verifyResponse.data) {
           const updatedResult: VerificationResult = {
             phone_number: formData.phone_1,
-            status: (verifyResponse.data.isInAnyDnc
-              ? "Not Available To Call"
-              : "Available To Call") as
+            status: (
+              !verifyResponse.data.isAreaCodeSupported && !verifyResponse.data.isInAnyDnc
+                ? "Not Supported Area Code"
+                : !verifyResponse.data.isInAnyDnc
+                  ? "Not Available To Call"
+                  : "Available To Call"
+            ) as
               | "Available To Call"
-              | "Not Available To Call",
+              | "Not Available To Call"
+              | "Not Supported Area Code",
             in_idnc: verifyResponse.data.isInInternalDnc || false,
             in_national_dnc: verifyResponse.data.isInNationalDnc || false,
-            areaCodeSupported: verifyResponse.data.areaCodeSupported || false,
+            isAreaCodeSupported: verifyResponse.data.isAreaCodeSupported ?? (verifyResponse.data.areaCodeSupported || false),
             checked_at: new Date().toISOString(),
             entry: verifyResponse.data.internalDncEntry || null,
             nationalDncInfo: verifyResponse.data.nationalDncInfo || null,
@@ -736,6 +598,77 @@ export default function VerifyPage() {
       toast.error(errorMessage);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRemovalRequest = (phoneNumber: string, entry?: any) => {
+    if (!hasPermission("dnc_entries", "delete")) {
+      toast.error("You don't have permission to request removal.");
+      return;
+    }
+
+    setSelectedEntryForRemoval(entry);
+    setRemovalRequestOpen(true);
+  };
+
+  const handleRemovalRequestSubmit = async (requestData: any) => {
+    if (!selectedEntryForRemoval) return;
+
+    if (!hasPermission("dnc_entries", "delete")) {
+      toast.error("You don't have permission to request removal.");
+      setRemovalRequestOpen(false);
+      setSelectedEntryForRemoval(null);
+      return;
+    }
+
+    setSubmittingRemovalRequest(true);
+
+    try {
+      toast.success('Removal request submitted successfully. Admin will review it shortly.');
+      setRemovalRequestOpen(false);
+      setSelectedEntryForRemoval(null);
+
+      // Re-verify only the submitted phone number to update its result
+      const phoneNumber = requestData.internal_dnc_id ? 
+        selectedEntryForRemoval.phone_number : 
+        requestData.phoneNumber || selectedNumber;
+      
+      if (phoneNumber) {
+        const verifyResponse = await api.get(`/dnc/check/${phoneNumber}`);
+        if (verifyResponse.data) {
+          const updatedResult: VerificationResult = {
+            phone_number: phoneNumber,
+            status: (
+              !verifyResponse.data.isAreaCodeSupported && !verifyResponse.data.isInAnyDnc
+                ? "Not Supported Area Code"
+                : !verifyResponse.data.isInAnyDnc
+                  ? "Not Available To Call"
+                  : "Available To Call"
+            ) as
+              | "Available To Call"
+              | "Not Available To Call"
+              | "Not Supported Area Code",
+            in_idnc: verifyResponse.data.isInInternalDnc || false,
+            in_national_dnc: verifyResponse.data.isInNationalDnc || false,
+            isAreaCodeSupported: verifyResponse.data.isAreaCodeSupported ?? (verifyResponse.data.areaCodeSupported || false),
+            checked_at: new Date().toISOString(),
+            entry: verifyResponse.data.internalDncEntry || null,
+            nationalDncInfo: verifyResponse.data.nationalDncInfo || null,
+          };
+
+          // Update only the specific phone number in the results array
+          setResults((prevResults) =>
+            prevResults.map((r) =>
+              r.phone_number === phoneNumber ? updatedResult : r
+            )
+          );
+        }
+      }
+    } catch (error: any) {
+      console.error('Failed to submit removal request:', error);
+      toast.error(error?.response?.data?.message || 'Failed to submit removal request');
+    } finally {
+      setSubmittingRemovalRequest(false);
     }
   };
 
@@ -817,9 +750,8 @@ export default function VerifyPage() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `verification_results_${
-        new Date().toISOString().split("T")[0]
-      }.xlsx`;
+      a.download = `verification_results_${new Date().toISOString().split("T")[0]
+        }.xlsx`;
       a.click();
       window.URL.revokeObjectURL(url);
 
@@ -852,16 +784,15 @@ export default function VerifyPage() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `verification_results_${
-        new Date().toISOString().split("T")[0]
-      }.csv`;
+      a.download = `verification_results_${new Date().toISOString().split("T")[0]
+        }.csv`;
       a.click();
       window.URL.revokeObjectURL(url);
 
       toast.success("Results exported as CSV");
     }
   };
-
+  console.log(results,"results")
   const filteredResults = results.filter((r) => {
     if (filterStatus === "all") return true;
     return r.status === filterStatus;
@@ -902,7 +833,7 @@ export default function VerifyPage() {
                 </div>
               </div>
 
-            {hasPermission("dnc_verification", "bulk_verify") &&  <Button
+              {hasPermission("dnc_verification", "bulk_verify") && <Button
                 onClick={() => setShowBulkUpload(true)}
                 className="gap-2 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white px-5 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
               >
@@ -957,11 +888,10 @@ export default function VerifyPage() {
                       onChange={(e) => updatePhoneNumber(index, e.target.value)}
                       placeholder="XXX-XXX-XXXX"
                       maxLength={12}
-                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none text-base font-mono transition-all duration-200 bg-white ${
-                        phoneErrors[index]
-                          ? "border-red-300 hover:border-red-400 focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
-                          : "border-gray-200 hover:border-gray-300 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
-                      }`}
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none text-base font-mono transition-all duration-200 bg-white ${phoneErrors[index]
+                        ? "border-red-300 hover:border-red-400 focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
+                        : "border-gray-200 hover:border-gray-300 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                        }`}
                     />
                     {phoneErrors[index] && (
                       <div className="mt-2 flex items-center gap-2 text-red-600 text-sm">
@@ -1241,6 +1171,19 @@ export default function VerifyPage() {
                         <CheckCircle className="h-4 w-4" />
                         Available
                       </Button>
+                      <Button
+                        onClick={() => setFilterStatus("Not Supported Area Code")}
+                        variant={
+                          filterStatus === "Not Supported Area Code"
+                            ? "default"
+                            : "ghost"
+                        }
+                        size="sm"
+                        className="gap-2 px-4 py-2 rounded-lg transition-colors"
+                      >
+                        <AlertCircle className="h-4 w-4" />
+                        Not Supported
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -1250,204 +1193,284 @@ export default function VerifyPage() {
               {filteredResults.length > 0 ? (
                 <>
                   {/* Area Code Disclaimer - Show if any results have unsupported area codes */}
-                  {results.some(r => r.areaCodeSupported === false) && (
+                  {results.some(r => r.isAreaCodeSupported === false) && (
                     <div className="mb-6">
-                      <AreaCodeDisclaimer 
+                      <AreaCodeDisclaimer
                         phoneNumber={
-                          results.filter(r => r.areaCodeSupported === false).length === 1
-                            ? results.find(r => r.areaCodeSupported === false)?.phone_number
+                          results.filter(r => r.isAreaCodeSupported === false).length === 1
+                            ? results.find(r => r.isAreaCodeSupported === false)?.phone_number
                             : undefined
                         }
                       />
-                      {results.filter(r => r.areaCodeSupported === false).length > 1 && (
+                      {results.filter(r => r.isAreaCodeSupported === false).length > 1 && (
                         <p className="mt-2 text-sm text-amber-700 px-4">
-                          {results.filter(r => r.areaCodeSupported === false).length} numbers have unsupported area codes
+                          {results.filter(r => r.isAreaCodeSupported === false).length} numbers have unsupported area codes
                         </p>
                       )}
                     </div>
                   )}
-                  
-                  <div className="bg-white border border-gray-200 rounded-xl shadow-sm">
-                  <div className="divide-y divide-gray-100">
-                    {filteredResults.map((result, index) => (
-                      <div
-                        key={index}
-                        className="p-4 hover:bg-gray-50 transition-colors duration-150"
-                      >
-                        <div className="flex items-center gap-3">
-                          {/* Compact Status Icon */}
-                          <div
-                            className={`p-2 rounded-lg flex-shrink-0 ${
-                              result.status === "Available To Call"
-                                ? "bg-emerald-100 text-emerald-600"
-                                : "bg-red-100 text-red-600"
-                            }`}
-                          >
-                            <Phone className="h-4 w-4" />
-                          </div>
 
-                          {/* Main Content */}
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between mb-2">
-                              <div className="flex items-center gap-3">
-                                <span className="text-lg font-mono font-semibold text-gray-900">
-                                  {result.phone_number}
-                                </span>
-                                <span
-                                  className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${
-                                    result.status === "Available To Call"
-                                      ? "bg-emerald-100 text-emerald-700"
-                                      : "bg-red-100 text-red-700"
+                  <div className="bg-white border border-gray-200 rounded-xl shadow-sm">
+                    <div className="divide-y divide-gray-100">
+                      {filteredResults.map((result, index) => {
+                        console.log(!result.in_idnc, !result.in_national_dnc, result.isAreaCodeSupported, ">>>>>>")
+                        return (
+                          <div
+                            key={index}
+                            className="p-4 hover:bg-gray-50 transition-colors duration-150"
+                          >
+                            <div className="flex items-center gap-3">
+                              {/* Compact Status Icon */}
+                              <div
+                                className={`p-2 rounded-lg flex-shrink-0 ${
+                                  (result.status === "Available To Call" && result.isAreaCodeSupported !== false)
+                                    ? "bg-emerald-100 text-emerald-600"
+                                    : result.status === "Not Supported Area Code"
+                                      ? "bg-amber-100 text-amber-600"
+                                      : "bg-red-100 text-red-600"
                                   }`}
-                                >
-                                  {result.status === "Available To Call"
-                                    ? "Available"
-                                    : "Not Available"}
-                                </span>
+                              >
+                                <Phone className="h-4 w-4" />
                               </div>
 
-                              {/* Compact Status Badges */}
-                              <div className="flex gap-1">
+                              {/* Main Content */}
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center justify-between mb-2">
+                                  <div className="flex items-center gap-3">
+                                    <span className="text-lg font-mono font-semibold text-gray-900">
+                                      {result.phone_number}
+                                    </span>
+                                    <span
+                                      className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${
+                                        (result.status === "Available To Call" && result.isAreaCodeSupported !== false)
+                                          ? "bg-emerald-100 text-emerald-700"
+                                          : result.status === "Not Supported Area Code"
+                                            ? "bg-amber-100 text-amber-700"
+                                            : "bg-red-100 text-red-700"
+                                        }`}
+                                    >
+                                      {(result.status === "Available To Call" && result.isAreaCodeSupported !== false)
+                                        ? "Available"
+                                        : result.status === "Not Supported Area Code"
+                                          ? "Not Supported Area Code"
+                                          : "Not Available"}
+                                    </span>
+                                  </div>
+
+                                  {/* Compact Status Badges */}
+                                  <div className="flex gap-1">
+                                    {result.in_idnc && (
+                                      <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-red-500 text-white border-2 border-red-600 shadow-sm">
+                                        <AlertCircle className="w-3 h-3 mr-1" />
+                                        DO NOT CALL
+                                      </span>
+                                    )}
+                                    {result.in_national_dnc && (
+                                      <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-red-600 text-white border-2 border-red-700 shadow-sm">
+                                        <AlertCircle className="w-3 h-3 mr-1" />
+                                        RESTRICTED – DNC
+                                      </span>
+                                    )}
+                                    {!result.in_idnc && !result.in_national_dnc && result.isAreaCodeSupported !== false && (
+                                      <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-700 border border-green-200">
+                                        Available to Call
+                                      </span>
+                                    )}
+                                    {!result.in_idnc && !result.in_national_dnc && result.isAreaCodeSupported === false && (
+                                      <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-amber-500 text-white border-2 border-amber-600 shadow-sm">
+                                        <AlertCircle className="w-3 h-3 mr-1" />
+                                        UNSUPPORTED AREA CODE
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {/* Compact Entry Details */}
+                                {(result.entry || (result.in_national_dnc && result.nationalDncInfo)) && (
+                                  <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50/60 p-3">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                                      {/* Internal DNC Details */}
+                                      {result.entry && (
+                                        <>
+                                          <div className="flex items-center gap-2">
+                                            <span className="font-medium text-gray-600">Name:</span>
+                                            <span className="text-gray-900 truncate">
+                                              {result.entry.consumer_first_name}{" "}
+                                              {result.entry.consumer_last_name}
+                                            </span>
+                                          </div>
+                                          {result.entry.phone_2 && (
+                                            <div className="flex items-center gap-2">
+                                              <span className="font-medium text-gray-600">Phone 2:</span>
+                                              <span className="text-gray-900 font-mono">
+                                                {result.entry.phone_2}
+                                              </span>
+                                            </div>
+                                          )}
+                                          {result.entry.address && (
+                                            <div className="md:col-span-2 flex items-center gap-2">
+                                              <span className="font-medium text-gray-600">Address:</span>
+                                              <span className="text-gray-900 truncate">
+                                                {result.entry.address}
+                                              </span>
+                                            </div>
+                                          )}
+                                          {result.entry.remarks && (
+                                            <div className="md:col-span-2 flex items-center gap-2">
+                                              <span className="font-medium text-gray-600">Remarks:</span>
+                                              <span className="text-gray-900 truncate">
+                                                {result.entry.remarks}
+                                              </span>
+                                            </div>
+                                          )}
+                                          <div className="flex items-center gap-2">
+                                            <span className="font-medium text-gray-600">Added:</span>
+                                            <span className="text-gray-900">
+                                              {new Date(result.entry.created_at).toLocaleDateString()}
+                                            </span>
+                                          </div>
+                                          <div className="flex items-center gap-2">
+                                            <span className="font-medium text-gray-600">Status:</span>
+                                            {result.entry.status === "active" && result.in_idnc && (
+                                              <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-red-500 text-white border-2 border-red-600 shadow-sm">
+                                                <AlertCircle className="w-3 h-3 mr-1" />
+                                                DO NOT CALL
+                                              </span>
+                                            )}
+                                            {result.entry.status === "active" && !result.in_idnc && (
+                                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-green-100 text-green-700 border border-green-200">
+                                                {result.entry.status}
+                                              </span>
+                                            )}
+                                            {result.entry.status !== "active" && (
+                                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200">
+                                                {result.entry.status}
+                                              </span>
+                                            )}
+                                          </div>
+                                        </>
+                                      )}
+
+                                      {/* National DNC Details */}
+                                      {result.in_national_dnc && result.nationalDncInfo && (
+                                        <>
+                                          <div className="flex items-center gap-2">
+                                            <span className="font-medium text-gray-600">Verified:</span>
+                                            <span className="text-gray-900">
+                                              {result.nationalDncInfo.verifiedAt
+                                                ? new Date(result.nationalDncInfo.verifiedAt).toLocaleDateString()
+                                                : "Not available to call"}
+                                            </span>
+                                          </div>
+                                          {result.nationalDncInfo.listingDate && (
+                                            <div className="flex items-center gap-2">
+                                              <span className="font-medium text-gray-600">Listed:</span>
+                                              <span className="text-gray-900">
+                                                {new Date(result.nationalDncInfo.listingDate).toLocaleDateString()}
+                                              </span>
+                                            </div>
+                                          )}
+                                        </>
+                                      )}
+                                    </div>
+                                  </div>
+                                )}
+                                {!result.in_idnc && !result.in_national_dnc && result.isAreaCodeSupported === false && (
+                                  <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50/50 p-3">
+                                    <div className="min-w-0">
+                                      <div className="text-xs font-medium text-blue-900">
+                                        Not in IDNC
+                                      </div>
+                                      <div className="text-xs text-blue-700 truncate">
+                                        Add this number to Internal DNC registry.
+                                      </div>
+                                    </div>
+                                    <Button
+                                      onClick={() =>
+                                        handleAddToIdnc(result.phone_number)
+                                      }
+                                      size="sm"
+                                      className="h-8 px-3 gap-2 bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                                    >
+                                      <Plus className="h-3 w-3" />
+                                      Add to IDNC
+                                    </Button>
+                                  </div>
+                                )}
+                                {/* Available to Call banner for numbers NOT in area code 480 */}
+                                {result.status === "Available To Call" && !result.in_idnc && !result.in_national_dnc && result.isAreaCodeSupported === true && (
+                                  <div className="mt-3 flex items-center gap-3 rounded-lg border border-emerald-300 bg-gradient-to-r from-emerald-50 to-green-50 p-3 shadow-sm">
+                                    <div className="p-1.5 bg-emerald-100 rounded-lg flex-shrink-0">
+                                      <CheckCircle className="h-4 w-4 text-emerald-600" />
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                      <div className="text-xs font-semibold text-emerald-800">
+                                        Available to Call
+                                      </div>
+                                      <div className="text-xs text-emerald-700">
+                                        This number is not in fed DNC area code <span className="font-medium text-gray-900">{result?.phone_number.split("-")[0]}</span>.
+                                      </div>
+                                    </div>
+                                    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-sm flex-shrink-0">
+                                      Available
+                                    </span>
+                                  </div>
+                                )}
+
+                                {/* Add to IDNC Button - Only for Available To Call numbers not in IDNC and with supported area codes */}
+                                {result.status === "Available To Call" && !result.in_idnc && result.isAreaCodeSupported !== false && (
+                                  <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50/50 p-3">
+                                    <div className="min-w-0">
+                                      <div className="text-xs font-medium text-blue-900">
+                                        Not in IDNC
+                                      </div>
+                                      <div className="text-xs text-blue-700 truncate">
+                                        Add this number to Internal DNC registry.
+                                      </div>
+                                    </div>
+                                    <Button
+                                      onClick={() =>
+                                        handleAddToIdnc(result.phone_number)
+                                      }
+                                      size="sm"
+                                      className="h-8 px-3 gap-2 bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                                    >
+                                      <Plus className="h-3 w-3" />
+                                      Add to IDNC
+                                    </Button>
+                                  </div>
+                                )}
+
+                                {/* Removal Request Button - Only for numbers in Internal DNC */}
                                 {result.in_idnc && (
-                                  <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-red-500 text-white border-2 border-red-600 shadow-sm">
-                                    <AlertCircle className="w-3 h-3 mr-1" />
-                                    DO NOT CALL
-                                  </span>
-                                )}
-                                {result.in_national_dnc && (
-                                  <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-red-600 text-white border-2 border-red-700 shadow-sm">
-                                    <AlertCircle className="w-3 h-3 mr-1" />
-                                    RESTRICTED – DNC
-                                  </span>
-                                )}
-                                {!result.in_idnc && !result.in_national_dnc && (
-                                  <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-700 border border-green-200">
-                                    Available to Call
-                                  </span>
+                                  <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-orange-200 bg-orange-50/50 p-3">
+                                    <div className="min-w-0">
+                                      <div className="text-xs font-medium text-orange-900">
+                                        Removal Request
+                                      </div>
+                                      <div className="text-xs text-orange-700 truncate">
+                                        Request removal from Internal DNC registry.
+                                      </div>
+                                    </div>
+                                    <Button
+                                      onClick={() =>
+                                        handleRemovalRequest(result.phone_number, result.entry)
+                                      }
+                                      size="sm"
+                                      className="h-8 px-3 gap-2 bg-orange-600 hover:bg-orange-700 text-white shadow-sm"
+                                    >
+                                      <X className="h-3 w-3" />
+                                      Request Removal
+                                    </Button>
+                                  </div>
                                 )}
                               </div>
                             </div>
-
-                            {/* Compact Entry Details */}
-                            {(result.entry || (result.in_national_dnc && result.nationalDncInfo)) && (
-                              <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50/60 p-3">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
-                                  {/* Internal DNC Details */}
-                                  {result.entry && (
-                                    <>
-                                      <div className="flex items-center gap-2">
-                                        <span className="font-medium text-gray-600">Name:</span>
-                                        <span className="text-gray-900 truncate">
-                                          {result.entry.consumer_first_name}{" "}
-                                          {result.entry.consumer_last_name}
-                                        </span>
-                                      </div>
-                                      {result.entry.phone_2 && (
-                                        <div className="flex items-center gap-2">
-                                          <span className="font-medium text-gray-600">Phone 2:</span>
-                                          <span className="text-gray-900 font-mono">
-                                            {result.entry.phone_2}
-                                          </span>
-                                        </div>
-                                      )}
-                                      {result.entry.address && (
-                                        <div className="md:col-span-2 flex items-center gap-2">
-                                          <span className="font-medium text-gray-600">Address:</span>
-                                          <span className="text-gray-900 truncate">
-                                            {result.entry.address}
-                                          </span>
-                                        </div>
-                                      )}
-                                      {result.entry.remarks && (
-                                        <div className="md:col-span-2 flex items-center gap-2">
-                                          <span className="font-medium text-gray-600">Remarks:</span>
-                                          <span className="text-gray-900 truncate">
-                                            {result.entry.remarks}
-                                          </span>
-                                        </div>
-                                      )}
-                                      <div className="flex items-center gap-2">
-                                        <span className="font-medium text-gray-600">Added:</span>
-                                        <span className="text-gray-900">
-                                          {new Date(result.entry.created_at).toLocaleDateString()}
-                                        </span>
-                                      </div>
-                                      <div className="flex items-center gap-2">
-                                        <span className="font-medium text-gray-600">Status:</span>
-                                        {result.entry.status === "active" && result.in_idnc && (
-                                          <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-red-500 text-white border-2 border-red-600 shadow-sm">
-                                            <AlertCircle className="w-3 h-3 mr-1" />
-                                            DO NOT CALL
-                                          </span>
-                                        )}
-                                        {result.entry.status === "active" && !result.in_idnc && (
-                                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-green-100 text-green-700 border border-green-200">
-                                            {result.entry.status}
-                                          </span>
-                                        )}
-                                        {result.entry.status !== "active" && (
-                                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200">
-                                            {result.entry.status}
-                                          </span>
-                                        )}
-                                      </div>
-                                    </>
-                                  )}
-
-                                  {/* National DNC Details */}
-                                  {result.in_national_dnc && result.nationalDncInfo && (
-                                    <>
-                                      <div className="flex items-center gap-2">
-                                        <span className="font-medium text-gray-600">Verified:</span>
-                                        <span className="text-gray-900">
-                                          {result.nationalDncInfo.verifiedAt
-                                            ? new Date(result.nationalDncInfo.verifiedAt).toLocaleDateString()
-                                            : "Not available"}
-                                        </span>
-                                      </div>
-                                      {result.nationalDncInfo.listingDate && (
-                                        <div className="flex items-center gap-2">
-                                          <span className="font-medium text-gray-600">Listed:</span>
-                                          <span className="text-gray-900">
-                                            {new Date(result.nationalDncInfo.listingDate).toLocaleDateString()}
-                                          </span>
-                                        </div>
-                                      )}
-                                    </>
-                                  )}
-                                </div>
-                              </div>
-                            )}
-
-                            {/* Add to IDNC Button - Only for Available To Call numbers not in IDNC */}
-                            {result.status === "Available To Call" && !result.in_idnc && (
-                              <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50/50 p-3">
-                                <div className="min-w-0">
-                                  <div className="text-xs font-medium text-blue-900">
-                                    Not in IDNC
-                                  </div>
-                                  <div className="text-xs text-blue-700 truncate">
-                                    Add this number to Internal DNC registry.
-                                  </div>
-                                </div>
-                                <Button
-                                  onClick={() =>
-                                    handleAddToIdnc(result.phone_number)
-                                  }
-                                  size="sm"
-                                  className="h-8 px-3 gap-2 bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
-                                >
-                                  <Plus className="h-3 w-3" />
-                                  Add to IDNC
-                                </Button>
-                              </div>
-                            )}
                           </div>
-                        </div>
-                      </div>
-                    ))}
+                        )
+                      })}
+                    </div>
                   </div>
-                </div>
                 </>
               ) : (
                 /* Empty State for Filtered Results */
@@ -1642,11 +1665,10 @@ export default function VerifyPage() {
                     onDragLeave={handleDrag}
                     onDragOver={handleDrag}
                     onDrop={handleDrop}
-                    className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
-                      dragActive
-                        ? "border-primary bg-primary/5"
-                        : "border-gray-300"
-                    }`}
+                    className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${dragActive
+                      ? "border-primary bg-primary/5"
+                      : "border-gray-300"
+                      }`}
                   >
                     <Upload className="h-12 w-12 mx-auto text-gray-400 mb-4" />
                     <p className="text-sm font-medium mb-2">
@@ -1725,8 +1747,7 @@ export default function VerifyPage() {
                         Verifying...
                       </span>
                     ) : (
-                      `Verify ${parsedNumbers.length} ${
-                        parsedNumbers.length === 1 ? "Number" : "Numbers"
+                      `Verify ${parsedNumbers.length} ${parsedNumbers.length === 1 ? "Number" : "Numbers"
                       }`
                     )}
                   </Button>
@@ -2098,6 +2119,26 @@ export default function VerifyPage() {
             </div>
           </div>
         </>
+      )}
+
+      {/* Removal Request Form */}
+      {selectedEntryForRemoval && (
+        <RemovalRequestForm
+          phoneNumber={selectedEntryForRemoval.phone_number || selectedNumber}
+          entry={selectedEntryForRemoval}
+          currentUser={{
+            id: authService.getCurrentUser()?.id || "unknown",
+            name: `${authService.getCurrentUser()?.first_name || ""} ${authService.getCurrentUser()?.last_name || ""}`.trim() || "Current Agent",
+            email: authService.getCurrentUser()?.email || "agent@example.com",
+          }}
+          isOpen={removalRequestOpen}
+          onClose={() => {
+            setRemovalRequestOpen(false);
+            setSelectedEntryForRemoval(null);
+          }}
+          onSubmit={handleRemovalRequestSubmit}
+          loading={submittingRemovalRequest}
+        />
       )}
     </>
   );

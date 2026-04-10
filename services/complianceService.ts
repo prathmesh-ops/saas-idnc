@@ -64,10 +64,10 @@ export const complianceService = {
     const response = await api.get(`/compliance/${id}`, {
       headers: getAuthHeaders(),
     });
-    
+
     // The API returns compliance data with versions array
     const data = response.data;
-    
+
     // Transform the response to match our interfaces
     const compliance: ComplianceTerm = {
       id: data.id,
@@ -83,7 +83,7 @@ export const complianceService = {
       updated_at: data.updated_at,
       modified_by: data.created_by || data.modified_by || ""
     };
-    
+
     // Transform versions if they exist
     const versions: ComplianceVersion[] = (data.versions || []).map((v: any) => ({
       id: v.id,
@@ -100,7 +100,7 @@ export const complianceService = {
       reference_url: v.reference_url,
       created_by: v.created_by
     }));
-    
+
     return {
       compliance,
       versions
@@ -192,6 +192,7 @@ export const complianceService = {
       startDate?: string;
       endDate?: string;
       search?: string;
+      complianceId?: string;
     }
   ): Promise<any> {
     try {
@@ -203,6 +204,7 @@ export const complianceService = {
         if (params.startDate) queryParams.startDate = params.startDate;
         if (params.endDate) queryParams.endDate = params.endDate;
         if (params.search) queryParams.search = params.search;
+        if (params.complianceId) queryParams.complianceId = params.complianceId;
       }
 
       const response = await api.get('/compliance/acceptance-logs', {

@@ -147,6 +147,13 @@ class AuthService {
    * Check if user needs terms acceptance
    */
   needsTermsAcceptance(): boolean {
+    // Check role first - ONLY AGENTS need terms acceptance
+    const user = this.getCurrentUser();
+    const role = user?.role_code || user?.role_name;
+    if (role && role.toLowerCase() !== "agent") {
+      return false;
+    }
+
     const accepted = localStorage.getItem("user_accepted_all_terms");
     const pending = parseInt(localStorage.getItem("pending_terms_count") || "0", 10);
 
@@ -185,13 +192,13 @@ class AuthService {
       // In a real implementation, this would call an API to check user status
       // For now, we'll simulate checking the user status
       const response = await api.get(`/auth/user/${currentUser.id}/status`);
-      
+
       if (response.status === 'inactive' || response.status === 'suspended') {
         // User is deactivated, force logout
         await this.forceLogout("Your account has been deactivated. Please contact your admin.");
         return false;
       }
-      
+
       return true;
     } catch (error: any) {
       // If we can't validate status, assume user is still valid
@@ -215,7 +222,7 @@ class AuthService {
     } finally {
       // Clear authentication data
       this.clearAuthData();
-      
+
       // Redirect to login page
       if (typeof window !== 'undefined') {
         window.location.href = '/login';

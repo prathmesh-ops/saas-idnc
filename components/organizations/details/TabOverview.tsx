@@ -44,13 +44,13 @@ export function TabOverview({ organization }: TabOverviewProps | any) {
               <p className="text-xs text-muted-foreground">Status</p>
               <span
                 className={cn(
-                  "inline-flex rounded-full px-2 py-1 text-xs font-medium",
+                  "inline-flex rounded-full px-2 py-1 text-xs font-medium uppercase",
                   organization.status === "active" && "bg-success/10 text-success",
                   organization.status === "pending" && "bg-warning/10 text-warning",
                   organization.status === "suspended" && "bg-destructive/10 text-destructive"
                 )}
               >
-                {organization.status}
+                {organization.status.toUpperCase()}
               </span>
             </div>
             <div>
@@ -94,12 +94,12 @@ export function TabOverview({ organization }: TabOverviewProps | any) {
               <p className="text-xs text-muted-foreground">Status</p>
               <span
                 className={cn(
-                  "inline-flex rounded-full px-2 py-1 text-xs font-medium",
+                  "inline-flex rounded-full px-2 py-1 text-xs font-medium uppercase",
                   organization.admin.status === "active" && "bg-success/10 text-success",
                   organization.admin.status === "pending" && "bg-warning/10 text-warning"
                 )}
               >
-                {organization.admin.status}
+                {organization.admin.status.toUpperCase()}
               </span>
             </div>
             {organization.admin.lastLogin && (
@@ -119,7 +119,7 @@ export function TabOverview({ organization }: TabOverviewProps | any) {
             <CardTitle className="text-base">Tenant Access</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-           
+
             {organization.tenant.customDomain && (
               <div>
                 <p className="text-xs text-muted-foreground">Custom Domain</p>
@@ -132,13 +132,13 @@ export function TabOverview({ organization }: TabOverviewProps | any) {
               <p className="text-xs text-muted-foreground">SSL Status</p>
               <span
                 className={cn(
-                  "inline-flex rounded-full px-2 py-1 text-xs font-medium",
+                  "inline-flex rounded-full px-2 py-1 text-xs font-medium uppercase",
                   organization.tenant.sslStatus === "active" && "bg-success/10 text-success",
                   organization.tenant.sslStatus === "pending" && "bg-warning/10 text-warning",
                   organization.tenant.sslStatus === "failed" && "bg-destructive/10 text-destructive"
                 )}
               >
-                {organization.tenant.sslStatus}
+                {organization.tenant.sslStatus.toUpperCase()}
               </span>
             </div>
           </CardContent>
@@ -186,8 +186,8 @@ export function TabOverview({ organization }: TabOverviewProps | any) {
                       storagePercentage > 90
                         ? "bg-destructive"
                         : storagePercentage > 75
-                        ? "bg-warning"
-                        : "bg-success"
+                          ? "bg-warning"
+                          : "bg-success"
                     )}
                     style={{ width: `${Math.min(storagePercentage, 100)}%` }}
                   />
@@ -219,8 +219,8 @@ export function TabOverview({ organization }: TabOverviewProps | any) {
                   ) : (
                     <Loader2 className="h-5 w-5 animate-spin text-primary" />
                   )}
-                  <span className="text-sm text-foreground capitalize">
-                    {key.replace(/_/g, " ")}
+                  <span className="text-sm text-foreground uppercase">
+                    {key.replace(/_/g, " ").toUpperCase()}
                   </span>
                 </div>
               ))}

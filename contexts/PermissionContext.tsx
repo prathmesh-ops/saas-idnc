@@ -26,7 +26,7 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
   const fetchPermissions = async () => {
     try {
       setLoading(true);
-      
+
       // Check if user is logged in
       const token = localStorage.getItem('access_token');
       if (!token) {
@@ -35,13 +35,30 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
         return;
       }
 
+      // Skip permission fetching if on compliance acceptance page
+      if (typeof window !== 'undefined' && window.location.pathname === '/dnc/agent/terms-acceptance') {
+        // Use cached permissions if available
+        const cachedPermissions = localStorage.getItem('user_permissions');
+        if (cachedPermissions) {
+          try {
+            setPermissions(JSON.parse(cachedPermissions));
+          } catch (e) {
+            setPermissions({});
+          }
+        } else {
+          setPermissions({});
+        }
+        setLoading(false);
+        return;
+      }
+
       // Check if user has pending terms to accept
       const acceptedTerms = localStorage.getItem('user_accepted_all_terms');
       const pendingTermsCount = parseInt(localStorage.getItem('pending_terms_count') || '0', 10);
-      
+
       // If terms are not accepted, skip API call and use cached permissions
       if (acceptedTerms === 'false' || pendingTermsCount > 0) {
-        
+
         // Try to use cached permissions if available
         const cachedPermissions = localStorage.getItem('user_permissions');
         if (cachedPermissions) {
@@ -53,7 +70,7 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
         } else {
           setPermissions({});
         }
-        
+
         setLoading(false);
         return;
       }
@@ -71,7 +88,7 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
       // Fetch fresh permissions from API (only if terms are accepted)
       const response = await permissionService.getCurrentUserPermissions();
       setPermissions(response.permissions);
-      
+
       // Cache permissions in localStorage
       localStorage.setItem('user_permissions', JSON.stringify(response.permissions));
     } catch (error) {
@@ -104,24 +121,6 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
     await fetchPermissions();
   };
 
-  // Main effect for fetching permissions on mount
-  useEffect(() => {
-    // Check for permissions immediately on mount (for login redirects)
-    const cachedPermissions = localStorage.getItem('user_permissions');
-    if (cachedPermissions) {
-      try {
-        setPermissions(JSON.parse(cachedPermissions));
-        setLoading(false);
-        return; // Skip API fetch if we have fresh permissions from login
-      } catch (e) {
-        // Invalid cache, continue with API fetch
-      }
-    }
-    
-    // No cached permissions or invalid cache, fetch from API
-    fetchPermissions();
-  }, []);
-
   // Listen for permission changes from other tabs and login events
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
@@ -141,20 +140,24 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
       }
     };
 
-    window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
-  }, []);
-
-  // Check for permission updates periodically (every 5 minutes)
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const token = localStorage.getItem('access_token');
-      if (token) {
-        fetchPermissions();
+    const handlePermissionsUpdated = () => {
+      const cachedPermissions = localStorage.getItem('user_permissions');
+      if (cachedPermissions) {
+        try {
+          setPermissions(JSON.parse(cachedPermissions));
+        } catch (error) {
+          console.error('Error parsing permissions from permissions_updated event:', error);
+          setPermissions({});
+        }
       }
-    }, 5 * 60 * 1000); // 5 minutes
+    };
 
-    return () => clearInterval(interval);
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('permissions_updated', handlePermissionsUpdated);
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('permissions_updated', handlePermissionsUpdated);
+    };
   }, []);
 
   return (

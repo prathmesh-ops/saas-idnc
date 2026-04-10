@@ -20,4 +20,5 @@ export interface DNCEntry {
   created_by?: string;
   created_by_name?: string;
   created_by_email?: string;
+  deactivation_request_status?: 'pending' | 'approved' | 'rejected' | null;
 }

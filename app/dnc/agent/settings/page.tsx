@@ -1,12 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { AgentLayout } from "@/components/agent/AgentLayout";
-import { ComingSoonFeature } from "@/components/common/ComingSoonFeature";
-import { Settings, User, Clock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Settings, User, Lock } from "lucide-react";
+import { usePermissions } from "@/contexts/PermissionContext";
 
 export default function AgentSettingPage() {
-  const [showComingSoon, setShowComingSoon] = useState(true); // Default to coming soon
+  const router = useRouter();
+  const { hasPermission, loading: permissionsLoading } = usePermissions();
+
+  useEffect(() => {
+    if (permissionsLoading) return;
+    if (!hasPermission("dnc_agents", "view_own_profile")) {
+      router.replace("/dnc/agent/no-access");
+    }
+  }, [hasPermission, permissionsLoading, router]);
 
   return (
     <AgentLayout
@@ -15,56 +25,43 @@ export default function AgentSettingPage() {
           activeView="settings"
         >
       <div className="space-y-6">
-        {/* Toggle Button */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <h2 className="text-2xl font-bold text-foreground">
-              {showComingSoon ? "Agent Settings" : "Settings"}
-            </h2>
-            {showComingSoon && (
-              <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-semibold bg-[#FFC20E]/10 text-[#FFC20E]">
-                Coming Soon
-              </span>
-            )}
+            <h2 className="text-2xl font-bold text-foreground">Agent Settings</h2>
           </div>
-          {/* <button
-            onClick={() => setShowComingSoon(!showComingSoon)}
-            className="px-4 py-2 text-sm font-medium rounded-lg border border-[#1F56A3]/30 bg-white hover:bg-[#1F56A3]/5 transition-colors flex items-center gap-2"
-          >
-            {showComingSoon ? (
-              <>
-                <Settings className="w-4 h-4" />
-                Show Current View
-              </>
-            ) : (
-              <>
-                <Clock className="w-4 h-4" />
-                Show Coming Soon
-              </>
-            )}
-          </button> */}
         </div>
 
-        {/* {showComingSoon ? (
-        <ComingSoonFeature
-          title="Agent Settings"
-          description="Manage your personal information, preferences, and account settings. This feature will be available soon."
-          icon={Settings}
-        />
-      ) : ( */}
-          {/* /* Existing View Placeholder */ }
-          <div className="text-center py-12 border-2 border-dashed border-[#1F56A3]/20 rounded-xl bg-gradient-to-br from-[#F8F9FA] to-white">
-            <Settings className="w-16 h-16 text-[#1F56A3]/30 mx-auto mb-4" />
-            <h4 className="text-lg font-semibold text-[#192B42] mb-2">Agent Settings Management</h4>
-            <p className="text-[#7A7B7B] mb-6 max-w-md mx-auto">
-              Configure your personal preferences, notification settings, and account management options.
-            </p>
-            <div className="flex items-center justify-center gap-2 text-sm text-[#1F56A3] font-medium">
-              <div className="w-2 h-2 bg-[#1F56A3] rounded-full animate-pulse"></div>
-              Settings management functionality
+        <div className="bg-card border rounded-xl p-6">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+              <Settings className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <h3 className="text-lg font-semibold text-foreground">Account</h3>
+              <p className="text-sm text-muted-foreground">Manage your profile and security settings</p>
             </div>
           </div>
-        {/* )} */}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Button
+              variant="outline"
+              onClick={() => router.push("/dnc/agent/profile")}
+              className="justify-start"
+            >
+              <User className="w-4 h-4 mr-2" />
+              Edit Profile
+            </Button>
+
+            <Button
+              variant="outline"
+              onClick={() => router.push("/dnc/change-password")}
+              className="justify-start"
+            >
+              <Lock className="w-4 h-4 mr-2" />
+              Reset Password
+            </Button>
+          </div>
+        </div>
       </div>
     </AgentLayout>
   );

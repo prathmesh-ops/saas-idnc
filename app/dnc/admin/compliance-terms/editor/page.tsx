@@ -83,6 +83,14 @@ export default function ComplianceCreatePage() {
     dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
   }, [dispatch]);
 
+  // Auto-focus first field on mount
+  useEffect(() => {
+    // Focus on title field when component mounts
+    if (titleRef.current) {
+      titleRef.current.focus();
+    }
+  }, []);
+
   // Handle success/error messages
   useEffect(() => {
     if (successMessage) {
@@ -114,8 +122,8 @@ console.log(existingComplianceTerms,"existingComplianceTerms")
    
     if (!formData.title.trim()) {
       newErrors.title = "Enter Valid Compliance Title";
-    } else if (!/^[a-zA-Z0-9\s\{\}\[\]\(\),\._\-]+$/.test(formData.title.trim())) {
-      newErrors.title = "Enter Valid Compliance Title";
+    } else if (!/^[a-zA-Z\s]+$/.test(formData.title.trim())) {
+      newErrors.title = "Title should only contain letters and spaces";
     } else {
       // Check for duplicate title within the same compliance type
       const duplicateTitle = existingComplianceTerms?.data.find(
@@ -196,8 +204,7 @@ console.log(existingComplianceTerms,"existingComplianceTerms")
       }, 1500);
     } catch (error: any) {
       console.error("Failed to save compliance term:", error);
-      const errorMessage = error.response?.data?.message || error.message || "Failed to create compliance term";
-      toast.error(errorMessage);
+      // Error is handled by Redux state and shown in useEffect
     } finally {
       setIsSaving(false);
     }
@@ -347,7 +354,7 @@ console.log(existingComplianceTerms,"existingComplianceTerms")
                   name="type"
                   disabled={isPreviewMode}
                 >
-                  <SelectTrigger className={`w-full border-[#1F56A3]/30 h-[40px] focus:border-[#1F56A3] focus:ring-[#1F56A3]/20 ${
+                  <SelectTrigger ref={typeRef} className={`w-full border-[#1F56A3]/30 h-[40px] focus:border-[#1F56A3] focus:ring-[#1F56A3]/20 ${
                     errors.type ? "border-red-500 ring-red-200" : ""
                   }`}>
                     <SelectValue placeholder="Select compliance type" />
@@ -368,12 +375,13 @@ console.log(existingComplianceTerms,"existingComplianceTerms")
                 </label>
                 <div className="relative">
                   <Input
+                    ref={titleRef}
                     type="text"
                     name="title"
                     value={formData.title}
                     onChange={(e) => {
-                      // Allow letters, numbers, spaces, and basic punctuation
-                      const value = e.target.value.replace(/[^a-zA-Z0-9\s\{\}\[\]\(\),\._\-]/g, '');
+                      // Allow only letters and spaces
+                      const value = e.target.value.replace(/[^a-zA-Z\s]/g, '');
                       handleInputChange("title", value);
                     }}
                     placeholder="Enter compliance term title"
@@ -396,6 +404,7 @@ console.log(existingComplianceTerms,"existingComplianceTerms")
                     </svg>
                   </div>
                   <Input
+                    ref={referenceUrlRef}
                     type="url"
                     name="referenceUrl"
                     value={formData.referenceUrl}
@@ -518,7 +527,7 @@ console.log(existingComplianceTerms,"existingComplianceTerms")
               </div>
             </div>
             
-            <div className="bg-gradient-to-br from-gray-50 to-white rounded-xl border border-gray-200 p-2 shadow-inner">
+            <div ref={descriptionRef} className="bg-gradient-to-br from-gray-50 to-white rounded-xl border border-gray-200 p-2 shadow-inner">
               <AdvancedRichTextEditor
                 value={formData.description}
                 onChange={(value) => handleInputChange("description", value)}

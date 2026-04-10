@@ -29,10 +29,7 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
     const handleEscapeKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
         console.log("Escape key pressed");
-        onClose();
-        if (setShowComplianceModal) {
-          setShowComplianceModal(false);
-        }
+        closeModal();
       }
     };
 
@@ -44,6 +41,13 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
     }
   }, [isOpen, onClose, setShowComplianceModal]);
 
+  const closeModal = () => {
+    onClose();
+    if (setShowComplianceModal) {
+      setShowComplianceModal(false);
+    }
+  };
+
   const handleAcceptCompliance = () => {
     // Prevent modal from reopening after redirect
     localStorage.setItem("compliance_popup_suppressed", "true");
@@ -52,11 +56,8 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
       autoClose: 1500,
     });
 
-    // Close modal properly
-    onClose();
-    if (setShowComplianceModal) {
-      setShowComplianceModal(false);
-    }
+    // Close modal immediately
+    closeModal();
 
     // Redirect after a short delay
     setTimeout(() => {
@@ -82,11 +83,8 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
       autoClose: 2000,
     });
 
-    // Close modal properly
-    onClose();
-    if (setShowComplianceModal) {
-      setShowComplianceModal(false);
-    }
+    // Close modal immediately
+    closeModal();
 
     // Redirect to login
     setTimeout(() => {
@@ -97,10 +95,7 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
   const handleLogout = async (e: any) => {
     e.preventDefault();
     setIsLoggingOut(true);
-    onClose();
-    if (setShowComplianceModal) {
-      setShowComplianceModal(false);
-    }
+    closeModal();
     try {
       await authService.logout();
       authService.clearAuthData();
@@ -123,6 +118,22 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
     // Force page refresh to check compliance status
     window.location.reload();
   };
+
+  // Check if popup should be suppressed
+  useEffect(() => {
+    if (isOpen) {
+      const shouldSuppress = localStorage.getItem('compliance_popup_suppressed') === 'true';
+      const isOnCompliancePage = window.location.pathname === '/dnc/agent/terms-acceptance';
+
+      if (shouldSuppress || isOnCompliancePage) {
+        console.log('[ComplianceModal] Suppressing popup - suppressed:', shouldSuppress, 'onCompliancePage:', isOnCompliancePage);
+        // Clear suppression flag
+        localStorage.removeItem('compliance_popup_suppressed');
+        // Close modal
+        closeModal();
+      }
+    }
+  }, [isOpen]);
 
   if (!isOpen) {
     console.log("Modal not open, returning null");

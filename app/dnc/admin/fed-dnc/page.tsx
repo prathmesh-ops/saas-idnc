@@ -34,12 +34,12 @@ interface FederalDncFile {
   fileName: string;
   totalRecords: number;
   status:
-    | "pending"
-    | "processing"
-    | "active"
-    | "archived"
-    | "cold_storage"
-    | "failed";
+  | "pending"
+  | "processing"
+  | "active"
+  | "archived"
+  | "cold_storage"
+  | "failed";
   isCurrent: boolean;
   uploadedBy: string;
   uploadedAt: string;
@@ -107,11 +107,18 @@ export default function FedDncPage() {
   const [showFileDetails, setShowFileDetails] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Fetch data on component mount
+  // Fetch data on component mount and set up polling
   useEffect(() => {
-    fetchCurrentDnc();
-    fetchFiles();
-    fetchStatistics();
+    const loadData = async () => {
+      await Promise.all([fetchCurrentDnc(), fetchFiles(), fetchStatistics()]);
+    };
+
+    loadData();
+
+    // Poll every 10 seconds to keep status updated
+    const intervalId = setInterval(loadData, 10000);
+
+    return () => clearInterval(intervalId);
   }, []);
 
   const fetchCurrentDnc = async () => {
@@ -159,10 +166,10 @@ export default function FedDncPage() {
           },
           currentCollection: currentDnc
             ? {
-                name: currentDnc.fileName,
-                totalRecords: currentDnc.totalRecords,
-                uploadedAt: currentDnc.uploadedAt,
-              }
+              name: currentDnc.fileName,
+              totalRecords: currentDnc.totalRecords,
+              uploadedAt: currentDnc.uploadedAt,
+            }
             : null,
           storageEstimate: {
             mongodbMb: 0,
@@ -566,11 +573,10 @@ export default function FedDncPage() {
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id as any)}
-                    className={`flex items-center justify-center gap-2 px-4 sm:px-6 py-3 font-medium text-sm transition-colors border-b-2 ${
-                      activeTab === tab.id
+                    className={`flex items-center justify-center gap-2 px-4 sm:px-6 py-3 font-medium text-sm transition-colors border-b-2 ${activeTab === tab.id
                         ? "text-blue-600 border-blue-600 bg-blue-50"
                         : "text-gray-600 border-transparent hover:text-gray-900 hover:bg-gray-50"
-                    }`}
+                      }`}
                   >
                     <Icon className="h-4 w-4 flex-shrink-0" />
                     <span className="truncate">{tab.label}</span>
@@ -736,16 +742,16 @@ export default function FedDncPage() {
                                     ? "active"
                                     : upload.status.replace("_", " ") ===
                                       "failed"
-                                    ? "failed"
-                                    : ""
+                                      ? "failed"
+                                      : ""
                                 )}`}
                               >
                                 <StatusIcon className="h-3 w-3 mr-1" />
                                 {upload.isCurrent
                                   ? "Current"
                                   : upload.status.replace("_", " ") === "failed"
-                                  ? "Failed"
-                                  : "Archived"}
+                                    ? "Failed"
+                                    : "Archived"}
                               </span>
                             </div>
                           );
@@ -816,11 +822,10 @@ export default function FedDncPage() {
                       onDragLeave={handleDrag}
                       onDragOver={handleDrag}
                       onDrop={handleDrop}
-                      className={`border-2 border-dashed rounded-lg p-6 sm:p-8 text-center transition-colors ${
-                        dragActive
+                      className={`border-2 border-dashed rounded-lg p-6 sm:p-8 text-center transition-colors ${dragActive
                           ? "border-blue-500 bg-blue-50"
                           : "border-gray-300 hover:border-gray-400"
-                      }`}
+                        }`}
                     >
                       <Upload className="h-10 w-10 sm:h-12 sm:w-12 mx-auto text-gray-400 mb-3 sm:mb-4" />
                       <p className="text-sm font-medium mb-2">
@@ -971,18 +976,16 @@ export default function FedDncPage() {
                           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                             <div className="flex items-start sm:items-center gap-3 sm:gap-4">
                               <div
-                                className={`p-2 sm:p-3 rounded-lg flex-shrink-0 ${
-                                  file.isCurrent
+                                className={`p-2 sm:p-3 rounded-lg flex-shrink-0 ${file.isCurrent
                                     ? "bg-green-100"
                                     : "bg-gray-100"
-                                }`}
+                                  }`}
                               >
                                 <StatusIcon
-                                  className={`h-5 w-5 sm:h-6 sm:w-6 ${
-                                    file.isCurrent
+                                  className={`h-5 w-5 sm:h-6 sm:w-6 ${file.isCurrent
                                       ? "text-green-600"
                                       : "text-gray-600"
-                                  }`}
+                                    }`}
                                 />
                               </div>
 
@@ -1018,18 +1021,18 @@ export default function FedDncPage() {
                                   file.isCurrent
                                     ? "active"
                                     : file.status.replace("_", " ") === "failed"
-                                    ? "failed"
-                                    : ""
+                                      ? "failed"
+                                      : ""
                                 )}`}
                               >
                                 <StatusIcon className="h-3 w-3 mr-1" />
                                 {file.isCurrent
                                   ? " (CURRENT)"
                                   : file.status.replace("_", " ") === "failed"
-                                  ? "Failed"
-                                  : file.status === "processing"
-                                  ? "Processing"
-                                  : "Archived"}
+                                    ? "Failed"
+                                    : file.status === "processing"
+                                      ? "Processing"
+                                      : "Archived"}
                               </span>
 
                               <div className="flex flex-wrap gap-2">
@@ -1158,20 +1161,20 @@ export default function FedDncPage() {
                       <span className="font-medium text-gray-600">Status:</span>
                       <span
                         className={`ml-2 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(
-                                  selectedFileDetails.isCurrent
-                                    ? "active"
-                                    : selectedFileDetails.status.replace("_", " ") === "failed"
-                                    ? "failed"
-                                    : ""
-                                )}`}
+                          selectedFileDetails.isCurrent
+                            ? "active"
+                            : selectedFileDetails.status.replace("_", " ") === "failed"
+                              ? "failed"
+                              : ""
+                        )}`}
                       >
                         {selectedFileDetails.isCurrent
-                                  ? " (CURRENT)"
-                                  : selectedFileDetails.status.replace("_", " ") === "failed"
-                                  ? "Failed"
-                                  : selectedFileDetails.status === "processing"
-                                  ? "Processing"
-                                  : "Archived"}
+                          ? " (CURRENT)"
+                          : selectedFileDetails.status.replace("_", " ") === "failed"
+                            ? "Failed"
+                            : selectedFileDetails.status === "processing"
+                              ? "Processing"
+                              : "Archived"}
                       </span>
                     </div>
                     <div>

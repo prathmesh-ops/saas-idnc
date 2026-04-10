@@ -53,7 +53,7 @@ import { AIInsightsButton } from "@/components/admin/ai-insights-button";
 import { AIInsightsSheet } from "@/components/admin/ai-insights-sheet";
 import { DNCAIInsights } from "@/components/admin/dnc-ai-insights";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import { RemovalRequestForm } from "@/components/dnc/RemovalRequestForm";
+import { DeactivationRequestForm } from "@/components/dnc/DeactivationRequestForm";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "react-toastify";
 import api from "@/services/api";
@@ -128,22 +128,23 @@ export default function InternalDNCPage() {
   } | null>(null);
   const [showResults, setShowResults] = useState(false);
   const [aiInsightsOpen, setAiInsightsOpen] = useState(false);
-  const [removalRequestOpen, setRemovalRequestOpen] = useState(false);
-  const [selectedEntryForRemoval, setSelectedEntryForRemoval] = useState<DNCEntry | null>(null);
-  const [submittingRemovalRequest, setSubmittingRemovalRequest] = useState(false);
-    const { canAccess } = useAdminPermissions();
-  
+  const [deactivationRequestOpen, setDeactivationRequestOpen] = useState(false);
+  const [selectedEntryForDeactivation, setSelectedEntryForDeactivation] = useState<DNCEntry | null>(null);
+  const [submittingDeactivationRequest, setSubmittingDeactivationRequest] = useState(false);
+  const { canAccess } = useAdminPermissions();
+
   // Collapsible Filters state
   const [filtersCollapsed, setFiltersCollapsed] = useState(true);
   const [globalFilters, setGlobalFilters] = useState<GlobalFilterState>({
-    searchName: "",
-    searchPhone: "",
+    search: "",
+    agentFilter: "all",
+    statusFilter: "all",
   });
   const [agents, setAgents] = useState<Array<{ id: string; name: string }>>([]);
-  
+
   // Refs for auto-focus on error fields in manual entry
   const fieldRefs = useRef<Record<number, Record<string, HTMLInputElement | HTMLTextAreaElement | null>>>({});
-  
+
   // Auto-focus on first field with error in manual entry
   useEffect(() => {
     const errorEntries = Object.keys(addEntryErrors);
@@ -151,11 +152,11 @@ export default function InternalDNCPage() {
       // Find the first entry with errors
       const firstEntryIndex = parseInt(errorEntries[0]);
       const entryErrors = addEntryErrors[firstEntryIndex];
-      
+
       if (entryErrors) {
         // Find the first field with an error in this entry
         const firstErrorField = Object.keys(entryErrors)[0];
-        
+
         const element = fieldRefs.current[firstEntryIndex]?.[firstErrorField as keyof typeof fieldRefs.current[0]];
         if (element) {
           setTimeout(() => {
@@ -172,8 +173,8 @@ export default function InternalDNCPage() {
 
   useEffect(() => {
     fetchEntries();
-    
-  }, [ currentPage, pageLimit, globalFilters]);
+
+  }, [currentPage, pageLimit, globalFilters]);
 
   const handlePageLimitChange = (newLimit: number) => {
     setPageLimit(newLimit);
@@ -190,7 +191,7 @@ export default function InternalDNCPage() {
       const response = await dncInternalService.getEntries(
         currentPage,
         pageLimit,
-        globalFilters.searchName || globalFilters.searchPhone,
+        globalFilters.search,
         globalFilters.agentFilter,
         globalFilters.statusFilter,
         globalFilters.dateRange,
@@ -311,10 +312,10 @@ export default function InternalDNCPage() {
     if (!phone.trim()) {
       return { valid: false, formatted: "", error: "Phone number is required" };
     }
-    
+
     // Remove all non-digit characters
     const cleanPhone = phone.replace(/\D/g, '');
-    
+
     // Handle country codes (+1, +44, etc.)
     if (phone.startsWith('+')) {
       // For international numbers, accept 11-15 digits (country code + number)
@@ -339,29 +340,29 @@ export default function InternalDNCPage() {
     if (!name.trim()) {
       return { valid: false, error: `${fieldName} is required` };
     }
-    
+
     const cleanName = name.trim();
-    
+
     // Check length
     if (cleanName.length < 2) {
       return { valid: false, error: `${fieldName} must be at least 2 characters` };
     }
-    
+
     if (cleanName.length > 50) {
       return { valid: false, error: `${fieldName} must not exceed 50 characters` };
     }
-    
+
     // Check for valid characters (letters, spaces, hyphens, apostrophes)
     if (!/^[a-zA-Z\s'-]+$/.test(cleanName)) {
       return { valid: false, error: `${fieldName} can only contain letters, spaces, hyphens, and apostrophes` };
     }
-    
+
     return { valid: true };
   };
 
   const updateEntry = (index: number, field: keyof EntryForm, value: string) => {
     const updated = [...addEntries];
-    
+
     // Apply validation and formatting
     if (field === 'consumer_first_name' || field === 'consumer_last_name') {
       // Remove special characters, numbers, and hyphens - allow only letters and spaces
@@ -382,9 +383,9 @@ export default function InternalDNCPage() {
     } else {
       updated[index][field] = value;
     }
-    
+
     setAddEntries(updated);
-    
+
     // Clear validation error for this field when user starts typing
     if (addEntryErrors[index]?.[field]) {
       setAddEntryErrors(prev => ({
@@ -399,27 +400,27 @@ export default function InternalDNCPage() {
 
   const validateEntry = (entry: EntryForm, index: number): Record<string, string> => {
     const errors: Record<string, string> = {};
-    
+
     // Validate first name
     if (!entry.consumer_first_name.trim()) {
       errors.consumer_first_name = 'First name is required';
     } else if (!/^[a-zA-Z\s]+$/.test(entry.consumer_first_name)) {
       errors.consumer_first_name = 'Invalid first name';
     }
-    
-    
+
+
     // Validate phone 1
     if (!entry.phone_1.trim()) {
       errors.phone_1 = 'Phone number is required';
     } else if (!/^\d{3}-\d{3}-\d{4}$/.test(entry.phone_1)) {
       errors.phone_1 = 'Invalid phone format';
     }
-    
+
     // Validate phone 2 (optional)
     if (entry.phone_2 && !/^\d{3}-\d{3}-\d{4}$/.test(entry.phone_2)) {
       errors.phone_2 = 'Invalid phone format';
     }
-    
+
     return errors;
   };
 
@@ -430,7 +431,7 @@ export default function InternalDNCPage() {
     // Validate all entries
     const newErrors: Record<number, Record<string, string>> = {};
     let hasErrors = false;
-    
+
     addEntries.forEach((entry, index) => {
       const errors = validateEntry(entry, index);
       if (Object.keys(errors).length > 0) {
@@ -438,19 +439,19 @@ export default function InternalDNCPage() {
         hasErrors = true;
       }
     });
-    
+
     if (hasErrors) {
       setAddEntryErrors(newErrors);
       setSubmitting(false);
       return;
     }
-    
+
     // Clear any existing errors
     setAddEntryErrors({});
 
     try {
       const { default: dncInternalService } = await import("@/services/dncInternalService");
-      
+
       for (const entry of addEntries) {
         await dncInternalService.createEntry({
           consumer_first_name: entry.consumer_first_name,
@@ -512,28 +513,28 @@ export default function InternalDNCPage() {
       return;
     }
     setCsvFile(file);
-    
+
     try {
       const text = await file.text();
       const lines = text.split("\n").filter(line => line.trim());
       const headers = lines[0].toLowerCase().split(",");
-      
+
       // Check for required headers
       const requiredHeaders = ['consumer_first_name', 'phone_1'];
-      const hasRequiredHeaders = requiredHeaders.some(header => 
+      const hasRequiredHeaders = requiredHeaders.some(header =>
         headers.some(h => h.includes(header))
       );
-      
+
       if (!hasRequiredHeaders) {
         toast.error("Invalid file format or missing required headers");
         setCsvFile(null);
         return;
       }
-      
+
       const parsed: EntryForm[] = [];
       const errors: string[] = [];
       const invalidEntries: Array<{ row: number; data: any; errors: string[] }> = [];
-      
+
       for (let i = 1; i < lines.length; i++) {
         const values = lines[i].split(",");
         const entry = {
@@ -544,7 +545,7 @@ export default function InternalDNCPage() {
           address: "",
           remarks: "Customer requested to be added to DNC list",
         };
-        
+
         headers.forEach((header, index) => {
           const value = values[index]?.trim().replace(/^"|"$/g, "") || "";
           if (header.includes("first") || header.includes("firstname")) {
@@ -561,21 +562,21 @@ export default function InternalDNCPage() {
             entry.remarks = value;
           }
         });
-        
+
         const rowErrors: string[] = [];
-        
+
         // Validate first name
         const firstNameValidation = validateName(entry.consumer_first_name, "First name");
         if (!firstNameValidation.valid) {
           rowErrors.push(firstNameValidation.error!);
         }
-        
+
         // // Validate last name
         // const lastNameValidation = validateName(entry.consumer_last_name, "Last name");
         // if (!lastNameValidation.valid) {
         //   rowErrors.push(lastNameValidation.error!);
         // }
-        
+
         // Validate phone 1
         const phone1Validation = validateAndFormatPhone(entry.phone_1);
         if (!phone1Validation.valid) {
@@ -583,7 +584,7 @@ export default function InternalDNCPage() {
         } else {
           entry.phone_1 = phone1Validation.formatted;
         }
-        
+
         // Validate phone 2 (optional)
         if (entry.phone_2) {
           const phone2Validation = validateAndFormatPhone(entry.phone_2);
@@ -593,7 +594,7 @@ export default function InternalDNCPage() {
             entry.phone_2 = phone2Validation.formatted;
           }
         }
-        
+
         // If there are errors, add to invalid entries
         if (rowErrors.length > 0) {
           invalidEntries.push({
@@ -611,17 +612,17 @@ export default function InternalDNCPage() {
         const errorSummary = invalidEntries.slice(0, 5).map(
           entry => `Row ${entry.row}: ${entry.errors.join(', ')}`
         ).join('; ');
-        
+
         toast.error(
           `Found ${invalidEntries.length} invalid entries. ${invalidEntries.length > 5 ? 'First 5 errors: ' : ''}${errorSummary}`
         );
-        
+
         // Store entries for display
         setParsedEntries(parsed);
         setInvalidEntries(invalidEntries);
         return;
       }
-      
+
       setParsedEntries(parsed);
       setInvalidEntries([]);
       toast.success(`Parsed ${parsed.length} entries from CSV`);
@@ -644,7 +645,7 @@ export default function InternalDNCPage() {
       if (response.success && response.data) {
         setUploadResults(response.data);
         setShowResults(true);
-        
+
         const { successCount, failedCount, duplicateCount } = response.data;
         if (successCount > 0) {
           toast.success(`Successfully created ${successCount} entries`);
@@ -655,7 +656,7 @@ export default function InternalDNCPage() {
         if (failedCount > 0) {
           toast.error(`${failedCount} entries failed`);
         }
-        
+
         setShowAddDrawer(false);
         setCsvFile(null);
         setParsedEntries([]);
@@ -698,7 +699,7 @@ export default function InternalDNCPage() {
       created_at: entry.created_at,
       status: entry.status,
       removed_at: entry.removed_at,
-      address:entry.address
+      address: entry.address
     });
     setSidebarMode("edit");
     setSidebarOpen(true);
@@ -706,9 +707,16 @@ export default function InternalDNCPage() {
 
   const handleStatusChange = (entry: DNCEntry, action: "activate" | "deactivate" | "remove" | "recover") => {
     if (action === "remove") {
-      // Open removal request form instead of direct removal
-      setSelectedEntryForRemoval(entry);
-      setRemovalRequestOpen(true);
+      // detailed check for permission to decide flow
+      if (canAccess("dnc_internal_registry", "manage")) {
+        setEntryToUpdate(entry);
+        setStatusAction("remove");
+        setStatusDialogOpen(true);
+      } else {
+        // Open deactivation request form for non-admins
+        setSelectedEntryForDeactivation(entry);
+        setDeactivationRequestOpen(true);
+      }
     } else {
       // Keep existing behavior for other actions
       setEntryToUpdate(entry);
@@ -717,18 +725,18 @@ export default function InternalDNCPage() {
     }
   };
 
-  const handleRemovalRequestSubmit = async (requestData: any) => {
-    setSubmittingRemovalRequest(true);
+  const handleDeactivationRequestSubmit = async (requestData: any) => {
+    setSubmittingDeactivationRequest(true);
     try {
-      await api.post("/dnc/removal-requests", requestData);
-      toast.success("Removal request submitted successfully for admin review");
-      setRemovalRequestOpen(false);
-      setSelectedEntryForRemoval(null);
+      await api.post("/deactivation-requests", requestData);
+      toast.success("Deactivation request submitted successfully for admin review");
+      setDeactivationRequestOpen(false);
+      setSelectedEntryForDeactivation(null);
     } catch (error: any) {
-      console.error("Failed to submit removal request:", error);
-      toast.error(error.message || "Failed to submit removal request");
+      console.error("Failed to submit deactivation request:", error);
+      toast.error(error.message || "Failed to submit deactivation request");
     } finally {
-      setSubmittingRemovalRequest(false);
+      setSubmittingDeactivationRequest(false);
     }
   };
 
@@ -739,10 +747,10 @@ export default function InternalDNCPage() {
       const { default: dncInternalService } = await import(
         "@/services/dncInternalService"
       );
-      
+
       let newStatus: "active" | "inactive" | "removed";
       let successMessage: string;
-      
+
       switch (statusAction) {
         case "activate":
           newStatus = "active";
@@ -753,10 +761,14 @@ export default function InternalDNCPage() {
           successMessage = "Entry deactivated successfully";
           break;
         case "remove":
-          // This case should not happen anymore as remove now goes through request flow
-          newStatus = "removed";
-          successMessage = "Entry removed successfully";
-          break;
+          // Hard delete for admins
+          await dncInternalService.deleteEntry(parseInt(entryToUpdate.id));
+          toast.success("Entry permanently deleted");
+          setStatusDialogOpen(false);
+          setEntryToUpdate(null);
+          await fetchEntries(); // Refresh list to remove deleted item
+          await fetchStats();
+          return; // Exit early as we don't need update logic below
         case "recover":
           newStatus = "active";
           successMessage = "Entry recovered successfully";
@@ -764,15 +776,15 @@ export default function InternalDNCPage() {
         default:
           return;
       }
-      
+
       // Issue #20: Optimistic update to maintain row position
-      const updatedEntries = entries.map(entry => 
-        entry.id === entryToUpdate.id 
+      const updatedEntries = entries.map(entry =>
+        entry.id === entryToUpdate.id
           ? { ...entry, status: newStatus, removed_at: newStatus === "removed" ? new Date().toISOString() : entry.removed_at }
           : entry
       );
       setEntries(updatedEntries);
-      
+
       await dncInternalService.updateEntry(parseInt(entryToUpdate.id), {
         status: newStatus,
       });
@@ -780,7 +792,7 @@ export default function InternalDNCPage() {
       toast.success(successMessage);
       setStatusDialogOpen(false);
       setEntryToUpdate(null);
-      
+
       // Update stats without refetching entire list
       await fetchStats();
     } catch (error: any) {
@@ -891,7 +903,7 @@ export default function InternalDNCPage() {
               iconColor="text-[#1F56A3]"
             />
             <StatCard
-              title="Inactive Entries"
+              title="Deactivated Entries"
               value={stats.removed}
               icon={XCircle}
               gradient="from-[#BA2C2C] to-[#192B42]"
@@ -938,22 +950,21 @@ export default function InternalDNCPage() {
                 <div className="text-left">
                   <h3 className="text-lg font-semibold text-foreground">Filters & Search</h3>
                   <p className="text-xs text-muted-foreground">
-                    {Object.entries(globalFilters).filter(([key, value]) => value && value !== "all").length > 0 
-                      ? `${Object.entries(globalFilters).filter(([key, value]) => value && value !== "all").length} filters active` 
+                    {Object.entries(globalFilters).filter(([key, value]) => value && value !== "all").length > 0
+                      ? `${Object.entries(globalFilters).filter(([key, value]) => value && value !== "all").length} filters active`
                       : "No filters applied"
                     }
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                    {Object.entries(globalFilters).filter(([key, value]) => value && value !== "all" && key !== "searchName" && key !== "searchPhone").length > 0 && (
+                {Object.entries(globalFilters).filter(([key, value]) => value && value !== "all" && key !== "searchName" && key !== "searchPhone").length > 0 && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       setGlobalFilters({
-                        searchName: "",
-                        searchPhone: "",
-                        dateRange: "7days",
+                        search: "",
+                        dateRange: undefined,
                         agentFilter: "all",
                         statusFilter: "all",
                       });
@@ -972,15 +983,14 @@ export default function InternalDNCPage() {
                 </div>
               </div>
             </button>
-            
+
             {/* Filter Content */}
-            <div className={`transition-all duration-300 ease-in-out ${
-              filtersCollapsed ? 'max-h-0 overflow-hidden' : 'max-h-[1000px] overflow-visible'
-            }`}>
+            <div className={`transition-all duration-300 ease-in-out ${filtersCollapsed ? 'max-h-0 overflow-hidden' : 'max-h-[1000px] overflow-visible'
+              }`}>
               <div className="px-4 sm:px-6 pb-4 sm:pb-6" tabIndex={-1}>
                 <GlobalFilter
                   filters={globalFilters}
-                  onFiltersChange={(filters)=>{setGlobalFilters(filters);setCurrentPage(1);}}
+                  onFiltersChange={(filters) => { setGlobalFilters(filters); setCurrentPage(1); }}
                   availableAgents={agents}
                   statusOptions={[
                     { value: "all", label: "All Status" },
@@ -1010,14 +1020,14 @@ export default function InternalDNCPage() {
                 </p>
               </div>
               <div className="flex gap-3">
-               {canAccess("dnc_internal_registry", "export") && <button
+                {canAccess("dnc_internal_registry", "export") && <button
                   onClick={handleExport}
                   className="bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
                 >
                   <Download className="w-5 h-5 group-hover:scale-110 transition-transform" />
                   Export CSV
                 </button>}
-              {canAccess("dnc_agents", "create") &&  <button
+                {canAccess("dnc_agents", "create") && <button
                   onClick={handleAddEntry}
                   className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
                 >
@@ -1136,12 +1146,12 @@ export default function InternalDNCPage() {
                               <span className="text-xs text-gray-500">IDNC Entry</span>
                             </div>
                           ) : entry?.status === "inactive" ? (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 capitalize rounded-full text-xs font-semibold shadow-sm bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400">
-                              <div className="w-1.5 h-1.5 rounded-full bg-yellow-500"></div>
-                              {entry?.status}
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 uppercase rounded-full text-xs font-semibold shadow-sm bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
+                              <div className="w-1.5 h-1.5 rounded-full bg-amber-500"></div>
+                              INACTIVE
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 capitalize rounded-full text-xs font-semibold shadow-sm bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 uppercase rounded-full text-xs font-semibold shadow-sm bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">
                               <div className="w-1.5 h-1.5 rounded-full bg-red-500"></div>
                               {entry?.status}
                             </span>
@@ -1149,40 +1159,32 @@ export default function InternalDNCPage() {
                         </td>
                         <td className="p-4">
                           <div className="flex items-center justify-center gap-1">
-                           {canAccess("dnc_internal_registry", "view") && <button
+                            {canAccess("dnc_internal_registry", "view") && <button
                               onClick={() => handleViewEntry(entry)}
                               className="p-2 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg transition-all duration-200 group/btn"
                               title="View Details"
                             >
                               <Eye className="w-4 h-4 text-blue-600 group-hover/btn:scale-110 transition-transform" />
                             </button>}
-                           {canAccess("dnc_internal_registry", "manage") && <button
+                            {canAccess("dnc_internal_registry", "manage") && <button
                               onClick={() => handleEditEntry(entry)}
                               className="p-2 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 rounded-lg transition-all duration-200 group/btn"
                               title="Edit Entry"
                             >
                               <Edit className="w-4 h-4 text-emerald-600 group-hover/btn:scale-110 transition-transform" />
                             </button>}
-                           {canAccess("dnc_internal_registry", "manage") && <button
+                            {canAccess("dnc_internal_registry", "manage") && <button
                               onClick={() => handleStatusChange(entry, entry?.status === "active" ? "deactivate" : "activate")}
-                              className={`p-2 rounded-lg transition-all duration-200 group/btn ${
-                                entry?.status === "active"
-                                  ? "hover:bg-yellow-100 dark:hover:bg-yellow-900/30"
-                                  : "hover:bg-green-100 dark:hover:bg-green-900/30"
-                              }`}
+                              className={`p-2 rounded-lg transition-all duration-200 group/btn ${entry?.status === "active"
+                                ? "hover:bg-yellow-100 dark:hover:bg-yellow-900/30"
+                                : "hover:bg-green-100 dark:hover:bg-green-900/30"
+                                }`}
                               title={entry?.status === "active" ? "Deactivate" : "Activate"}
                             >
-                              <Power className={`w-4 h-4 group-hover/btn:scale-110 transition-transform ${
-                                entry?.status === "active" ? "text-yellow-600" : "text-green-600"
-                              }`} />
+                              <Power className={`w-4 h-4 group-hover/btn:scale-110 transition-transform ${entry?.status === "active" ? "text-yellow-600" : "text-green-600"
+                                }`} />
                             </button>}
-                            <button
-                              onClick={() => handleStatusChange(entry, "remove")}
-                              className="p-2 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg transition-all duration-200 group/btn"
-                              title="Request Removal"
-                            >
-                              <Trash2 className="w-4 h-4 text-red-600 group-hover/btn:scale-110 transition-transform" />
-                            </button>
+
                           </div>
                         </td>
                       </tr>
@@ -1191,7 +1193,7 @@ export default function InternalDNCPage() {
                 </table>
               </div>
             )}
-            
+
             {/* Pagination Controls */}
             {!loading && filteredEntries.length > 0 && (
               <div className="p-5 border-t bg-gradient-to-r from-muted/30 to-muted/50">
@@ -1235,7 +1237,7 @@ export default function InternalDNCPage() {
                       <ChevronLeft className="w-4 h-4" />
                       Previous
                     </button>
-                    
+
                     {/* Page numbers */}
                     <div className="hidden sm:flex items-center gap-1">
                       {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -1253,11 +1255,10 @@ export default function InternalDNCPage() {
                           <button
                             key={pageNum}
                             onClick={() => setCurrentPage(pageNum)}
-                            className={`w-10 h-10 rounded-lg font-semibold transition-all ${
-                              currentPage === pageNum
-                                ? "bg-primary text-primary-foreground shadow-md"
-                                : "hover:bg-muted border"
-                            }`}
+                            className={`w-10 h-10 rounded-lg font-semibold transition-all ${currentPage === pageNum
+                              ? "bg-primary text-primary-foreground shadow-md"
+                              : "hover:bg-muted border"
+                              }`}
                           >
                             {pageNum}
                           </button>
@@ -1380,11 +1381,11 @@ export default function InternalDNCPage() {
                         </span>
                       ) : viewEntry.status === "inactive" ? (
                         <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-md">
-                          {viewEntry.status}
+                          INACTIVE
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold bg-gradient-to-r from-red-500 to-red-600 text-white shadow-md">
-                          {viewEntry.status}
+                          {viewEntry.status?.toUpperCase()}
                         </span>
                       )}
                     </div>
@@ -1426,11 +1427,11 @@ export default function InternalDNCPage() {
                       {new Date(viewEntry.created_at).toLocaleString()}
                     </p>
                   </div>
-                 {viewEntry.updated_at && <div className="space-y-2">
+                  {viewEntry.updated_at && <div className="space-y-2">
                     <p className="text-xs font-semibold uppercase tracking-wider text-[#7A7B7B]">Updated At</p>
                     <p className="text-sm font-medium text-[#7A7B7B] bg-blue-50 px-3 py-2 rounded-lg border border-blue-200">
-                      {viewEntry.updated_at 
-                        ? new Date(viewEntry.updated_at).toLocaleString() 
+                      {viewEntry.updated_at
+                        ? new Date(viewEntry.updated_at).toLocaleString()
                         : 'Never Updated'
                       }
                     </p>
@@ -1512,12 +1513,11 @@ export default function InternalDNCPage() {
               </button>
               <button
                 onClick={confirmStatusChange}
-                className={`px-4 py-2 text-white rounded-xl font-semibold transition-colors ${
-                  statusAction === "activate" ? "bg-green-600 hover:bg-green-700" :
+                className={`px-4 py-2 text-white rounded-xl font-semibold transition-colors ${statusAction === "activate" ? "bg-green-600 hover:bg-green-700" :
                   statusAction === "deactivate" ? "bg-yellow-600 hover:bg-yellow-700" :
-                  statusAction === "remove" ? "bg-red-600 hover:bg-red-700" :
-                  "bg-blue-600 hover:bg-blue-700"
-                }`}
+                    statusAction === "remove" ? "bg-red-600 hover:bg-red-700" :
+                      "bg-blue-600 hover:bg-blue-700"
+                  }`}
               >
                 {statusAction === "activate" && "Activate"}
                 {statusAction === "deactivate" && "Deactivate"}
@@ -1533,11 +1533,11 @@ export default function InternalDNCPage() {
       {showAddDrawer && (
         <>
           {/* Backdrop */}
-          <div 
+          <div
             className="fixed inset-0 bg-black/50 z-40"
             onClick={handleCancelAdd}
           />
-          
+
           {/* Drawer */}
           <div className="fixed right-0 top-0 h-full w-full md:w-[700px] bg-background shadow-2xl z-50 overflow-y-auto animate-in slide-in-from-right duration-300">
             <div className="p-6">
@@ -1565,22 +1565,20 @@ export default function InternalDNCPage() {
                 <button
                   type="button"
                   onClick={() => setUploadMode("manual")}
-                  className={`flex-1 px-4 py-2.5 rounded-lg font-semibold transition-all duration-200 ${
-                    uploadMode === "manual"
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
+                  className={`flex-1 px-4 py-2.5 rounded-lg font-semibold transition-all duration-200 ${uploadMode === "manual"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                    }`}
                 >
                   Manual Entry
                 </button>
                 <button
                   type="button"
                   onClick={() => setUploadMode("bulk")}
-                  className={`flex-1 px-4 py-2.5 rounded-lg font-semibold transition-all duration-200 ${
-                    uploadMode === "bulk"
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
+                  className={`flex-1 px-4 py-2.5 rounded-lg font-semibold transition-all duration-200 ${uploadMode === "bulk"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                    }`}
                 >
                   <Upload className="inline h-4 w-4 mr-1.5" />
                   Bulk Upload
@@ -1590,230 +1588,226 @@ export default function InternalDNCPage() {
               {/* Manual Entry Form */}
               {uploadMode === "manual" && (
                 <form onSubmit={handleSubmitEntries} className="space-y-6">
-                {addEntries.map((entry, index) => (
-                  <div
-                    key={index}
-                    className="group relative bg-gradient-to-br from-card to-card/50 border border-border/50 rounded-2xl p-6 shadow-sm hover:shadow-xl hover:border-primary/30 transition-all duration-300 animate-in fade-in-50 slide-in-from-bottom-4"
-                    style={{ animationDelay: `${index * 100}ms` }}
+                  {addEntries.map((entry, index) => (
+                    <div
+                      key={index}
+                      className="group relative bg-gradient-to-br from-card to-card/50 border border-border/50 rounded-2xl p-6 shadow-sm hover:shadow-xl hover:border-primary/30 transition-all duration-300 animate-in fade-in-50 slide-in-from-bottom-4"
+                      style={{ animationDelay: `${index * 100}ms` }}
+                    >
+                      {/* Decorative gradient */}
+                      <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 rounded-2xl transition-opacity duration-300 pointer-events-none" />
+
+                      {/* Remove Button */}
+                      {addEntries.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            removeEntry(index);
+                          }}
+                          className="absolute top-4 right-4 p-2 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-all duration-200 z-20 cursor-pointer"
+                          title="Remove this entry"
+                        >
+                          <X className="h-5 w-5" />
+                        </button>
+                      )}
+
+                      <div className="flex items-center gap-3 mb-6 relative z-10">
+                        <div className="p-2.5 bg-gradient-to-br from-primary/20 to-primary/10 rounded-xl">
+                          <User className="h-5 w-5 text-primary" />
+                        </div>
+                        <h3 className="text-lg font-bold text-foreground">Entry {index + 1}</h3>
+                      </div>
+
+                      {/* Consumer Name */}
+                      <div className="grid grid-cols-2 gap-4 mb-4 relative z-10">
+                        <div className="group/input">
+                          <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                            <User className="h-4 w-4 text-primary" />
+                            First Name <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            ref={(el) => {
+                              if (!fieldRefs.current[index]) {
+                                fieldRefs.current[index] = {} as any;
+                              }
+                              fieldRefs.current[index].consumer_first_name = el;
+                            }}
+                            type="text"
+                            value={entry.consumer_first_name}
+                            onChange={(e) => updateEntry(index, "consumer_first_name", e.target.value)}
+                            placeholder="John"
+                            className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md ${addEntryErrors[index]?.consumer_first_name
+                              ? 'border-red-400 bg-red-50/50 focus:ring-red-500 focus:border-red-500'
+                              : 'border-border focus:ring-primary focus:border-primary'
+                              }`}
+                          />
+                          {addEntryErrors[index]?.consumer_first_name && (
+                            <p className="text-red-500 text-sm mt-1.5 flex items-center gap-1.5">
+                              <AlertCircle className="h-4 w-4" />
+                              {addEntryErrors[index].consumer_first_name}
+                            </p>
+                          )}
+                        </div>
+                        <div className="group/input">
+                          <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                            <User className="h-4 w-4 text-primary" />
+                            Last Name
+                          </label>
+                          <input
+                            ref={(el) => {
+                              if (!fieldRefs.current[index]) {
+                                fieldRefs.current[index] = {} as any;
+                              }
+                              fieldRefs.current[index].consumer_last_name = el;
+                            }}
+                            type="text"
+                            value={entry.consumer_last_name}
+                            onChange={(e) => updateEntry(index, "consumer_last_name", e.target.value)}
+                            placeholder="Doe"
+                            className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md ${'border-border focus:ring-primary focus:border-primary'
+                              }`}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Phone Numbers */}
+                      <div className="grid grid-cols-2 gap-4 mb-4 relative z-10">
+                        <div className="group/input">
+                          <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                            <Phone className="h-4 w-4 text-primary" />
+                            Phone Number 1 <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            ref={(el) => {
+                              if (!fieldRefs.current[index]) {
+                                fieldRefs.current[index] = {} as any;
+                              }
+                              fieldRefs.current[index].phone_1 = el;
+                            }}
+                            type="tel"
+                            value={entry.phone_1}
+                            onChange={(e) => updateEntry(index, "phone_1", e.target.value)}
+                            placeholder="555-123-4567"
+                            className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md font-mono ${addEntryErrors[index]?.phone_1
+                              ? 'border-red-400 bg-red-50/50 focus:ring-red-500 focus:border-red-500'
+                              : 'border-border focus:ring-primary focus:border-primary'
+                              }`}
+                          />
+                          {addEntryErrors[index]?.phone_1 && (
+                            <p className="text-red-500 text-sm mt-1.5 flex items-center gap-1.5">
+                              <AlertCircle className="h-4 w-4" />
+                              {addEntryErrors[index].phone_1}
+                            </p>
+                          )}
+                        </div>
+                        <div className="group/input">
+                          <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                            <Phone className="h-4 w-4 text-muted-foreground" />
+                            Phone Number 2
+                          </label>
+                          <input
+                            ref={(el) => {
+                              if (!fieldRefs.current[index]) {
+                                fieldRefs.current[index] = {} as any;
+                              }
+                              fieldRefs.current[index].phone_2 = el;
+                            }}
+                            type="tel"
+                            value={entry.phone_2}
+                            onChange={(e) => updateEntry(index, "phone_2", e.target.value)}
+                            placeholder="555-987-6543"
+                            className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md font-mono ${addEntryErrors[index]?.phone_2
+                              ? 'border-red-400 bg-red-50/50 focus:ring-red-500 focus:border-red-500'
+                              : 'border-border focus:ring-primary focus:border-primary'
+                              }`}
+                          />
+                          {addEntryErrors[index]?.phone_2 && (
+                            <p className="text-red-500 text-sm mt-1.5 flex items-center gap-1.5">
+                              <AlertCircle className="h-4 w-4" />
+                              {addEntryErrors[index].phone_2}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Address & Remarks */}
+                      <div className="space-y-4 relative z-10">
+                        <div className="group/input">
+                          <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                            <FileText className="h-4 w-4 text-primary" />
+                            Address
+                          </label>
+                          <input
+                            ref={(el) => {
+                              if (!fieldRefs.current[index]) {
+                                fieldRefs.current[index] = {} as any;
+                              }
+                              fieldRefs.current[index].address = el;
+                            }}
+                            type="text"
+                            value={entry.address}
+                            onChange={(e) => updateEntry(index, "address", e.target.value)}
+                            placeholder="123 Main St, City, State 12345"
+                            className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md"
+                          />
+                        </div>
+                        <div className="group/input">
+                          <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                            <FileText className="h-4 w-4 text-primary" />
+                            Remarks
+                          </label>
+                          <textarea
+                            ref={(el) => {
+                              if (!fieldRefs.current[index]) {
+                                fieldRefs.current[index] = {} as any;
+                              }
+                              fieldRefs.current[index].remarks = el;
+                            }}
+                            value={entry.remarks}
+                            onChange={(e) => updateEntry(index, "remarks", e.target.value)}
+                            placeholder="Additional notes..."
+                            rows={3}
+                            className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md resize-none"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+
+                  {/* Add Another Entry Button */}
+                  <button
+                    type="button"
+                    onClick={addNewEntry}
+                    className="w-full gap-2 group hover:shadow-lg hover:scale-[1.02] transition-all duration-300 border-2 border-dashed hover:border-solid hover:border-primary py-2 rounded-xl bg-card flex items-center justify-center"
                   >
-                    {/* Decorative gradient */}
-                    <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 rounded-2xl transition-opacity duration-300 pointer-events-none" />
+                    <div className="p-1.5 bg-primary/10 rounded-lg group-hover:bg-primary group-hover:scale-110 transition-all duration-200">
+                      <Plus className="h-5 w-5 text-primary group-hover:text-white" />
+                    </div>
+                    <span className="font-semibold">Add Another Entry</span>
+                  </button>
 
-                    {/* Remove Button */}
-                    {addEntries.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          removeEntry(index);
-                        }}
-                        className="absolute top-4 right-4 p-2 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-all duration-200 z-20 cursor-pointer"
-                        title="Remove this entry"
-                      >
-                        <X className="h-5 w-5" />
-                      </button>
+                  {/* Submit Button */}
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full py-2 text-lg font-bold bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all duration-300 relative overflow-hidden group text-primary-foreground rounded-xl"
+                  >
+                    <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
+                    {submitting ? (
+                      <span className="flex items-center justify-center gap-3">
+                        <div className="w-5 h-5 border-3 border-white/30 border-t-white rounded-full animate-spin" />
+                        Submitting Entries...
+                      </span>
+                    ) : (
+                      <span className="flex items-center justify-center gap-2">
+                        <CheckCircle className="h-5 w-5" />
+                        Submit {addEntries.length} {addEntries.length === 1 ? 'Entry' : 'Entries'}
+                      </span>
                     )}
-
-                    <div className="flex items-center gap-3 mb-6 relative z-10">
-                      <div className="p-2.5 bg-gradient-to-br from-primary/20 to-primary/10 rounded-xl">
-                        <User className="h-5 w-5 text-primary" />
-                      </div>
-                      <h3 className="text-lg font-bold text-foreground">Entry {index + 1}</h3>
-                    </div>
-
-                    {/* Consumer Name */}
-                    <div className="grid grid-cols-2 gap-4 mb-4 relative z-10">
-                      <div className="group/input">
-                        <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
-                          <User className="h-4 w-4 text-primary" />
-                          First Name <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                          ref={(el) => {
-                            if (!fieldRefs.current[index]) {
-                              fieldRefs.current[index] = {} as any;
-                            }
-                            fieldRefs.current[index].consumer_first_name = el;
-                          }}
-                          type="text"
-                          value={entry.consumer_first_name}
-                          onChange={(e) => updateEntry(index, "consumer_first_name", e.target.value)}
-                          placeholder="John"
-                          className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md ${
-                            addEntryErrors[index]?.consumer_first_name
-                              ? 'border-red-400 bg-red-50/50 focus:ring-red-500 focus:border-red-500'
-                              : 'border-border focus:ring-primary focus:border-primary'
-                          }`}
-                        />
-                        {addEntryErrors[index]?.consumer_first_name && (
-                          <p className="text-red-500 text-sm mt-1.5 flex items-center gap-1.5">
-                            <AlertCircle className="h-4 w-4" />
-                            {addEntryErrors[index].consumer_first_name}
-                          </p>
-                        )}
-                      </div>
-                      <div className="group/input">
-                        <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
-                          <User className="h-4 w-4 text-primary" />
-                          Last Name
-                        </label>
-                        <input
-                          ref={(el) => {
-                            if (!fieldRefs.current[index]) {
-                              fieldRefs.current[index] = {} as any;
-                            }
-                            fieldRefs.current[index].consumer_last_name = el;
-                          }}
-                          type="text"
-                          value={entry.consumer_last_name}
-                          onChange={(e) => updateEntry(index, "consumer_last_name", e.target.value)}
-                          placeholder="Doe"
-                          className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md ${
-                           'border-border focus:ring-primary focus:border-primary'
-                          }`}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Phone Numbers */}
-                    <div className="grid grid-cols-2 gap-4 mb-4 relative z-10">
-                      <div className="group/input">
-                        <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
-                          <Phone className="h-4 w-4 text-primary" />
-                          Phone Number 1 <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                          ref={(el) => {
-                            if (!fieldRefs.current[index]) {
-                              fieldRefs.current[index] = {} as any;
-                            }
-                            fieldRefs.current[index].phone_1 = el;
-                          }}
-                          type="tel"
-                          value={entry.phone_1}
-                          onChange={(e) => updateEntry(index, "phone_1", e.target.value)}
-                          placeholder="555-123-4567"
-                          className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md font-mono ${
-                            addEntryErrors[index]?.phone_1
-                              ? 'border-red-400 bg-red-50/50 focus:ring-red-500 focus:border-red-500'
-                              : 'border-border focus:ring-primary focus:border-primary'
-                          }`}
-                        />
-                        {addEntryErrors[index]?.phone_1 && (
-                          <p className="text-red-500 text-sm mt-1.5 flex items-center gap-1.5">
-                            <AlertCircle className="h-4 w-4" />
-                            {addEntryErrors[index].phone_1}
-                          </p>
-                        )}
-                      </div>
-                      <div className="group/input">
-                        <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
-                          <Phone className="h-4 w-4 text-muted-foreground" />
-                          Phone Number 2
-                        </label>
-                        <input
-                          ref={(el) => {
-                            if (!fieldRefs.current[index]) {
-                              fieldRefs.current[index] = {} as any;
-                            }
-                            fieldRefs.current[index].phone_2 = el;
-                          }}
-                          type="tel"
-                          value={entry.phone_2}
-                          onChange={(e) => updateEntry(index, "phone_2", e.target.value)}
-                          placeholder="555-987-6543"
-                          className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md font-mono ${
-                            addEntryErrors[index]?.phone_2
-                              ? 'border-red-400 bg-red-50/50 focus:ring-red-500 focus:border-red-500'
-                              : 'border-border focus:ring-primary focus:border-primary'
-                          }`}
-                        />
-                        {addEntryErrors[index]?.phone_2 && (
-                          <p className="text-red-500 text-sm mt-1.5 flex items-center gap-1.5">
-                            <AlertCircle className="h-4 w-4" />
-                            {addEntryErrors[index].phone_2}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Address & Remarks */}
-                    <div className="space-y-4 relative z-10">
-                      <div className="group/input">
-                        <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
-                          <FileText className="h-4 w-4 text-primary" />
-                          Address
-                        </label>
-                        <input
-                          ref={(el) => {
-                            if (!fieldRefs.current[index]) {
-                              fieldRefs.current[index] = {} as any;
-                            }
-                            fieldRefs.current[index].address = el;
-                          }}
-                          type="text"
-                          value={entry.address}
-                          onChange={(e) => updateEntry(index, "address", e.target.value)}
-                          placeholder="123 Main St, City, State 12345"
-                          className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md"
-                        />
-                      </div>
-                      <div className="group/input">
-                        <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
-                          <FileText className="h-4 w-4 text-primary" />
-                          Remarks
-                        </label>
-                        <textarea
-                          ref={(el) => {
-                            if (!fieldRefs.current[index]) {
-                              fieldRefs.current[index] = {} as any;
-                            }
-                            fieldRefs.current[index].remarks = el;
-                          }}
-                          value={entry.remarks}
-                          onChange={(e) => updateEntry(index, "remarks", e.target.value)}
-                          placeholder="Additional notes..."
-                          rows={3}
-                          className="w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-background hover:border-primary/50 transition-all duration-200 group-hover/input:shadow-md resize-none"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-
-                {/* Add Another Entry Button */}
-                <button
-                  type="button"
-                  onClick={addNewEntry}
-                  className="w-full gap-2 group hover:shadow-lg hover:scale-[1.02] transition-all duration-300 border-2 border-dashed hover:border-solid hover:border-primary py-2 rounded-xl bg-card flex items-center justify-center"
-                >
-                  <div className="p-1.5 bg-primary/10 rounded-lg group-hover:bg-primary group-hover:scale-110 transition-all duration-200">
-                    <Plus className="h-5 w-5 text-primary group-hover:text-white" />
-                  </div>
-                  <span className="font-semibold">Add Another Entry</span>
-                </button>
-
-                {/* Submit Button */}
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full py-2 text-lg font-bold bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all duration-300 relative overflow-hidden group text-primary-foreground rounded-xl"
-                >
-                  <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
-                  {submitting ? (
-                    <span className="flex items-center justify-center gap-3">
-                      <div className="w-5 h-5 border-3 border-white/30 border-t-white rounded-full animate-spin" />
-                      Submitting Entries...
-                    </span>
-                  ) : (
-                    <span className="flex items-center justify-center gap-2">
-                      <CheckCircle className="h-5 w-5" />
-                      Submit {addEntries.length} {addEntries.length === 1 ? 'Entry' : 'Entries'}
-                    </span>
-                  )}
-                </button>
-              </form>
+                  </button>
+                </form>
               )}
 
               {/* Bulk Upload Section */}
@@ -1854,11 +1848,10 @@ export default function InternalDNCPage() {
                         onDragLeave={handleDrag}
                         onDragOver={handleDrag}
                         onDrop={handleDrop}
-                        className={`border-2 border-dashed rounded-2xl p-12 text-center transition-all duration-200 ${
-                          dragActive 
-                            ? "border-primary bg-primary/5 scale-[1.02]" 
-                            : "border-border hover:border-primary/50"
-                        }`}
+                        className={`border-2 border-dashed rounded-2xl p-12 text-center transition-all duration-200 ${dragActive
+                          ? "border-primary bg-primary/5 scale-[1.02]"
+                          : "border-border hover:border-primary/50"
+                          }`}
                       >
                         <div className="flex flex-col items-center gap-4">
                           <div className="p-4 bg-gradient-to-br from-primary/20 to-primary/10 rounded-2xl">
@@ -2027,7 +2020,7 @@ export default function InternalDNCPage() {
                 </div>
               )}
             </div>
-            
+
           </div>
         </>
       )}
@@ -2195,22 +2188,22 @@ export default function InternalDNCPage() {
         availableAgents={agents}
       />
 
-      {/* Removal Request Form */}
-      {selectedEntryForRemoval && (
-        <RemovalRequestForm
-          entry={selectedEntryForRemoval}
+      {/* Deactivation Request Form */}
+      {selectedEntryForDeactivation && (
+        <DeactivationRequestForm
+          entry={selectedEntryForDeactivation}
           currentUser={{
             id: "current_user_id", // This should come from auth context
             name: "Current User",
             email: "user@example.com",
           }}
-          isOpen={removalRequestOpen}
+          isOpen={deactivationRequestOpen}
           onClose={() => {
-            setRemovalRequestOpen(false);
-            setSelectedEntryForRemoval(null);
+            setDeactivationRequestOpen(false);
+            setSelectedEntryForDeactivation(null);
           }}
-          onSubmit={handleRemovalRequestSubmit}
-          loading={submittingRemovalRequest}
+          onSubmit={handleDeactivationRequestSubmit}
+          loading={submittingDeactivationRequest}
         />
       )}
     </>

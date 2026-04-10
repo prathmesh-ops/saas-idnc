@@ -32,7 +32,7 @@ export default function ManageRolePermissionsPage() {
         permissionService.getPermissionModules(),
         permissionService.getRolePermissions(roleId),
       ]);
-      
+
       setModules(modulesRes);
       setRolePermissions(permissionsRes.permissions);
       setRoleInfo(permissionsRes.role);
@@ -57,9 +57,12 @@ export default function ManageRolePermissionsPage() {
     const module = modules.find(m => m.module_code === moduleCode);
     if (!module) return;
 
-    const modulePerms: Record<string, boolean> = {};
-    module.permissions.forEach(perm => {
-      modulePerms[perm.code] = enable;
+    const currentModulePerms = rolePermissions[moduleCode] || {};
+    const modulePerms: Record<string, boolean> = { ...currentModulePerms };
+
+    // Only toggle permissions that are already in the rolePermissions object (meaning they are not restricted)
+    Object.keys(currentModulePerms).forEach(permCode => {
+      modulePerms[permCode] = enable;
     });
 
     setRolePermissions(prev => ({
@@ -116,7 +119,7 @@ export default function ManageRolePermissionsPage() {
               >
                 <ArrowLeft className="h-5 w-5 text-gray-600" />
               </button>
-              
+
               <div className="flex items-center gap-3">
                 <div className="p-3 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl">
                   <Shield className="h-6 w-6 text-white" />
@@ -148,91 +151,98 @@ export default function ManageRolePermissionsPage() {
         {/* Info Alert */}
         <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6">
           <p className="text-sm text-blue-900">
-            <strong>Note:</strong> These permissions will be applied to all new users created with the {roleInfo?.role_name} role. 
+            <strong>Note:</strong> These permissions will be applied to all new users created with the {roleInfo?.role_name} role.
             Existing users will keep their current permissions. You can customize individual user permissions from the Agent Management page.
           </p>
         </div>
 
         {/* Permission Modules */}
         <div className="space-y-6">
-          {modules.map(module => {
-            const modulePermissions = rolePermissions[module.module_code] || {};
-            const enabledCount = Object.values(modulePermissions).filter(Boolean).length;
-            const totalCount = module.permissions.length;
+          {modules
+            .filter(module => {
+              // Only show modules that have at least one visible permission key in the backend response
+              const modulePermissions = rolePermissions[module.module_code];
+              return modulePermissions && Object.keys(modulePermissions).length > 0;
+            })
+            .map(module => {
+              const modulePermissions = rolePermissions[module.module_code] || {};
+              const visiblePermissions = module.permissions.filter(perm => perm.code in modulePermissions);
+              const enabledCount = visiblePermissions.filter(perm => modulePermissions[perm.code] === true).length;
+              const totalCount = visiblePermissions.length;
 
-            return (
-              <div 
-                key={module.id} 
-                className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
-              >
-                {/* Module Header */}
-                <div className="bg-gradient-to-r from-gray-50 to-white p-6 border-b border-gray-200">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="text-lg font-semibold text-gray-900">
-                        {module.module_name}
-                      </h3>
-                      <p className="text-sm text-gray-600 mt-1">
-                        {enabledCount} of {totalCount} permissions enabled
-                      </p>
-                    </div>
-                    
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => handleToggleModule(module.module_code, true)}
-                        className="px-4 py-2 text-sm font-medium text-[#1F56A3] hover:bg-[#1F56A3]/10 rounded-lg transition-colors"
-                      >
-                        Enable All
-                      </button>
-                      <button
-                        onClick={() => handleToggleModule(module.module_code, false)}
-                        className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
-                      >
-                        Disable All
-                      </button>
-                    </div>
-                  </div>
-                </div>
+              return (
+                <div
+                  key={module.id}
+                  className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
+                >
+                  {/* Module Header */}
+                  <div className="bg-gradient-to-r from-gray-50 to-white p-6 border-b border-gray-200">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="text-lg font-semibold text-gray-900">
+                          {module.module_name}
+                        </h3>
+                        <p className="text-sm text-gray-600 mt-1">
+                          {enabledCount} of {totalCount} permissions enabled
+                        </p>
+                      </div>
 
-                {/* Permissions Grid */}
-                <div className="p-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {module.permissions.map(perm => {
-                      const isEnabled = modulePermissions[perm.code] === true;
-                      
-                      return (
-                        <label 
-                          key={perm.id} 
-                          className={`flex items-start gap-3 p-4 rounded-lg border-2 cursor-pointer transition-all ${
-                            isEnabled 
-                              ? 'border-[#1F56A3] bg-[#1F56A3]/5' 
-                              : 'border-gray-200 hover:border-gray-300 bg-white'
-                          }`}
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleToggleModule(module.module_code, true)}
+                          className="px-4 py-2 text-sm font-medium text-[#1F56A3] hover:bg-[#1F56A3]/10 rounded-lg transition-colors"
                         >
-                          <input
-                            type="checkbox"
-                            checked={isEnabled}
-                            onChange={() => handleToggle(module.module_code, perm.code)}
-                            className="mt-1 w-5 h-5 text-[#1F56A3] rounded focus:ring-[#1F56A3]"
-                          />
-                          <div className="flex-1">
-                            <p className={`font-medium text-sm ${
-                              isEnabled ? 'text-[#1F56A3]' : 'text-gray-900'
-                            }`}>
-                              {perm.name}
-                            </p>
-                            <p className="text-xs text-gray-500 mt-1">
-                              {perm.code}
-                            </p>
-                          </div>
-                        </label>
-                      );
-                    })}
+                          Enable All
+                        </button>
+                        <button
+                          onClick={() => handleToggleModule(module.module_code, false)}
+                          className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                        >
+                          Disable All
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Permissions Grid */}
+                  <div className="p-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {module.permissions
+                        .filter(perm => perm.code in modulePermissions)
+                        .map(perm => {
+                          const isEnabled = modulePermissions[perm.code] === true;
+
+                          return (
+                            <label
+                              key={perm.id}
+                              className={`flex items-start gap-3 p-4 rounded-lg border-2 cursor-pointer transition-all ${isEnabled
+                                ? 'border-[#1F56A3] bg-[#1F56A3]/5'
+                                : 'border-gray-200 hover:border-gray-300 bg-white'
+                                }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isEnabled}
+                                onChange={() => handleToggle(module.module_code, perm.code)}
+                                className="mt-1 w-5 h-5 text-[#1F56A3] rounded focus:ring-[#1F56A3]"
+                              />
+                              <div className="flex-1">
+                                <p className={`font-medium text-sm ${isEnabled ? 'text-[#1F56A3]' : 'text-gray-900'
+                                  }`}>
+                                  {perm.name}
+                                </p>
+                                <p className="text-xs text-gray-500 mt-1">
+                                  {perm.code}
+                                </p>
+                              </div>
+                            </label>
+                          );
+                        })}
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
         </div>
       </div>
     </DashboardLayout>

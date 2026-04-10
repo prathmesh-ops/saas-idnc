@@ -367,8 +367,7 @@ export default function AgentManagementPage() {
       }
 
       toast.success(
-        `Agent ${
-          statusAction === "activate" ? "activated" : "deactivated"
+        `Agent ${statusAction === "activate" ? "activated" : "deactivated"
         } successfully`
       );
       await fetchAgents(); // Refresh list
@@ -662,6 +661,47 @@ export default function AgentManagementPage() {
 
     toast.success("Template downloaded successfully!");
   };
+
+  const handleExport = () => {
+    if (!filteredAgents || filteredAgents.length === 0) {
+      toast.info("No agents to export");
+      return;
+    }
+
+    const headers = [
+      "Agent Name",
+      "Email",
+      "Phone",
+      "Status",
+      "DNC Count",
+      "Created At",
+      "Last Activity"
+    ];
+
+    const csvContent = [
+      headers.join(","),
+      ...filteredAgents.map(agent => [
+        `"${agent.agent_name}"`,
+        `"${agent.email}"`,
+        `"${agent.phone || '-'}"`,
+        agent.status,
+        agent.dnc_count,
+        `"${new Date(agent.created_at).toLocaleDateString()}"`,
+        `"${new Date(agent.last_activity).toLocaleDateString()}"`
+      ].join(","))
+    ].join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv" });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `agents_export_${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+    toast.success("Agents exported successfully");
+  };
   console.log(dncTrendData, statistics, "dncTrendData");
   return (
     <>
@@ -673,6 +713,15 @@ export default function AgentManagementPage() {
         {/* Action Buttons - Moved to Top */}
         <div className="flex justify-end mb-6">
           <div className="flex gap-3">
+            {canAccess("dnc_agents", "export") && (
+              <button
+                onClick={handleExport}
+                className="bg-gradient-to-r from-emerald-600 to-emerald-800 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
+              >
+                <Download className="w-5 h-5 group-hover:translate-y-0.5 transition-transform duration-300" />
+                Export CSV
+              </button>
+            )}
             {canAccess("dnc_agents", "bulk_import") && (
               <button
                 onClick={() => setBulkImportOpen(true)}
@@ -759,11 +808,10 @@ export default function AgentManagementPage() {
                   </h3>
                   <p className="text-xs text-muted-foreground">
                     {hasActiveFilters
-                      ? `${
-                          Object.entries(globalFilters).filter(
-                            ([key, value]) => value && value !== "all"
-                          ).length
-                        } filters active`
+                      ? `${Object.entries(globalFilters).filter(
+                        ([key, value]) => value && value !== "all"
+                      ).length
+                      } filters active`
                       : "No filters applied"}
                   </p>
                 </div>
@@ -804,11 +852,10 @@ export default function AgentManagementPage() {
 
             {/* Filter Content */}
             <div
-              className={`transition-all duration-300 ease-in-out ${
-                filtersCollapsed
-                  ? "max-h-0 overflow-hidden"
-                  : "max-h-[1000px] overflow-visible"
-              }`}
+              className={`transition-all duration-300 ease-in-out ${filtersCollapsed
+                ? "max-h-0 overflow-hidden"
+                : "max-h-[1000px] overflow-visible"
+                }`}
             >
               <div className="px-4 sm:px-6 pb-4 sm:pb-6" tabIndex={-1}>
                 <GlobalFilter
@@ -1024,23 +1071,18 @@ export default function AgentManagementPage() {
                         </td> */}
                         <td className="p-4 text-center">
                           <span
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm ${
-                              (agent.status || "active") === "active"
-                                ? "bg-[#1F56A3]/10 text-[#1F56A3] dark:bg-[#1F56A3]/30 dark:text-[#1F56A3]"
-                                : "bg-[#7A7B7B]/10 text-[#7A7B7B] dark:bg-[#7A7B7B]/30 dark:text-[#7A7B7B]"
-                            }`}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 uppercase rounded-full text-xs font-semibold shadow-sm ${(agent.status || "active") === "active"
+                              ? "bg-[#1F56A3]/10 text-[#1F56A3] dark:bg-[#1F56A3]/30 dark:text-[#1F56A3]"
+                              : "bg-[#7A7B7B]/10 text-[#7A7B7B] dark:bg-[#7A7B7B]/30 dark:text-[#7A7B7B]"
+                              }`}
                           >
                             <div
-                              className={`w-1.5 h-1.5 rounded-full ${
-                                (agent.status || "active") === "active"
-                                  ? "bg-[#1F56A3]"
-                                  : "bg-[#7A7B7B]"
-                              }`}
+                              className={`w-1.5 h-1.5 rounded-full ${(agent.status || "active") === "active"
+                                ? "bg-[#1F56A3]"
+                                : "bg-[#7A7B7B]"
+                                }`}
                             ></div>
-                            {(agent.status || "active")
-                              .charAt(0)
-                              .toUpperCase() +
-                              (agent.status || "active").slice(1)}
+                            {(agent.status || "active").toUpperCase()}
                           </span>
                         </td>
                         <td className="p-4 text-center">
@@ -1192,11 +1234,10 @@ export default function AgentManagementPage() {
                             <button
                               key={pageNum}
                               onClick={() => setCurrentPage(pageNum)}
-                              className={`w-10 h-10 rounded-lg font-semibold transition-all ${
-                                currentPage === pageNum
-                                  ? "bg-primary text-primary-foreground shadow-md"
-                                  : "hover:bg-muted border"
-                              }`}
+                              className={`w-10 h-10 rounded-lg font-semibold transition-all ${currentPage === pageNum
+                                ? "bg-primary text-primary-foreground shadow-md"
+                                : "hover:bg-muted border"
+                                }`}
                             >
                               {pageNum}
                             </button>
@@ -1305,11 +1346,10 @@ export default function AgentManagementPage() {
                 <div className="flex gap-3">
                   <button
                     onClick={confirmStatusChange}
-                    className={`flex-1 text-white px-4 py-2 rounded-lg font-semibold transition-colors ${
-                      statusAction === "activate"
-                        ? "bg-green-600 hover:bg-green-700"
-                        : "bg-red-600 hover:bg-red-700"
-                    }`}
+                    className={`flex-1 text-white px-4 py-2 rounded-lg font-semibold transition-colors ${statusAction === "activate"
+                      ? "bg-green-600 hover:bg-green-700"
+                      : "bg-red-600 hover:bg-red-700"
+                      }`}
                   >
                     {statusAction === "activate"
                       ? "Activate Agent"
@@ -1406,9 +1446,8 @@ export default function AgentManagementPage() {
                     />
                     <label
                       htmlFor="bulk-import-file"
-                      className={`cursor-pointer ${
-                        importing ? "opacity-50 cursor-not-allowed" : ""
-                      }`}
+                      className={`cursor-pointer ${importing ? "opacity-50 cursor-not-allowed" : ""
+                        }`}
                     >
                       {importFile ? (
                         <div className="space-y-2">
@@ -1495,11 +1534,10 @@ export default function AgentManagementPage() {
                               </td>
                               <td className="p-2">
                                 <span
-                                  className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
-                                    row.status === "active"
-                                      ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                                      : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400"
-                                  }`}
+                                  className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${row.status === "active"
+                                    ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
+                                    : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400"
+                                    }`}
                                 >
                                   {row.status || "active"}
                                 </span>
@@ -1620,11 +1658,42 @@ export default function AgentManagementPage() {
                         {importResults.failedList &&
                           importResults.failedList.length > 0 && (
                             <div>
-                              <p className="text-xs font-semibold text-red-700 dark:text-red-400 mb-2 flex items-center gap-1">
-                                <XCircle className="w-3.5 h-3.5" />
-                                Failed Imports (
-                                {importResults.failedList.length})
-                              </p>
+                              <div className="flex justify-between items-center mb-2">
+                                <p className="text-xs font-semibold text-red-700 dark:text-red-400 flex items-center gap-1">
+                                  <XCircle className="w-3.5 h-3.5" />
+                                  Failed Imports (
+                                  {importResults.failedList.length})
+                                </p>
+                                <button
+                                  onClick={() => {
+                                    if (!importResults?.failedList) return;
+                                    const headers = ["Agent Name", "Email", "Phone", "Status", "Failure Reason"];
+                                    const csvContent = [
+                                      headers.join(","),
+                                      ...importResults.failedList.map(agent => [
+                                        `"${agent.agentName}"`,
+                                        `"${agent.email}"`,
+                                        `"${agent.phone || ''}"`,
+                                        agent.status || "active",
+                                        `"${agent.reason}"`
+                                      ].join(","))
+                                    ].join("\n");
+                                    const blob = new Blob([csvContent], { type: "text/csv" });
+                                    const url = window.URL.createObjectURL(blob);
+                                    const a = document.createElement("a");
+                                    a.href = url;
+                                    a.download = `failed_imports_${new Date().toISOString().split('T')[0]}.csv`;
+                                    document.body.appendChild(a);
+                                    a.click();
+                                    document.body.removeChild(a);
+                                    window.URL.revokeObjectURL(url);
+                                  }}
+                                  className="text-xs text-red-600 hover:text-red-800 underline flex items-center gap-1"
+                                >
+                                  <Download className="w-3 h-3" />
+                                  Download Failed CSV
+                                </button>
+                              </div>
                               <div className="max-h-32 overflow-y-auto bg-red-50 dark:bg-red-900/10 rounded p-2">
                                 <ul className="text-xs space-y-1">
                                   {importResults.failedList.map(

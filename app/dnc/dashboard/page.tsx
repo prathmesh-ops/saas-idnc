@@ -61,11 +61,11 @@ export default function DNCDashboard() {
   const fetchDashboardStats = async () => {
     try {
       setLoading(true);
-      
+
       // Fetch DNC entries
       const entriesRes = await fetch("/api/dnc/entries");
       const entriesData = await entriesRes.json();
-      
+
       // Fetch agents
       const agentsRes = await fetch("/api/dnc/agents");
       const agentsData = await agentsRes.json();
@@ -167,12 +167,12 @@ export default function DNCDashboard() {
               <div>
                 <h2 className="text-4xl font-bold tracking-tight text-foreground">Welcome Back!</h2>
                 <p className="text-muted-foreground mt-1">
-                  {branding?.organizationName || 'West USA'} Internal DNC Management
+                  {branding?.organizationName || 'West USA'} Internal IDNC Management
                 </p>
               </div>
             </div>
             <p className="text-foreground/80 max-w-2xl">
-              Manage your IDNC entries, verify phone numbers, and ensure compliance with DNC regulations.
+              Manage your IDNC entries, verify phone numbers, and ensure compliance with IDNC regulations.
             </p>
           </div>
         </div>
@@ -211,11 +211,11 @@ export default function DNCDashboard() {
               </div>
               <p className="text-sm font-medium text-purple-900 dark:text-purple-200 mb-1">Protected Numbers</p>
               <p className="text-3xl font-bold text-purple-600">{stats.active_entries}</p>
-              <p className="text-xs text-purple-600/70 mt-1">In DNC registry</p>
+              <p className="text-xs text-purple-600/70 mt-1">In IDNC registry</p>
             </div>
           </div>
         )} */}
-        
+
         {/* Quick Action Cards with Enhanced Animations */}
         <div>
           <h3 className="text-2xl font-bold text-foreground mb-6 flex items-center gap-2">
@@ -234,10 +234,10 @@ export default function DNCDashboard() {
                 >
                   {/* Animated gradient overlay */}
                   <div className={`absolute inset-0 bg-gradient-to-br ${card.gradient} opacity-0 group-hover:opacity-10 transition-opacity duration-500 rounded-2xl`}></div>
-                  
+
                   {/* Shine effect */}
                   <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
-                  
+
                   <div className="relative z-10">
                     <div className="flex items-center justify-between mb-5">
                       <div className={`p-3.5 ${card.iconBg} rounded-2xl shadow-lg group-hover:scale-125 group-hover:rotate-6 transition-all duration-500`}>
@@ -253,7 +253,7 @@ export default function DNCDashboard() {
                       {card.description}
                     </p>
                   </div>
-                  
+
                   {/* Bottom accent line */}
                   <div className={`absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r ${card.gradient} transform scale-x-0 group-hover:scale-x-100 transition-transform duration-500 rounded-b-2xl`} />
                 </div>
@@ -273,7 +273,7 @@ export default function DNCDashboard() {
                 </div>
                 <div>
                   <h3 className="text-2xl font-bold text-amber-900 dark:text-amber-100">Important Reminders</h3>
-                  <p className="text-sm text-amber-700 dark:text-amber-300">Stay compliant with DNC regulations</p>
+                  <p className="text-sm text-amber-700 dark:text-amber-300">Stay compliant with IDNC regulations</p>
                 </div>
               </div>
               <div className="space-y-3">
@@ -324,10 +324,10 @@ export default function DNCDashboard() {
       </Head>
       <DashboardLayout
         title="IDNC Dashboard"
-        subtitle="Agent Portal - Manage your DNC entries and verify numbers efficiently"
+        subtitle="Agent Portal - Manage your IDNC entries and verify numbers efficiently"
         sidebar={
-          <UserSidebar 
-            activeView={activeView} 
+          <UserSidebar
+            activeView={activeView}
             onViewChange={handleViewChange}
             stats={{
               totalEntries: stats?.total_entries || 0,

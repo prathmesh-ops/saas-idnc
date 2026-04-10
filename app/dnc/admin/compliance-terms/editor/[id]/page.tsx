@@ -33,6 +33,7 @@ import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { RootState, AppDispatch } from "@/store";
+import { usePermissions } from "@/contexts/PermissionContext";
 import {
   clearComplianceMessages,
   ComplianceTerm as ReduxComplianceTerm,
@@ -70,6 +71,7 @@ export default function ComplianceEditorPage() {
   const params = useParams();
   const { tenant } = useTenant();
   const dispatch = useDispatch<AppDispatch>();
+  const { hasPermission } = usePermissions();
   const isEdit = true; // This is always an edit page since we have an ID
 
   const {
@@ -94,29 +96,87 @@ export default function ComplianceEditorPage() {
     referenceUrl: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
-// Fetch compliance terms if not loaded
-console.log(complianceTerms,"complianceTerms")
+
+  // Refs for auto-scroll on validation errors
+  const typeRef = useRef<HTMLButtonElement>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+  const descriptionRef = useRef<HTMLDivElement>(null);
+  const referenceUrlRef = useRef<HTMLInputElement>(null);
+
+  const canViewAuditLogs = hasPermission("dnc_compliance", "view_audit_logs");
+  // Fetch compliance terms if not loaded
+  console.log(complianceTerms, "complianceTerms")
   useEffect(() => {
-  
-      dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
-    
+
+    dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
+
+  }, []);
+
+  // Auto-focus first field on mount
+  useEffect(() => {
+    // Focus on title field when component mounts
+    if (titleRef.current) {
+      titleRef.current.focus();
+    }
   }, []);
   // Fetch version history for the compliance term
   const fetchVersionHistory = useCallback(async (complianceId: string) => {
     setLoadingVersions(true);
     try {
-      const data = await api.get<any>(`/compliance/${complianceId}/versions?page=1&limit=10`);
-      if (data.success && data.data) {
-        setVersionHistory(data.data);
-      }
+      const { complianceService } = await import("@/services/complianceService");
+      const response = await complianceService.getVersionHistory(complianceId, {
+        page: 1,
+        limit: 10,
+      });
+
+      const versions = (response as any)?.versions || [];
+      const normalized: ComplianceVersion[] = versions.map((v: any) => ({
+        id: String(v.id),
+        complianceId: String(v.compliance_id ?? v.complianceId ?? complianceId),
+        version: v.version,
+        effectiveDate: v.effective_date ?? v.effectiveDate ?? v.created_at ?? v.createdAt,
+        status:
+          (String(v.status || "").toLowerCase() === "active" ? "Active" : "Archived") as any,
+        lastUpdated: v.updated_at ?? v.lastUpdated ?? v.updatedAt ?? "",
+        modifiedBy: v.modified_by ?? v.modifiedBy ?? v.created_by ?? v.createdBy ?? "",
+        description: v.description || "",
+      }));
+
+      setVersionHistory(normalized);
     } catch (error) {
       console.error("Failed to fetch version history:", error);
+      setVersionHistory([]);
     } finally {
       setLoadingVersions(false);
     }
   }, []);
-console.log(complianceTerms,"complianceTerms")
+  console.log(complianceTerms, "complianceTerms")
   // Load existing compliance term if editing
+  const [agentLogs, setAgentLogs] = useState<any[]>([]);
+  const [loadingLogs, setLoadingLogs] = useState(false);
+
+  // Fetch agent logs
+  const fetchAgentLogs = useCallback(async (complianceId: string) => {
+    setLoadingLogs(true);
+    try {
+      // Import complianceService directly here (or use a redux thunk if available, but service is faster for now)
+      const { complianceService } = await import("@/services/complianceService");
+      const response = await complianceService.getAcceptanceLogs(1, 100, { complianceId });
+
+      const payload =
+        (response as any)?.data?.data ??
+        (response as any)?.data ??
+        (response as any);
+
+      setAgentLogs(Array.isArray(payload) ? payload : []);
+    } catch (error) {
+      console.error("Failed to fetch agent logs:", error);
+      setAgentLogs([]);
+    } finally {
+      setLoadingLogs(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (isEdit && params.id && complianceTerms?.data && complianceTerms.data.length > 0) {
       //@ts-ignore
@@ -134,11 +194,17 @@ console.log(complianceTerms,"complianceTerms")
         });
         // Fetch version history for this compliance term
         fetchVersionHistory(existingTerm.id);
+        // Fetch agent logs
+        if (canViewAuditLogs) {
+          fetchAgentLogs(existingTerm.id);
+        } else {
+          setAgentLogs([]);
+        }
       }
     }
-  }, [isEdit, params.id, complianceTerms]);
+  }, [isEdit, params.id, complianceTerms, fetchVersionHistory, fetchAgentLogs, canViewAuditLogs]);
 
-  
+
 
   // Handle success/error messages
   useEffect(() => {
@@ -202,8 +268,8 @@ console.log(complianceTerms,"complianceTerms")
         console.log("Compliance term updated successfully!");
       }
 
-    toast.success("Compliance term updated successfully!") 
-     // Redirect back to list after successful save
+      toast.success("Compliance term updated successfully!")
+      // Redirect back to list after successful save
       router.push("/dnc/admin/compliance-terms");
     } catch (error) {
       console.error("Failed to save compliance term:", error);
@@ -269,7 +335,7 @@ console.log(complianceTerms,"complianceTerms")
   const handleDrop = (e: React.DragEvent, dropIndex: number) => {
     if (isPreviewMode) return;
     e.preventDefault();
-    
+
     if (draggedIndex === null || draggedIndex === dropIndex) {
       setDraggedIndex(null);
       setDragOverIndex(null);
@@ -278,18 +344,18 @@ console.log(complianceTerms,"complianceTerms")
 
     const newKeyPoints = [...formData.key_points];
     const draggedItem = newKeyPoints[draggedIndex];
-    
+
     // Remove dragged item
     newKeyPoints.splice(draggedIndex, 1);
-    
+
     // Insert at drop position
     newKeyPoints.splice(dropIndex, 0, draggedItem);
-    
+
     setFormData(prev => ({
       ...prev,
       key_points: newKeyPoints
     }));
-    
+
     setDraggedIndex(null);
     setDragOverIndex(null);
   };
@@ -360,10 +426,9 @@ console.log(complianceTerms,"complianceTerms")
                   value={formData.type}
                   onValueChange={(value) => handleInputChange("type", value)}
                 >
-                  <SelectTrigger
-                    className={`w-full border-[#1F56A3]/30 h-[40px] focus:border-[#1F56A3] focus:ring-[#1F56A3]/20 ${
-                      errors.type ? "border-red-500 ring-red-200" : ""
-                    }`}
+                  <SelectTrigger ref={typeRef}
+                    className={`w-full border-[#1F56A3]/30 h-[40px] focus:border-[#1F56A3] focus:ring-[#1F56A3]/20 ${errors.type ? "border-red-500 ring-red-200" : ""
+                      }`}
                   >
                     <SelectValue placeholder="Select compliance type" />
                   </SelectTrigger>
@@ -387,6 +452,7 @@ console.log(complianceTerms,"complianceTerms")
                 </label>
                 <div className="relative">
                   <Input
+                    ref={titleRef}
                     type="text"
                     value={formData.title}
                     onChange={(e) => {
@@ -395,9 +461,8 @@ console.log(complianceTerms,"complianceTerms")
                       handleInputChange("title", value);
                     }}
                     placeholder="Enter compliance term title"
-                    className={`border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-md transition-all duration-200 ${
-                      errors.title ? "border-red-500 ring-red-200" : ""
-                    }`}
+                    className={`border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-md transition-all duration-200 ${errors.title ? "border-red-500 ring-red-200" : ""
+                      }`}
                   />
                 </div>
                 {errors.title && (
@@ -428,15 +493,15 @@ console.log(complianceTerms,"complianceTerms")
                     </svg>
                   </div>
                   <Input
+                    ref={referenceUrlRef}
                     type="url"
                     value={formData.referenceUrl}
                     onChange={(e) =>
                       handleInputChange("referenceUrl", e.target.value)
                     }
                     placeholder="https://example.com"
-                    className={`pl-10 border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-md transition-all duration-200 ${
-                      errors.referenceUrl ? "border-red-500 ring-red-200" : ""
-                    }`}
+                    className={`pl-10 border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-md transition-all duration-200 ${errors.referenceUrl ? "border-red-500 ring-red-200" : ""
+                      }`}
                   />
                 </div>
                 {errors.referenceUrl && (
@@ -493,16 +558,15 @@ console.log(complianceTerms,"complianceTerms")
                   {(formData.key_points || []).map((point, index) => (
                     <div
                       key={index}
-                      className={`bg-white rounded-lg border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow ${
-                        dragOverIndex === index ? 'border-[#1F56A3] bg-[#1F56A3]/5' : 'border-gray-200'
-                      }`}
+                      className={`bg-white rounded-lg border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow ${dragOverIndex === index ? 'border-[#1F56A3] bg-[#1F56A3]/5' : 'border-gray-200'
+                        }`}
                       onDragOver={(e) => handleDragOver(e, index)}
                       onDragLeave={handleDragLeave}
                       onDrop={(e) => handleDrop(e, index)}
                     >
                       <div className="flex items-start gap-3">
                         <div className="flex-shrink-0 mt-1">
-                          <div 
+                          <div
                             className="w-6 h-6 bg-[#1F56A3]/10 rounded-full flex items-center justify-center cursor-move hover:bg-[#1F56A3]/20 transition-colors"
                             draggable={!isPreviewMode}
                             onDragStart={() => handleDragStart(index)}
@@ -566,7 +630,7 @@ console.log(complianceTerms,"complianceTerms")
           </div>
 
           {/* Description */}
-          <div className="bg-white border border-gray-200 rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow duration-300">
+          <div ref={descriptionRef} className="bg-white border border-gray-200 rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow duration-300">
             <div className="flex items-center gap-4 mb-8">
               <div className="p-3 bg-gradient-to-br from-[#192B42] to-[#1F56A3] rounded-xl shadow-md">
                 <FileText className="w-6 h-6 text-white" />
@@ -587,9 +651,8 @@ console.log(complianceTerms,"complianceTerms")
                 onChange={(value) => handleInputChange("description", value)}
                 placeholder="Enter detailed compliance description..."
                 height="400px"
-                className={`border-0 bg-transparent ${
-                  errors.description ? "ring-2 ring-red-200" : ""
-                }`}
+                className={`border-0 bg-transparent ${errors.description ? "ring-2 ring-red-200" : ""
+                  }`}
               />
             </div>
 
@@ -612,133 +675,176 @@ console.log(complianceTerms,"complianceTerms")
                 <History className="w-5 h-5" />
                 Version History
               </h3>
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-semibold bg-[#FFC20E]/10 text-[#FFC20E]">
-                  Coming Soon
-                </span>
-                <button
-                  onClick={() => setShowVersionHistory(!showVersionHistory)}
-                  className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  {showVersionHistory ? (
-                    <>
-                      <ChevronUp className="w-4 h-4" />
-                      Hide History
-                    </>
-                  ) : (
-                    <>
-                      <ChevronDown className="w-4 h-4" />
-                      Show History
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {showVersionHistory && (
-              <div className="space-y-3">
-                {loadingVersions ? (
-                  <div className="flex items-center justify-center py-8">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                    <span className="ml-2 text-sm text-muted-foreground">
-                      Loading version history...
-                    </span>
-                  </div>
-                ) : versionHistory.length === 0 ? (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <FileText className="w-12 h-12 mx-auto mb-2 opacity-50" />
-                    <p className="text-sm">No version history available</p>
-                  </div>
+              <button
+                onClick={() => setShowVersionHistory(!showVersionHistory)}
+                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors border px-3 py-1.5 rounded-lg hover:bg-muted"
+              >
+                {showVersionHistory ? (
+                  <>
+                    <ChevronUp className="w-4 h-4" />
+                    Hide History
+                  </>
                 ) : (
-                  <div className="space-y-2">
-                    {versionHistory.map((version) => (
-                      <div
-                        key={version.id}
-                        className="flex items-center justify-between p-4 bg-muted/30 rounded-lg hover:bg-muted/50 transition-colors"
-                      >
-                        <div className="flex-1">
-                          <div className="flex items-center gap-3 mb-2">
-                            <span className="text-sm font-semibold">
-                              v{version.version}
-                            </span>
-                            <span
-                              className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-semibold ${
-                                version.status === "Active"
-                                  ? "bg-[#1F56A3]/10 text-[#1F56A3]"
-                                  : "bg-[#7A7B7B]/10 text-[#7A7B7B]"
-                              }`}
-                            >
-                              {version.status}
-                            </span>
-                          </div>
-                          <div className="text-sm text-muted-foreground">
-                            <div className="flex items-center gap-4">
-                              <span>
-                                Effective:{" "}
-                                {new Date(
-                                  version.effectiveDate
-                                ).toLocaleDateString()}
-                              </span>
-                              <span>
-                                Updated:{" "}
-                                {new Date(
-                                  version.lastUpdated
-                                ).toLocaleDateString()}
-                              </span>
-                              <span>By: {version.modifiedBy}</span>
-                            </div>
-                            {version.description && (
-                              <p className="mt-1 text-xs">
-                                {version.description}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                  <>
+                    <ChevronDown className="w-4 h-4" />
+                    Show History
+                  </>
                 )}
-              </div>
-            )}
-
-            {/* Coming Soon Overlay */}
-           
+              </button>
+            </div>
           </div>
 
-          {/* Agent Logs */}
+          {showVersionHistory && (
+            <div className="space-y-3">
+              {loadingVersions ? (
+                <div className="flex items-center justify-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                  <span className="ml-2 text-sm text-muted-foreground">
+                    Loading version history...
+                  </span>
+                </div>
+              ) : versionHistory.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <FileText className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">No version history available</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {versionHistory.map((version) => (
+                    <div
+                      key={version.id}
+                      className="flex items-center justify-between p-4 bg-muted/30 rounded-lg hover:bg-muted/50 transition-colors"
+                    >
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-2">
+                          <span className="text-sm font-semibold">
+                            v{version.version}
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2 py-1 uppercase rounded-full text-xs font-semibold ${version.status === "Active"
+                              ? "bg-[#1F56A3]/10 text-[#1F56A3]"
+                              : "bg-[#7A7B7B]/10 text-[#7A7B7B]"
+                              }`}
+                          >
+                            {version.status.toUpperCase()}
+                          </span>
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          <div className="flex items-center gap-4">
+                            <span>
+                              Effective:{" "}
+                              {new Date(
+                                version.effectiveDate
+                              ).toLocaleDateString()}
+                            </span>
+                            <span>
+                              Updated:{" "}
+                              {new Date(
+                                version.lastUpdated
+                              ).toLocaleDateString()}
+                            </span>
+                            <span>By: {version.modifiedBy}</span>
+                          </div>
+                          {version.description && (
+                            <p className="mt-1 text-xs">
+                              {version.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Coming Soon Overlay */}
+
+        </div>
+
+        {/* Agent Logs */}
+        {canViewAuditLogs && (
           <div className="bg-card border rounded-xl p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold flex items-center gap-2">
                 <FileText className="w-5 h-5" />
                 Agent Logs
               </h3>
-              <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-semibold bg-[#FFC20E]/10 text-[#FFC20E]">
-                Coming Soon
-              </span>
             </div>
 
-            <div className="text-center py-12 border-2 border-dashed border-[#1F56A3]/20 rounded-xl bg-gradient-to-br from-[#F8F9FA] to-white">
-              <FileText className="w-16 h-16 text-[#1F56A3]/30 mx-auto mb-4" />
-              <h4 className="text-lg font-semibold text-[#192B42] mb-2">Agent Activity Logs</h4>
-              <p className="text-[#7A7B7B] mb-6 max-w-md mx-auto">
-                Monitor and track agent compliance activities, including term acceptance, modifications, and audit trails.
-              </p>
-              <div className="flex items-center justify-center gap-2 text-sm text-[#1F56A3] font-medium">
-                <div className="w-2 h-2 bg-[#1F56A3] rounded-full animate-pulse"></div>
-                This feature will be available soon
+            {loadingLogs ? (
+              <div className="flex items-center justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                <span className="ml-2 text-sm text-muted-foreground">
+                  Loading agent logs...
+                </span>
               </div>
-            </div>
+            ) : agentLogs.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground border-2 border-dashed border-gray-200 rounded-lg">
+                <FileText className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                <p className="text-sm">No agent acceptance logs found</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b text-sm text-muted-foreground">
+                      <th className="text-left py-3 px-4 font-medium">Agent</th>
+                      <th className="text-left py-3 px-4 font-medium">Version</th>
+                      <th className="text-left py-3 px-4 font-medium">Accepted On</th>
+                      <th className="text-left py-3 px-4 font-medium">IP Address</th>
+                      <th className="text-left py-3 px-4 font-medium">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {agentLogs.map((log: any) => (
+                      <tr key={log.acceptance_id || log.id} className="hover:bg-muted/30 transition-colors text-sm">
+                        <td className="py-3 px-4">
+                          <div className="font-medium text-gray-900">{log.user?.full_name || 'Unknown'}</div>
+                          <div className="text-xs text-muted-foreground">{log.user?.email}</div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
+                            v{log.acceptance?.version_accepted || log.version_accepted}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-gray-600">
+                          {new Date(log.acceptance?.accepted_at || log.accepted_at).toLocaleString()}
+                        </td>
+                        <td className="py-3 px-4 text-gray-600 font-mono text-xs">
+                          {log.acceptance?.ip_address || log.ip_address || '-'}
+                        </td>
+                        <td className="py-3 px-4">
+                          {log.acceptance?.is_latest_version ? (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">
+                              <CheckCircle2 className="w-3 h-3" />
+                              Current
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-600 bg-amber-50 px-2 py-1 rounded-full">
+                              <History className="w-3 h-3" />
+                              Outdated
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
+        )}
 
-          {/* Status Messages */}
-          {successMessage && (
-            <div className="flex items-center gap-2 p-4 bg-green-50 border border-green-200 rounded-xl">
-              <CheckCircle2 className="w-5 h-5 text-green-600" />
-              <span className="text-green-800">{successMessage}</span>
-            </div>
-          )}
-        </div>
+        {/* Status Messages */}
+        {successMessage && (
+          <div className="flex items-center gap-2 p-4 bg-green-50 border border-green-200 rounded-xl">
+            <CheckCircle2 className="w-5 h-5 text-green-600" />
+            <span className="text-green-800">{successMessage}</span>
+          </div>
+        )}
       </div>
-    </DashboardLayout>
+    </DashboardLayout >
   );
 }

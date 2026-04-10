@@ -121,6 +121,15 @@ export default function TermsAcceptancePage() {
 
   // Get user info on mount (client-side only)
   useEffect(() => {
+    // Check if user is authenticated by checking for access token
+    const token = localStorage.getItem("access_token");
+    if (!token) {
+      // No token means not logged in, redirect to login
+      router.replace("/dnc/login");
+      return;
+    }
+
+    // Try to get user info from localStorage
     const userStr = localStorage.getItem("user");
     if (userStr) {
       try {
@@ -132,11 +141,19 @@ export default function TermsAcceptancePage() {
           email: user.email || "",
           role: user.role_name || user.role_code || "User",
         });
+
+        // Only agent should access this page
+        const role = (user.role_code || user.role_name || "").toLowerCase();
+        if (role !== "agent") {
+          router.replace("/dnc/admin/dashboard");
+        }
       } catch {
-        // Keep default values
+        // Keep default values if parsing fails
       }
     }
-  }, []);
+    // If user data isn't available yet but token exists, just keep default values
+    // The user data will be loaded eventually
+  }, [router]);
 
   // Handle logout
   const handleLogout = async () => {
@@ -221,7 +238,7 @@ export default function TermsAcceptancePage() {
         handleSubmit();
       } else {
         setCurrentStep(0);
-        
+
         // Auto scroll to top after moving to next step
         setTimeout(() => {
           window.scrollTo({
@@ -262,13 +279,13 @@ export default function TermsAcceptancePage() {
     // Redirect based on user permissions and role
     const userStr = localStorage.getItem("user");
     const cachedPermissions = localStorage.getItem('user_permissions');
-    
+
     if (userStr && cachedPermissions) {
       try {
         const user = JSON.parse(userStr);
         const userRole = user.role_code || user.role_name;
         const permissions = JSON.parse(cachedPermissions);
-        
+
         // Use permission-based routing for agents
         if (userRole === "agent" || userRole === "Agent") {
           const defaultRoute = getDefaultRouteForUser(permissions, userRole);
@@ -281,6 +298,7 @@ export default function TermsAcceptancePage() {
           }, 100);
         } else if (
           userRole === "organization_admin" ||
+          userRole === "organization_subadmin" ||
           userRole === "admin" ||
           userRole === "Admin"
         ) {
@@ -481,9 +499,8 @@ export default function TermsAcceptancePage() {
                     </span>
                   </div>
                   <ChevronDown
-                    className={`w-4 h-4 text-gray-500 transition-all duration-200 ${
-                      isDropdownOpen ? "rotate-180 text-[#1F56A3]" : ""
-                    }`}
+                    className={`w-4 h-4 text-gray-500 transition-all duration-200 ${isDropdownOpen ? "rotate-180 text-[#1F56A3]" : ""
+                      }`}
                   />
                 </button>
 
@@ -558,12 +575,12 @@ export default function TermsAcceptancePage() {
         <div className="text-center mb-2 sm:mb-6 lg:mb-8 space-y-2 sm:space-y-4">
           <div className="flex gap-4 justify-center items-center">
 
-          <div className="inline-flex items-center justify-center w-8 h-8 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-[#1F56A3] to-blue-600 shadow-lg">
-            <CheckCircle2 className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
-          </div>
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-[#1F56A3] to-blue-600 bg-clip-text text-transparent px-2">
-            Terms & Conditions
-          </h1>
+            <div className="inline-flex items-center justify-center w-8 h-8 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-[#1F56A3] to-blue-600 shadow-lg">
+              <CheckCircle2 className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
+            </div>
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-[#1F56A3] to-blue-600 bg-clip-text text-transparent px-2">
+              Terms & Conditions
+            </h1>
           </div>
           <p className="text-sm sm:text-base lg:text-lg text-slate-600 max-w-2xl mx-auto px-2">
             Please review and acknowledge the compliance terms before accessing
@@ -763,14 +780,13 @@ export default function TermsAcceptancePage() {
                           !isCurrentStepAccepted ||
                           acceptingTermId === currentTerm.id
                         }
-                        className={`flex items-center gap-3 px-8 py-4 rounded-2xl font-bold text-lg transition-all duration-200 ${
-                          isCurrentStepAccepted &&
+                        className={`flex items-center gap-3 px-8 py-4 rounded-2xl font-bold text-lg transition-all duration-200 ${isCurrentStepAccepted &&
                           acceptingTermId !== currentTerm.id
-                            ? isLastStep
-                              ? "bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700 shadow-xl hover:shadow-2xl hover:scale-105"
-                              : "bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700 shadow-xl hover:shadow-2xl hover:scale-105"
-                            : "bg-gray-200 text-gray-400 cursor-not-allowed"
-                        }`}
+                          ? isLastStep
+                            ? "bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700 shadow-xl hover:shadow-2xl hover:scale-105"
+                            : "bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700 shadow-xl hover:shadow-2xl hover:scale-105"
+                          : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                          }`}
                       >
                         {acceptingTermId === currentTerm.id ? (
                           <>

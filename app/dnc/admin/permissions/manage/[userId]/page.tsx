@@ -34,6 +34,8 @@ export default function ManageUserPermissionsPage() {
   const [showResetModal, setShowResetModal] = useState(false);
   const [collapsedModules, setCollapsedModules] = useState<Set<string>>(new Set());
 
+  const isAgent = userInfo?.role_name?.toLowerCase() === 'agent';
+
   useEffect(() => {
     loadData();
   }, [userId]);
@@ -251,13 +253,20 @@ export default function ManageUserPermissionsPage() {
             </div>
           ) : (
             modules
-              // Filter out Internal Registry and Federal Registry for agents
+              // Filter out modules not applicable to the target user
               .filter((module: PermissionModule) => {
-                const isAgent = userInfo?.role_name?.toLowerCase() === 'agent';
                 if (!isAgent) return true;
-                
-                // Hide these modules for agents
-                const excludedModules = ['dnc_internal_registry', 'dnc_federal_registry'];
+
+                // Agents only need a minimal set of permissions actually surfaced in the agent portal
+                const excludedModules = [
+                  'dnc_internal_registry',
+                  'dnc_federal_registry',
+                  'dnc_activity',
+                  'dnc_reports',
+                  'dnc_compliance',
+                  'settings',
+                  'roles',
+                ];
                 return !excludedModules.includes(module.module_code);
               })
               .map((module: PermissionModule) => {
@@ -341,7 +350,18 @@ export default function ManageUserPermissionsPage() {
                   {!isCollapsed && (
                     <div className="p-6">
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {module.permissions.map((perm: Permission) => {
+                      {module.permissions
+                        .filter((perm: Permission) => {
+                          if (!isAgent) return true;
+
+                          // Hide agent permissions that aren't used by the agent UI
+                          if (module.module_code === 'dnc_entries') {
+                            return perm.code !== 'view_all';
+                          }
+
+                          return true;
+                        })
+                        .map((perm: Permission) => {
                         const isEnabled = modulePermissions[perm.code] === true;
 
                         // Safety check - ensure perm has required properties
@@ -399,6 +419,31 @@ export default function ManageUserPermissionsPage() {
               );
             })
           )}
+        </div>
+      </div>
+
+      {/* Bottom Action Bar */}
+      <div className="sticky bottom-0 z-10 mt-8">
+        <div className="bg-white/95 backdrop-blur border-t border-gray-200 p-4">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row gap-3 sm:gap-4 sm:items-center sm:justify-end">
+            <Button
+              onClick={handleReset}
+              disabled={saving}
+              variant="outline"
+              className="flex items-center gap-2"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Reset to Defaults
+            </Button>
+            <Button
+              onClick={handleSave}
+              disabled={saving}
+              className="flex items-center gap-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42]"
+            >
+              <Save className="h-4 w-4" />
+              {saving ? "Saving..." : "Save Changes"}
+            </Button>
+          </div>
         </div>
       </div>
 

@@ -3,7 +3,7 @@
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
-import { UserPlus, ArrowLeft, Mail, User, Phone, Lock, Shield } from 'lucide-react';
+import { UserPlus, ArrowLeft, Mail, User, Phone, Lock, Shield, Eye, EyeOff } from 'lucide-react';
 import { DashboardLayout } from '@/components/dnc/DashboardLayout';
 import { AdminSidebar } from '@/components/admin-sidebar';
 import { Button } from '@/components/ui/button';
@@ -30,7 +30,9 @@ export default function AddSubAdminPage() {
     confirm_password: '',
   });
   const [errors, setErrors] = useState<Partial<SubAdminFormData>>({});
-  
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
   // Refs for auto-focus on validation errors
   const firstNameRef = useRef<HTMLInputElement>(null);
   const lastNameRef = useRef<HTMLInputElement>(null);
@@ -110,14 +112,14 @@ export default function AddSubAdminPage() {
       const hasLowercase = /[a-z]/.test(formData.password);
       const hasNumber = /\d/.test(formData.password);
       const hasSpecialChar = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(formData.password);
-      
+
       if (!hasUppercase || !hasLowercase || !hasNumber || !hasSpecialChar) {
         const missingRequirements = [];
         if (!hasUppercase) missingRequirements.push('one uppercase letter');
         if (!hasLowercase) missingRequirements.push('one lowercase letter');
         if (!hasNumber) missingRequirements.push('one number');
         if (!hasSpecialChar) missingRequirements.push('one special character');
-        
+
         newErrors.password = `Password must contain ${missingRequirements.join(', ')}`;
       }
     }
@@ -127,7 +129,7 @@ export default function AddSubAdminPage() {
     }
 
     setErrors(newErrors);
-    
+
     // Auto-focus on first error field
     if (newErrors.first_name && firstNameRef.current) {
       firstNameRef.current.focus();
@@ -148,7 +150,7 @@ export default function AddSubAdminPage() {
       confirmPasswordRef.current.focus();
       confirmPasswordRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-    
+
     return Object.keys(newErrors).length === 0;
   };
 
@@ -158,7 +160,7 @@ export default function AddSubAdminPage() {
     if (!validateForm()) {
       // Show validation error summary
       //@ts-ignore
-      const errorFields = Object.keys(errors).filter((key:any) => errors[key]);
+      const errorFields = Object.keys(errors).filter((key: any) => errors[key]);
       if (errorFields.length > 0) {
         toast.error(`Please fix the following errors: ${errorFields.join(', ')}`);
       }
@@ -169,7 +171,7 @@ export default function AddSubAdminPage() {
       setLoading(true);
 
       // Create sub-admin using the API endpoint
-      const response = await api.post('/users/sub-admin', {
+      const response = await api.post('/users/sub-admins', {
         firstName: formData.first_name,
         lastName: formData.last_name,
         email: formData.email,
@@ -181,13 +183,13 @@ export default function AddSubAdminPage() {
       if (response.success === false && response.message?.toLowerCase().includes('email already exists')) {
         // Set field-level error
         setErrors(prev => ({ ...prev, email: 'This email is already registered' }));
-        
+
         // Auto-focus email field
         if (emailRef.current) {
           emailRef.current.focus();
           emailRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
-        
+
         toast.error('Email already exists. Please use a different email address.');
         return;
       }
@@ -196,18 +198,18 @@ export default function AddSubAdminPage() {
       router.push('/dnc/admin/role-management');
     } catch (error: any) {
       const errorMessage = error.response?.data?.message || '';
-      
+
       // Handle specific error cases
       if (errorMessage.toLowerCase().includes('email already exists') || error.response?.status === 409) {
         // Set field-level error
         setErrors(prev => ({ ...prev, email: 'This email is already registered' }));
-        
+
         // Auto-focus email field
         if (emailRef.current) {
           emailRef.current.focus();
           emailRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
-        
+
         toast.error('Email already exists. Please use a different email address.');
       } else if (error.response?.status === 400) {
         toast.error(errorMessage || 'Invalid request data');
@@ -243,23 +245,23 @@ export default function AddSubAdminPage() {
     } else {
       setFormData(prev => ({ ...prev, [field]: value }));
     }
-    
+
     // Real-time validation for specific fields
-    const actualValue = field === 'first_name' || field === 'last_name' 
+    const actualValue = field === 'first_name' || field === 'last_name'
       ? value.replace(/[^a-zA-Z]/g, '').trim()
       : value.trim();
-      
+
     if (field === 'first_name' || field === 'last_name') {
       if (actualValue && errors[field]) {
         // Clear error if user starts typing
         setErrors(prev => ({ ...prev, [field]: undefined }));
       }
-      
+
       // Show real-time feedback for character limits
       if (actualValue.length > 50) {
-        setErrors(prev => ({ 
-          ...prev, 
-          [field]: `${field === 'first_name' ? 'First name' : 'Last name'} must be less than 50 characters` 
+        setErrors(prev => ({
+          ...prev,
+          [field]: `${field === 'first_name' ? 'First name' : 'Last name'} must be less than 50 characters`
         }));
       }
     } else if (field === 'email') {
@@ -267,16 +269,16 @@ export default function AddSubAdminPage() {
         // Clear error if user starts typing
         setErrors(prev => ({ ...prev, [field]: undefined }));
       }
-      
+
       // Show real-time feedback for basic email format
       if (actualValue && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(actualValue)) {
-        setErrors(prev => ({ 
-          ...prev, 
-          email: 'Please enter a valid email address (e.g., user@example.com)' 
+        setErrors(prev => ({
+          ...prev,
+          email: 'Please enter a valid email address (e.g., user@example.com)'
         }));
       }
     }
-    
+
     // Clear error for other fields if user starts typing
     if (errors[field] && field !== 'first_name' && field !== 'last_name' && field !== 'email') {
       setErrors(prev => ({ ...prev, [field]: undefined }));
@@ -299,7 +301,7 @@ export default function AddSubAdminPage() {
             >
               <ArrowLeft className="h-5 w-5 text-gray-600" />
             </button>
-            
+
             <div className="flex items-center gap-3">
               <div className="p-3 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl">
                 <UserPlus className="h-6 w-6 text-white" />
@@ -345,9 +347,8 @@ export default function AddSubAdminPage() {
                     type="text"
                     value={formData.first_name}
                     onChange={(e) => handleChange('first_name', e.target.value)}
-                    className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${
-                      errors.first_name ? 'border-red-500' : 'border-gray-300'
-                    }`}
+                    className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${errors.first_name ? 'border-red-500' : 'border-gray-300'
+                      }`}
                     placeholder="John"
                   />
                   {errors.first_name && (
@@ -364,9 +365,8 @@ export default function AddSubAdminPage() {
                     type="text"
                     value={formData.last_name}
                     onChange={(e) => handleChange('last_name', e.target.value)}
-                    className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${
-                      errors.last_name ? 'border-red-500' : 'border-gray-300'
-                    }`}
+                    className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${errors.last_name ? 'border-red-500' : 'border-gray-300'
+                      }`}
                     placeholder="Doe"
                   />
                   {errors.last_name && (
@@ -386,9 +386,8 @@ export default function AddSubAdminPage() {
                     type="email"
                     value={formData.email}
                     onChange={(e) => handleChange('email', e.target.value)}
-                    className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${
-                      errors.email ? 'border-red-500' : 'border-gray-300'
-                    }`}
+                    className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${errors.email ? 'border-red-500' : 'border-gray-300'
+                      }`}
                     placeholder="john.doe@example.com"
                   />
                 </div>
@@ -408,9 +407,8 @@ export default function AddSubAdminPage() {
                     type="tel"
                     value={formData.phone}
                     onChange={(e) => handleChange('phone', e.target.value)}
-                    className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${
-                      errors.phone ? 'border-red-500' : 'border-gray-300'
-                    }`}
+                    className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${errors.phone ? 'border-red-500' : 'border-gray-300'
+                      }`}
                     placeholder="123-456-7890"
                     maxLength={12} // XXX-XXX-XXXX format
                   />
@@ -421,7 +419,7 @@ export default function AddSubAdminPage() {
                     {errors.phone}
                   </p>
                 )}
-                {!errors.phone && formData.phone && (
+                {!errors.phone && formData.phone && formData.phone.replace(/\D/g, '').length === 10 && (
                   <p className="text-green-600 text-xs mt-1 flex items-center gap-1">
                     <span className="text-green-500">✓</span>
                     Valid 10-digit phone number
@@ -441,20 +439,33 @@ export default function AddSubAdminPage() {
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Password <span className="text-red-500">*</span>
                 </label>
-                <input
-                  ref={passwordRef}
-                  type="password"
-                  value={formData.password}
-                  onChange={(e) => handleChange('password', e.target.value)}
-                  className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${
-                    errors.password ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                  placeholder="Minimum 8 characters"
-                />
+                <div className="relative">
+                  <input
+                    ref={passwordRef}
+                    type={showPassword ? "text" : "password"}
+                    value={formData.password}
+                    onChange={(e) => handleChange('password', e.target.value)}
+                    autoComplete="new-password"
+                    className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${errors.password ? 'border-red-500' : 'border-gray-300'
+                      }`}
+                    placeholder="Minimum 8 characters"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-5 w-5" />
+                    ) : (
+                      <Eye className="h-5 w-5" />
+                    )}
+                  </button>
+                </div>
                 {errors.password && (
                   <p className="text-red-500 text-xs mt-1">{errors.password}</p>
                 )}
-                
+
                 {/* Password Requirements Indicator */}
                 {formData.password && (
                   <div className="mt-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
@@ -499,16 +510,29 @@ export default function AddSubAdminPage() {
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Confirm Password <span className="text-red-500">*</span>
                 </label>
-                <input
-                  ref={confirmPasswordRef}
-                  type="password"
-                  value={formData.confirm_password}
-                  onChange={(e) => handleChange('confirm_password', e.target.value)}
-                  className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${
-                    errors.confirm_password ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                  placeholder="Re-enter password"
-                />
+                <div className="relative">
+                  <input
+                    ref={confirmPasswordRef}
+                    type={showConfirmPassword ? "text" : "password"}
+                    value={formData.confirm_password}
+                    onChange={(e) => handleChange('confirm_password', e.target.value)}
+                    autoComplete="new-password"
+                    className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${errors.confirm_password ? 'border-red-500' : 'border-gray-300'
+                      }`}
+                    placeholder="Re-enter password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="h-5 w-5" />
+                    ) : (
+                      <Eye className="h-5 w-5" />
+                    )}
+                  </button>
+                </div>
                 {errors.confirm_password && (
                   <p className="text-red-500 text-xs mt-1">{errors.confirm_password}</p>
                 )}

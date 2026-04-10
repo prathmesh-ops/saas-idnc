@@ -35,7 +35,11 @@ export default function DNCLandingPage() {
         const userData = JSON.parse(user);
         const userRole = userData.role_code;
 
-        if (userRole === "organization_admin" || userRole === "admin") {
+        if (
+          userRole === "organization_admin" ||
+          userRole === "organization_subadmin" ||
+          userRole === "admin"
+        ) {
           router.push("/dnc/admin/dashboard");
         } else if (userRole === "agent") {
           router.push("/dnc/agent/dashboard");
@@ -59,7 +63,7 @@ export default function DNCLandingPage() {
             <div className="flex items-center gap-3">
               <Image
                 src="/logo.png"
-                alt="DNC Logo"
+                alt="IDNC Logo"
                 width={170}
                 height={50}
                 className=" w-auto"
@@ -140,7 +144,7 @@ export default function DNCLandingPage() {
                 </span>
               </div>
               <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold text-[#192B42] mb-6 leading-tight">
-                DNC Compliance Made Simple,
+                IDNC Compliance Made Simple,
               </h1>
               <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 bg-gradient-to-r from-[#1F56A3] to-[#192B42] bg-clip-text text-transparent">
                 Protect Your Business from Non-Compliant Calls
@@ -151,7 +155,7 @@ export default function DNCLandingPage() {
                 protecting you from TCPA penalties.
               </p>
               <p className="text-[#7A7B7B] mb-8 leading-relaxed">
-                Verify numbers instantly, manage internal DNC registries, and
+                Verify numbers instantly, manage internal IDNC registries, and
                 stay compliant with U.S. telecommunication laws.
               </p>
 
@@ -269,7 +273,7 @@ export default function DNCLandingPage() {
                     Instant DNC check against
                   </div>
                   <div className="text-xs text-[#7A7B7B] mt-2">
-                    internal registries and TCPA rules.
+                    internal IDNC registries and TCPA rules.
                   </div>
                   <div className="text-xs text-[#7A7B7B]">
                     Preventing costly compliance violations.
@@ -405,7 +409,7 @@ export default function DNCLandingPage() {
                 </h3>
                 <p className="text-[#7A7B7B] leading-relaxed">
                   Stay compliant with TCPA regulations and manage your internal
-                  DNC registry with automated validation and audit trails.
+                  IDNC registry with automated validation and audit trails.
                 </p>
               </div>
             </div>
@@ -421,7 +425,7 @@ export default function DNCLandingPage() {
                 </h3>
                 <p className="text-[#7A7B7B] leading-relaxed">
                   Efficiently register multiple phone numbers to the Internal
-                  DNC registry with CSV upload and instant validation.
+                  IDNC registry with CSV upload and instant validation.
                 </p>
               </div>
             </div>
@@ -482,7 +486,7 @@ export default function DNCLandingPage() {
                 </li>
                 <li className="flex items-start gap-3">
                   <Check className="w-5 h-5 text-[#1F56A3] mt-0.5 flex-shrink-0" />
-                  <span>Internal + National DNC registry checks</span>
+                  <span>Internal IDNC + National DNC registry checks</span>
                 </li>
                 <li className="flex items-start gap-3">
                   <Check className="w-5 h-5 text-[#1F56A3] mt-0.5 flex-shrink-0" />
@@ -611,7 +615,7 @@ export default function DNCLandingPage() {
                 </h3>
                 <p className="text-[11px] sm:text-xs md:text-sm leading-relaxed text-[#7A7B7B] max-w-xs transition-colors duration-300 group-hover:text-[#192B42]">
                   Register phone numbers individually or in bulk to your
-                  Internal DNC list, ensuring compliance and preventing unwanted
+                  Internal IDNC list, ensuring compliance and preventing unwanted
                   communications.
                 </p>
               </div>
@@ -754,7 +758,7 @@ export default function DNCLandingPage() {
               <div className="flex items-center gap-3">
                 <Image
                   src="/logo.png"
-                  alt="DNC Logo"
+                  alt="IDNC Logo"
                   width={170}
                   height={50}
                   className=" w-auto"

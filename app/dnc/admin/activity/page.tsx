@@ -48,6 +48,7 @@ import {
 } from "@/redux/actions/adminActions";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { toast } from "react-toastify";
+import { useAdminPermissions } from "@/hooks/useAdminPermissions";
 import {
   BarChart,
   Bar,
@@ -117,6 +118,7 @@ interface ActivityResponse {
     logins: number;
     logouts: number;
     compliance: number;
+    activeToday?: number;
   };
   peakHours: Array<{
     hour: string;
@@ -209,6 +211,7 @@ export default function ActivityLogsPage() {
   const router = useRouter();
   const { tenant } = useTenant();
   const dispatch = useAppDispatch();
+  const { canAccess, isOrgAdmin } = useAdminPermissions();
   const {
     activityLogs,
     loading,
@@ -235,6 +238,37 @@ export default function ActivityLogsPage() {
     endDate: "",
     activityType: "", // This will be for activity types (create, update, delete, etc.)
   });
+
+  useEffect(() => {
+    if (isOrgAdmin) return;
+
+    // If filter permissions are removed, also clear any previously applied hidden filters
+    const next: GlobalFilterState = { ...globalFilters };
+
+    if (!canAccess("dnc_activity", "filter_by_date")) {
+      next.startDate = "";
+      next.endDate = "";
+    }
+
+    if (!canAccess("dnc_activity", "filter_by_user")) {
+      next.agentFilter = "all";
+    }
+
+    const changed =
+      next.startDate !== globalFilters.startDate ||
+      next.endDate !== globalFilters.endDate ||
+      next.agentFilter !== globalFilters.agentFilter;
+
+    if (changed) {
+      setGlobalFilters(next);
+    }
+  }, [isOrgAdmin, canAccess, globalFilters]);
+
+  useEffect(() => {
+    if (!isOrgAdmin && !canAccess("dnc_activity", "view")) {
+      router.replace("/dnc/admin/no-access");
+    }
+  }, [isOrgAdmin, canAccess, router]);
 
   // Handle page limit change
   const handlePageLimitChange = (newLimit: string) => {
@@ -319,20 +353,14 @@ export default function ActivityLogsPage() {
       };
     }
 
-    const agentsLoggedInToday = activityLogs.filter(
-      (a) =>
-        a.activityType === "login" &&
-        new Date(a.createdAt).toDateString() === new Date().toDateString()
-    ).length;
-
     return {
       totalActivities: summary.totalActivities,
       entriesAdded: summary.entriesAdded,
       entriesRemoved: summary.entriesRemoved,
       verificationsDone: summary.verificationsDone,
-      agentsLoggedInToday,
+      agentsLoggedInToday: summary.activeToday || 0,
     };
-  }, [summary, activityLogs]);
+  }, [summary]);
 
   // Use peak hours data from API
   const hourlyActivity = useMemo(() => {
@@ -388,7 +416,7 @@ export default function ActivityLogsPage() {
       compliance: item.compliance || 0,
       total: item.count || 0,
     }));
-    
+
     return mappedData;
   }, [dailySummary]);
 
@@ -409,6 +437,7 @@ export default function ActivityLogsPage() {
   const getActivityIcon = (type: string) => {
     switch (type) {
       case "create":
+      case "AGENT_CREATED":
         return FileText;
       case "update":
         return Edit;
@@ -417,6 +446,7 @@ export default function ActivityLogsPage() {
       case "verify":
         return CheckCircle;
       case "compliance":
+      case "compliance_accepted":
         return Shield;
       case "login":
       case "logout":
@@ -429,14 +459,16 @@ export default function ActivityLogsPage() {
   const getActivityColor = (type: string) => {
     switch (type) {
       case "create":
+      case "AGENT_CREATED":
         return "text-[#1F56A3] bg-[#1F56A3]/10";
       case "update":
         return "text-[#FFC20E] bg-[#FFC20E]/10";
       case "delete":
         return "text-[#BA2C2C] bg-[#BA2C2C]/10";
       case "verify":
-        return "text-[#1F56A3] bg-[#1F56A3]/10";
+        return "text-[#10B981] bg-[#10B981]/10";
       case "compliance":
+      case "compliance_accepted":
         return "text-[#FFC20E] bg-[#FFC20E]/10";
       case "login":
       case "logout":
@@ -447,6 +479,11 @@ export default function ActivityLogsPage() {
   };
 
   const handleExport = () => {
+    if (!isOrgAdmin && !canAccess("dnc_activity", "export")) {
+      toast.error("You don't have permission to export activity logs");
+      return;
+    }
+
     const filters = {
       search: globalFilters.search || undefined,
       dateRange: globalFilters.dateRange || undefined,
@@ -500,8 +537,8 @@ export default function ActivityLogsPage() {
                   <div className="text-left">
                     <h3 className="text-lg font-semibold text-foreground">Filters & Search</h3>
                     <p className="text-xs text-muted-foreground">
-                      {Object.entries(globalFilters).filter(([key, value]) => value && value !== "all").length > 0 
-                        ? `${Object.entries(globalFilters).filter(([key, value]) => value && value !== "all").length} filters active` 
+                      {Object.entries(globalFilters).filter(([key, value]) => value && value !== "all").length > 0
+                        ? `${Object.entries(globalFilters).filter(([key, value]) => value && value !== "all").length} filters active`
                         : "No filters applied"
                       }
                     </p>
@@ -528,11 +565,10 @@ export default function ActivityLogsPage() {
                   </div>
                 </div>
               </button>
-              
+
               {/* Filter Content */}
-              <div className={`transition-all duration-300 ease-in-out ${
-                filtersCollapsed ? 'max-h-0 overflow-hidden' : 'max-h-[1000px] overflow-visible'
-              }`}>
+              <div className={`transition-all duration-300 ease-in-out ${filtersCollapsed ? 'max-h-0 overflow-hidden' : 'max-h-[1000px] overflow-visible'
+                }`}>
                 <div className="px-4 sm:px-6 pb-4 sm:pb-6" tabIndex={-1}>
                   <GlobalFilter
                     filters={globalFilters}
@@ -543,77 +579,73 @@ export default function ActivityLogsPage() {
                     activityTypeFilterLabel="Activity Type"
                     autoFocus={false}
                     hideHeader={true}
-                    showAgentFilter={false}
+                    showAgentFilter={isOrgAdmin || canAccess("dnc_activity", "filter_by_user")}
+                    availableAgents={availableAgents}
+                    showDateFilter={isOrgAdmin || canAccess("dnc_activity", "filter_by_date")}
                   />
                 </div>
               </div>
-            {/* Selected Filters Display */}
-            {(globalFilters.search || globalFilters.startDate || globalFilters.endDate || globalFilters.activityType) && (
-              <div className="bg-muted/30 border rounded-xl p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h4 className="text-sm font-semibold text-foreground">Active Filters</h4>
-                  <button
-                    onClick={() => setGlobalFilters({ search: "", startDate: "", endDate: "", activityType: "" })}
-                    className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Clear All
-                  </button>
+              {/* Selected Filters Display */}
+              {(globalFilters.search || globalFilters.startDate || globalFilters.endDate || globalFilters.activityType) && (
+                <div className="bg-muted/30 border rounded-xl p-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="text-sm font-semibold text-foreground">Active Filters</h4>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {globalFilters.search && (
+                      <div className="inline-flex items-center gap-1 px-3 py-1 bg-primary/10 text-primary rounded-full text-sm">
+                        <Search className="w-3 h-3" />
+                        Search: {globalFilters.search}
+                        <button
+                          onClick={() => setGlobalFilters({ ...globalFilters, search: "" })}
+                          className="ml-1 hover:text-primary/80 transition-colors"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
+
+                    {globalFilters.startDate && (
+                      <div className="inline-flex items-center gap-1 px-3 py-1 bg-blue-500/10 text-blue-600 rounded-full text-sm">
+                        <Calendar className="w-3 h-3" />
+                        Start: {globalFilters.startDate}
+                        <button
+                          onClick={() => setGlobalFilters({ ...globalFilters, startDate: "" })}
+                          className="ml-1 hover:text-blue-500/80 transition-colors"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
+
+                    {globalFilters.endDate && (
+                      <div className="inline-flex items-center gap-1 px-3 py-1 bg-blue-500/10 text-blue-600 rounded-full text-sm">
+                        <Calendar className="w-3 h-3" />
+                        End: {globalFilters.endDate}
+                        <button
+                          onClick={() => setGlobalFilters({ ...globalFilters, endDate: "" })}
+                          className="ml-1 hover:text-blue-500/80 transition-colors"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
+
+                    {globalFilters.activityType && globalFilters.activityType !== "all" && (
+                      <div className="inline-flex items-center gap-1 px-3 py-1 bg-green-500/10 text-green-600 rounded-full text-sm">
+                        <Filter className="w-3 h-3" />
+                        Type: {activityTypes.find(t => t.value === globalFilters.activityType)?.label || globalFilters.activityType}
+                        <button
+                          onClick={() => setGlobalFilters({ ...globalFilters, activityType: "" })}
+                          className="ml-1 hover:text-green-500/80 transition-colors"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {globalFilters.search && (
-                    <div className="inline-flex items-center gap-1 px-3 py-1 bg-primary/10 text-primary rounded-full text-sm">
-                      <Search className="w-3 h-3" />
-                      Search: {globalFilters.search}
-                      <button
-                        onClick={() => setGlobalFilters({ ...globalFilters, search: "" })}
-                        className="ml-1 hover:text-primary/80 transition-colors"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  )}
-                  
-                  {globalFilters.startDate && (
-                    <div className="inline-flex items-center gap-1 px-3 py-1 bg-blue-500/10 text-blue-600 rounded-full text-sm">
-                      <Calendar className="w-3 h-3" />
-                      Start: {globalFilters.startDate}
-                      <button
-                        onClick={() => setGlobalFilters({ ...globalFilters, startDate: "" })}
-                        className="ml-1 hover:text-blue-500/80 transition-colors"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  )}
-                  
-                  {globalFilters.endDate && (
-                    <div className="inline-flex items-center gap-1 px-3 py-1 bg-blue-500/10 text-blue-600 rounded-full text-sm">
-                      <Calendar className="w-3 h-3" />
-                      End: {globalFilters.endDate}
-                      <button
-                        onClick={() => setGlobalFilters({ ...globalFilters, endDate: "" })}
-                        className="ml-1 hover:text-blue-500/80 transition-colors"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  )}
-                  
-                  {globalFilters.activityType && globalFilters.activityType !== "all" && (
-                    <div className="inline-flex items-center gap-1 px-3 py-1 bg-green-500/10 text-green-600 rounded-full text-sm">
-                      <Filter className="w-3 h-3" />
-                      Type: {activityTypes.find(t => t.value === globalFilters.activityType)?.label || globalFilters.activityType}
-                      <button
-                        onClick={() => setGlobalFilters({ ...globalFilters, activityType: "" })}
-                        className="ml-1 hover:text-green-500/80 transition-colors"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
+              )}
             </div>
 
 
@@ -958,7 +990,7 @@ export default function ActivityLogsPage() {
                         </defs>
                         <Pie
                           data={(() => {
-                            const activityData: Array<{name: string; value: number; color: string}> = [];
+                            const activityData: Array<{ name: string; value: number; color: string }> = [];
                             const labelMap: Record<string, string> = {
                               logins: "Logins",
                               logouts: "Logouts",
@@ -977,7 +1009,7 @@ export default function ActivityLogsPage() {
                               updates: "#8B5CF6",
                               compliance: "#F59E0B",
                             };
-                            
+
                             // Dynamically build chart data from summary
                             Object.entries(summary).forEach(([key, value]) => {
                               if (typeof value === 'number' && value > 0 && colorMap[key]) {
@@ -988,7 +1020,7 @@ export default function ActivityLogsPage() {
                                 });
                               }
                             });
-                            
+
                             return activityData.length > 0 ? activityData : [{
                               name: "No Activity",
                               value: 1,
@@ -1003,7 +1035,7 @@ export default function ActivityLogsPage() {
                           dataKey="value"
                         >
                           {(() => {
-                            const activityData: Array<{name: string; value: number; color: string}> = [];
+                            const activityData: Array<{ name: string; value: number; color: string }> = [];
                             const labelMap: Record<string, string> = {
                               logins: "Logins",
                               logouts: "Logouts",
@@ -1022,7 +1054,7 @@ export default function ActivityLogsPage() {
                               updates: "#8B5CF6",
                               compliance: "#F59E0B",
                             };
-                            
+
                             Object.entries(summary).forEach(([key, value]) => {
                               if (typeof value === 'number' && value > 0 && colorMap[key]) {
                                 activityData.push({
@@ -1032,7 +1064,7 @@ export default function ActivityLogsPage() {
                                 });
                               }
                             });
-                            
+
                             return activityData.map((entry, index) => (
                               <Cell key={`cell-${index}`} fill={entry.color} />
                             ));
@@ -1074,7 +1106,7 @@ export default function ActivityLogsPage() {
                           updates: "#8B5CF6",
                           compliance: "#F59E0B",
                         };
-                        
+
                         return Object.entries(summary)
                           .filter(([key, value]) => typeof value === 'number' && value > 0 && colorMap[key])
                           .map(([key, value]) => {
@@ -1089,64 +1121,82 @@ export default function ActivityLogsPage() {
                     </div>
                   )}
                 </div>
-              {/* Advanced 3D-style Radar Chart */}
-              <div className="bg-gradient-to-br from-indigo-50 via-blue-50 to-cyan-50 border border-indigo-200 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-lg font-semibold text-indigo-800">
-                    Activity Radar Analysis
-                  </h3>
-                  <div className="p-2 bg-indigo-100 rounded-lg">
-                    <Database className="w-4 h-4 text-indigo-600" />
+                {/* Advanced 3D-style Radar Chart */}
+                <div className="bg-gradient-to-br from-indigo-50 via-blue-50 to-cyan-50 border border-indigo-200 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
+                  <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-lg font-semibold text-indigo-800">
+                      Activity Radar Analysis
+                    </h3>
+                    <div className="p-2 bg-indigo-100 rounded-lg">
+                      <Database className="w-4 h-4 text-indigo-600" />
+                    </div>
                   </div>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <RadarChart data={radarData}>
+                      <defs>
+                        <linearGradient
+                          id="colorRadar"
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="1"
+                        >
+                          <stop
+                            offset="5%"
+                            stopColor="#6366f1"
+                            stopOpacity={0.8}
+                          />
+                          <stop
+                            offset="95%"
+                            stopColor="#6366f1"
+                            stopOpacity={0.2}
+                          />
+                        </linearGradient>
+                      </defs>
+                      <PolarGrid stroke="#e0e7ff" />
+                      <PolarAngleAxis dataKey="activity" stroke="#6366f1" />
+                      <PolarRadiusAxis stroke="#6366f1" />
+                      <Radar
+                        name="Activity Level"
+                        dataKey="value"
+                        stroke="#6366f1"
+                        fill="url(#colorRadar)"
+                        strokeWidth={2}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "rgba(255, 255, 255, 0.95)",
+                          border: "1px solid #e0e7ff",
+                          borderRadius: "8px",
+                        }}
+                      />
+                    </RadarChart>
+                  </ResponsiveContainer>
                 </div>
-                <ResponsiveContainer width="100%" height={300}>
-                  <RadarChart data={radarData}>
-                    <defs>
-                      <linearGradient
-                        id="colorRadar"
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="5%"
-                          stopColor="#6366f1"
-                          stopOpacity={0.8}
-                        />
-                        <stop
-                          offset="95%"
-                          stopColor="#6366f1"
-                          stopOpacity={0.2}
-                        />
-                      </linearGradient>
-                    </defs>
-                    <PolarGrid stroke="#e0e7ff" />
-                    <PolarAngleAxis dataKey="activity" stroke="#6366f1" />
-                    <PolarRadiusAxis stroke="#6366f1" />
-                    <Radar
-                      name="Activity Level"
-                      dataKey="value"
-                      stroke="#6366f1"
-                      fill="url(#colorRadar)"
-                      strokeWidth={2}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "rgba(255, 255, 255, 0.95)",
-                        border: "1px solid #e0e7ff",
-                        borderRadius: "8px",
-                      }}
-                    />
-                  </RadarChart>
-                </ResponsiveContainer>
-              </div>
               </div>
 
 
 
               {/* Activity Table */}
               <div className="bg-card border rounded-xl shadow-sm overflow-hidden">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 border-b bg-gradient-to-r from-muted/30 to-muted/50">
+                  <div>
+                    <h3 className="text-base font-semibold text-foreground">Activity Logs</h3>
+                    <p className="text-xs text-muted-foreground">Audit trail for recent actions</p>
+                  </div>
+
+                  {(isOrgAdmin || canAccess("dnc_activity", "export")) && (
+                    <button
+                      type="button"
+                      onClick={handleExport}
+                      disabled={exportLoading}
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white hover:opacity-90 transition-opacity disabled:opacity-60"
+                    >
+                      <Download className={`w-4 h-4 ${exportLoading ? "animate-pulse" : ""}`} />
+                      {exportLoading ? "Exporting..." : "Export"}
+                    </button>
+                  )}
+                </div>
                 <div className="overflow-x-auto">
                   {loading ? (
                     <div className="p-16 text-center">
@@ -1287,26 +1337,25 @@ export default function ActivityLogsPage() {
                                   </div>
                                 </td>
                                 <td className="p-4">
-                                  <span className="text-sm text-muted-foreground capitalize">
+                                  <span className="text-sm text-muted-foreground uppercase">
                                     {activity.module}
                                   </span>
                                 </td>
                                 <td className="p-4 text-center">
                                   <span
-                                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                                      activity.status === "success"
-                                        ? "bg-green-100 text-green-800"
-                                        : "bg-red-100 text-red-800"
-                                    }`}
+                                    className={`inline-flex items-center px-2.5 py-0.5 uppercase rounded-full text-xs font-bold shadow-sm ${activity.status?.toLowerCase() === "success"
+                                      ? "bg-green-100 text-green-800"
+                                      : "bg-red-100 text-red-800"
+                                      }`}
                                   >
-                                    {activity.status}
+                                    {activity.status?.toUpperCase()}
                                   </span>
                                 </td>
                                 <td className="p-4 text-center">
                                   <span
-                                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium capitalize ${colorStyles}`}
+                                    className={`inline-flex items-center px-2.5 py-0.5 uppercase rounded-full text-xs font-bold shadow-sm ${colorStyles}`}
                                   >
-                                    {activity.activityType}
+                                    {activity.activityType.toUpperCase()}
                                   </span>
                                 </td>
                                 <td className="p-4 text-center">
@@ -1431,11 +1480,10 @@ export default function ActivityLogsPage() {
                                         })
                                       );
                                     }}
-                                    className={`w-10 h-10 rounded-lg font-semibold transition-all ${
-                                      pagination.page === pageNum
-                                        ? "bg-primary text-primary-foreground shadow-md"
-                                        : "hover:bg-muted border"
-                                    }`}
+                                    className={`w-10 h-10 rounded-lg font-semibold transition-all ${pagination.page === pageNum
+                                      ? "bg-primary text-primary-foreground shadow-md"
+                                      : "hover:bg-muted border"
+                                      }`}
                                   >
                                     {pageNum}
                                   </button>
@@ -1491,7 +1539,7 @@ export default function ActivityLogsPage() {
       {/* Activity Details Modal */}
       {showDetailsModal && selectedActivity && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div 
+          <div
             className="absolute inset-0 bg-gradient-to-br from-slate-900/90 via-slate-800/90 to-slate-900/90 backdrop-blur-md"
             onClick={handleCloseModal}
           />
@@ -1500,7 +1548,7 @@ export default function ActivityLogsPage() {
             <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-primary/5 opacity-50" />
             <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-primary/10 to-transparent rounded-full blur-2xl" />
             <div className="absolute bottom-0 left-0 w-24 h-24 bg-gradient-to-tr from-primary/10 to-transparent rounded-full blur-xl" />
-            
+
             {/* Modal Header */}
             <div className="relative p-8 border-b border-slate-200/50 bg-gradient-to-r from-primary/8 via-primary/5 to-transparent">
               <div className="flex items-start justify-between">
@@ -1636,16 +1684,14 @@ export default function ActivityLogsPage() {
                   <div className="space-y-2">
                     <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</label>
                     <div className="flex items-center gap-3 p-3 bg-gradient-to-r from-slate-50 to-white border border-slate-200 rounded-lg">
-                      <div className={`w-2 h-2 rounded-full animate-pulse flex-shrink-0 ${
-                        selectedActivity.status === "success" 
-                          ? "bg-emerald-500" 
-                          : "bg-red-500"
-                      }`} />
-                      <span className={`px-3 py-1 rounded-lg border text-sm font-medium capitalize ${
-                        selectedActivity.status === "success"
-                          ? "text-emerald-700 bg-emerald-50 border-emerald-200"
-                          : "text-red-700 bg-red-50 border-red-200"
-                      }`}>
+                      <div className={`w-2 h-2 rounded-full animate-pulse flex-shrink-0 ${selectedActivity.status === "success"
+                        ? "bg-emerald-500"
+                        : "bg-red-500"
+                        }`} />
+                      <span className={`px-3 py-1 rounded-lg border text-sm font-medium capitalize ${selectedActivity.status === "success"
+                        ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                        : "text-red-700 bg-red-50 border-red-200"
+                        }`}>
                         {selectedActivity.status}
                       </span>
                     </div>
@@ -1686,7 +1732,7 @@ export default function ActivityLogsPage() {
                       </span>
                     </div>
                   </div>
-                
+
                 </div>
               </div>
 

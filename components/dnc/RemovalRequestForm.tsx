@@ -4,11 +4,21 @@ import { useState, useRef } from "react";
 import { X, Upload, FileText, AlertCircle, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "react-toastify";
-import { DNCEntry } from "@/types/dnc";
 import { Textarea } from "../ui/textarea";
+import storageService from "@/services/storageService";
+import dncInternalService from "@/services/dncInternalService";
 
 interface RemovalRequestFormProps {
-  entry: DNCEntry;
+  phoneNumber: string;
+  entry?: {
+    id: string;
+    consumer_first_name: string;
+    consumer_last_name: string;
+    phone_1: string;
+    phone_2?: string;
+    address?: string;
+    remarks?: string;
+  };
   currentUser: {
     id: string;
     name: string;
@@ -29,6 +39,7 @@ interface UploadedFile {
 }
 
 export function RemovalRequestForm({
+  phoneNumber,
   entry,
   currentUser,
   isOpen,
@@ -67,7 +78,7 @@ export function RemovalRequestForm({
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
-    
+
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       handleFiles(e.dataTransfer.files);
     }
@@ -81,7 +92,7 @@ export function RemovalRequestForm({
 
   const handleFiles = async (files: FileList) => {
     const filesArray = Array.from(files);
-    
+
     for (const file of filesArray) {
       // Validate file type
       if (!allowedTypes.includes(file.type)) {
@@ -101,24 +112,20 @@ export function RemovalRequestForm({
 
   const uploadFile = async (file: File) => {
     setUploading(true);
-    
-    try {
-      // Create a mock file upload - in production, this would upload to your storage service
-      const mockUpload = new Promise<UploadedFile>((resolve, reject) => {
-        setTimeout(() => {
-          // Simulate successful upload
-          const uploadedFile: UploadedFile = {
-            id: `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-            name: file.name,
-            size: file.size,
-            type: file.type,
-            url: URL.createObjectURL(file), // In production, this would be the actual file URL
-          };
-          resolve(uploadedFile);
-        }, 1000);
-      });
 
-      const uploadedFile = await mockUpload;
+    try {
+      // Use the storage service to upload the file
+      const key = `removal-requests/${currentUser.id}/${Date.now()}-${file.name}`;
+      const fileUrl = await storageService.uploadFile(file, key, ""); // Access token handled by axios interceptor/api
+
+      const uploadedFile: UploadedFile = {
+        id: `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        url: fileUrl,
+      };
+
       setUploadedFiles(prev => [...prev, uploadedFile]);
       toast.success(`File uploaded: ${file.name}`);
     } catch (error) {
@@ -133,25 +140,19 @@ export function RemovalRequestForm({
     setUploadedFiles(prev => prev.filter(file => file.id !== fileId));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!agentNotes.trim()) {
       toast.error("Please provide agent notes explaining the removal request");
       return;
     }
 
     const requestData = {
-      entry_id: entry.id,
-      entry_phone_number: entry.phone_1,
-      entry_first_name: entry.consumer_first_name,
-      entry_last_name: entry.consumer_last_name,
-      requested_by_id: currentUser.id,
-      requested_by_name: currentUser.name,
-      requested_by_email: currentUser.email,
+      internal_dnc_id: Number(entry?.id),
+      reason: "Other", // Defaulting to Other if no reason select is provided in UI yet
       agent_notes: agentNotes.trim(),
       proof_files: uploadedFiles.map(file => ({
-        id: file.id,
         name: file.name,
         size: file.size,
         type: file.type,
@@ -159,7 +160,15 @@ export function RemovalRequestForm({
       })),
     };
 
-    onSubmit(requestData);
+    try {
+      await dncInternalService.createDeactivationRequest(requestData);
+      toast.success("Removal request submitted successfully");
+      onSubmit(requestData);
+      onClose();
+    } catch (error: any) {
+      console.error("Submission error:", error);
+      toast.error(error.message || "Failed to submit removal request");
+    }
   };
 
   const formatFileSize = (bytes: number) => {
@@ -179,10 +188,10 @@ export function RemovalRequestForm({
         <div className="flex items-center justify-between p-6 border-b">
           <div>
             <h2 className="text-xl font-semibold text-gray-900">
-              Request Entry Removal
+              Request Removal from DNC Registry
             </h2>
             <p className="text-sm text-gray-600 mt-1">
-              Submit a request to remove this DNC entry for admin review
+              Submit a request to remove this phone number from the Internal DNC registry for admin review
             </p>
           </div>
           <Button
@@ -200,30 +209,40 @@ export function RemovalRequestForm({
           {/* Entry Details */}
           <div className="bg-gray-50 rounded-lg p-4">
             <h3 className="text-sm font-semibold text-gray-900 mb-3">
-              Entry Details
+              Phone Number Details
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
               <div>
-                <span className="font-medium text-gray-700">Name:</span>
-                <p className="text-gray-900">
-                  {entry.consumer_first_name} {entry.consumer_last_name}
-                </p>
+                <span className="font-medium text-gray-700">Phone Number:</span>
+                <p className="text-gray-900 font-mono">{phoneNumber}</p>
               </div>
-              <div>
-                <span className="font-medium text-gray-700">Phone:</span>
-                <p className="text-gray-900">{entry.phone_1}</p>
-              </div>
-              {entry.phone_2 && (
-                <div>
-                  <span className="font-medium text-gray-700">Alternate Phone:</span>
-                  <p className="text-gray-900">{entry.phone_2}</p>
-                </div>
-              )}
-              {entry.address && (
-                <div className="md:col-span-2">
-                  <span className="font-medium text-gray-700">Address:</span>
-                  <p className="text-gray-900">{entry.address}</p>
-                </div>
+              {entry && (
+                <>
+                  <div>
+                    <span className="font-medium text-gray-700">Name:</span>
+                    <p className="text-gray-900">
+                      {entry.consumer_first_name} {entry.consumer_last_name}
+                    </p>
+                  </div>
+                  {entry.phone_2 && (
+                    <div>
+                      <span className="font-medium text-gray-700">Alternate Phone:</span>
+                      <p className="text-gray-900">{entry.phone_2}</p>
+                    </div>
+                  )}
+                  {entry.address && (
+                    <div className="md:col-span-2">
+                      <span className="font-medium text-gray-700">Address:</span>
+                      <p className="text-gray-900">{entry.address}</p>
+                    </div>
+                  )}
+                  {entry.remarks && (
+                    <div className="md:col-span-2">
+                      <span className="font-medium text-gray-700">Current Remarks:</span>
+                      <p className="text-gray-900">{entry.remarks}</p>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -236,7 +255,7 @@ export function RemovalRequestForm({
             <Textarea
               value={agentNotes}
               onChange={(e) => setAgentNotes(e.target.value)}
-              placeholder="Please explain why this entry should be removed. Include details about the consumer's request and any relevant context."
+              placeholder="Please explain why this phone number should be removed from the DNC registry. Include details about the consumer's request and any relevant context."
               className="min-h-[120px]"
               required
             />
@@ -256,11 +275,10 @@ export function RemovalRequestForm({
 
             {/* Upload Area */}
             <div
-              className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
-                dragActive
-                  ? "border-blue-500 bg-blue-50"
-                  : "border-gray-300 hover:border-gray-400"
-              }`}
+              className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${dragActive
+                ? "border-blue-500 bg-blue-50"
+                : "border-gray-300 hover:border-gray-400"
+                }`}
               onDragEnter={handleDrag}
               onDragLeave={handleDrag}
               onDragOver={handleDrag}
@@ -336,8 +354,8 @@ export function RemovalRequestForm({
                   Compliance Notice
                 </h4>
                 <p className="text-xs text-amber-800 mt-1">
-                  This removal request will be reviewed by an administrator. 
-                  The entry will only be removed after approval. False or misleading 
+                  This removal request will be reviewed by an administrator.
+                  The phone number will only be removed from the DNC registry after approval. False or misleading
                   information may result in disciplinary action.
                 </p>
               </div>
@@ -357,9 +375,9 @@ export function RemovalRequestForm({
             <Button
               type="submit"
               disabled={loading || uploading}
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className="bg-orange-600 hover:bg-orange-700 text-white"
             >
-              {loading ? "Submitting..." : "Submit Request"}
+              {loading ? "Submitting..." : "Submit Removal Request"}
             </Button>
           </div>
         </form>

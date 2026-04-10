@@ -10,7 +10,7 @@ interface RightSidebarProps {
   isOpen: boolean;
   onClose: () => void;
   subAdmin: SubAdmin | null;
-  mode: 'view' | 'edit' |null;
+  mode: 'view' | 'edit' | null;
   onDelete: (subAdmin: SubAdmin) => void;
   onSuccess: () => void;
 }
@@ -23,10 +23,10 @@ interface FormData {
   status: 'active' | 'inactive' | 'suspended';
 }
 
-export default function RightSidebar({ 
-  isOpen, 
-  onClose, 
-  subAdmin, 
+export default function RightSidebar({
+  isOpen,
+  onClose,
+  subAdmin,
   mode,
   onDelete,
   onSuccess
@@ -65,11 +65,7 @@ export default function RightSidebar({
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (editMode === 'edit') {
-          setEditMode(null);
-        } else {
-          onClose();
-        }
+        onClose();
       }
     };
 
@@ -110,11 +106,11 @@ export default function RightSidebar({
     }
 
     setErrors(newErrors);
-    
+
     // Auto-focus on first error field
     if (Object.keys(newErrors).length > 0) {
       const firstErrorField = Object.keys(newErrors)[0];
-      
+
       // Focus on the appropriate field based on the error
       switch (firstErrorField) {
         case 'firstName':
@@ -134,7 +130,7 @@ export default function RightSidebar({
           firstNameRef.current?.focus();
       }
     }
-    
+
     return Object.keys(newErrors).length === 0;
   };
 
@@ -145,7 +141,7 @@ export default function RightSidebar({
 
     try {
       setLoading(true);
-     const { email, ...newformdata } = formData;
+      const { email, ...newformdata } = formData;
       await subAdminService.updateSubAdmin(subAdmin.id, newformdata);
       toast.success('Sub-admin updated successfully!');
       onSuccess();
@@ -159,7 +155,7 @@ export default function RightSidebar({
 
   const handleInputChange = (field: keyof FormData, value: string) => {
     let processedValue = value;
-    
+
     // Real-time validation and formatting
     if (field === 'firstName' || field === 'lastName') {
       // Only allow letters and spaces
@@ -175,41 +171,41 @@ export default function RightSidebar({
         processedValue = `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6, 10)}`;
       }
     }
-    
+
     setFormData(prev => ({ ...prev, [field]: processedValue }));
-    
+
     // Clear error for this field
     if (errors[field]) {
       setErrors(prev => ({ ...prev, [field]: '' }));
     }
-    
+
     // Real-time validation feedback
     const newErrors: Record<string, string> = {};
-    
+
     if (field === 'firstName' && processedValue) {
       if (!/^[A-Za-z]+$/.test(processedValue.trim())) {
         newErrors.firstName = 'First name should contain only letters';
       }
     }
-    
+
     if (field === 'lastName' && processedValue) {
       if (!/^[A-Za-z]+$/.test(processedValue.trim())) {
         newErrors.lastName = 'Last name should contain only letters';
       }
     }
-    
+
     if (field === 'email' && processedValue) {
       if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(processedValue)) {
         newErrors.email = 'Please enter a valid email address';
       }
     }
-    
+
     if (field === 'phone' && processedValue) {
       if (!/^\d{3}-\d{3}-\d{4}$/.test(processedValue)) {
         newErrors.phone = 'Phone number must be in xxx-xxx-xxxx format';
       }
     }
-    
+
     if (Object.keys(newErrors).length > 0) {
       setErrors(prev => ({ ...prev, ...newErrors }));
     }
@@ -253,15 +249,14 @@ export default function RightSidebar({
   return (
     <>
       {/* Backdrop */}
-      <div 
+      <div
         className="fixed inset-0 bg-black bg-opacity-50 z-40 transition-opacity"
         onClick={onClose}
       />
-      
+
       {/* Sidebar */}
-      <div className={`fixed right-0 top-0 h-full bg-white shadow-2xl z-50 transform transition-transform duration-300 ease-in-out ${
-        isOpen ? 'translate-x-0 min-w-[500px]' : 'translate-x-full'
-      }`}>
+      <div className={`fixed right-0 top-0 h-full bg-white shadow-2xl z-50 transform transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0 min-w-[500px]' : 'translate-x-full'
+        }`}>
         <div className="h-full flex flex-col">
           {/* Header */}
           <div className="bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white p-6">
@@ -274,7 +269,7 @@ export default function RightSidebar({
               <div className="flex items-center gap-2">
                 {editMode === 'edit' ? (
                   <button
-                    onClick={() => setEditMode('view')}
+                    onClick={onClose}
                     className="p-2 hover:bg-white/20 rounded-lg transition-colors"
                     title="Cancel Edit"
                   >
@@ -291,7 +286,7 @@ export default function RightSidebar({
                 )}
               </div>
             </div>
-            
+
             {/* View Mode Action Buttons */}
             {editMode === 'view' && (
               <div className="flex items-center justify-end gap-3 mt-4">
@@ -366,9 +361,8 @@ export default function RightSidebar({
                       type="text"
                       value={formData.firstName}
                       onChange={(e) => handleInputChange('firstName', e.target.value)}
-                      className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${
-                        errors.firstName ? 'border-red-500' : 'border-gray-300'
-                      }`}
+                      className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${errors.firstName ? 'border-red-500' : 'border-gray-300'
+                        }`}
                       placeholder="Enter first name (letters only)"
                     />
                   </div>
@@ -389,9 +383,8 @@ export default function RightSidebar({
                       type="text"
                       value={formData.lastName}
                       onChange={(e) => handleInputChange('lastName', e.target.value)}
-                      className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${
-                        errors.lastName ? 'border-red-500' : 'border-gray-300'
-                      }`}
+                      className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${errors.lastName ? 'border-red-500' : 'border-gray-300'
+                        }`}
                       placeholder="Enter last name (letters only)"
                     />
                   </div>
@@ -412,9 +405,8 @@ export default function RightSidebar({
                       type="email"
                       value={formData.email}
                       onChange={(e) => handleInputChange('email', e.target.value)}
-                      className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${
-                        errors.email ? 'border-red-500' : 'border-gray-300'
-                      }`}
+                      className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${errors.email ? 'border-red-500' : 'border-gray-300'
+                        }`}
                       placeholder="Enter email address"
                       disabled
                     />
@@ -436,9 +428,8 @@ export default function RightSidebar({
                       type="tel"
                       value={formData.phone}
                       onChange={(e) => handleInputChange('phone', e.target.value)}
-                      className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${
-                        errors.phone ? 'border-red-500' : 'border-gray-300'
-                      }`}
+                      className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent ${errors.phone ? 'border-red-500' : 'border-gray-300'
+                        }`}
                       placeholder="xxx-xxx-xxxx"
                     />
                   </div>
@@ -538,7 +529,7 @@ export default function RightSidebar({
                     <p className="text-sm text-gray-900 ml-4">{subAdmin.is_active ? 'Active' : 'Inactive'}</p>
                   </div>
 
-                  
+
                 </div>
               </div>
             )}
@@ -562,7 +553,7 @@ export default function RightSidebar({
                   <div className="absolute inset-0 bg-gradient-to-r from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 </button>
                 <button
-                  onClick={() => setEditMode('view')}
+                  onClick={onClose}
                   className="group relative w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 overflow-hidden border border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
                 >
                   Cancel

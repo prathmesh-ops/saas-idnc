@@ -40,7 +40,7 @@ export function AgentSidebar({
 }: AgentSidebarProps) {
   const [formValues, setFormValues] = useState<AgentFormValues>(values);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  
+
   // Refs for auto-focus
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -75,7 +75,7 @@ export function AgentSidebar({
     };
 
     window.addEventListener('agentFormError', handleFieldError as EventListener);
-    
+
     return () => {
       window.removeEventListener('agentFormError', handleFieldError as EventListener);
     };
@@ -101,15 +101,18 @@ export function AgentSidebar({
     }
 
     // Phone validation - must be 10 digits
-    if (formValues.phone) {
-      const digitsOnly = formValues.phone.replace(/\D/g, '');
-      if (digitsOnly.length > 0 && digitsOnly.length !== 10) {
+    const trimmedPhone = (formValues.phone || '').trim();
+    if (!trimmedPhone) {
+      newErrors.phone = "Phone number is required";
+    } else {
+      const digitsOnly = trimmedPhone.replace(/\D/g, '');
+      if (digitsOnly.length !== 10) {
         newErrors.phone = "Enter a valid 10-digit mobile number.";
       }
     }
 
     setErrors(newErrors);
-    
+
     // Auto-focus on first error field
     if (newErrors.agent_name && nameRef.current) {
       nameRef.current.focus();
@@ -118,7 +121,7 @@ export function AgentSidebar({
     } else if (newErrors.phone && phoneRef.current) {
       phoneRef.current.focus();
     }
-    
+
     return Object.keys(newErrors).length === 0;
   };
 
@@ -140,7 +143,7 @@ export function AgentSidebar({
     }
   };
 
-  const isReadOnly = mode === "view" ;
+  const isReadOnly = mode === "view";
 
   if (!open) return null;
 
@@ -149,7 +152,7 @@ export function AgentSidebar({
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/50 z-50 transition-opacity"
-        onClick={()=>{onClose;setFormValues(values);}}
+        onClick={() => { onClose; setFormValues(values); }}
       />
 
       {/* Sidebar */}
@@ -244,7 +247,7 @@ export function AgentSidebar({
             <label className="block text-sm font-medium mb-2">
               <div className="flex items-center gap-2">
                 <Phone className="w-4 h-4 text-muted-foreground" />
-                <span>Phone (Optional)</span>
+                <span>Phone *</span>
               </div>
             </label>
             <Input
@@ -278,7 +281,7 @@ export function AgentSidebar({
           </div>
 
           {/* Status */}
-         {mode !== "add" && <div>
+          {mode !== "add" && <div>
             <label className="block text-sm font-medium mb-2">Status</label>
             <select
               value={formValues.status}
@@ -297,7 +300,7 @@ export function AgentSidebar({
           </div>}
 
           {/* Actions */}
-          {(!isReadOnly&& loadingModal !== true) && (
+          {(!isReadOnly && loadingModal !== true) && (
             <div className="flex gap-3 pt-4 border-t">
               <button
                 disabled={loadingModal}
@@ -309,7 +312,7 @@ export function AgentSidebar({
               </button>
               <button
                 disabled={loadingModal}
-                onClick={()=>{onClose();setFormValues(values);}}
+                onClick={() => { onClose(); setFormValues(values); }}
                 className="px-6 py-3 border rounded-lg font-semibold hover:bg-muted transition-colors"
               >
                 Cancel
