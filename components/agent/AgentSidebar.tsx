@@ -175,22 +175,7 @@ export function AgentSidebar({
             );
           })
         )}
-      </nav>
-
-      {/* Bottom Section */}
-      <div className="p-4 border-t border-white/10">
-        <div className="bg-gradient-to-r from-[#1F56A3]/20 to-[#FFC20E]/20 rounded-xl p-4 backdrop-blur-sm">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-gradient-to-br from-[#1F56A3] to-[#FFC20E] rounded-lg flex items-center justify-center">
-              <User className="w-4 h-4 text-white" />
-            </div>
-            <div className="flex-1">
-              <p className="text-sm font-medium text-white">Agent Profile</p>
-              <p className="text-xs text-white/60">Manage your account</p>
-            </div>
-          </div>
-        </div>
-      </div>
+      </nav>  
     </div>
   );
 }

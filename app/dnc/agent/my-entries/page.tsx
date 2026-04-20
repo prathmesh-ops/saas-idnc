@@ -1532,7 +1532,7 @@ export default function MyEntriesPage() {
                                 <Edit className="w-4 h-4 text-emerald-600 group-hover/btn:scale-110 transition-transform" />
                               </button>
                             )}
-                            {hasPermission("dnc_entries", "update") && (
+                            {/* {hasPermission("dnc_entries", "update") && (
                               <button
                                 onClick={() => setToggleStatusId(entry.id)}
                                 disabled={entry.deactivation_request_status === "pending"}
@@ -1557,14 +1557,14 @@ export default function MyEntriesPage() {
                                     }`}
                                 />
                               </button>
-                            )}
-                            {/* <button
+                            )} */}
+                          {entry.status === "active" && <button
                             onClick={() => setDeleteId(entry.id)}
                             className="p-2 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg transition-all duration-200 group/btn"
                             title="Delete Entry"
                           >
                             <Trash2 className="w-4 h-4 text-red-600 group-hover/btn:scale-110 transition-transform" />
-                          </button> */}
+                          </button>}
                           </div>
                         </td>
                       </tr>

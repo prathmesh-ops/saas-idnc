@@ -1,7 +1,7 @@
 // Environment configuration
 export const config = {
   // API Configuration
-  apiUrl: process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-idnc.onpointsoft.com',
+  apiUrl: process.env.NEXT_PUBLIC_API_BASE_URL || 'https://idnc-staging-api.westusadnc.com',
   
   // Firebase Configuration
   firebase: {
