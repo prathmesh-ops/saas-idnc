@@ -18,6 +18,9 @@ import {
   Home,
   MapPin,
   MessageSquare,
+  Delete,
+  DeleteIcon,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -39,6 +42,7 @@ interface VerificationResult {
   in_idnc: boolean;
   in_national_dnc: boolean;
   isAreaCodeSupported?: boolean;
+  is_this_number_added_by_me?: boolean;
   checked_at?: string;
   entry?: {
     id: string;
@@ -99,6 +103,11 @@ export default function VerifyPage() {
   const [pendingVerification, setPendingVerification] = useState<{
     type: "individual" | "bulk";
     numbers?: string[];
+  } | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<{
+    phoneNumber: string;
+    entry?: any;
   } | null>(null);
   const [subdomain, setSubdomain] = useState<string>("dnc");
 
@@ -463,7 +472,7 @@ export default function VerifyPage() {
               status: (
                 !response.data.isAreaCodeSupported && !response.data.isInAnyDnc
                   ? "Not Supported Area Code"
-                  : !response.data.isInAnyDnc
+                  : response.data.isInAnyDnc
                     ? "Not Available To Call"
                     : "Available To Call"
               ) as
@@ -473,6 +482,7 @@ export default function VerifyPage() {
               in_idnc: response.data.isInInternalDnc || false,
               in_national_dnc: response.data.isInNationalDnc || false,
               isAreaCodeSupported: response.data.isAreaCodeSupported ?? (response.data.areaCodeSupported || false),
+              is_this_number_added_by_me: response.data.is_this_number_added_by_me || false,
               checked_at: new Date().toISOString(),
               entry: response.data.internalDncEntry || null,
               nationalDncInfo: response.data.nationalDncInfo || null,
@@ -484,6 +494,7 @@ export default function VerifyPage() {
               in_idnc: false,
               in_national_dnc: false,
               isAreaCodeSupported: false,
+              is_this_number_added_by_me: false,
               checked_at: new Date().toISOString(),
               entry: null,
               nationalDncInfo: null,
@@ -567,7 +578,7 @@ export default function VerifyPage() {
             status: (
               !verifyResponse.data.isAreaCodeSupported && !verifyResponse.data.isInAnyDnc
                 ? "Not Supported Area Code"
-                : !verifyResponse.data.isInAnyDnc
+                : verifyResponse.data.isInAnyDnc
                   ? "Not Available To Call"
                   : "Available To Call"
             ) as
@@ -577,6 +588,7 @@ export default function VerifyPage() {
             in_idnc: verifyResponse.data.isInInternalDnc || false,
             in_national_dnc: verifyResponse.data.isInNationalDnc || false,
             isAreaCodeSupported: verifyResponse.data.isAreaCodeSupported ?? (verifyResponse.data.areaCodeSupported || false),
+            is_this_number_added_by_me: verifyResponse.data.is_this_number_added_by_me || false,
             checked_at: new Date().toISOString(),
             entry: verifyResponse.data.internalDncEntry || null,
             nationalDncInfo: verifyResponse.data.nationalDncInfo || null,
@@ -602,13 +614,106 @@ export default function VerifyPage() {
   };
 
   const handleRemovalRequest = (phoneNumber: string, entry?: any) => {
-    if (!hasPermission("dnc_entries", "delete")) {
+    if (!hasPermission("dnc_entries", "deactivate")) {
       toast.error("You don't have permission to request removal.");
       return;
     }
 
     setSelectedEntryForRemoval(entry);
     setRemovalRequestOpen(true);
+  };
+
+  const handleDelete = (phoneNumber: string, entry?: any) => {
+    if (!hasPermission("dnc_entries", "deactivate")) {
+      toast.error("You don't have permission to delete entries.");
+      return;
+    }
+
+    if (!entry?.id) {
+      toast.error("Entry ID not found.");
+      return;
+    }
+
+    // Show confirmation modal
+    setPendingDelete({ phoneNumber, entry });
+    setShowDeleteModal(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+
+    const { phoneNumber, entry } = pendingDelete;
+
+    try {
+      setLoading(true);
+      setShowDeleteModal(false);
+      
+      console.log("Deleting entry:", entry.id, "for phone:", phoneNumber);
+      const response = await api.delete(`/dnc/entries/${entry.id}`);
+      console.log("Delete response:", response);
+      
+      // Check for success - handle different response structures
+      const isSuccess = response.data?.success || response.success || response.status === 200 || response.status === 204;
+      
+      if (isSuccess) {
+        toast.success("Removed successfully!");
+        
+        // Re-verify the number to update results
+        console.log("Re-verifying phone:", phoneNumber);
+        const verifyResponse = await api.get(`/dnc/check/${phoneNumber}`);
+        console.log("Verify response:", verifyResponse.data);
+        
+        if (verifyResponse.data) {
+          const updatedResult: VerificationResult = {
+            phone_number: phoneNumber,
+            status: (
+              !verifyResponse.data.isAreaCodeSupported && !verifyResponse.data.isInAnyDnc
+                ? "Not Supported Area Code"
+                : verifyResponse.data.isInAnyDnc
+                  ? "Not Available To Call"
+                  : "Available To Call"
+            ) as
+              | "Available To Call"
+              | "Not Available To Call"
+              | "Not Supported Area Code",
+            in_idnc: verifyResponse.data.isInInternalDnc || false,
+            in_national_dnc: verifyResponse.data.isInNationalDnc || false,
+            isAreaCodeSupported: verifyResponse.data.isAreaCodeSupported ?? (verifyResponse.data.areaCodeSupported || false),
+            is_this_number_added_by_me: verifyResponse.data.is_this_number_added_by_me || false,
+            checked_at: new Date().toISOString(),
+            entry: verifyResponse.data.internalDncEntry || null,
+            nationalDncInfo: verifyResponse.data.nationalDncInfo || null,
+          };
+
+          console.log("Updated result:", updatedResult);
+
+          // Update the results array
+          setResults((prevResults) =>
+            prevResults.map((r) =>
+              r.phone_number === phoneNumber ? updatedResult : r
+            )
+          );
+        }
+      } else {
+        toast.error("Failed to delete entry");
+        console.log("Delete failed, response:", response);
+      }
+    } catch (error: any) {
+      console.error("Delete error:", error);
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to delete entry";
+      toast.error(errorMessage);
+    } finally {
+      setLoading(false);
+      setPendingDelete(null);
+    }
+  };
+
+  const cancelDelete = () => {
+    setShowDeleteModal(false);
+    setPendingDelete(null);
   };
 
   const handleRemovalRequestSubmit = async (requestData: any) => {
@@ -641,7 +746,7 @@ export default function VerifyPage() {
             status: (
               !verifyResponse.data.isAreaCodeSupported && !verifyResponse.data.isInAnyDnc
                 ? "Not Supported Area Code"
-                : !verifyResponse.data.isInAnyDnc
+                : verifyResponse.data.isInAnyDnc
                   ? "Not Available To Call"
                   : "Available To Call"
             ) as
@@ -651,6 +756,7 @@ export default function VerifyPage() {
             in_idnc: verifyResponse.data.isInInternalDnc || false,
             in_national_dnc: verifyResponse.data.isInNationalDnc || false,
             isAreaCodeSupported: verifyResponse.data.isAreaCodeSupported ?? (verifyResponse.data.areaCodeSupported || false),
+            is_this_number_added_by_me: verifyResponse.data.is_this_number_added_by_me || false,
             checked_at: new Date().toISOString(),
             entry: verifyResponse.data.internalDncEntry || null,
             nationalDncInfo: verifyResponse.data.nationalDncInfo || null,
@@ -1441,26 +1547,34 @@ export default function VerifyPage() {
                                   </div>
                                 )}
 
-                                {/* Removal Request Button - Only for numbers in Internal DNC */}
+                                {/* Removal/Delete Button - Only for numbers in Internal DNC */}
                                 {result.in_idnc && (
                                   <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-orange-200 bg-orange-50/50 p-3">
                                     <div className="min-w-0">
                                       <div className="text-xs font-medium text-orange-900">
-                                        Removal Request
+                                        {result.is_this_number_added_by_me ? "Delete Entry" : "Removal Request"}
                                       </div>
                                       <div className="text-xs text-orange-700 truncate">
-                                        Request removal from Internal DNC registry.
+                                        {result.is_this_number_added_by_me 
+                                          ? "Remove this number from Internal DNC registry." 
+                                          : "Request removal from Internal DNC registry."}
                                       </div>
                                     </div>
                                     <Button
                                       onClick={() =>
-                                        handleRemovalRequest(result.phone_number, result.entry)
+                                        result.is_this_number_added_by_me
+                                          ? handleDelete(result.phone_number, result.entry)
+                                          : handleRemovalRequest(result.phone_number, result.entry)
                                       }
                                       size="sm"
-                                      className="h-8 px-3 gap-2 bg-orange-600 hover:bg-orange-700 text-white shadow-sm"
+                                      className={`h-8 px-3 gap-2 ${
+                                        result.is_this_number_added_by_me
+                                          ? "bg-red-600 hover:bg-red-700"
+                                          : "bg-orange-600 hover:bg-orange-700"
+                                      } text-white shadow-sm`}
                                     >
                                       <X className="h-3 w-3" />
-                                      Request Removal
+                                      {result.is_this_number_added_by_me ? "Delete" : "Request Removal"}
                                     </Button>
                                   </div>
                                 )}
@@ -2139,6 +2253,62 @@ export default function VerifyPage() {
           onSubmit={handleRemovalRequestSubmit}
           loading={submittingRemovalRequest}
         />
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteModal && pendingDelete && (
+        <>
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50"
+            onClick={cancelDelete}
+          />
+
+          {/* Modal */}
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 relative">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
+                  <Trash2 className="w-6 h-6 text-red-600" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900">
+                    Confirm Delete
+                  </h3>
+                  <p className="text-sm text-gray-500">
+                    Are you sure you want to remove this entry?
+                  </p>
+                </div>
+              </div>
+
+              <div className="bg-gray-50 rounded-lg p-4 mb-6">
+                <div className="flex items-center gap-2">
+                  <Phone className="w-4 h-4 text-gray-500" />
+                  <span className="font-mono font-medium text-gray-900">
+                    {pendingDelete.phoneNumber}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex gap-3">
+                <Button
+                  onClick={cancelDelete}
+                  variant="outline"
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={confirmDelete}
+                  className="flex-1 bg-red-600 hover:bg-red-700 text-white"
+                  disabled={loading}
+                >
+                  {loading ? "Deleting..." : "Delete"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </>
       )}
     </>
   );
