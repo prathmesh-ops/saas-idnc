@@ -278,7 +278,7 @@ export default function ComplianceDetailsPage() {
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-foreground">{compliance.title}</h1>
-                <p className="text-sm text-muted-foreground uppercase">{compliance.compliance_type.toUpperCase()}</p>
+                <p className="text-sm text-muted-foreground uppercase">{(compliance.compliance_type || '').toUpperCase()}</p>
               </div>
             </div>
 
@@ -291,7 +291,7 @@ export default function ComplianceDetailsPage() {
               >
                 <div className={`w-1.5 h-1.5 rounded-full ${compliance.status === "active" ? "bg-[#1F56A3]" : "bg-[#7A7B7B]"
                   }`}></div>
-                {compliance.status.toUpperCase()}
+                {(compliance.status || '').toUpperCase()}
               </span>
 
               {/* <div className="flex items-center gap-1 text-sm text-muted-foreground">
@@ -488,7 +488,7 @@ export default function ComplianceDetailsPage() {
                                     >
                                       <div className={`w-1.5 h-1.5 rounded-full ${version.status === "active" ? "bg-[#1F56A3]" : "bg-[#7A7B7B]"
                                         }`}></div>
-                                      {version.status.toUpperCase()}
+                                      {(version.status || '').toUpperCase()}
                                     </span>
                                     <ChevronDown
                                       className={`w-5 h-5 text-muted-foreground transition-transform ${expandedVersions.has(version.id) ? 'rotate-180' : ''
