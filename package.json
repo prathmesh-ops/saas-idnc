@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build --no-lint",
-    "start": "next start -p 8001",
+    "start": "next start",
     "start:stage": "next start",
     "lint": "next lint",
     "test": "vitest",

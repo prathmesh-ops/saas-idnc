@@ -15,7 +15,9 @@ export async function middleware(request: NextRequest) {
     domain === "westusa" ||
     domain.startsWith("westusa.") ||
     domain === "idnc-staging.westusadnc.com" ||
-    domain.startsWith("idnc-staging.");
+    domain.startsWith("idnc-staging.") ||
+    domain === "westusadnc.com" ||
+    domain.endsWith(".westusadnc.com");
 
   /* ---------------- SUPER ADMIN ---------------- */
   if (isSuperAdminDomain) {
