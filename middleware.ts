@@ -64,7 +64,7 @@ export async function middleware(request: NextRequest) {
     } else {
       subdomain = domain.split(".")[0];
     }
-    
+
     const accessToken = request.cookies.get("access_token")?.value;
     const isAuthenticated = !!accessToken;
 
@@ -204,3 +204,4 @@ export const config = {
     "/((?!api|_next/static|_next/image|favicon.ico|firebase-messaging-sw.js).*)",
   ],
 };
+
