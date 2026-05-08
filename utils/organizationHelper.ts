@@ -12,9 +12,11 @@ export const getOrganizationId = (): string => {
   
   if (
     currentDomain === "idnc-staging.westusadnc.com" ||
-    currentDomain.startsWith("idnc-staging.")
+    currentDomain.startsWith("idnc-staging.") ||
+    currentDomain === "westusadnc.com" ||
+    currentDomain.endsWith(".westusadnc.com")
   ) {
-    return "1"; // Staging environment
+    return "1"; // Staging/production westusadnc environment
   } else {
     return "41"; // All other domains
   }
@@ -37,6 +39,8 @@ export const isStagingEnvironment = (): boolean => {
   
   return (
     currentDomain === "idnc-staging.westusadnc.com" ||
-    currentDomain.startsWith("idnc-staging.")
+    currentDomain.startsWith("idnc-staging.") ||
+    currentDomain === "westusadnc.com" ||
+    currentDomain.endsWith(".westusadnc.com")
   );
 };

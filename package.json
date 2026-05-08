@@ -3,9 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 8000",
+    "dev": "next dev",
     "build": "next build --no-lint",
     "start": "next start",
+    "start:stage": "next start",
     "lint": "next lint",
     "test": "vitest",
     "test:ui": "vitest --ui"
