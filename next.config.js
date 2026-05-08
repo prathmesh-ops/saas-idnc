@@ -1,6 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Production optimizations
+  swcMinify: true,
+  compress: true,
+  productionBrowserSourceMaps: false,
+  // Performance optimizations
+  experimental: {
+    optimizePackageImports: ['lucide-react', 'react-toastify'],
+  },
   images: {
     remotePatterns: [
       {

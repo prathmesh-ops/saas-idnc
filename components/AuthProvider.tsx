@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, createContext, useContext, ReactNode } from "react";
+import React, { useEffect, createContext, useContext, ReactNode } from "react";
 import authService from "@/services/authService";
 
 interface AuthContextType {
@@ -27,8 +27,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     try {
       return await authService.validateUserStatus();
     } catch (error) {
-      console.error("Error validating user status:", error);
-      return true; // Assume valid if we can't check
+      // Assume valid if we can't check
+      return true;
     }
   };
 
@@ -41,10 +41,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // Check status immediately on mount
     validateUserStatus();
 
-    // Set up periodic status checks (every 30 seconds)
+    // Set up periodic status checks (every 60 seconds instead of 30 to reduce load)
     const statusCheckInterval = setInterval(() => {
       validateUserStatus();
-    }, 30000);
+    }, 60000);
 
     // Set up visibility change listener to check status when user returns to tab
     const handleVisibilityChange = () => {
@@ -53,20 +53,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
     };
 
-    // Set up focus listener to check status when window gains focus
-    const handleFocus = () => {
-      validateUserStatus();
-    };
-
-    // Add event listeners
+    // Add event listener (removed focus listener to reduce API calls)
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('focus', handleFocus);
 
     // Cleanup
     return () => {
       clearInterval(statusCheckInterval);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('focus', handleFocus);
     };
   }, []);
 
@@ -80,3 +73,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     </AuthContext.Provider>
   );
 }
+
+// Memoize AuthProvider to prevent unnecessary re-renders
+export default React.memo(AuthProvider);

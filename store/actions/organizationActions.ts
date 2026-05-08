@@ -115,13 +115,6 @@ export const fetchOrganizations = (
       
       const response = await api.get(url);
       console.log(response,"response")
-      dispatch({
-        type: FETCH_ORGANIZATIONS_SUCCESS,
-        payload: {
-          organizations: response.data,
-          pagination: response.pagination,
-        },
-      });
 
       return response.data;
     } catch (error: any) {

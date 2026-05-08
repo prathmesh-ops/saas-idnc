@@ -26,7 +26,6 @@ class SubAdminService {
       );
       return response;
     } catch (error) {
-      console.error('Failed to fetch sub-admins:', error);
       throw error;
     }
   }
@@ -37,7 +36,6 @@ class SubAdminService {
       const response = await api.get<SubAdmin>(`/users/sub-admins/${id}`);
       return response;
     } catch (error) {
-      console.error('Failed to fetch sub-admin:', error);
       throw error;
     }
   }
@@ -54,7 +52,6 @@ class SubAdminService {
       const response = await api.post<SubAdmin>('/users/sub-admins', data);
       return response;
     } catch (error) {
-      console.error('Failed to create sub-admin:', error);
       throw error;
     }
   }
@@ -71,7 +68,6 @@ class SubAdminService {
       const response = await api.put<SubAdmin>(`/users/sub-admins/${id}`, data);
       return response;
     } catch (error) {
-      console.error('Failed to update sub-admin:', error);
       throw error;
     }
   }
@@ -81,7 +77,6 @@ class SubAdminService {
     try {
       await api.delete(`/users/sub-admins/${id}`);
     } catch (error) {
-      console.error('Failed to delete sub-admin:', error);
       throw error;
     }
   }
@@ -92,7 +87,6 @@ class SubAdminService {
       const response = await api.put<SubAdmin>(`/users/sub-admins/${id}/status`, { status });
       return response;
     } catch (error) {
-      console.error('Failed to toggle sub-admin status:', error);
       throw error;
     }
   }
@@ -102,7 +96,6 @@ class SubAdminService {
     try {
       await api.post(`/users/sub-admins/${id}/reset-password`, { password: newPassword });
     } catch (error) {
-      console.error('Failed to reset sub-admin password:', error);
       throw error;
     }
   }

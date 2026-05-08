@@ -17,7 +17,6 @@ class PermissionService {
       const response = await api.get<ApiResponse<UserWithPermissions>>('/auth/me/permissions');
       return response.data;
     } catch (error) {
-      console.error('Failed to fetch user permissions:', error);
       throw error;
     }
   }
@@ -28,7 +27,6 @@ class PermissionService {
       const response = await api.get<ApiResponse<Role[]>>('/roles');
       return response.data;
     } catch (error) {
-      console.error('Failed to fetch roles:', error);
       throw error;
     }
   }
@@ -39,7 +37,6 @@ class PermissionService {
       const response = await api.get<ApiResponse<RolePermissionsResponse>>(`/roles/${roleId}/permissions`);
       return response.data;
     } catch (error) {
-      console.error('Failed to fetch role permissions:', error);
       throw error;
     }
   }
@@ -53,7 +50,6 @@ class PermissionService {
       const response = await api.put<ApiResponse<UpdatePermissionsResponse>>(`/roles/${roleId}/permissions`, permissions);
       return response.data;
     } catch (error) {
-      console.error('Failed to update role permissions:', error);
       throw error;
     }
   }
@@ -64,7 +60,6 @@ class PermissionService {
       const response = await api.get<ApiResponse<PermissionModule[]>>('/permissions/modules');
       return response.data;
     } catch (error) {
-      console.error('Failed to fetch permission modules:', error);
       throw error;
     }
   }
@@ -75,7 +70,6 @@ class PermissionService {
       const response = await api.get<ApiResponse<UserWithPermissions>>(`/users/${userId}/permissions`);
       return response.data;
     } catch (error) {
-      console.error('Failed to fetch user permissions:', error);
       throw error;
     }
   }
@@ -89,7 +83,6 @@ class PermissionService {
       const response = await api.put<ApiResponse<UpdatePermissionsResponse>>(`/users/${userId}/permissions`, permissions);
       return response.data;
     } catch (error) {
-      console.error('Failed to update user permissions:', error);
       throw error;
     }
   }
@@ -100,7 +93,6 @@ class PermissionService {
       const response = await api.post<ApiResponse<{ user_id: number; role_code: string }>>(`/users/${userId}/permissions/reset`, {});
       return response.data;
     } catch (error) {
-      console.error('Failed to reset user permissions:', error);
       throw error;
     }
   }

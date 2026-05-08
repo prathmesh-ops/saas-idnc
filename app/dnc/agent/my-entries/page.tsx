@@ -91,7 +91,6 @@ export default function MyEntriesPage() {
 
   const canViewAllEntries = hasPermission("dnc_entries", "view_all");
 
-  console.log(hasPermission("dnc_entries", "update"), "usePermissions");
   // Refs for auto-focus on error fields
   const firstNameRef = useRef<HTMLInputElement>(null);
   const lastNameRef = useRef<HTMLInputElement>(null);

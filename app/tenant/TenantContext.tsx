@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback, memo } from "react";
 
 export interface TenantData {
   tenant_id: string;
@@ -33,7 +33,15 @@ interface TenantContextType {
 
 const TenantContext = createContext<TenantContextType | undefined>(undefined);
 
-export function TenantProvider({ children }: { children: React.ReactNode }) {
+export function useTenant() {
+  const context = useContext(TenantContext);
+  if (context === undefined) {
+    throw new Error("useTenant must be used within a TenantProvider");
+  }
+  return context;
+}
+
+function TenantProviderInternal({ children }: { children: React.ReactNode }) {
   const [tenant, setTenant] = useState<TenantData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +63,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
 
       // Fetch tenant data from API
       const response = await fetch(`/api/tenant/resolve?tenant_id=${tenantId}`);
-      
+
       if (!response.ok) {
         throw new Error("Failed to fetch tenant data");
       }
@@ -67,7 +75,6 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
       applyTheme(data.theme);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
-      console.error("Tenant resolution error:", err);
     } finally {
       setLoading(false);
     }
@@ -88,13 +95,8 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function useTenant() {
-  const context = useContext(TenantContext);
-  if (context === undefined) {
-    throw new Error("useTenant must be used within a TenantProvider");
-  }
-  return context;
-}
+// Memoize TenantProvider to prevent unnecessary re-renders
+export const TenantProvider = memo(TenantProviderInternal);
 
 function applyTheme(theme: TenantData["theme"]) {
   const root = document.documentElement;
