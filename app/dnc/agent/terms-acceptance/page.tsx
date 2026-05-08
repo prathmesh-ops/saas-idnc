@@ -314,12 +314,6 @@ export default function TermsAcceptancePage() {
           const defaultRoute = getDefaultRouteForUser(permissions, userRole);
           console.log("Redirecting agent to:", defaultRoute);
           router.replace(defaultRoute);
-          // Reload once after redirect to dashboard
-          setTimeout(() => {
-            if (typeof window !== 'undefined') {
-              window.location.reload();
-            }
-          }, 100);
         } else if (
           userRole === "organization_admin" ||
           userRole === "organization_subadmin" ||
@@ -342,21 +336,9 @@ export default function TermsAcceptancePage() {
         if (userRole === "agent" || userRole === "Agent") {
           console.log("Fallback: Redirecting agent to dashboard");
           router.replace("/dnc/agent/dashboard");
-          // Reload once after redirect to dashboard
-          setTimeout(() => {
-            if (typeof window !== 'undefined') {
-              window.location.reload();
-            }
-          }, 100);
         } else {
           console.log("Fallback: Redirecting admin to dashboard");
           router.replace("/dnc/admin/dashboard");
-          // Reload once after redirect to dashboard
-          setTimeout(() => {
-            if (typeof window !== 'undefined') {
-              window.location.reload();
-            }
-          }, 100);
         }
       }
     } else {
@@ -367,21 +349,9 @@ export default function TermsAcceptancePage() {
         if (userRole === "agent" || userRole === "Agent") {
           console.log("No permissions: Redirecting agent to dashboard");
           router.replace("/dnc/agent/dashboard");
-          // Reload once after redirect to dashboard
-          setTimeout(() => {
-            if (typeof window !== 'undefined') {
-              window.location.reload();
-            }
-          }, 100);
         } else {
           console.log("No permissions: Redirecting admin to dashboard");
           router.replace("/dnc/admin/dashboard");
-          // Reload once after redirect to dashboard
-          setTimeout(() => {
-            if (typeof window !== 'undefined') {
-              window.location.reload();
-            }
-          }, 100);
         }
       } else {
         // No user data, redirect to login
@@ -389,29 +359,6 @@ export default function TermsAcceptancePage() {
         router.replace("/dnc/login");
       }
     }
-
-    // Fallback timeout to ensure redirect happens
-    setTimeout(() => {
-      if (typeof window !== 'undefined') {
-        const userStr = localStorage.getItem("user");
-        if (userStr) {
-          try {
-            const user = JSON.parse(userStr);
-            const userRole = user.role_code || user.role_name;
-            if (userRole === "agent" || userRole === "Agent") {
-              console.log("Fallback timeout: Redirecting to agent dashboard");
-              window.location.href = "/dnc/agent/dashboard";
-            } else {
-              console.log("Fallback timeout: Redirecting to admin dashboard");
-              window.location.href = "/dnc/admin/dashboard";
-            }
-          } catch {
-            console.log("Fallback timeout: Redirecting to login");
-            window.location.href = "/dnc/login";
-          }
-        }
-      }
-    }, 2000);
   };
 
   // Format date
