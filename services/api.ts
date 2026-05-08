@@ -81,17 +81,9 @@ apiClient.interceptors.response.use(
     // Handle 403 Forbidden - Session timeout or insufficient permissions (but not on login page)
     if (error.response?.status === 403 && !isLoginPage) {
       const errorData = error.response?.data as any;
-      
-      console.log('403 Error Data:', errorData);
-      console.log('------------------------');
-      console.log('------------------------');
-      console.log('is SESSION_INVALIDATED:', errorData?.error === 'SESSION_INVALIDATED');
-      console.log('is COMPLIANCE_PENDING:', errorData?.error === 'COMPLIANCE_PENDING');
-      console.log('showPopup:', errorData?.showPopup);
-      
+
       // Check if this is a COMPLIANCE_PENDING error - show popup without notification
       if (errorData?.error === 'COMPLIANCE_PENDING' && errorData?.showPopup) {
-        console.log('Handling COMPLIANCE_PENDING error - showing popup without notification');
         
         // Call the global handler for compliance pending error
         if (typeof window !== 'undefined' && (window as any).handleCompliancePendingError) {
@@ -103,7 +95,6 @@ apiClient.interceptors.response.use(
       
       // Check if this is a compliance-related session invalidated error
       if (errorData?.error === 'SESSION_INVALIDATED' && errorData?.showPopup) {
-        console.log('Handling compliance session invalidated');
         // Handle compliance session invalidated - show popup instead of immediate logout
         handleApiError({
           statusCode: 403,
@@ -120,14 +111,9 @@ apiClient.interceptors.response.use(
         // Don't clear tokens immediately - let user choose action in popup
         return Promise.reject(error);
       }
-      
-      console.log('Handling regular 403 error - keeping tokens intact');
+
       // Regular 403 error - don't clear tokens, don't dispatch event
       // Let the NotificationHandler handle the compliance popup if needed
-      
-      // Don't dispatch sessionExpired event - it causes unwanted logout
-      // Don't redirect - let compliance popup handle it
-      console.log('403 error handled - waiting for compliance popup');
     }
 
     return Promise.reject(error);

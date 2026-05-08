@@ -42,10 +42,13 @@ const thunk = (store: Store) => (next: any) => (action: any) => {
   return next(action);
 };
 
-// Simple logger middleware for development
+// Simple logger middleware for development (disabled in production)
 const logger = (store: Store) => (next: any) => (action: any) => {
-  const result = next(action);
-  return result;
+  if (process.env.NODE_ENV === 'development') {
+    const result = next(action);
+    return result;
+  }
+  return next(action);
 };
 
 export function configureStore(preloadedState?: Partial<RootState>) {

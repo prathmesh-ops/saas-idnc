@@ -65,7 +65,7 @@ class DNCAuthService {
             newValue: JSON.stringify(permissionsResponse.permissions)
           }));
         } catch (permissionError) {
-          console.warn('Failed to fetch permissions during login:', permissionError);
+          // Failed to fetch permissions during login
           // Don't fail login if permissions fetch fails, permissions will be fetched later
         }
       }
@@ -137,7 +137,7 @@ class DNCAuthService {
             newValue: JSON.stringify(permissionsResponse.permissions)
           }));
         } catch (permissionError) {
-          console.warn('Failed to fetch permissions during registration:', permissionError);
+          // Failed to fetch permissions during registration
           // Don't fail registration if permissions fetch fails, permissions will be fetched later
         }
       }

@@ -60,10 +60,8 @@ class AuthService {
       // Call logout API endpoint
       await api.logout();
     } catch (error) {
-      // Continue with logout even if API call fails
-      console.error("Logout API error:", error);
+      // Continue with local cleanup even if API fails
     } finally {
-      // Clear all authentication data
       this.clearAuthData();
     }
   }
@@ -115,7 +113,6 @@ class AuthService {
       const userStr = localStorage.getItem("user");
       return userStr ? JSON.parse(userStr) : null;
     } catch (error) {
-      console.error("Error parsing user from localStorage:", error);
       return null;
     }
   }
@@ -202,8 +199,6 @@ class AuthService {
       return true;
     } catch (error: any) {
       // If we can't validate status, assume user is still valid
-      // but log the error for debugging
-      console.error("Error validating user status:", error);
       return true;
     }
   }
@@ -218,7 +213,7 @@ class AuthService {
         alert(message);
       }
     } catch (error) {
-      console.error("Error showing logout message:", error);
+      // Error showing logout message
     } finally {
       // Clear authentication data
       this.clearAuthData();

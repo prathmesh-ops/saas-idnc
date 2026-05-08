@@ -20,7 +20,7 @@ class NotificationService {
 
   async sendNotification(notification: NotificationData): Promise<void> {
     try {
-      console.log("Sending notification:", notification);
+      // Sending notification
 
       // Send email notification
       await this.sendEmailNotification(notification);
@@ -31,7 +31,7 @@ class NotificationService {
       // Log the notification for audit purposes
       await this.logNotification(notification);
     } catch (error) {
-      console.error("Failed to send notification:", error);
+      // Failed to send notification
       throw error;
     }
   }
@@ -40,15 +40,12 @@ class NotificationService {
     // Mock email service - replace with actual implementation
     const emailData = this.formatEmailNotification(notification);
 
-    console.log("Email notification data:", emailData);
-
-    // In production, you would use your email service here:
-    // await emailService.send(emailData);
+    // In production, integrate with SendGrid, AWS SES, or similar
+    // await emailService.send({emailData);
 
     // Mock implementation
     return new Promise((resolve) => {
       setTimeout(() => {
-        console.log(`Email sent to: ${emailData.to.join(", ")}`);
         resolve();
       }, 100);
     });
@@ -56,7 +53,6 @@ class NotificationService {
 
   private async sendRealTimeNotification(notification: NotificationData): Promise<void> {
     // Mock real-time notification - replace with WebSocket or push notification service
-    console.log("Real-time notification:", notification);
 
     // In production, you would:
     // 1. Send via WebSocket to connected admin clients
@@ -65,7 +61,6 @@ class NotificationService {
 
     return new Promise((resolve) => {
       setTimeout(() => {
-        console.log(`Real-time notification sent to admins`);
         resolve();
       }, 50);
     });
@@ -82,8 +77,6 @@ class NotificationService {
       data: notification.data,
       sent_at: new Date().toISOString(),
     };
-
-    console.log("Notification logged:", logEntry);
 
     // In production, save to database:
     // await db.collection('notification_logs').insertOne(logEntry);
@@ -210,7 +203,6 @@ This is an automated message from the IDNC Compliance System.
       "supervisor@company.com"
     ];
 
-    console.log(`Getting admin recipients for tenant: ${tenantId}`);
     return mockAdmins;
   }
 

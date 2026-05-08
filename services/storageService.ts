@@ -34,7 +34,6 @@ export const uploadOrganizationImage = async (
     // Step 3: Return the final file URL
     return data.fileUrl;
   } catch (error) {
-    console.error('Upload failed:', error);
     throw new Error('Failed to upload image');
   }
 };
@@ -64,7 +63,6 @@ export const uploadFile = async (
     // Step 3: Return the final file URL
     return data.fileUrl;
   } catch (error) {
-    console.error('Upload failed:', error);
     throw new Error('Failed to upload file');
   }
 };

@@ -111,14 +111,6 @@ export default function SignupPage() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Shuffle animation for cards
-  useEffect(() => {
-    const timer = setInterval(() => {
-      // Animation logic if needed
-    }, 3000);
-    return () => clearInterval(timer);
-  }, []);
-
   // Auto-focus email input on mount
   useEffect(() => {
     if (emailInputRef.current) {
@@ -152,7 +144,6 @@ export default function SignupPage() {
 
       return true;
     } catch (error: any) {
-      console.error("Domain validation error:", error);
       // Don't block signup if validation service fails
       return true;
     } finally {

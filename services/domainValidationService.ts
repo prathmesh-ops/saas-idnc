@@ -63,7 +63,7 @@ class DomainValidationService {
       
       return response.data || [];
     } catch (error: any) {
-      console.warn('Failed to fetch whitelist domains from API, using fallback:', error.message);
+      // Failed to fetch whitelist domains from API, using fallback
       
       // Fallback to hardcoded domains based on the API response structure
       const orgId = this.getOrganizationId().toString();
@@ -135,10 +135,8 @@ class DomainValidationService {
       }
       
       return { isValid: true };
-    } catch (error: any) {
-      console.error("Domain validation error:", error);
-      // Don't block validation if service fails
-      return { isValid: true };
+    } catch (error) {
+      throw error;
     }
   }
 
@@ -156,7 +154,6 @@ class DomainValidationService {
         message: result.message || 'Verification email sent successfully' 
       };
     } catch (error: any) {
-      console.error('Resend verification error:', error);
       return { 
         success: false, 
         message: error.response?.data?.message || error.message || 'Failed to send verification email' 

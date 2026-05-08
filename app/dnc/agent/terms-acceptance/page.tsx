@@ -27,40 +27,46 @@ import { permissionService } from "@/services/permissionService";
 import Image from "next/image";
 import { getDefaultRouteForUser } from "@/utils/agentRoutePermissions";
 
-// Add custom styles for animations
-const customStyles = `
-  @keyframes shimmer {
-    0% {
-      transform: translateX(-100%);
-    }
-    100% {
-      transform: translateX(100%);
-    }
-  }
+// Add custom styles for animations (only inject once)
+const injectCustomStyles = () => {
+  if (typeof window === "undefined") return;
   
-  .animate-shimmer {
-    animation: shimmer 2s infinite;
-  }
+  const styleId = "terms-acceptance-animations";
+  if (document.getElementById(styleId)) return; // Already injected
   
-  @keyframes float {
-    0%, 100% {
-      transform: translateY(0px);
+  const customStyles = `
+    @keyframes shimmer {
+      0% {
+        transform: translateX(-100%);
+      }
+      100% {
+        transform: translateX(100%);
+      }
     }
-    50% {
-      transform: translateY(-10px);
+    
+    .animate-shimmer {
+      animation: shimmer 2s infinite;
     }
-  }
+    
+    @keyframes float {
+      0%, 100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-10px);
+      }
+    }
+    
+    .animate-float {
+      animation: float 3s ease-in-out infinite;
+    }
+  `;
   
-  .animate-float {
-    animation: float 3s ease-in-out infinite;
-  }
-`;
-
-if (typeof window !== "undefined") {
   const styleSheet = document.createElement("style");
+  styleSheet.id = styleId;
   styleSheet.textContent = customStyles;
   document.head.appendChild(styleSheet);
-}
+};
 
 export default function TermsAcceptancePage() {
   const router = useRouter();
@@ -77,7 +83,6 @@ export default function TermsAcceptancePage() {
     error,
     successMessage,
   } = useSelector((state: RootState) => state.userCompliance);
-  console.log(terms, "terms");
   // Wizard state
   const [currentStep, setCurrentStep] = useState(0);
   const [acceptedTermIds, setAcceptedTermIds] = useState<Set<string>>(
@@ -176,6 +181,7 @@ export default function TermsAcceptancePage() {
 
   // Fetch compliance status on mount
   useEffect(() => {
+    injectCustomStyles();
     dispatch(fetchUserComplianceStatus() as any);
 
     // Check if redirected from FCM notification
@@ -293,9 +299,7 @@ export default function TermsAcceptancePage() {
         }));
       }
 
-      console.log("Permissions fetched and stored after terms acceptance:", permissionsResponse.permissions);
     } catch (permissionError) {
-      console.warn('Failed to fetch permissions after terms acceptance:', permissionError);
       // Continue with redirect even if permissions fetch fails
     }
 
@@ -312,7 +316,6 @@ export default function TermsAcceptancePage() {
         // Use permission-based routing for agents
         if (userRole === "agent" || userRole === "Agent") {
           const defaultRoute = getDefaultRouteForUser(permissions, userRole);
-          console.log("Redirecting agent to:", defaultRoute);
           router.replace(defaultRoute);
         } else if (
           userRole === "organization_admin" ||
@@ -320,24 +323,19 @@ export default function TermsAcceptancePage() {
           userRole === "admin" ||
           userRole === "Admin"
         ) {
-          console.log("Redirecting admin to dashboard");
           router.replace("/dnc/admin/dashboard");
         } else {
           // Fallback for other roles
           const defaultRoute = getDefaultRouteForUser(permissions, userRole);
-          console.log("Redirecting user to:", defaultRoute);
           router.replace(defaultRoute);
         }
       } catch (error) {
-        console.error("Error parsing user data or permissions:", error);
         // Fallback to role-based routing
         const user = JSON.parse(userStr);
         const userRole = user.role_code || user.role_name;
         if (userRole === "agent" || userRole === "Agent") {
-          console.log("Fallback: Redirecting agent to dashboard");
           router.replace("/dnc/agent/dashboard");
         } else {
-          console.log("Fallback: Redirecting admin to dashboard");
           router.replace("/dnc/admin/dashboard");
         }
       }
@@ -347,15 +345,12 @@ export default function TermsAcceptancePage() {
         const user = JSON.parse(userStr);
         const userRole = user.role_code || user.role_name;
         if (userRole === "agent" || userRole === "Agent") {
-          console.log("No permissions: Redirecting agent to dashboard");
           router.replace("/dnc/agent/dashboard");
         } else {
-          console.log("No permissions: Redirecting admin to dashboard");
           router.replace("/dnc/admin/dashboard");
         }
       } else {
         // No user data, redirect to login
-        console.log("No user data: Redirecting to login");
         router.replace("/dnc/login");
       }
     }
@@ -405,7 +400,7 @@ export default function TermsAcceptancePage() {
       </div>
     );
   }
-console.log(userAcceptedAllTerms,"userAcceptedAllTerms")
+
   // No pending terms (should redirect, but show message just in case)
   if (pendingTerms.length === 0 && userAcceptedAllTerms) {
     return (

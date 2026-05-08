@@ -29,17 +29,6 @@ export const registerFcmToken = async (): Promise<boolean> => {
     
     return true;
   } catch (error: any) {
-    console.error('[FCM Service] Error registering FCM token:', error);
-    
-    // More detailed error logging
-    if (error.response) {
-      console.error('[FCM Service] Server response:', error.response.status, error.response.data);
-    } else if (error.request) {
-      console.error('[FCM Service] No response received:', error.request);
-    } else {
-      console.error('[FCM Service] Request setup error:', error.message);
-    }
-    
     return false;
   }
 };
@@ -56,6 +45,14 @@ export const unregisterFcmToken = async (): Promise<boolean> => {
       return false;
     }
     
+    try {
+      const response = await api.post('/fcm/register', { token: fcmToken });
+      return response;
+    } catch (error: any) {
+      // Error registering FCM token
+      throw error;
+    }
+    
     // Unregister token with backend
     const responseData = await api.delete('/users/fcm-token', {
       data: { fcm_token: fcmToken }
@@ -64,17 +61,6 @@ export const unregisterFcmToken = async (): Promise<boolean> => {
     localStorage.removeItem('fcmToken');
     return true;
   } catch (error: any) {
-    console.error('[FCM Service] Error unregistering FCM token:', error);
-    
-    // More detailed error logging
-    if (error.response) {
-      console.error('[FCM Service] Server response:', error.response.status, error.response.data);
-    } else if (error.request) {
-      console.error('[FCM Service] No response received:', error.request);
-    } else {
-      console.error('[FCM Service] Request setup error:', error.message);
-    }
-    
     return false;
   }
 };
@@ -99,7 +85,6 @@ export const getUserFcmTokens = async () => {
       tokens: response.data.data || [] 
     };
   } catch (error) {
-    console.error('Error fetching FCM tokens:', error);
     return { success: false, tokens: [] };
   }
 };

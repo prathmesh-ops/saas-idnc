@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { onMessageListener } from '../lib/firebase';
 import { registerFcmToken } from '../services/fcmService';
@@ -52,7 +52,6 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
       // Only 'agent' role should see compliance popups
       return role !== 'agent';
     } catch (error) {
-      console.error('Error checking user role:', error);
       return false;
     }
   };
@@ -339,7 +338,7 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
         setHasShownTabNotification(true);
       }
     } catch (error) {
-      console.error('Error checking compliance updates:', error);
+      // Error checking compliance updates
     }
   };
 
@@ -372,11 +371,10 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
           setupNotificationListener();
         })
         .catch((err) => {
-          console.error('FCM notification listener error:', err);
           setupNotificationListener();
         });
     } catch (error) {
-      console.error('Error setting up notification listener:', error);
+      // Error setting up notification listener
     }
   };
 
@@ -447,18 +445,14 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
         isOpen={showComplianceModal}
         setShowComplianceModal={setShowComplianceModal}
         onClose={() => {
-          console.log('Modal onClose called from parent');
-          console.log('Current showComplianceModal state:', showComplianceModal);
           setShowComplianceModal(false);
           setIsSessionInvalidated(false);
           // Clear flag to allow AuthProvider to work normally
           localStorage.removeItem('compliance_popup_showing');
-          console.log('Modal state cleared in parent');
 
           // Force close after a delay to ensure it closes
           setTimeout(() => {
             setShowComplianceModal(false);
-            console.log('Force close applied in parent');
           }, 50);
         }}
         notificationData={complianceNotificationData}
@@ -467,3 +461,6 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
     </>
   );
 };
+
+// Memoize NotificationHandler to prevent unnecessary re-renders
+export default React.memo(NotificationHandler);
