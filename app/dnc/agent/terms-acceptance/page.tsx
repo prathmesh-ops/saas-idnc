@@ -23,6 +23,7 @@ import {
   acceptComplianceTerms,
 } from "@/store/thunks/userComplianceThunks";
 import authService from "@/services/authService";
+import { permissionService } from "@/services/permissionService";
 import Image from "next/image";
 import { getDefaultRouteForUser } from "@/utils/agentRoutePermissions";
 
@@ -84,6 +85,7 @@ export default function TermsAcceptancePage() {
   );
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [acceptingTermId, setAcceptingTermId] = useState<string | null>(null);
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   // Initialize acceptedTermIds from terms that are already accepted
   useEffect(() => {
@@ -268,6 +270,8 @@ export default function TermsAcceptancePage() {
 
   // Handle final submit - just redirect since terms are already accepted individually
   const handleSubmit = async () => {
+    setIsRedirecting(true);
+
     // Update localStorage to reflect terms acceptance
     localStorage.setItem("user_accepted_all_terms", "true");
     localStorage.setItem("pending_terms_count", "0");
@@ -275,6 +279,25 @@ export default function TermsAcceptancePage() {
     // Clear session redirect flag since terms are now accepted
     sessionStorage.removeItem("terms_redirected");
     localStorage.removeItem("compliance_popup_suppressed");
+
+    // Fetch fresh permissions after terms acceptance
+    try {
+      const permissionsResponse = await permissionService.getCurrentUserPermissions();
+      localStorage.setItem('user_permissions', JSON.stringify(permissionsResponse.permissions));
+
+      // Trigger permission context update in other components
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new StorageEvent('storage', {
+          key: 'user_permissions',
+          newValue: JSON.stringify(permissionsResponse.permissions)
+        }));
+      }
+
+      console.log("Permissions fetched and stored after terms acceptance:", permissionsResponse.permissions);
+    } catch (permissionError) {
+      console.warn('Failed to fetch permissions after terms acceptance:', permissionError);
+      // Continue with redirect even if permissions fetch fails
+    }
 
     // Redirect based on user permissions and role
     const userStr = localStorage.getItem("user");
@@ -289,6 +312,7 @@ export default function TermsAcceptancePage() {
         // Use permission-based routing for agents
         if (userRole === "agent" || userRole === "Agent") {
           const defaultRoute = getDefaultRouteForUser(permissions, userRole);
+          console.log("Redirecting agent to:", defaultRoute);
           router.replace(defaultRoute);
           // Reload once after redirect to dashboard
           setTimeout(() => {
@@ -302,10 +326,12 @@ export default function TermsAcceptancePage() {
           userRole === "admin" ||
           userRole === "Admin"
         ) {
+          console.log("Redirecting admin to dashboard");
           router.replace("/dnc/admin/dashboard");
         } else {
           // Fallback for other roles
           const defaultRoute = getDefaultRouteForUser(permissions, userRole);
+          console.log("Redirecting user to:", defaultRoute);
           router.replace(defaultRoute);
         }
       } catch (error) {
@@ -314,6 +340,7 @@ export default function TermsAcceptancePage() {
         const user = JSON.parse(userStr);
         const userRole = user.role_code || user.role_name;
         if (userRole === "agent" || userRole === "Agent") {
+          console.log("Fallback: Redirecting agent to dashboard");
           router.replace("/dnc/agent/dashboard");
           // Reload once after redirect to dashboard
           setTimeout(() => {
@@ -322,6 +349,7 @@ export default function TermsAcceptancePage() {
             }
           }, 100);
         } else {
+          console.log("Fallback: Redirecting admin to dashboard");
           router.replace("/dnc/admin/dashboard");
           // Reload once after redirect to dashboard
           setTimeout(() => {
@@ -337,6 +365,7 @@ export default function TermsAcceptancePage() {
         const user = JSON.parse(userStr);
         const userRole = user.role_code || user.role_name;
         if (userRole === "agent" || userRole === "Agent") {
+          console.log("No permissions: Redirecting agent to dashboard");
           router.replace("/dnc/agent/dashboard");
           // Reload once after redirect to dashboard
           setTimeout(() => {
@@ -345,6 +374,7 @@ export default function TermsAcceptancePage() {
             }
           }, 100);
         } else {
+          console.log("No permissions: Redirecting admin to dashboard");
           router.replace("/dnc/admin/dashboard");
           // Reload once after redirect to dashboard
           setTimeout(() => {
@@ -355,9 +385,33 @@ export default function TermsAcceptancePage() {
         }
       } else {
         // No user data, redirect to login
+        console.log("No user data: Redirecting to login");
         router.replace("/dnc/login");
       }
     }
+
+    // Fallback timeout to ensure redirect happens
+    setTimeout(() => {
+      if (typeof window !== 'undefined') {
+        const userStr = localStorage.getItem("user");
+        if (userStr) {
+          try {
+            const user = JSON.parse(userStr);
+            const userRole = user.role_code || user.role_name;
+            if (userRole === "agent" || userRole === "Agent") {
+              console.log("Fallback timeout: Redirecting to agent dashboard");
+              window.location.href = "/dnc/agent/dashboard";
+            } else {
+              console.log("Fallback timeout: Redirecting to admin dashboard");
+              window.location.href = "/dnc/admin/dashboard";
+            }
+          } catch {
+            console.log("Fallback timeout: Redirecting to login");
+            window.location.href = "/dnc/login";
+          }
+        }
+      }
+    }, 2000);
   };
 
   // Format date
@@ -404,7 +458,7 @@ export default function TermsAcceptancePage() {
       </div>
     );
   }
-
+console.log(userAcceptedAllTerms,"userAcceptedAllTerms")
   // No pending terms (should redirect, but show message just in case)
   if (pendingTerms.length === 0 && userAcceptedAllTerms) {
     return (
@@ -425,6 +479,31 @@ export default function TermsAcceptancePage() {
             <span className="text-gray-500">
               Redirecting to your dashboard...
             </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Show loading overlay when redirecting after terms acceptance
+  if (isRedirecting) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-gray-50 to-slate-100 flex items-center justify-center">
+        <div className="text-center flex flex-col justify-center items-center">
+          <div className="relative">
+            <div className="w-16 h-16 bg-gradient-to-br from-green-500 to-green-600 rounded-2xl flex items-center justify-center shadow-lg">
+              <CheckCircle2 className="w-8 h-8 text-white" />
+            </div>
+            <div className="absolute inset-0 w-16 h-16 bg-green-500 rounded-2xl animate-ping opacity-20"></div>
+          </div>
+          <h2 className="text-xl font-bold text-gray-900 mt-6 mb-2">
+            Finalizing Setup
+          </h2>
+          <p className="text-gray-600 max-w-sm mx-auto">
+            Fetching your permissions and redirecting to dashboard...
+          </p>
+          <div className="mt-4">
+            <Loader2 className="w-6 h-6 animate-spin text-[#1F56A3]" />
           </div>
         </div>
       </div>
