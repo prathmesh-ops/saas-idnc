@@ -1,7 +1,7 @@
 //@ts-nocheck
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback, memo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Plus,
@@ -163,7 +163,7 @@ export default function AgentManagementPage() {
 
   useEffect(() => {
     fetchAgents();
-  }, [currentPage, pageLimit, globalFilters]);
+  }, [fetchAgents]);
 
   // Update URL when filters change
   useEffect(() => {
@@ -189,20 +189,20 @@ export default function AgentManagementPage() {
   useEffect(() => {
     dispatch(fetchAdminStats());
   }, [dispatch]);
-  console.log(agents, "agents");
-  // Handlers
-  const handleAddAgent = () => {
+  
+  // Handlers with useCallback to prevent unnecessary re-renders
+  const handleAddAgent = useCallback(() => {
     setEditValues(emptyAgentValues);
     setSidebarMode("add");
     setSidebarOpen(true);
-  };
+  }, []);
 
-  const handlePageLimitChange = (newLimit: string) => {
+  const handlePageLimitChange = useCallback((newLimit: string) => {
     setPageLimit(parseInt(newLimit));
     setCurrentPage(1); // Reset to first page when changing page limit
-  };
+  }, []);
 
-  const handleViewAgent = (agent: Agent) => {
+  const handleViewAgent = useCallback((agent: Agent) => {
     setEditValues({
       id: agent.id,
       agent_name: agent.agent_name,
@@ -212,9 +212,9 @@ export default function AgentManagementPage() {
     });
     setSidebarMode("view");
     setSidebarOpen(true);
-  };
+  }, []);
 
-  const handleEditAgent = (agent: Agent) => {
+  const handleEditAgent = useCallback((agent: Agent) => {
     setEditValues({
       id: agent.id,
       agent_name: agent.agent_name,
@@ -224,7 +224,27 @@ export default function AgentManagementPage() {
     });
     setSidebarMode("edit");
     setSidebarOpen(true);
-  };
+  }, []);
+
+  const handleToggleBulkImport = useCallback(() => {
+    setBulkImportOpen(true);
+  }, []);
+
+  const handleToggleFilters = useCallback(() => {
+    setFiltersCollapsed(prev => !prev);
+  }, []);
+
+  const handlePageChange = useCallback((page: number) => {
+    setCurrentPage(page);
+  }, []);
+
+  const handleFirstPage = useCallback(() => {
+    setCurrentPage(1);
+  }, []);
+
+  const handleLastPage = useCallback(() => {
+    setCurrentPage(totalPages);
+  }, [totalPages]);
 
   // Handle edit parameter from URL
   useEffect(() => {
@@ -237,18 +257,15 @@ export default function AgentManagementPage() {
         router.replace("/dnc/admin/agents", { scroll: false });
       }
     }
-  }, [searchParams, agents]);
+  }, [searchParams, agents, handleEditAgent, router]);
+  
   // Debounced filter effect - refetch when filters change
   useEffect(() => {
     // Reset to page 1 when filters change
-    if (currentPage === 1) {
-      fetchAgents();
-    } else {
-      setCurrentPage(1);
-    }
+    setCurrentPage(1);
   }, [globalFilters]);
 
-  const fetchAgents = async () => {
+  const fetchAgents = useCallback(async () => {
     try {
       setLoading(true);
       // Import service dynamically
@@ -298,13 +315,12 @@ export default function AgentManagementPage() {
       setTotalPages(response.pagination.totalPages);
       setTotalAgents(response.pagination.total);
     } catch (error) {
-      console.error("Failed to fetch agents:", error);
       toast.error("Failed to load agents");
     } finally {
       setLoading(false);
     }
-  };
-  console.log(statistics, "statistics");
+  }, [currentPage, pageLimit, globalFilters]);
+  
   // Use overall statistics from API instead of calculating from current page
   const stats = useMemo(() => {
     return {
@@ -331,19 +347,19 @@ export default function AgentManagementPage() {
     );
   }, [globalFilters]);
 
-  const handleDeactivateAgent = (agent: Agent) => {
+  const handleDeactivateAgent = useCallback((agent: Agent) => {
     setAgentToUpdate(agent);
     setStatusAction("deactivate");
     setStatusDialogOpen(true);
-  };
+  }, []);
 
-  const handleActivateAgent = (agent: Agent) => {
+  const handleActivateAgent = useCallback((agent: Agent) => {
     setAgentToUpdate(agent);
     setStatusAction("activate");
     setStatusDialogOpen(true);
-  };
+  }, []);
 
-  const confirmStatusChange = async () => {
+  const confirmStatusChange = useCallback(async () => {
     setLoadingModal(true);
     if (!agentToUpdate) return;
 
@@ -356,7 +372,7 @@ export default function AgentManagementPage() {
       const data: any = {
         status: newStatus ? "active" : "inactive",
       };
-      // Update agent status - use correct API method`
+      // Update agent status - use correct API method
       if (statusAction === "activate") {
         await dncAgentsService.activateAgent(parseInt(agentToUpdate.id), data);
       } else {
@@ -375,13 +391,12 @@ export default function AgentManagementPage() {
       setStatusDialogOpen(false);
       setAgentToUpdate(null);
     } catch (error: any) {
-      console.error(`Failed to ${statusAction} agent:`, error);
       toast.error(error.message || `Failed to ${statusAction} agent`);
     }
     setLoadingModal(false);
-  };
+  }, [agentToUpdate, statusAction, fetchAgents]);
 
-  const handleSaveAgent = async (values: AgentFormValues) => {
+  const handleSaveAgent = useCallback(async (values: AgentFormValues) => {
     setLoadingModal(true);
 
     try {
@@ -418,8 +433,6 @@ export default function AgentManagementPage() {
         setPreserveFormValues(undefined);
       }
     } catch (error: any) {
-      console.error("Failed to save agent:", error);
-
       // Preserve the form values for retry
       setPreserveFormValues(values);
 
@@ -435,7 +448,6 @@ export default function AgentManagementPage() {
         errorMsg = error.data.message;
       }
 
-      console.log("Extracted error message:", errorMsg);
 
       if (errorMsg) {
         if (
@@ -457,7 +469,6 @@ export default function AgentManagementPage() {
 
       // If there's a field error (like email duplicate), don't close sidebar and set the error
       if (fieldError) {
-        console.log("Field error detected:", fieldError);
         // Ensure sidebar stays open
         setSidebarOpen(true);
         // Set the error in the AgentSidebar component with a small delay to ensure it's processed
@@ -468,7 +479,6 @@ export default function AgentManagementPage() {
           window.dispatchEvent(event);
         }, 100);
       } else {
-        console.log("No field error, closing sidebar");
         // For other errors, close sidebar and show toast
         toast.error(errorMessage);
         setSidebarOpen(false);
@@ -476,16 +486,16 @@ export default function AgentManagementPage() {
       }
     }
     setLoadingModal(false);
-  };
+  }, [sidebarMode, fetchAgents]);
 
-  const handleViewChange = (view: string) => {
+  const handleViewChange = useCallback((view: string) => {
     setActiveView(view);
     if (view !== "agents") {
       router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`);
     }
-  };
+  }, [router]);
 
-  const handleFileSelect = async (file: File) => {
+  const handleFileSelect = useCallback(async (file: File) => {
     setImportFile(file);
     setShowPreview(false);
     setCsvPreview([]);
@@ -521,13 +531,12 @@ export default function AgentManagementPage() {
       setShowPreview(true);
       toast.success(`Found ${parsedData.length} agents in CSV file`);
     } catch (error: any) {
-      console.error("Failed to parse CSV:", error);
       toast.error(error.message || "Failed to parse CSV file");
       setImportFile(null);
     }
-  };
+  }, []);
 
-  const handleBulkImport = async () => {
+  const handleBulkImport = useCallback(async () => {
     if (!importFile) {
       toast.error("Please select a file to import");
       return;
@@ -613,14 +622,13 @@ export default function AgentManagementPage() {
         toast.error("Failed to import agents");
       }
     } catch (error: any) {
-      console.error("Failed to import agents:", error);
       toast.error(error.message || "Failed to import agents");
     } finally {
       setImporting(false);
     }
-  };
+  }, [importFile, csvPreview, fetchAgents]);
 
-  const downloadTemplate = () => {
+  const downloadTemplate = useCallback(() => {
     // Create CSV template with multiple examples
     const headers = ["agentName", "email", "phone", "password"];
     const sampleData = [
@@ -660,9 +668,9 @@ export default function AgentManagementPage() {
     window.URL.revokeObjectURL(url);
 
     toast.success("Template downloaded successfully!");
-  };
+  }, []);
 
-  const handleExport = () => {
+  const handleExport = useCallback(() => {
     if (!filteredAgents || filteredAgents.length === 0) {
       toast.info("No agents to export");
       return;
@@ -701,8 +709,8 @@ export default function AgentManagementPage() {
     document.body.removeChild(a);
     window.URL.revokeObjectURL(url);
     toast.success("Agents exported successfully");
-  };
-  console.log(dncTrendData, statistics, "dncTrendData");
+  }, [filteredAgents]);
+
   return (
     <>
       <DashboardLayout
@@ -724,7 +732,7 @@ export default function AgentManagementPage() {
             )}
             {canAccess("dnc_agents", "bulk_import") && (
               <button
-                onClick={() => setBulkImportOpen(true)}
+                onClick={handleToggleBulkImport}
                 className="bg-gradient-to-r from-[#1F56A3] to-[#192B42] text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
               >
                 <Upload className="w-5 h-5 group-hover:-translate-y-1 transition-transform duration-300" />
@@ -795,7 +803,7 @@ export default function AgentManagementPage() {
           <div className="bg-card border rounded-2xl shadow-sm">
             {/* Filter Header */}
             <button
-              onClick={() => setFiltersCollapsed(!filtersCollapsed)}
+              onClick={handleToggleFilters}
               className="w-full flex items-center justify-between p-4 sm:p-6 hover:bg-muted/50 transition-colors rounded-t-2xl focus:outline-none"
             >
               <div className="flex items-center gap-3">
@@ -1233,7 +1241,7 @@ export default function AgentManagementPage() {
                           return (
                             <button
                               key={pageNum}
-                              onClick={() => setCurrentPage(pageNum)}
+                              onClick={() => handlePageChange(pageNum)}
                               className={`w-10 h-10 rounded-lg font-semibold transition-all ${currentPage === pageNum
                                 ? "bg-primary text-primary-foreground shadow-md"
                                 : "hover:bg-muted border"
@@ -1249,15 +1257,13 @@ export default function AgentManagementPage() {
                     <button
                       onClick={() =>
                         setCurrentPage((prev) => Math.min(totalPages, prev + 1))
-                      }
-                      disabled={currentPage === totalPages}
-                      className="px-4 py-2 border rounded-lg font-semibold hover:bg-muted hover:border-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                      }hacdlnNexclassName="px-4 py-2 border rounded-lg font-semibold hover:bg-muted hover:border-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                     >
                       Next
                       <ChevronRight className="w-4 h-4" />
                     </button>
                     <button
-                      onClick={() => setCurrentPage(totalPages)}
+                      onClick={handleLastPage}
                       disabled={currentPage === totalPages}
                       className="px-3 py-2 border rounded-lg font-medium hover:bg-muted transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm"
                     >
@@ -1871,3 +1877,6 @@ export default function AgentManagementPage() {
     </>
   );
 }
+
+// Memoize the component to prevent unnecessary re-renders
+export default memo(AgentManagementPage);

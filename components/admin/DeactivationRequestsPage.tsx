@@ -630,7 +630,15 @@ export default function DeactivationRequestsPage() {
                 <Input
                   type="date"
                   value={filters.startDate}
-                  onChange={(e) => setFilters(prev => ({ ...prev, startDate: e.target.value }))}
+                  onChange={(e) => {
+                    const newStartDate = e.target.value;
+                    // Validate that start date is not after end date
+                    if (newStartDate && filters.endDate && newStartDate > filters.endDate) {
+                      toast.error("Start date cannot be after end date");
+                      return;
+                    }
+                    setFilters(prev => ({ ...prev, startDate: newStartDate }));
+                  }}
                   className="bg-white border-gray-200 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
@@ -644,7 +652,15 @@ export default function DeactivationRequestsPage() {
                 <Input
                   type="date"
                   value={filters.endDate}
-                  onChange={(e) => setFilters(prev => ({ ...prev, endDate: e.target.value }))}
+                  onChange={(e) => {
+                    const newEndDate = e.target.value;
+                    // Validate that end date is not before start date
+                    if (newEndDate && filters.startDate && newEndDate < filters.startDate) {
+                      toast.error("End date cannot be before start date");
+                      return;
+                    }
+                    setFilters(prev => ({ ...prev, endDate: newEndDate }));
+                  }}
                   className="bg-white border-gray-200 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>

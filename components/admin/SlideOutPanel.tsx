@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -12,7 +13,7 @@ interface SlideOutPanelProps {
   width?: "sm" | "md" | "lg";
 }
 
-export function SlideOutPanel({
+export const SlideOutPanel = memo(function SlideOutPanel({
   isOpen,
   onClose,
   title,
@@ -58,4 +59,4 @@ export function SlideOutPanel({
       </div>
     </>
   );
-}
+});

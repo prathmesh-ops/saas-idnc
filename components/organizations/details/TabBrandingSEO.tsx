@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { ImageUpload } from "@/components/organizations/shared/ImageUpload";
 import { validateMetaTitle, validateMetaDescription } from "@/lib/utils/validation";
 import { X, Save, RotateCcw, Download, Upload } from "lucide-react";
+import Image from "next/image";
 
 interface TabBrandingSEOProps {
   organization: Organization;
@@ -16,7 +17,6 @@ export function TabBrandingSEO({ organization }: TabBrandingSEOProps | any) {
   const [formData, setFormData] = useState(organization.branding);
   const [hasChanges, setHasChanges] = useState(false);
   const [accessToken, setAccessToken] = useState<string>("");
-  console.log("organization", organization);
   // Get access token from localStorage
   useEffect(() => {
     const token = localStorage.getItem("access_token");
@@ -123,7 +123,6 @@ export function TabBrandingSEO({ organization }: TabBrandingSEOProps | any) {
               updateField("faviconUrl", url);
             }}
           />
-
           <div className="space-y-2">
             <label className="text-sm font-medium text-foreground">Primary Color</label>
             <div className="flex gap-3">
@@ -232,7 +231,7 @@ export function TabBrandingSEO({ organization }: TabBrandingSEOProps | any) {
               <p className="mb-2 text-xs font-medium text-muted-foreground">Portal Header</p>
               <div className="rounded-md p-4" style={{ backgroundColor: formData.primaryColor + "20" }}>
                 {formData.logo ? (
-                  <img src={formData.logo} alt="Logo" className="h-12 object-contain" />
+                  <Image src={formData.logo} alt="Logo" width={48} height={48} className="h-12 object-contain" unoptimized />
                 ) : (
                   <div className="h-12 flex items-center text-sm text-muted-foreground">Logo preview</div>
                 )}
@@ -256,7 +255,7 @@ export function TabBrandingSEO({ organization }: TabBrandingSEOProps | any) {
               <p className="mb-2 text-xs font-medium text-muted-foreground">Social Media Card</p>
               <div className="overflow-hidden rounded-md border border-border">
                 {formData.ogImage ? (
-                  <img src={formData.ogImage.preview} alt="OG" className="h-32 w-full object-cover" />
+                  <Image src={formData.ogImage.preview} alt="OG" width={400} height={128} className="h-32 w-full object-cover" unoptimized />
                 ) : (
                   <div className="h-32 flex items-center justify-center bg-muted text-sm text-muted-foreground">
                     OG Image preview

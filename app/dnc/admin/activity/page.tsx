@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback, memo } from "react";
 import { useRouter } from "next/navigation";
 import {
   Shield,
@@ -207,7 +207,7 @@ function StatCard({
   );
 }
 
-export default function ActivityLogsPage() {
+function ActivityLogsPage() {
   const router = useRouter();
   const { tenant } = useTenant();
   const dispatch = useAppDispatch();
@@ -307,9 +307,6 @@ export default function ActivityLogsPage() {
         page: 1, // Always reset to page 1 when filters change
         limit: pageLimit,
       };
-
-      // Debug: Log the filters being passed to API
-      console.log("Fetching activity logs with filters:", filters);
 
       dispatch(fetchActivityLogs(filters));
     };
@@ -1778,3 +1775,6 @@ export default function ActivityLogsPage() {
     </>
   );
 }
+
+// Memoize the component to prevent unnecessary re-renders
+export default memo(ActivityLogsPage);

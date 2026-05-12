@@ -126,17 +126,15 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
       const isOnCompliancePage = window.location.pathname === '/dnc/agent/terms-acceptance';
 
       if (shouldSuppress || isOnCompliancePage) {
-        console.log('[ComplianceModal] Suppressing popup - suppressed:', shouldSuppress, 'onCompliancePage:', isOnCompliancePage);
         // Clear suppression flag
         localStorage.removeItem('compliance_popup_suppressed');
-        // Close modal
         closeModal();
       }
+      closeModal();
     }
   }, [isOpen]);
 
   if (!isOpen) {
-    console.log("Modal not open, returning null");
     return null;
   }
 

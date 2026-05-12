@@ -257,7 +257,7 @@ export function WizardContainer() {
           delete organizationData[key];
         }
       });
-console.log(organizationData,"organizationData")
+      console.log(organizationData,"organizationData")
       if (isEditMode && editId) {
         // Update existing organization
         await dispatch(updateOrganization(editId, organizationData));

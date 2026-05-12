@@ -40,7 +40,6 @@ export function AgentLayout({
   useEffect(() => {
     const user = localStorage.getItem("user");
     const role: any = user ? JSON.parse(user)?.role_code : null;
-    console.log(role, "role");
     if (user) {
       try {
         setUserInfo(JSON.parse(user));

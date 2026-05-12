@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, memo } from "react";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { AgentLayout } from "@/components/agent/AgentLayout";
@@ -33,7 +33,7 @@ interface EntryForm {
   status: string;
 }
 
-export default function AddEntryPage() {
+function AddEntryPage() {
   // Enforce compliance check - redirect if pending compliances
   useComplianceGuard();
 
@@ -1539,3 +1539,6 @@ export default function AddEntryPage() {
     </>
   );
 }
+
+// Memoize the component to prevent unnecessary re-renders
+export default memo(AddEntryPage);

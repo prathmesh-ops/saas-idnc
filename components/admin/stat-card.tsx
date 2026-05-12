@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { LucideIcon, ArrowUp, ArrowDown } from "lucide-react";
 
 interface StatCardProps {
@@ -13,8 +14,8 @@ interface StatCardProps {
   } | any;
   subtitle?: string;
 }
-
-export function StatCard({
+const StatCard = memo(
+  ({
   title,
   value,
   icon: Icon,
@@ -23,7 +24,7 @@ export function StatCard({
   iconColor,
   trend,
   subtitle,
-}: StatCardProps) {
+}: StatCardProps)=> {
   return (
     <div className="relative overflow-hidden bg-card border rounded-2xl p-6 hover:shadow-xl transition-all duration-300 group">
       {/* Gradient Background */}
@@ -58,4 +59,6 @@ export function StatCard({
       </div>
     </div>
   );
-}
+});
+export default StatCard;
+

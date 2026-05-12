@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, memo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { AgentLayout } from "@/components/agent/AgentLayout";
 import {
@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import { StatCard } from "@/components/admin/stat-card";
+import  StatCard from "@/components/admin/stat-card";
 import api from "@/services/api";
 import { toast } from "react-toastify";
 import Head from "next/head";
@@ -64,7 +64,7 @@ interface VerificationResult {
   };
 }
 
-export default function VerifyPage() {
+function VerifyPage() {
   // Enforce compliance check - redirect if pending compliances
   useComplianceGuard();
 
@@ -145,6 +145,35 @@ export default function VerifyPage() {
 
   // Generate JSON-LD schemas
   const verificationSchemas = generateVerificationPageSchema(subdomain);
+
+  // useCallback wrappers for common event handlers
+  const handleToggleBulkUpload = useCallback(() => {
+    setShowBulkUpload(true);
+  }, []);
+
+  const handleSetFilterStatusAll = useCallback(() => {
+    setFilterStatus("all");
+  }, []);
+
+  const handleSetFilterStatusNotAvailable = useCallback(() => {
+    setFilterStatus("Not Available To Call");
+  }, []);
+
+  const handleSetFilterStatusAvailable = useCallback(() => {
+    setFilterStatus("Available To Call");
+  }, []);
+
+  const handleSetFilterStatusNotSupported = useCallback(() => {
+    setFilterStatus("Not Supported Area Code");
+  }, []);
+
+  const handleShowReminderFalse = useCallback(() => {
+    setShowReminder(false);
+  }, []);
+
+  const handleCloseAddToIdnc = useCallback(() => {
+    setShowAddToIdnc(false);
+  }, []);
 
   const addPhoneNumber = () => {
     setPhoneNumbers([...phoneNumbers, ""]);
@@ -466,7 +495,6 @@ export default function VerifyPage() {
         async (phoneNumber) => {
           try {
             const response = await api.get(`/dnc/check/${phoneNumber}`);
-            console.log(response.data,"response.data");
             return {
               phone_number: phoneNumber,
               status: (
@@ -648,9 +676,7 @@ export default function VerifyPage() {
       setLoading(true);
       setShowDeleteModal(false);
       
-      console.log("Deleting entry:", entry.id, "for phone:", phoneNumber);
       const response = await api.delete(`/dnc/entries/${entry.id}`);
-      console.log("Delete response:", response);
       
       // Check for success - handle different response structures
       const isSuccess = response.data?.success || response.success || response.status === 200 || response.status === 204;
@@ -659,9 +685,7 @@ export default function VerifyPage() {
         toast.success("Removed successfully!");
         
         // Re-verify the number to update results
-        console.log("Re-verifying phone:", phoneNumber);
         const verifyResponse = await api.get(`/dnc/check/${phoneNumber}`);
-        console.log("Verify response:", verifyResponse.data);
         
         if (verifyResponse.data) {
           const updatedResult: VerificationResult = {
@@ -685,8 +709,6 @@ export default function VerifyPage() {
             nationalDncInfo: verifyResponse.data.nationalDncInfo || null,
           };
 
-          console.log("Updated result:", updatedResult);
-
           // Update the results array
           setResults((prevResults) =>
             prevResults.map((r) =>
@@ -696,10 +718,8 @@ export default function VerifyPage() {
         }
       } else {
         toast.error("Failed to delete entry");
-        console.log("Delete failed, response:", response);
       }
     } catch (error: any) {
-      console.error("Delete error:", error);
       const errorMessage =
         error.response?.data?.message ||
         error.message ||
@@ -771,7 +791,6 @@ export default function VerifyPage() {
         }
       }
     } catch (error: any) {
-      console.error('Failed to submit removal request:', error);
       toast.error(error?.response?.data?.message || 'Failed to submit removal request');
     } finally {
       setSubmittingRemovalRequest(false);
@@ -898,7 +917,6 @@ export default function VerifyPage() {
       toast.success("Results exported as CSV");
     }
   };
-  console.log(results,"results")
   const filteredResults = results.filter((r) => {
     if (filterStatus === "all") return true;
     return r.status === filterStatus;
@@ -1181,7 +1199,7 @@ export default function VerifyPage() {
                       <div className="absolute -right-6 -top-6 w-24 h-24 bg-gradient-to-br from-purple-500 to-purple-600 opacity-10 rounded-full blur-2xl group-hover:scale-150 transition-transform duration-500"></div>
 
                       <div className="relative z-10">
-                        <div className="flex items-start justify-between mb-4">
+                        <div className="flex items-center justify-between mb-4">
                           <div className="p-3 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-lg group-hover:scale-110 transition-transform duration-300">
                             <FileDown className="w-6 h-6 text-white" />
                           </div>
@@ -1244,7 +1262,7 @@ export default function VerifyPage() {
 
                     <div className="flex items-center gap-3 flex-wrap">
                       <Button
-                        onClick={() => setFilterStatus("all")}
+                        onClick={handleSetFilterStatusAll}
                         variant={filterStatus === "all" ? "default" : "ghost"}
                         size="sm"
                         className="px-4 py-2 rounded-lg transition-colors"
@@ -1319,7 +1337,6 @@ export default function VerifyPage() {
                   <div className="bg-white border border-gray-200 rounded-xl shadow-sm">
                     <div className="divide-y divide-gray-100">
                       {filteredResults.map((result, index) => {
-                        console.log(!result.in_idnc, !result.in_national_dnc, result.isAreaCodeSupported, ">>>>>>")
                         return (
                           <div
                             key={index}
@@ -2001,7 +2018,7 @@ export default function VerifyPage() {
           {/* Backdrop */}
           <div
             className="fixed inset-0 bg-black/50 z-50"
-            onClick={() => setShowAddToIdnc(false)}
+            onClick={handleCloseAddToIdnc}
           />
 
           {/* Modal */}
@@ -2024,7 +2041,7 @@ export default function VerifyPage() {
                     </div>
                   </div>
                   <button
-                    onClick={() => setShowAddToIdnc(false)}
+                    onClick={handleCloseAddToIdnc}
                     className="text-gray-400 hover:text-gray-600 p-2 rounded-lg hover:bg-gray-100"
                   >
                     <X className="w-5 h-5" />
@@ -2205,7 +2222,7 @@ export default function VerifyPage() {
                 <div className="flex gap-3 pt-8 border-t border-gray-100">
                   <Button
                     type="button"
-                    onClick={() => setShowAddToIdnc(false)}
+                    onClick={handleCloseAddToIdnc}
                     variant="ghost"
                     className="flex-1 px-6 py-3.5 text-gray-600 hover:text-gray-800 hover:bg-gray-50 rounded-lg font-medium transition-all duration-200 border border-gray-200 hover:border-gray-300"
                   >
@@ -2313,3 +2330,6 @@ export default function VerifyPage() {
     </>
   );
 }
+
+// Memoize the component to prevent unnecessary re-renders
+export default memo(VerifyPage);

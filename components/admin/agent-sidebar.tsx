@@ -1,7 +1,7 @@
 "use client";
 
 import { X, Save, User, Mail, Phone } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, memo } from "react";
 import { Input } from "@/components/ui/input";
 
 export interface AgentFormValues {
@@ -29,7 +29,7 @@ interface AgentSidebarProps {
   loadingModal?: boolean;
 }
 
-export function AgentSidebar({
+export const AgentSidebar = memo(function AgentSidebar({
   open,
   onClose,
   mode,
@@ -70,7 +70,6 @@ export function AgentSidebar({
   // Listen for field errors from parent component
   useEffect(() => {
     const handleFieldError = (event: CustomEvent) => {
-      console.log("Received field error event:", event.detail);
       setErrors(event.detail);
     };
 
@@ -323,4 +322,4 @@ export function AgentSidebar({
       </div>
     </>
   );
-}
+});

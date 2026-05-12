@@ -61,6 +61,21 @@ function TenantProviderInternal({ children }: { children: React.ReactNode }) {
         throw new Error("No tenant_id found in cookies");
       }
 
+      // Check cache first (5 minute cache)
+      const cacheKey = `tenant_data_${tenantId}`;
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) {
+        const { data, timestamp } = JSON.parse(cached);
+        const cacheAge = Date.now() - timestamp;
+        // Use cached data if less than 5 minutes old
+        if (cacheAge < 5 * 60 * 1000) {
+          setTenant(data);
+          applyTheme(data.theme);
+          setLoading(false);
+          return;
+        }
+      }
+
       // Fetch tenant data from API
       const response = await fetch(`/api/tenant/resolve?tenant_id=${tenantId}`);
 
@@ -70,6 +85,12 @@ function TenantProviderInternal({ children }: { children: React.ReactNode }) {
 
       const data: TenantData = await response.json();
       setTenant(data);
+
+      // Cache the data
+      sessionStorage.setItem(cacheKey, JSON.stringify({
+        data,
+        timestamp: Date.now()
+      }));
 
       // Apply theme CSS variables dynamically
       applyTheme(data.theme);

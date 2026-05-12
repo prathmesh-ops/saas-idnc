@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback, memo } from "react";
 import { useRouter } from "next/navigation";
 import { Shield, LogOut, Menu, Users, FileText, Activity, TrendingUp, BarChart3, LineChart as LineChartIcon, PieChart, ArrowUp, ArrowDown, Clock, CheckCircle2, XCircle, AlertCircle, ArrowRight, Search, Calendar, RotateCcw, Database, Settings, UserPlus, UserMinus, Edit3, Trash2 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
@@ -129,7 +129,7 @@ const getActivityStyleForType = (type?: string) => {
   }
 };
 
-export default function AdminDashboardPage() {
+function AdminDashboardPage() {
   const router = useRouter();
   const { branding } = useBranding();
   const dispatch = useAppDispatch();
@@ -293,22 +293,22 @@ export default function AdminDashboardPage() {
     setDateRange(value);
   };
 
-  const handleRefresh = () => {
+  const handleRefresh = useCallback(() => {
     const filters = {
       startDate,
       endDate,
       search: searchQuery
     };
     dispatch(fetchAdminStats());
-  };
+  }, [startDate, endDate, searchQuery, dispatch]);
 
-  const handleResetFilters = () => {
+  const handleResetFilters = useCallback(() => {
     setSearchQuery("");
     setDateRange("7days");
     setStartDate("");
     setEndDate("");
-  };
-  console.log(statistics, "statistics")
+  }, []);
+
   const formatTimestamp = (timestamp: string) => {
     const date = new Date(timestamp);
     const now = new Date();
@@ -619,7 +619,6 @@ export default function AdminDashboardPage() {
                     content={({ active, label, payload }) => {
                       if (active && payload && payload.length) {
                         const dataPoint = payload[0].payload;
-                        console.log('Custom tooltip dataPoint:', dataPoint);
 
                         return (
                           <div className="p-2 bg-white">
@@ -1068,3 +1067,6 @@ function ActivityListItem({
     </div>
   );
 }
+
+// Memoize the component to prevent unnecessary re-renders
+export default memo(AdminDashboardPage);

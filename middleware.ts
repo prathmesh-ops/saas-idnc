@@ -19,19 +19,27 @@ export async function middleware(request: NextRequest) {
     domain === "westusadnc.com" ||
     domain.endsWith(".westusadnc.com");
 
+  // Helper to set cookie only if not already set or changed
+  const setTenantCookie = (response: NextResponse, tenantId: string) => {
+    const existingCookie = request.cookies.get("tenant_id")?.value;
+    if (existingCookie !== tenantId) {
+      response.cookies.set("tenant_id", tenantId, {
+        httpOnly: false,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24,
+      });
+    }
+    return response;
+  };
+
   /* ---------------- SUPER ADMIN ---------------- */
   if (isSuperAdminDomain) {
     /* Public routes - bypass all redirects */
     const publicRoutes = ["/verify-email", "/forgot-password"];
     if (publicRoutes.includes(url.pathname)) {
       const response = NextResponse.next();
-      response.cookies.set("tenant_id", "super_admin", {
-        httpOnly: false,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 60 * 60 * 24,
-      });
-      return response;
+      return setTenantCookie(response, "super_admin");
     }
 
     if (url.pathname.startsWith("/dnc")) {
@@ -41,13 +49,7 @@ export async function middleware(request: NextRequest) {
     }
 
     const response = NextResponse.next();
-    response.cookies.set("tenant_id", "super_admin", {
-      httpOnly: false,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24,
-    });
-    return response;
+    return setTenantCookie(response, "super_admin");
   }
 
   /* ---------------- DNC TENANT ---------------- */
@@ -96,38 +98,20 @@ export async function middleware(request: NextRequest) {
     if (url.pathname === "/" || url.pathname === "") {
       url.pathname = "/dnc/login";
       const response = NextResponse.rewrite(url);
-      response.cookies.set("tenant_id", `dnc_${subdomain}`, {
-        httpOnly: false,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 60 * 60 * 24,
-      });
-      return response;
+      return setTenantCookie(response, `dnc_${subdomain}`);
     }
 
     /* Clean URLs → /dnc/* */
     if (isDNCRoute) {
       url.pathname = `/dnc${url.pathname}`;
       const response = NextResponse.rewrite(url);
-      response.cookies.set("tenant_id", `dnc_${subdomain}`, {
-        httpOnly: false,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 60 * 60 * 24,
-      });
-      return response;
+      return setTenantCookie(response, `dnc_${subdomain}`);
     }
 
     /* All /dnc/* routes - allow them through */
     if (url.pathname.startsWith("/dnc")) {
       const response = NextResponse.next();
-      response.cookies.set("tenant_id", `dnc_${subdomain}`, {
-        httpOnly: false,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 60 * 60 * 24,
-      });
-      return response;
+      return setTenantCookie(response, `dnc_${subdomain}`);
     }
 
     /* Block admin */
@@ -140,25 +124,13 @@ export async function middleware(request: NextRequest) {
     const publicRoutes = ["/verify-email", "/forgot-password"];
     if (publicRoutes.includes(url.pathname)) {
       const response = NextResponse.next();
-      response.cookies.set("tenant_id", `dnc_${subdomain}`, {
-        httpOnly: false,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 60 * 60 * 24,
-      });
-      return response;
+      return setTenantCookie(response, `dnc_${subdomain}`);
     }
 
     /* Catch-all: redirect unknown routes to /dnc/login */
     url.pathname = "/dnc/login";
     const response = NextResponse.rewrite(url);
-    response.cookies.set("tenant_id", `dnc_${subdomain}`, {
-      httpOnly: false,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24,
-    });
-    return response;
+    return setTenantCookie(response, `dnc_${subdomain}`);
   }
 
   /* ---------------- FALLBACK ---------------- */
@@ -167,36 +139,41 @@ export async function middleware(request: NextRequest) {
   if (publicRoutes.includes(url.pathname)) {
     const tenantId = await resolveTenantFromDomain(domain);
     const response = NextResponse.next();
-    response.cookies.set("tenant_id", tenantId, {
-      httpOnly: false,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24,
-    });
-    return response;
+    return setTenantCookie(response, tenantId);
   }
 
   const tenantId = await resolveTenantFromDomain(domain);
   const response = NextResponse.next();
-  response.cookies.set("tenant_id", tenantId, {
-    httpOnly: false,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: 60 * 60 * 24,
-  });
-
-  return response;
+  return setTenantCookie(response, tenantId);
 }
 
 /* ---------------- HELPERS ---------------- */
+
+// Simple in-memory cache for tenant resolution
+// In production, consider using Redis or a distributed cache
+const tenantCache = new Map<string, { tenantId: string; timestamp: number }>();
+const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
 async function resolveTenantFromDomain(domain: string): Promise<string> {
+  // Check cache first
+  const cached = tenantCache.get(domain);
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+    return cached.tenantId;
+  }
+
+  // Resolve tenant (static map for now, could be API call in production)
   const tenantMap: Record<string, string> = {
     localhost: "tenant_default",
     "tenant1.localhost": "tenant_1",
     "tenant2.localhost": "tenant_2",
   };
 
-  return tenantMap[domain] || "tenant_default";
+  const tenantId = tenantMap[domain] || "tenant_default";
+
+  // Cache the result
+  tenantCache.set(domain, { tenantId, timestamp: Date.now() });
+
+  return tenantId;
 }
 
 export const config = {
