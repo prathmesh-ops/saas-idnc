@@ -15,7 +15,7 @@ import {
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
-import { StatCard } from "@/components/admin/stat-card";
+import StatCard from "@/components/admin/stat-card";
 import { Input } from "@/components/ui/input";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "react-toastify";

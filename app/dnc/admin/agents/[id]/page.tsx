@@ -24,7 +24,7 @@ import {
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import { StatCard } from "@/components/admin/stat-card";
+import StatCard from "@/components/admin/stat-card";
 import {
   AgentSidebar,
   AgentFormValues,

@@ -35,7 +35,7 @@ import {
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
-import { StatCard } from "@/components/admin/stat-card";
+import StatCard from "@/components/admin/stat-card";
 import {
   GlobalFilter,
   GlobalFilterState,
@@ -76,7 +76,7 @@ interface Agent {
   updated_at: string;
 }
 
-export default function AgentManagementPage() {
+function AgentManagementPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { tenant } = useTenant();

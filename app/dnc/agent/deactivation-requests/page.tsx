@@ -21,7 +21,7 @@ import {
     ListTodo,
 } from "lucide-react";
 import { AgentLayout } from "@/components/agent/AgentLayout";
-import { StatCard } from "@/components/admin/stat-card";
+import StatCard from "@/components/admin/stat-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
