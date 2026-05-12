@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, memo, useEffect } from "react";
+import { useDebounce } from "@/hooks/useDebounce";
 import { Search, Calendar, Users, Filter, AlertCircle, Activity, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -40,7 +41,7 @@ interface GlobalFilterProps {
   hideHeader?: boolean;
 }
 
-export function GlobalFilter({
+export const GlobalFilter = memo(function GlobalFilter({
   filters,
   onFiltersChange,
   availableAgents = [],
@@ -69,15 +70,25 @@ export function GlobalFilter({
   hideHeader = false,
 }: GlobalFilterProps) {
   const [dateError, setDateError] = useState<string>("");
+  const [localSearchValue, setLocalSearchValue] = useState(filters.search || "");
+  const debouncedSearchValue = useDebounce(localSearchValue, 500);
 
-  const handleSearchChange = (value: string) => {
-    // Enhanced search to handle phone numbers with normalization
-    // Normalize phone number search queries for format-agnostic searching
-    let processedValue = value;
-    if (value && isPhoneNumberSearch(value)) {
-      processedValue = normalizePhoneNumber(value);
+  // Sync local search value when filters.search changes from outside
+  useEffect(() => {
+    setLocalSearchValue(filters.search || "");
+  }, [filters.search]);
+
+  // Update filters when debounced value changes
+  useEffect(() => {
+    let processedValue = debouncedSearchValue;
+    if (debouncedSearchValue && isPhoneNumberSearch(debouncedSearchValue)) {
+      processedValue = normalizePhoneNumber(debouncedSearchValue);
     }
     onFiltersChange({ ...filters, search: processedValue });
+  }, [debouncedSearchValue, filters, onFiltersChange]);
+
+  const handleSearchChange = (value: string) => {
+    setLocalSearchValue(value);
   };
 
   // Enhanced search validation to allow phone numbers
@@ -190,15 +201,8 @@ export function GlobalFilter({
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Search */}
         <SearchFilter
-          value={filters.search || ""}
-          onSearchChange={(value) => {
-            // Pass all search queries as unified 'search' parameter
-            let processedValue = value;
-            if (value && isPhoneNumberSearch(value)) {
-              processedValue = normalizePhoneNumber(value);
-            }
-            onFiltersChange({ ...filters, search: processedValue });
-          }}
+          value={localSearchValue}
+          onSearchChange={handleSearchChange}
         />
 
         {showDateFilter && (
@@ -358,4 +362,4 @@ export function GlobalFilter({
       </div>
     </div>
   );
-}
+});

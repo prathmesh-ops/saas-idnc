@@ -38,8 +38,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
       return;
     }
 
-    // Check status immediately on mount
-    validateUserStatus();
+    // Defer initial status check to not block initial render
+    const initialCheckTimeout = setTimeout(() => {
+      validateUserStatus();
+    }, 1000);
 
     // Set up periodic status checks (every 60 seconds instead of 30 to reduce load)
     const statusCheckInterval = setInterval(() => {
@@ -58,6 +60,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     // Cleanup
     return () => {
+      clearTimeout(initialCheckTimeout);
       clearInterval(statusCheckInterval);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };

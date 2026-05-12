@@ -501,8 +501,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
   if (isChecking) {
     return <PageLoader message="Verifying authentication..." />;
   }
-  console.log("isAuthenticated", isAuthenticated);
-  console.log("isPublicRoute", isPublicRoute(pathname));
   if (!isAuthenticated && !isPublicRoute(pathname)) {
     return <PageLoader message="Redirecting to login..." />;
   }

@@ -1,5 +1,9 @@
+const withBundleAnalyzer = require('@next/bundle-analyzer')({
+  enabled: process.env.ANALYZE === 'true',
+});
+
 /** @type {import('next').NextConfig} */
-const nextConfig = {
+const nextConfig = withBundleAnalyzer({
   reactStrictMode: true,
   // Production optimizations
   swcMinify: true,
@@ -46,6 +50,6 @@ const nextConfig = {
       },
     ];
   },
-}
+})
 
 module.exports = nextConfig

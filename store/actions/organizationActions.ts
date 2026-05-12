@@ -114,7 +114,6 @@ export const fetchOrganizations = (
       }
       
       const response = await api.get(url);
-      console.log(response,"response")
 
       return response.data;
     } catch (error: any) {

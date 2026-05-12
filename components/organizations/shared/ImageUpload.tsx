@@ -8,6 +8,7 @@ import { ImageData } from "@/lib/types/organization";
 import { convertToBase64, getImageDimensions } from "@/lib/utils/imageUtils";
 import { validateImage } from "@/lib/utils/validation";
 import { uploadFile } from "@/services/storageService";
+import Image from "next/image";
 
 interface ImageUploadProps {
   label: string;
@@ -94,7 +95,6 @@ export function ImageUpload({
       };
 
       onChange(imageData);
-console.log(uploadToS3,organizationId,imageType,accessToken,">>>>>>>>>>")
       // Upload to S3 if enabled
       if (uploadToS3 && imageType && accessToken) {
         setUploading(true);
@@ -113,7 +113,6 @@ console.log(uploadToS3,organizationId,imageType,accessToken,">>>>>>>>>>")
             onUploadComplete(fileUrl);
           }
           console.log(fileUrl,"fileUrl")
-          // Update image data with the URL
           onChange({
             ...imageData,
             url: fileUrl,
@@ -185,10 +184,13 @@ console.log(uploadToS3,organizationId,imageType,accessToken,">>>>>>>>>>")
         <div className="rounded-lg border border-border bg-card p-4">
           <div className="flex items-start gap-4">
             <div className="flex-shrink-0">
-              <img
+              <Image
                 src={typeof value === 'string' ? value : value.preview}
                 alt={typeof value === 'string' ? 'Uploaded image' : value.name}
+                width={80}
+                height={80}
                 className="h-20 w-20 rounded-lg object-cover border border-border"
+                unoptimized
               />
             </div>
             <div className="flex-1 min-w-0">

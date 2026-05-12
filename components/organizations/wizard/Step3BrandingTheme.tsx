@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { validateMetaTitle, validateMetaDescription } from "@/lib/utils/validation";
 import { X } from "lucide-react";
 import { ColorPickers } from "@/components/admin/colourPicker";
+import Image from "next/image";
 
 interface Step3BrandingThemeProps {
   data: WizardFormData["step3"];
@@ -19,7 +20,6 @@ export function Step3BrandingTheme({ data, onChange, errors, organizationId }: S
   const [accessToken, setAccessToken] = useState<string>("");
   const titleValidation = validateMetaTitle(data.metaTitle);
   const descValidation = validateMetaDescription(data.metaDescription);
-  console.log(data,"data")
   // Get access token from localStorage
   useEffect(() => {
     const token = localStorage.getItem("access_token");
@@ -71,7 +71,6 @@ export function Step3BrandingTheme({ data, onChange, errors, organizationId }: S
             accessToken={accessToken}
             onUploadComplete={(url) => {
               console.log("Logo uploaded to S3:", url);
-              // Update form data with S3 URL
               onChange({ logo: url });
             }}
           />
@@ -96,7 +95,6 @@ export function Step3BrandingTheme({ data, onChange, errors, organizationId }: S
             imageType="logos"
             accessToken={accessToken}
             onUploadComplete={(url) => {
-              console.log("Favicon uploaded to S3:", url);
               // Update form data with S3 URL
               onChange({ favicon: url });
             }}
@@ -224,10 +222,13 @@ export function Step3BrandingTheme({ data, onChange, errors, organizationId }: S
                 style={{ backgroundColor: data.primaryColor + "20" }}
               >
                 {data.logo ? (
-                  <img 
+                  <Image 
                     src={typeof data.logo === 'string' ? data.logo : data.logo.preview} 
                     alt="Logo" 
+                    width={48}
+                    height={48}
                     className="h-12 object-contain" 
+                    unoptimized
                   />
                 ) : (
                   <div className="h-12 flex items-center text-sm text-muted-foreground">

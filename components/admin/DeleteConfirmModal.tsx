@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, memo } from 'react';
 import { toast } from 'react-toastify';
 import { X, Trash2, AlertTriangle, User } from 'lucide-react';
 import { SubAdmin } from '@/types/permissions';
@@ -13,7 +13,7 @@ interface DeleteConfirmModalProps {
   onSuccess: () => void;
 }
 
-export default function DeleteConfirmModal({ 
+const DeleteConfirmModal = memo(function DeleteConfirmModal({ 
   isOpen, 
   onClose, 
   subAdmin, 
@@ -172,4 +172,6 @@ export default function DeleteConfirmModal({
       </div>
     </>
   );
-}
+});
+
+export default DeleteConfirmModal;

@@ -50,7 +50,7 @@ import {
 import { toast } from "react-toastify";
 import { useComplianceGuard } from "@/hooks/useComplianceGuard";
 import api from "@/services/api";
-import { StatCard } from "@/components/admin/stat-card";
+import StatCard from "@/components/admin/stat-card";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { usePermissions } from "@/contexts/PermissionContext";
 interface DashboardStats {
@@ -673,7 +673,6 @@ export default function AgentDashboard() {
                       key={activity.id}
                       className="group relative bg-gradient-to-r from-white to-[#F8FAFC] border border-[#1F56A3]/10 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 hover:border-[#1F56A3]/25 cursor-pointer overflow-hidden"
                       onClick={() => {
-                        console.log("Activity clicked:", activity.id);
                       }}
                     >
                       {/* Activity Header */}
