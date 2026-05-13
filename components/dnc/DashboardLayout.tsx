@@ -1,12 +1,14 @@
 "use client";
 
-import { ReactNode, useState, useEffect } from "react";
+import { ReactNode, useState, useEffect, createContext, useContext } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { LogOut, Menu, User, ChevronDown } from "lucide-react";
 import { toast } from "react-toastify";
 import authService from "@/services/authService";
 import { ComplianceUpdateModal } from "@/components/ComplianceUpdateModal"; // Import modal
+
+export const DashboardLayoutContext = createContext(false);
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -21,6 +23,7 @@ export function DashboardLayout({
   title,
   subtitle,
 }: DashboardLayoutProps) {
+  const isNested = useContext(DashboardLayoutContext);
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -73,8 +76,10 @@ export function DashboardLayout({
 
     // Check on mount and on route changes (handled by parent re-renders or Next.js router)
     checkCompliance();
+  }, []); // Empty dependency array - only run on mount
 
-    // Listen for custom event from API interceptor
+  // Listen for custom event from API interceptor
+  useEffect(() => {
     const handleComplianceError = (event: CustomEvent) => {
       const errorData = event.detail;
       setComplianceNotificationData({
@@ -91,7 +96,7 @@ export function DashboardLayout({
     return () => {
       window.removeEventListener('compliancePending', handleComplianceError as EventListener);
     };
-  }, [router]);
+  }, []);
 
   const handleLogout = async () => {
     if (loggingOut) return;
@@ -134,7 +139,12 @@ export function DashboardLayout({
 
   const userInfo = getUserInfo();
 
+  if (isNested) {
+    return <>{children}</>;
+  }
+
   return (
+    <DashboardLayoutContext.Provider value={true}>
     <div className="h-screen flex bg-slate-100">
       {/* Desktop Sidebar */}
       <div className="hidden max-h-screen md:flex flex-shrink-0">{sidebar}</div>
@@ -316,5 +326,6 @@ export function DashboardLayout({
         setShowComplianceModal={setShowComplianceModal}
       />
     </div>
+    </DashboardLayoutContext.Provider>
   );
 }

@@ -1,7 +1,7 @@
 //@ts-nocheck
 "use client";
 
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, memo } from "react";
 import { useRouter } from "next/navigation";
 import {
   Plus,
@@ -30,8 +30,6 @@ import {
   Filter,
 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
-import { AdminSidebar } from "@/components/admin-sidebar";
-import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import StatCard from "@/components/admin/stat-card";
 import {
   GlobalFilter,
@@ -58,6 +56,9 @@ import { formatDistanceToNow } from "date-fns";
 import { toast } from "react-toastify";
 import api from "@/services/api";
 import { useAdminPermissions } from "@/hooks/useAdminPermissions";
+// Import services statically since they're used on every page load
+import dncAgentsService from "@/services/dncAgentsService";
+import dncInternalService from "@/services/dncInternalService";
 
 interface DNCEntry {
   id: string;
@@ -83,13 +84,11 @@ interface EntryForm {
   remarks: string;
 }
 
-export default function InternalDNCPage() {
+function InternalDNCPage() {
   const router = useRouter();
   const { tenant } = useTenant();
   const [entries, setEntries] = useState<DNCEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeView, setActiveView] = useState("internal-dnc");
-
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -157,24 +156,29 @@ export default function InternalDNCPage() {
         // Find the first field with an error in this entry
         const firstErrorField = Object.keys(entryErrors)[0];
 
-        const element = fieldRefs.current[firstEntryIndex]?.[firstErrorField as keyof typeof fieldRefs.current[0]];
-        if (element) {
-          setTimeout(() => {
-            element.focus();
-          }, 100); // Small delay to ensure the drawer is rendered
+        if (firstErrorField) {
+          const fieldRef = fieldRefs.current[firstEntryIndex]?.[firstErrorField];
+          if (fieldRef) {
+            fieldRef.focus();
+          }
         }
       }
     }
   }, [addEntryErrors]);
 
+  // Defer non-critical data fetches to after initial render for faster page load
   useEffect(() => {
-    fetchAgents();
+    const timer = setTimeout(() => {
+      fetchAgents();
+      fetchStats();
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
     fetchEntries();
 
-  }, [currentPage, pageLimit, globalFilters]);
+  }, [currentPage, pageLimit, globalFilters.search, globalFilters.statusFilter, globalFilters.startDate, globalFilters.endDate, globalFilters.agentFilter]);
 
   const handlePageLimitChange = (newLimit: number) => {
     setPageLimit(newLimit);
@@ -184,10 +188,6 @@ export default function InternalDNCPage() {
   const fetchEntries = async () => {
     try {
       setLoading(true);
-      const { default: dncInternalService } = await import(
-        "@/services/dncInternalService"
-      );
-
       const response = await dncInternalService.getEntries(
         currentPage,
         pageLimit,
@@ -227,9 +227,6 @@ export default function InternalDNCPage() {
 
   const fetchAgents = async () => {
     try {
-      const { default: dncAgentsService } = await import(
-        "@/services/dncAgentsService"
-      );
       const response = await dncAgentsService.getAgents();
       const agentsList = (response.data || []).map((a: any) => ({
         id: a.id.toString(),
@@ -250,14 +247,8 @@ export default function InternalDNCPage() {
     thisMonthCount: 0,
   });
 
-  useEffect(() => {
-    fetchStats();
-  }, []);
   const fetchStats = async () => {
     try {
-      const { default: dncInternalService } = await import(
-        "@/services/dncInternalService"
-      );
       const statsData = await dncInternalService.getDNCStats();
       console.log(statsData, "stats");
       setStats(statsData);
@@ -866,24 +857,9 @@ export default function InternalDNCPage() {
     }
   };
 
-  const handleViewChange = (view: string) => {
-    setActiveView(view);
-    if (view !== "internal-dnc") {
-      router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`);
-    }
-  };
 
   return (
     <>
-      <DashboardLayout
-        title="Internal DNC Registry"
-        subtitle="Manage DNC entries"
-        sidebar={
-          <AdminSidebar
-            activeView={activeView}
-          />
-        }
-      >
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
             <StatCard
@@ -1288,7 +1264,6 @@ export default function InternalDNCPage() {
           </div>
 
         </div>
-      </DashboardLayout>
 
       {/* View Entry Modal - Enhanced UI */}
       {viewEntry && (
@@ -2209,3 +2184,6 @@ export default function InternalDNCPage() {
     </>
   );
 }
+
+// Memoize the component to prevent unnecessary re-renders
+export default memo(InternalDNCPage);

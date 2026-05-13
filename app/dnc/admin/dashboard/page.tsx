@@ -5,8 +5,6 @@ import { useRouter } from "next/navigation";
 import { Shield, LogOut, Menu, Users, FileText, Activity, TrendingUp, BarChart3, LineChart as LineChartIcon, PieChart, ArrowUp, ArrowDown, Clock, CheckCircle2, XCircle, AlertCircle, ArrowRight, Search, Calendar, RotateCcw, Database, Settings, UserPlus, UserMinus, Edit3, Trash2 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { useBranding } from "../../BrandingContext";
-import { AdminSidebar } from "@/components/admin-sidebar";
-import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { DashboardSkeleton } from "@/components/ui/skeleton-loader";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -185,16 +183,6 @@ function AdminDashboardPage() {
     return () => clearTimeout(debounceTimer);
   }, []); // Remove searchQuery dependency to avoid duplicate calls
 
-  // Auto-refresh for Recent Activity - optimize to reduce frequency
-  useEffect(() => {
-    // const interval = setInterval(() => {
-    // Only refresh recent activity, not full stats
-    dispatch(fetchAdminStats());
-    // }, 60000); // Refresh every 60 seconds instead of 30
-
-    // return () => clearInterval(interval);
-  }, [dispatch]);
-
   // Auto-refresh recent activity - remove console log
 
 
@@ -326,23 +314,11 @@ function AdminDashboardPage() {
 
   // Show loading state while fetching data
   if (loading || !statistics) {
-    return (
-      <DashboardLayout
-        title="Internal DNC Management System"
-        subtitle="Compliance & Registry Management"
-        sidebar={<AdminSidebar activeView="overview" />}
-      >
-        <DashboardSkeleton />
-      </DashboardLayout>
-    );
+    return <DashboardSkeleton />;
   }
 
   return (
-    <DashboardLayout
-      title="Internal DNC Management System"
-      subtitle="Compliance & Registry Management"
-      sidebar={<AdminSidebar activeView="overview" />}
-    >
+    <>
       <div className="space-y-4 sm:space-y-6">
         <div className="mb-6 sm:mb-8">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
@@ -896,7 +872,7 @@ function AdminDashboardPage() {
           </div>
         )}
       </div>
-    </DashboardLayout>
+    </>
   );
 }
 

@@ -30,15 +30,22 @@ export default function LoginPage() {
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
 
-  // Prefetch dashboard pages for better performance
+  // Prefetch all possible post-login destinations for instant navigation
   useEffect(() => {
-    // Prefetch admin dashboard
+    // Admin routes
     router.prefetch("/dnc/admin/dashboard");
-    // Prefetch agent dashboard
+    router.prefetch("/dnc/admin/agents");
+    router.prefetch("/dnc/admin/internal-dnc");
+    router.prefetch("/dnc/admin/activity");
+    router.prefetch("/dnc/admin/fed-dnc");
+    // Agent routes
     router.prefetch("/dnc/agent/dashboard");
-    // Prefetch forgot password page
+    router.prefetch("/dnc/agent/verify");
+    router.prefetch("/dnc/agent/my-entries");
+    router.prefetch("/dnc/agent/add-entry");
+    // Compliance / other flows
+    router.prefetch("/dnc/agent/terms-acceptance");
     router.prefetch("/dnc/forgot-password");
-    // Prefetch signup page
     router.prefetch("/dnc/signup");
   }, [router]);
 

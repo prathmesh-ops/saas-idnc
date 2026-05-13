@@ -1,14 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useMemo } from "react";
 import {
   Home,
   Plus,
   FileText,
   User,
-  Settings,
   Shield,
-  Database,
+  Settings,
 } from "lucide-react";
 import { WestUSALogo } from "@/components/ui/WestUSALogo";
 import { usePermissions } from "@/contexts/PermissionContext";
@@ -84,27 +84,19 @@ export function AgentSidebar({
   isMobile = false,
   onCloseMobile
 }: AgentSidebarProps) {
-  const router = useRouter();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, loading } = usePermissions();
 
-  // Filter menu items based on permissions
-  const accessibleMenuItems = menuItems.filter((item) => {
-    if (!item.requiredPermission) return true; // Always accessible
-    return hasPermission(
-      item.requiredPermission.module,
-      item.requiredPermission.permission
-    );
-  });
-
-  const handleNavigation = (href: string, viewId: string) => {
-    router.push(href);
-    if (onViewChange) {
-      onViewChange(viewId);
-    }
-    if (isMobile && onCloseMobile) {
-      onCloseMobile();
-    }
-  };
+  // While permissions are loading show all items optimistically — prevents empty sidebar flash
+  const accessibleMenuItems = useMemo(() => {
+    if (loading) return menuItems;
+    return menuItems.filter((item) => {
+      if (!item.requiredPermission) return true;
+      return hasPermission(
+        item.requiredPermission.module,
+        item.requiredPermission.permission
+      );
+    });
+  }, [hasPermission, loading]);
 
   return (
     <div className={`bg-gradient-to-b from-[#192B42] to-[#0F1929] ${isMobile ? 'w-64 sm:w-72 h-full' : 'w-64 md:w-72 lg:w-72 xl:w-80 h-full overflow-y-auto [scrollbar-width:none]'} flex-shrink-0 flex flex-col shadow-2xl`}>
@@ -135,9 +127,13 @@ export function AgentSidebar({
             const isActive = activeView === item.id;
 
             return (
-              <button
+              <Link
                 key={item.id}
-                onClick={() => handleNavigation(item.href, item.id)}
+                href={item.href}
+                onClick={() => {
+                  if (onViewChange) onViewChange(item.id);
+                  if (isMobile && onCloseMobile) onCloseMobile();
+                }}
                 className={`group relative w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 overflow-hidden ${isActive
                   ? "bg-gradient-to-r " + item.gradient + " text-white shadow-lg scale-[1.02]"
                   : "text-white/70 hover:text-white hover:bg-white/10"
@@ -171,7 +167,7 @@ export function AgentSidebar({
                 {!isActive && (
                   <div className="absolute inset-0 bg-gradient-to-r from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 )}
-              </button>
+              </Link>
             );
           })
         )}
