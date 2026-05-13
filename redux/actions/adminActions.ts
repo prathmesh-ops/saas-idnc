@@ -403,7 +403,7 @@ export const exportActivityLogs =
     try {
       dispatch({ type: EXPORT_ACTIVITY_LOGS_REQUEST });
 
-      // Build query parameters
+      // Build query parameters - use same endpoint as fetchActivityLogs
       const params = new URLSearchParams();
       if (filters?.search) params.append("search", filters.search);
       if (filters?.dateRange) params.append("dateRange", filters.dateRange);
@@ -421,26 +421,69 @@ export const exportActivityLogs =
       const response = await api.get(url);
 
       if (response.success && response.data) {
-        dispatch({
-          type: EXPORT_ACTIVITY_LOGS_SUCCESS,
-          payload: response.data,
+        const logs = response.data.activities || response.data || [];
+
+        // Generate CSV with same columns as table
+        const headers = ["Time", "User", "Email", "Activity", "Module", "Status", "Type"];
+        const csvRows: string[] = [headers.join(",")];
+
+        logs.forEach((log: any) => {
+          const timestamp = new Date(log.createdAt);
+          const time = timestamp.toLocaleTimeString("en-US", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true,
+          });
+          const date = timestamp.toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+          });
+
+          // Escape CSV values (wrap in quotes if contains comma or quote)
+          const escapeCsv = (value: string) => {
+            if (!value) return '""';
+            const strValue = String(value);
+            if (strValue.includes(",") || strValue.includes('"') || strValue.includes("\n")) {
+              return `"${strValue.replace(/"/g, '""')}"`;
+            }
+            return strValue;
+          };
+
+          const row = [
+            escapeCsv(`${date} ${time}`),
+            escapeCsv(log.userName || ""),
+            escapeCsv(log.userEmail || ""),
+            escapeCsv(log.description || ""),
+            escapeCsv(log.module || ""),
+            escapeCsv(log.status || ""),
+            escapeCsv(log.activityType || ""),
+          ];
+          csvRows.push(row.join(","));
         });
 
-        // Create blob and download
-        const blob = new Blob([response.data], { type: "text/csv" });
-        const url = window.URL.createObjectURL(blob);
+        const csvContent = csvRows.join("\n");
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+
+        dispatch({
+          type: EXPORT_ACTIVITY_LOGS_SUCCESS,
+          payload: null,
+        });
+
+        // Create download link and trigger download
+        const downloadUrl = window.URL.createObjectURL(blob);
         const a = document.createElement("a");
-        a.href = url;
+        a.href = downloadUrl;
         a.download = `activity-logs-${
           new Date().toISOString().split("T")[0]
         }.csv`;
         document.body.appendChild(a);
         a.click();
-        window.URL.revokeObjectURL(url);
+        window.URL.revokeObjectURL(downloadUrl);
         document.body.removeChild(a);
 
         toast.success("Activity logs exported successfully");
-        return response.data;
+        return csvContent;
       } else {
         throw new Error(response.message || "Failed to export activity logs");
       }
