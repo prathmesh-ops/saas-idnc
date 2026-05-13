@@ -151,7 +151,7 @@ export const AgentSidebar = memo(function AgentSidebar({
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/50 z-50 transition-opacity"
-        onClick={() => { onClose; setFormValues(values); }}
+        onClick={() => { onClose(); setFormValues(emptyAgentValues); }}
       />
 
       {/* Sidebar */}
@@ -299,20 +299,29 @@ export const AgentSidebar = memo(function AgentSidebar({
           </div>}
 
           {/* Actions */}
-          {(!isReadOnly && loadingModal !== true) && (
+          {!isReadOnly && (
             <div className="flex gap-3 pt-4 border-t">
               <button
                 disabled={loadingModal}
                 onClick={handleSave}
-                className="flex-1 bg-primary text-primary-foreground px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+                className="flex-1 bg-primary text-primary-foreground px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                <Save className="w-5 h-5" />
-                {mode === "add" ? "Create Agent" : "Save Changes"}
+                {loadingModal ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    {mode === "add" ? "Creating..." : "Saving..."}
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-5 h-5" />
+                    {mode === "add" ? "Create Agent" : "Save Changes"}
+                  </>
+                )}
               </button>
               <button
                 disabled={loadingModal}
-                onClick={() => { onClose(); setFormValues(values); }}
-                className="px-6 py-3 border rounded-lg font-semibold hover:bg-muted transition-colors"
+                onClick={() => { onClose(); setFormValues(emptyAgentValues); }}
+                className="px-6 py-3 border rounded-lg font-semibold hover:bg-muted transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 Cancel
               </button>

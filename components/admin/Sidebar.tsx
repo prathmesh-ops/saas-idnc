@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { LayoutDashboard, Building2, Shield, Activity, Database } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { WestUSALogo } from "@/components/ui/WestUSALogo";
+import { useEffect } from "react";
 
 const navigation = [
   { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
@@ -22,7 +23,17 @@ export interface SidebarProps {
 
 export function Sidebar({ mobileMenuOpen = false, onMobileMenuToggle }: SidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const { tenant } = useTenant();
+
+  // Prefetch all navigation routes on mount for faster navigation
+  useEffect(() => {
+    navigation.forEach((item) => {
+      if (item.href !== pathname) {
+        router.prefetch(item.href);
+      }
+    });
+  }, [pathname, router]);
 
   return (
     <>

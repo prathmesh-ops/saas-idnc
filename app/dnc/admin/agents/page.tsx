@@ -33,8 +33,6 @@ import {
   Settings,
 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
-import { AdminSidebar } from "@/components/admin-sidebar";
-import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import StatCard from "@/components/admin/stat-card";
 import {
   GlobalFilter,
@@ -61,6 +59,8 @@ import {
 import { useAppDispatch, useDashboardStats } from "@/redux/hooks/useRedux";
 import { fetchAdminStats } from "@/redux/actions/adminActions";
 import { useAdminPermissions } from "@/hooks/useAdminPermissions";
+// Import service statically since it's used on every page load
+import dncAgentsService from "@/services/dncAgentsService";
 
 interface Agent {
   id: string;
@@ -82,7 +82,6 @@ function AgentManagementPage() {
   const { tenant } = useTenant();
   const [agents, setAgents] = useState<Agent[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeView, setActiveView] = useState("agents");
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -161,9 +160,56 @@ function AgentManagementPage() {
     };
   });
 
-  useEffect(() => {
-    fetchAgents();
-  }, [fetchAgents]);
+  const fetchAgents = useCallback(async () => {
+    try {
+      setLoading(true);
+      // Build filter params for API
+      const filterParams = {
+        search: globalFilters.search || undefined,
+        status:
+          globalFilters.statusFilter !== "all"
+            ? globalFilters.statusFilter
+            : undefined,
+        startDate: globalFilters.startDate || undefined,
+        endDate: globalFilters.endDate || undefined,
+        agentId:
+          globalFilters.agentFilter !== "all"
+            ? globalFilters.agentFilter
+            : undefined,
+      };
+
+      const response = await dncAgentsService.getAgents(
+        currentPage,
+        pageLimit,
+        filterParams
+      );
+
+      // Map API response to component interface
+      const mappedAgents: Agent[] = (response.data || []).map((agent: any) => ({
+        id: agent.id.toString(),
+        agent_id: agent.id,
+        agent_name: `${agent.first_name} ${agent.last_name}`,
+        email: agent.email,
+        phone: agent.phone || "-",
+        dnc_count: agent.dnc_count || 0,
+        last_activity: agent.updated_at,
+        status: (agent.is_active ? "active" : "inactive") as
+          | "active"
+          | "inactive",
+        compliance_accepted: agent.compliance_completed, // API doesn't provide this yet
+        created_at: agent.created_at,
+        updated_at: agent.updated_at,
+      }));
+
+      setAgents(mappedAgents);
+      setTotalPages(response.pagination.totalPages);
+      setTotalAgents(response.pagination.total);
+    } catch (error) {
+      toast.error("Failed to load agents");
+    } finally {
+      setLoading(false);
+    }
+  }, [currentPage, pageLimit, globalFilters.search, globalFilters.statusFilter, globalFilters.startDate, globalFilters.endDate, globalFilters.agentFilter]);
 
   // Update URL when filters change
   useEffect(() => {
@@ -186,8 +232,17 @@ function AgentManagementPage() {
     window.history.replaceState({}, "", newUrl);
   }, [globalFilters]);
 
+  // Trigger data load on mount, page change, limit change, and filter changes
   useEffect(() => {
-    dispatch(fetchAdminStats());
+    fetchAgents();
+  }, [fetchAgents]);
+
+  // Defer non-critical stats fetch to after initial render for faster page load
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      dispatch(fetchAdminStats());
+    }, 0);
+    return () => clearTimeout(timer);
   }, [dispatch]);
   
   // Handlers with useCallback to prevent unnecessary re-renders
@@ -265,62 +320,6 @@ function AgentManagementPage() {
     setCurrentPage(1);
   }, [globalFilters]);
 
-  const fetchAgents = useCallback(async () => {
-    try {
-      setLoading(true);
-      // Import service dynamically
-      const { default: dncAgentsService } = await import(
-        "@/services/dncAgentsService"
-      );
-
-      // Build filter params for API
-      const filterParams = {
-        search: globalFilters.search || undefined,
-        status:
-          globalFilters.statusFilter !== "all"
-            ? globalFilters.statusFilter
-            : undefined,
-        startDate: globalFilters.startDate || undefined,
-        endDate: globalFilters.endDate || undefined,
-        agentId:
-          globalFilters.agentFilter !== "all"
-            ? globalFilters.agentFilter
-            : undefined,
-      };
-
-      const response = await dncAgentsService.getAgents(
-        currentPage,
-        pageLimit,
-        filterParams
-      );
-
-      // Map API response to component interface
-      const mappedAgents: Agent[] = (response.data || []).map((agent: any) => ({
-        id: agent.id.toString(),
-        agent_id: agent.id,
-        agent_name: `${agent.first_name} ${agent.last_name}`,
-        email: agent.email,
-        phone: agent.phone || "-",
-        dnc_count: agent.dnc_count || 0,
-        last_activity: agent.updated_at,
-        status: (agent.is_active ? "active" : "inactive") as
-          | "active"
-          | "inactive",
-        compliance_accepted: agent.compliance_completed, // API doesn't provide this yet
-        created_at: agent.created_at,
-        updated_at: agent.updated_at,
-      }));
-
-      setAgents(mappedAgents);
-      setTotalPages(response.pagination.totalPages);
-      setTotalAgents(response.pagination.total);
-    } catch (error) {
-      toast.error("Failed to load agents");
-    } finally {
-      setLoading(false);
-    }
-  }, [currentPage, pageLimit, globalFilters]);
-  
   // Use overall statistics from API instead of calculating from current page
   const stats = useMemo(() => {
     return {
@@ -488,12 +487,6 @@ function AgentManagementPage() {
     setLoadingModal(false);
   }, [sidebarMode, fetchAgents]);
 
-  const handleViewChange = useCallback((view: string) => {
-    setActiveView(view);
-    if (view !== "agents") {
-      router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`);
-    }
-  }, [router]);
 
   const handleFileSelect = useCallback(async (file: File) => {
     setImportFile(file);
@@ -713,11 +706,6 @@ function AgentManagementPage() {
 
   return (
     <>
-      <DashboardLayout
-        title="Agent Management"
-        subtitle="Manage agents and permissions"
-        sidebar={<AdminSidebar activeView={activeView} />}
-      >
         {/* Action Buttons - Moved to Top */}
         <div className="flex justify-end mb-6">
           <div className="flex gap-3">
@@ -1809,8 +1797,6 @@ function AgentManagementPage() {
       >
         <AgentAIInsights agents={agents} />
       </AIInsightsSheet> */}
-      </DashboardLayout>
-
       {/* Loading Modal */}
       {loadingModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">

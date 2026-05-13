@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, memo, useEffect } from "react";
+import { useState, memo, useEffect, useRef, useCallback } from "react";
 import { useDebounce } from "@/hooks/useDebounce";
 import { Search, Calendar, Users, Filter, AlertCircle, Activity, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -72,6 +72,18 @@ export const GlobalFilter = memo(function GlobalFilter({
   const [dateError, setDateError] = useState<string>("");
   const [localSearchValue, setLocalSearchValue] = useState(filters.search || "");
   const debouncedSearchValue = useDebounce(localSearchValue, 500);
+  
+  // Use ref to store latest filters to avoid dependency issues
+  const filtersRef = useRef(filters);
+  useEffect(() => {
+    filtersRef.current = filters;
+  }, [filters]);
+  
+  // Use ref to store latest onFiltersChange to avoid dependency issues
+  const onFiltersChangeRef = useRef(onFiltersChange);
+  useEffect(() => {
+    onFiltersChangeRef.current = onFiltersChange;
+  }, [onFiltersChange]);
 
   // Sync local search value when filters.search changes from outside
   useEffect(() => {
@@ -84,15 +96,15 @@ export const GlobalFilter = memo(function GlobalFilter({
     if (debouncedSearchValue && isPhoneNumberSearch(debouncedSearchValue)) {
       processedValue = normalizePhoneNumber(debouncedSearchValue);
     }
-    onFiltersChange({ ...filters, search: processedValue });
-  }, [debouncedSearchValue, filters, onFiltersChange]);
+    onFiltersChangeRef.current({ ...filtersRef.current, search: processedValue });
+  }, [debouncedSearchValue]);
 
-  const handleSearchChange = (value: string) => {
+  const handleSearchChange = useCallback((value: string) => {
     setLocalSearchValue(value);
-  };
+  }, []);
 
   // Enhanced search validation to allow phone numbers
-  const isValidSearchInput = (value: string) => {
+  const isValidSearchInput = useCallback((value: string) => {
     // Allow letters, numbers, email format, phone numbers (with or without formatting), and basic search characters
     const phonePattern = /^[\d\s\-\(\)+]+$/;
     const emailPattern = /^[\w\.-]+@[\w\.-]+\.[a-zA-Z]{2,}$/;
@@ -108,53 +120,53 @@ export const GlobalFilter = memo(function GlobalFilter({
       emailPattern.test(value) ||
       namePattern.test(value) ||
       generalPattern.test(value);
-  };
+  }, []);
 
-  const handleStartDateChange = (value: string) => {
+  const handleStartDateChange = useCallback((value: string) => {
     // If end date is set and new start date is greater than end date, clear end date
-    if (filters.endDate && value && new Date(value) > new Date(filters.endDate)) {
-      onFiltersChange({ ...filters, startDate: value, endDate: "" });
+    if (filtersRef.current.endDate && value && new Date(value) > new Date(filtersRef.current.endDate)) {
+      onFiltersChangeRef.current({ ...filtersRef.current, startDate: value, endDate: "" });
       setDateError("Start date cannot be after end date. End date has been cleared.");
       setTimeout(() => setDateError(""), 3000);
     } else {
-      onFiltersChange({ ...filters, startDate: value });
+      onFiltersChangeRef.current({ ...filtersRef.current, startDate: value });
       setDateError("");
     }
-  };
+  }, []);
 
-  const handleEndDateChange = (value: string) => {
+  const handleEndDateChange = useCallback((value: string) => {
     // Validate that end date is not before start date
-    if (filters.startDate && value && new Date(value) < new Date(filters.startDate)) {
+    if (filtersRef.current.startDate && value && new Date(value) < new Date(filtersRef.current.startDate)) {
       setDateError("End date cannot be before start date.");
       setTimeout(() => setDateError(""), 3000);
       // Don't allow invalid date range
       return;
     }
-    onFiltersChange({ ...filters, endDate: value });
+    onFiltersChangeRef.current({ ...filtersRef.current, endDate: value });
     setDateError("");
-  };
+  }, []);
 
-  const handleAgentFilterChange = (value: string) => {
-    onFiltersChange({ ...filters, agentFilter: value });
-  };
+  const handleAgentFilterChange = useCallback((value: string) => {
+    onFiltersChangeRef.current({ ...filtersRef.current, agentFilter: value });
+  }, []);
 
-  const handleStatusFilterChange = (value: string) => {
-    onFiltersChange({ ...filters, statusFilter: value });
-  };
+  const handleStatusFilterChange = useCallback((value: string) => {
+    onFiltersChangeRef.current({ ...filtersRef.current, statusFilter: value });
+  }, []);
 
-  const handleActivityTypeFilterChange = (value: string) => {
-    onFiltersChange({ ...filters, activityType: value });
-  };
+  const handleActivityTypeFilterChange = useCallback((value: string) => {
+    onFiltersChangeRef.current({ ...filtersRef.current, activityType: value });
+  }, []);
 
-  const handleDateRangeChange = (value: string) => {
+  const handleDateRangeChange = useCallback((value: string) => {
     setDateError("");
     //@ts-ignore
-    onFiltersChange({ ...filters, dateRange: value, startDate: "", endDate: "" });
-  };
+    onFiltersChangeRef.current({ ...filtersRef.current, dateRange: value, startDate: "", endDate: "" });
+  }, []);
 
-  const handleReset = () => {
+  const handleReset = useCallback(() => {
     setDateError("");
-    onFiltersChange({
+    onFiltersChangeRef.current({
       search: "",
       startDate: "",
       endDate: "",
@@ -162,7 +174,7 @@ export const GlobalFilter = memo(function GlobalFilter({
       statusFilter: "all",
       activityType: "all",
     });
-  };
+  }, []);
 
   return (
     <div className="bg-gradient-to-r from-muted/30 via-muted/20 to-transparent border rounded-2xl p-6 shadow-lg space-y-4">

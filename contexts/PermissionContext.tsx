@@ -19,90 +19,71 @@ interface PermissionProviderProps {
   children: ReactNode;
 }
 
-export function PermissionProvider({ children }: PermissionProviderProps) {
-  const [permissions, setPermissions] = useState<UserPermissions>({});
-  const [loading, setLoading] = useState(true);
+function getInitialPermissions(): UserPermissions {
+  if (typeof window === 'undefined') return {};
+  try {
+    const cached = localStorage.getItem('user_permissions');
+    return cached ? JSON.parse(cached) : {};
+  } catch {
+    return {};
+  }
+}
 
-  const fetchPermissions = async () => {
+function hasCachedPermissions(): boolean {
+  if (typeof window === 'undefined') return false;
+  return !!localStorage.getItem('user_permissions');
+}
+
+export function PermissionProvider({ children }: PermissionProviderProps) {
+  const [permissions, setPermissions] = useState<UserPermissions>(getInitialPermissions);
+  // loading=false if cache exists — sidebar renders immediately with stale data
+  const [loading, setLoading] = useState(() => !hasCachedPermissions());
+
+  const fetchPermissions = async (background = false) => {
     try {
-      setLoading(true);
+      // Only show loading spinner when there is NO cached data
+      if (!background) setLoading(true);
 
       // Check if user is logged in
       const token = localStorage.getItem('access_token');
       if (!token) {
-        setPermissions({});
-        setLoading(false);
+        if (!background) { setPermissions({}); setLoading(false); }
         return;
       }
 
-      // Skip permission fetching if on compliance acceptance page
+      // Skip API call on compliance acceptance page — use cache only
       if (typeof window !== 'undefined' && window.location.pathname === '/dnc/agent/terms-acceptance') {
-        // Use cached permissions if available
-        const cachedPermissions = localStorage.getItem('user_permissions');
-        if (cachedPermissions) {
-          try {
-            setPermissions(JSON.parse(cachedPermissions));
-          } catch (e) {
-            setPermissions({});
-          }
-        } else {
-          setPermissions({});
-        }
         setLoading(false);
         return;
       }
 
-      // Check if user has pending terms to accept
+      // Skip API call if terms pending — use cache only
       const acceptedTerms = localStorage.getItem('user_accepted_all_terms');
       const pendingTermsCount = parseInt(localStorage.getItem('pending_terms_count') || '0', 10);
-
-      // If terms are not accepted, skip API call and use cached permissions
       if (acceptedTerms === 'false' || pendingTermsCount > 0) {
-
-        // Try to use cached permissions if available
-        const cachedPermissions = localStorage.getItem('user_permissions');
-        if (cachedPermissions) {
-          try {
-            setPermissions(JSON.parse(cachedPermissions));
-          } catch (e) {
-            setPermissions({});
-          }
-        } else {
-          setPermissions({});
-        }
-
         setLoading(false);
         return;
       }
 
-      // Try to get permissions from localStorage first for faster load
-      const cachedPermissions = localStorage.getItem('user_permissions');
-      if (cachedPermissions) {
-        try {
-          setPermissions(JSON.parse(cachedPermissions));
-        } catch (e) {
-          // Invalid cache, ignore
-        }
-      }
-
-      // Fetch fresh permissions from API (only if terms are accepted)
+      // Fetch fresh permissions from API in the background
       const response = await permissionService.getCurrentUserPermissions();
       setPermissions(response.permissions);
-
-      // Cache permissions in localStorage
       localStorage.setItem('user_permissions', JSON.stringify(response.permissions));
     } catch (error) {
       console.error('Failed to fetch permissions:', error);
-      // Clear invalid permissions
-      setPermissions({});
-      localStorage.removeItem('user_permissions');
+      // On background refresh failure keep stale cache — don't clear it
+      if (!background) {
+        setPermissions({});
+        localStorage.removeItem('user_permissions');
+      }
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchPermissions();
+    // If we have cached permissions render immediately, refresh in background
+    fetchPermissions(hasCachedPermissions());
   }, []);
 
   const hasPermission = (module: string, action: string): boolean => {

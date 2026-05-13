@@ -26,6 +26,14 @@ import Image from "next/image";
 export default function DNCLandingPage() {
   const router = useRouter();
 
+  // Prefetch common routes for instant navigation
+  useEffect(() => {
+    router.prefetch("/dnc/login");
+    router.prefetch("/dnc/signup");
+    router.prefetch("/dnc/admin/dashboard");
+    router.prefetch("/dnc/agent/dashboard");
+  }, [router]);
+
   // Redirect authenticated users to dashboard
   useEffect(() => {
     const token = localStorage.getItem("access_token");

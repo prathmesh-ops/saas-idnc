@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useMemo } from "react";
 import { LayoutDashboard, Users, Shield, Activity, FileCheck, Settings, Database, UserCog, Clock } from "lucide-react";
 import { WestUSALogo } from "@/components/ui/WestUSALogo";
 import { usePermissions } from "@/contexts/PermissionContext";
@@ -10,7 +11,6 @@ interface AdminSidebarProps {
 }
 
 export function AdminSidebar({ activeView }: AdminSidebarProps | any) {
-  const router = useRouter();
   const { hasPermission } = usePermissions();
 
   // Get user role from localStorage
@@ -130,20 +130,14 @@ export function AdminSidebar({ activeView }: AdminSidebarProps | any) {
     },
   ];
 
-  // Filter menu items based on user permissions only (no role restrictions)
-  const filteredMenuItems = menuItems.filter(item => {
-    // Organization Admin has full access - bypass permission checks
+  // Memoized so the array reference is stable across renders
+  const filteredMenuItems = useMemo(() => menuItems.filter(item => {
     if (isOrgAdmin) return true;
-
-    // Permission-based access control for all other roles (including Sub-Admin)
     if (item.permission) {
-      // Regular permission check
       return hasPermission(item.permission.module, item.permission.action);
     }
-
-    // If no permission defined, show by default
     return true;
-  });
+  }), [isOrgAdmin, hasPermission]);
 
   return (
     <div className="w-64 sm:w-72 md:w-72 lg:w-72 xl:w-80 bg-gradient-to-b from-[#192B42] to-[#0F1929] h-full overflow-y-auto [scrollbar-width:none] flex flex-col shadow-2xl">
@@ -171,9 +165,9 @@ export function AdminSidebar({ activeView }: AdminSidebarProps | any) {
           const isActive = activeView === item.id;
 
           return (
-            <button
+            <Link
               key={item.id}
-              onClick={() => router.push(item.href)}
+              href={item.href}
               className={`group relative w-full flex items-center gap-3 px-3 sm:px-4 py-3 sm:py-4 rounded-xl transition-all duration-300 overflow-hidden ${isActive
                 ? "bg-gradient-to-r " + item.gradient + " text-white shadow-lg scale-[1.02]"
                 : "text-white/70 hover:text-white hover:bg-white/10"
@@ -207,7 +201,7 @@ export function AdminSidebar({ activeView }: AdminSidebarProps | any) {
               {!isActive && (
                 <div className="absolute inset-0 bg-gradient-to-r from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
               )}
-            </button>
+            </Link>
           );
         })}
       </nav>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, memo, useCallback, useRef } from "react";
 import { Search, User, Phone } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Button } from "../ui/button";
@@ -12,6 +12,33 @@ interface SearchFilterProps {
   value?: string; // Controlled value from parent - when empty string, clears the input
 }
 
+// Memoized SearchTypeSelect to prevent Radix UI ref issues
+const SearchTypeSelect = memo(({ 
+  searchType, 
+  onTypeChange 
+}: { 
+  searchType: "name" | "phone"; 
+  onTypeChange: (type: "name" | "phone") => void; 
+}) => {
+  return (
+    <Select
+      value={searchType}
+      onValueChange={onTypeChange}
+    >
+      <SelectTrigger className="w-16 h-8 text-xs bg-transparent border-none outline-none cursor-pointer text-muted-foreground hover:text-primary transition-colors p-0">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="name">Name</SelectItem>
+        <SelectItem value="phone">Phone</SelectItem>
+      </SelectContent>
+    </Select>
+  );
+}, (prevProps, nextProps) => {
+  // Only re-render if searchType changes
+  return prevProps.searchType === nextProps.searchType;
+});
+
 export function SearchFilter({
   onSearchChange,
   placeholder = "Search...",
@@ -21,15 +48,19 @@ export function SearchFilter({
   const [searchType, setSearchType] = useState<"name" | "phone">("name");
   const [inputValue, setInputValue] = useState("");
   const [displayValue, setDisplayValue] = useState("");
+  
+  // Use ref to store latest callback to avoid dependency issues
+  const onSearchChangeRef = useRef(onSearchChange);
+  useEffect(() => {
+    onSearchChangeRef.current = onSearchChange;
+  }, [onSearchChange]);
 
   // Sync with external value (e.g. when parent clears filters)
   useEffect(() => {
     if (externalValue === "" || externalValue === undefined) {
       // Parent reset - clear internal state
-      if (inputValue !== "" || displayValue !== "") {
-        setInputValue("");
-        setDisplayValue("");
-      }
+      setInputValue("");
+      setDisplayValue("");
     }
   }, [externalValue]);
 
@@ -92,25 +123,25 @@ export function SearchFilter({
     }
   };
 
-  const handleTypeChange = (newType: "name" | "phone") => {
+  const handleTypeChange = useCallback((newType: "name" | "phone") => {
     setSearchType(newType);
     setInputValue("");
     setDisplayValue("");
     // setSearchValue("");
-    onSearchChange("");
-  };
+    onSearchChangeRef.current("");
+  }, []);
 
-  const handleSearchClick = () => {
+  const handleSearchClick = useCallback(() => {
     const valueToSearch = searchType === "phone" ? inputValue : displayValue;
     // setSearchValue(valueToSearch);
-    onSearchChange(valueToSearch);
-  };
+    onSearchChangeRef.current(valueToSearch);
+  }, [searchType, inputValue, displayValue]);
 
-  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyPress = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       handleSearchClick();
     }
-  };
+  }, [handleSearchClick]);
 
   // Show search button if at least 3 characters typed (for name) or any digits (for phone)
   const showSearchButton = searchType === "phone" 
@@ -126,18 +157,10 @@ export function SearchFilter({
       <div className="relative group">
         {/* Search Type Selector */}
         <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center gap-1 z-10">
-          <Select
-            value={searchType}
-            onValueChange={(value) => handleTypeChange(value as "name" | "phone")}
-          >
-            <SelectTrigger className="w-16 h-8 text-xs bg-transparent border-none outline-none cursor-pointer text-muted-foreground hover:text-primary transition-colors p-0">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="name">Name</SelectItem>
-              <SelectItem value="phone">Phone</SelectItem>
-            </SelectContent>
-          </Select>
+          <SearchTypeSelect
+            searchType={searchType}
+            onTypeChange={handleTypeChange}
+          />
           <div className="w-px h-3 bg-border mx-1" />
           {searchType === "name" ? (
             <User className="w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
@@ -171,3 +194,12 @@ export function SearchFilter({
     </div>
   );
 }
+
+export default memo(SearchFilter, (prevProps, nextProps) => {
+  // Custom comparison that ignores onSearchChange callback since we use a ref
+  return (
+    prevProps.value === nextProps.value &&
+    prevProps.placeholder === nextProps.placeholder &&
+    prevProps.className === nextProps.className
+  );
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
   Shield,
@@ -133,72 +133,106 @@ export default function AgentDashboard() {
     hasPermission("dnc_activity", "view_own_activity");
 
   // Check if user has any permissions at all
+  // Stable refs so fetchDashboardData always reads current values without being in deps
+  const canViewDashboardRef = useRef(canViewDashboard);
+  const canViewAnalyticsRef = useRef(canViewAnalytics);
+  const canViewActivityRef = useRef(canViewActivity);
+  const currentPageRef = useRef(currentPage);
+  const searchQueryRef = useRef(searchQuery);
+  useEffect(() => { canViewDashboardRef.current = canViewDashboard; }, [canViewDashboard]);
+  useEffect(() => { canViewAnalyticsRef.current = canViewAnalytics; }, [canViewAnalytics]);
+  useEffect(() => { canViewActivityRef.current = canViewActivity; }, [canViewActivity]);
+  useEffect(() => { currentPageRef.current = currentPage; }, [currentPage]);
+  useEffect(() => { searchQueryRef.current = searchQuery; }, [searchQuery]);
+
+  // Access check — runs once permissions are ready
   useEffect(() => {
     if (permissionsLoading) return;
-
     const hasAnyPermission = Object.values(permissions || {}).some((modulePerms: any) =>
       Object.values(modulePerms || {}).some((perm) => perm === true)
     );
-
-    if (!hasAnyPermission) {
+    if (!hasAnyPermission || !canViewDashboard) {
       router.replace("/dnc/agent/no-access");
     }
-  }, [permissions, permissionsLoading, router]);
+  }, [permissionsLoading, router]);
 
-  // Require dashboard permission for the dashboard page
-  useEffect(() => {
-    if (permissionsLoading) return;
-    if (!canViewDashboard) {
-      router.replace("/dnc/agent/no-access");
-    }
-  }, [permissionsLoading, canViewDashboard, router]);
+  const fetchDashboardData = useCallback(async () => {
+    if (!canViewDashboardRef.current) return;
+    setLoading(true);
+    setStatsLoading(canViewAnalyticsRef.current);
+    setActivitiesLoading(canViewActivityRef.current);
+    setComplianceLoading(true);
 
-  // If activity permission is revoked, clear activity data immediately
-  useEffect(() => {
-    if (permissionsLoading) return;
-    if (!canViewActivity) {
-      setRecentActivities([]);
+    try {
+      const fetches: Promise<any>[] = [];
+
+      if (canViewAnalyticsRef.current) {
+        fetches.push(api.get(`/dnc/agent/dashboard/summary`));
+      } else {
+        fetches.push(Promise.resolve(null));
+      }
+
+      if (canViewActivityRef.current) {
+        fetches.push(
+          api.get(`/dnc/agent/recent-activity?page=${currentPageRef.current}&limit=10${
+            searchQueryRef.current ? `&search=${searchQueryRef.current}` : ""
+          }`)
+        );
+      } else {
+        fetches.push(Promise.resolve(null));
+      }
+
+      const [summaryRes, activitiesRes] = await Promise.all(fetches);
+
+      if (summaryRes?.data) {
+        setStats(summaryRes.data);
+      }
+      setStatsLoading(false);
+
+      if (activitiesRes?.data) {
+        setRecentActivities(activitiesRes.data.activities || []);
+        setTotalPages(activitiesRes.data.pagination?.totalPages || 1);
+      } else {
+        setRecentActivities([]);
+        setTotalPages(1);
+      }
       setActivitiesLoading(false);
+      setComplianceLoading(false);
+    } catch (error) {
+      console.error("Failed to fetch dashboard data:", error);
+      toast.error("Failed to load dashboard data");
+      setStatsLoading(false);
+      setActivitiesLoading(false);
+      setComplianceLoading(false);
+    } finally {
+      setLoading(false);
     }
-  }, [permissionsLoading, canViewActivity]);
+  }, []);
 
+  // Fetch on mount once permissions ready, and on pagination/search changes
   useEffect(() => {
     if (permissionsLoading) return;
     if (!canViewDashboard) return;
 
-    // checkTermsAcceptance();
     fetchDashboardData();
 
-    // Get user name from local storage
     const userData = localStorage.getItem("user");
     if (userData) {
       try {
         const user = JSON.parse(userData);
-        const name = user.first_name || user.agent_name || user.name || "Agent";
-        setUserName(name);
-      } catch (error) {
-        console.error("Error parsing user data:", error);
-      }
+        setUserName(user.first_name || user.agent_name || user.name || "Agent");
+      } catch {}
     }
-  }, [permissionsLoading, canViewDashboard, canViewAnalytics, canViewActivity, currentPage, searchQuery]);
+  }, [permissionsLoading, canViewDashboard, currentPage, searchQuery, fetchDashboardData]);
 
-  // Reset current page when search query changes
-  useEffect(() => {
-    if (searchQuery !== "") {
-      setCurrentPage(1);
-    }
-  }, [searchQuery]);
-
-  const handleSearch = () => {
+  const handleSearch = useCallback(() => {
     setCurrentPage(1);
-    fetchDashboardData();
-  };
+  }, []);
 
-  const handleClearSearch = () => {
+  const handleClearSearch = useCallback(() => {
     setSearchQuery("");
     setCurrentPage(1);
-    fetchDashboardData();
-  };
+  }, []);
 
   const handleSearchKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
@@ -239,58 +273,6 @@ export default function AgentDashboard() {
     }
   };
 
-  const fetchDashboardData = async () => {
-    setLoading(true);
-    setStatsLoading(canViewAnalytics);
-    setActivitiesLoading(canViewActivity);
-    setComplianceLoading(true);
-
-    try {
-      if (canViewAnalytics) {
-        // Fetch dashboard summary
-        const summaryResponse = await api.get(`/dnc/agent/dashboard/summary`);
-        if (summaryResponse.data) {
-          setStats(summaryResponse.data);
-        }
-        setStatsLoading(false);
-      } else {
-        setStatsLoading(false);
-      }
-
-      if (canViewActivity) {
-        // Fetch recent activities
-        const activitiesResponse = await api.get(
-          `/dnc/agent/recent-activity?page=${currentPage}&limit=10${searchQuery ? `&search=${searchQuery}` : ""}`
-        );
-        if (activitiesResponse.data) {
-          setRecentActivities(activitiesResponse.data.activities || []);
-          if (activitiesResponse.data.pagination) {
-            setTotalPages(activitiesResponse.data.pagination.totalPages || 1);
-          }
-        }
-        setActivitiesLoading(false);
-      } else {
-        setRecentActivities([]);
-        setTotalPages(1);
-        setActivitiesLoading(false);
-      }
-
-      // Fetch compliance banner
-      // const complianceResponse = await api.get(`/dnc/agent/compliance-banner`);
-      // if (complianceResponse.data) {
-      //   setComplianceBanner(complianceResponse.data);
-      // }
-      setComplianceLoading(false);
-    } catch (error) {
-      console.error("Failed to fetch dashboard data:", error);
-      toast.error("Failed to load dashboard data");
-      setStatsLoading(false);
-      setActivitiesLoading(false);
-      setComplianceLoading(false);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleCardClick = (cardType: string) => {
     switch (cardType) {
