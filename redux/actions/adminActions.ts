@@ -421,7 +421,7 @@ export const exportActivityLogs =
       const response = await api.get(url);
 
       if (response.success && response.data) {
-        const logs = response.data.logs || response.data || [];
+        const logs = response.data.activities || response.data || [];
 
         // Generate CSV with same columns as table
         const headers = ["Time", "User", "Email", "Activity", "Module", "Status", "Type"];
