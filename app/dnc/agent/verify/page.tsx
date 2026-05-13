@@ -43,6 +43,7 @@ interface VerificationResult {
   in_national_dnc: boolean;
   isAreaCodeSupported?: boolean;
   is_this_number_added_by_me?: boolean;
+  hasPendingDeactivationRequest?: boolean;
   checked_at?: string;
   entry?: {
     id: string;
@@ -511,6 +512,7 @@ function VerifyPage() {
               in_national_dnc: response.data.isInNationalDnc || false,
               isAreaCodeSupported: response.data.isAreaCodeSupported ?? (response.data.areaCodeSupported || false),
               is_this_number_added_by_me: response.data.is_this_number_added_by_me || false,
+              hasPendingDeactivationRequest: response.data.hasPendingDeactivationRequest || false,
               checked_at: new Date().toISOString(),
               entry: response.data.internalDncEntry || null,
               nationalDncInfo: response.data.nationalDncInfo || null,
@@ -523,6 +525,7 @@ function VerifyPage() {
               in_national_dnc: false,
               isAreaCodeSupported: false,
               is_this_number_added_by_me: false,
+              hasPendingDeactivationRequest: false,
               checked_at: new Date().toISOString(),
               entry: null,
               nationalDncInfo: null,
@@ -617,6 +620,7 @@ function VerifyPage() {
             in_national_dnc: verifyResponse.data.isInNationalDnc || false,
             isAreaCodeSupported: verifyResponse.data.isAreaCodeSupported ?? (verifyResponse.data.areaCodeSupported || false),
             is_this_number_added_by_me: verifyResponse.data.is_this_number_added_by_me || false,
+            hasPendingDeactivationRequest: verifyResponse.data.hasPendingDeactivationRequest || false,
             checked_at: new Date().toISOString(),
             entry: verifyResponse.data.internalDncEntry || null,
             nationalDncInfo: verifyResponse.data.nationalDncInfo || null,
@@ -651,7 +655,7 @@ function VerifyPage() {
     setRemovalRequestOpen(true);
   };
 
-  const handleDelete = (phoneNumber: string, entry?: any) => {
+  const handleDelete = (phoneNumber: string, entry?: any, hasPendingDeactivationRequest?: boolean) => {
     if (!hasPermission("dnc_entries", "deactivate")) {
       toast.error("You don't have permission to delete entries.");
       return;
@@ -659,6 +663,11 @@ function VerifyPage() {
 
     if (!entry?.id) {
       toast.error("Entry ID not found.");
+      return;
+    }
+
+    if (hasPendingDeactivationRequest) {
+      toast.error("Delete request is pending at admin side for this number");
       return;
     }
 
@@ -686,7 +695,7 @@ function VerifyPage() {
         
         // Re-verify the number to update results
         const verifyResponse = await api.get(`/dnc/check/${phoneNumber}`);
-        
+
         if (verifyResponse.data) {
           const updatedResult: VerificationResult = {
             phone_number: phoneNumber,
@@ -704,6 +713,7 @@ function VerifyPage() {
             in_national_dnc: verifyResponse.data.isInNationalDnc || false,
             isAreaCodeSupported: verifyResponse.data.isAreaCodeSupported ?? (verifyResponse.data.areaCodeSupported || false),
             is_this_number_added_by_me: verifyResponse.data.is_this_number_added_by_me || false,
+            hasPendingDeactivationRequest: verifyResponse.data.hasPendingDeactivationRequest || false,
             checked_at: new Date().toISOString(),
             entry: verifyResponse.data.internalDncEntry || null,
             nationalDncInfo: verifyResponse.data.nationalDncInfo || null,
@@ -777,6 +787,7 @@ function VerifyPage() {
             in_national_dnc: verifyResponse.data.isInNationalDnc || false,
             isAreaCodeSupported: verifyResponse.data.isAreaCodeSupported ?? (verifyResponse.data.areaCodeSupported || false),
             is_this_number_added_by_me: verifyResponse.data.is_this_number_added_by_me || false,
+            hasPendingDeactivationRequest: verifyResponse.data.hasPendingDeactivationRequest || false,
             checked_at: new Date().toISOString(),
             entry: verifyResponse.data.internalDncEntry || null,
             nationalDncInfo: verifyResponse.data.nationalDncInfo || null,
@@ -1572,27 +1583,40 @@ function VerifyPage() {
                                         {result.is_this_number_added_by_me ? "Delete Entry" : "Removal Request"}
                                       </div>
                                       <div className="text-xs text-orange-700 truncate">
-                                        {result.is_this_number_added_by_me 
-                                          ? "Remove this number from Internal DNC registry." 
+                                        {result.hasPendingDeactivationRequest
+                                          ? "Delete request is pending at admin side for this number"
+                                          : result.is_this_number_added_by_me
+                                          ? "Remove this number from Internal DNC registry."
                                           : "Request removal from Internal DNC registry."}
                                       </div>
                                     </div>
-                                    <Button
-                                      onClick={() =>
-                                        result.is_this_number_added_by_me
-                                          ? handleDelete(result.phone_number, result.entry)
-                                          : handleRemovalRequest(result.phone_number, result.entry)
-                                      }
-                                      size="sm"
-                                      className={`h-8 px-3 gap-2 ${
-                                        result.is_this_number_added_by_me
-                                          ? "bg-red-600 hover:bg-red-700"
-                                          : "bg-orange-600 hover:bg-orange-700"
-                                      } text-white shadow-sm`}
-                                    >
-                                      <X className="h-3 w-3" />
-                                      {result.is_this_number_added_by_me ? "Delete" : "Request Removal"}
-                                    </Button>
+                                    {result.hasPendingDeactivationRequest ? (
+                                      <Button
+                                        size="sm"
+                                        disabled
+                                        className="h-8 px-3 gap-2 bg-gray-400 text-gray-700 cursor-not-allowed shadow-sm"
+                                      >
+                                        <AlertCircle className="h-3 w-3" />
+                                        Pending
+                                      </Button>
+                                    ) : (
+                                      <Button
+                                        onClick={() =>
+                                          result.is_this_number_added_by_me
+                                            ? handleDelete(result.phone_number, result.entry, result.hasPendingDeactivationRequest)
+                                            : handleRemovalRequest(result.phone_number, result.entry)
+                                        }
+                                        size="sm"
+                                        className={`h-8 px-3 gap-2 ${
+                                          result.is_this_number_added_by_me
+                                            ? "bg-red-600 hover:bg-red-700"
+                                            : "bg-orange-600 hover:bg-orange-700"
+                                        } text-white shadow-sm`}
+                                      >
+                                        <X className="h-3 w-3" />
+                                        {result.is_this_number_added_by_me ? "Delete" : "Request Removal"}
+                                      </Button>
+                                    )}
                                   </div>
                                 )}
                               </div>
