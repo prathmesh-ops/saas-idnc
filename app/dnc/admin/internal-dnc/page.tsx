@@ -725,7 +725,7 @@ function InternalDNCPage() {
       setSelectedEntryForDeactivation(null);
     } catch (error: any) {
       console.error("Failed to submit deactivation request:", error);
-      toast.error(error.message || "Failed to submit deactivation request");
+      toast.error(error?.response?.data?.message || error.message || "Failed to submit deactivation request");
     } finally {
       setSubmittingDeactivationRequest(false);
     }

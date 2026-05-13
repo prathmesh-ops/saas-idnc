@@ -431,7 +431,7 @@ function MyEntriesPage() {
   const handleDelete = async () => {
     if (!deleteId) return;
 
-    if (!hasPermission("dnc_entries", "delete")) {
+    if (!hasPermission("dnc_entries", "deactivate")) {
       toast.error("You don't have permission to delete entries.");
       setDeleteId(null);
       return;
@@ -1181,7 +1181,7 @@ function MyEntriesPage() {
             totalPages={totalPages}
             canViewAll={canViewAllEntries}
             canUpdate={hasPermission("dnc_entries", "update")}
-            canDelete={hasPermission("dnc_entries", "delete")}
+            canDelete={hasPermission("dnc_entries", "deactivate")}
             canViewOwn={hasPermission("dnc_entries", "view_own_only")}
             onViewEntry={setViewEntry}
             onEditEntry={handleEditClick}
