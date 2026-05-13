@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react';
 import permissionService from '@/services/permissionService';
 import { UserPermissions } from '@/types/permissions';
 
@@ -86,21 +86,30 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
     fetchPermissions(hasCachedPermissions());
   }, []);
 
-  const hasPermission = (module: string, action: string): boolean => {
+  const hasPermission = useCallback((module: string, action: string): boolean => {
     return permissionService.hasPermission(permissions, module, action);
-  };
+  }, [permissions]);
 
-  const hasAnyPermission = (module: string, actions: string[]): boolean => {
+  const hasAnyPermission = useCallback((module: string, actions: string[]): boolean => {
     return permissionService.hasAnyPermission(permissions, module, actions);
-  };
+  }, [permissions]);
 
-  const hasAllPermissions = (module: string, actions: string[]): boolean => {
+  const hasAllPermissions = useCallback((module: string, actions: string[]): boolean => {
     return permissionService.hasAllPermissions(permissions, module, actions);
-  };
+  }, [permissions]);
 
-  const refreshPermissions = async () => {
+  const refreshPermissions = useCallback(async () => {
     await fetchPermissions();
-  };
+  }, []);
+
+  const contextValue = useMemo(() => ({
+    permissions,
+    loading,
+    hasPermission,
+    hasAnyPermission,
+    hasAllPermissions,
+    refreshPermissions,
+  }), [permissions, loading, hasPermission, hasAnyPermission, hasAllPermissions, refreshPermissions]);
 
   // Listen for permission changes from other tabs and login events
   useEffect(() => {
@@ -142,16 +151,7 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
   }, []);
 
   return (
-    <PermissionContext.Provider
-      value={{
-        permissions,
-        loading,
-        hasPermission,
-        hasAnyPermission,
-        hasAllPermissions,
-        refreshPermissions,
-      }}
-    >
+    <PermissionContext.Provider value={contextValue}>
       {children}
     </PermissionContext.Provider>
   );
