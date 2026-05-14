@@ -1,29 +1,34 @@
 "use client";
 
 import { NotificationHandler } from "@/components/NotificationHandler";
-import { ReactNode, useState, useLayoutEffect } from "react";
+import { ReactNode, useState, useLayoutEffect, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AgentLayout as AgentShell } from "@/components/agent/AgentLayout";
+import { DashboardSkeleton } from "@/components/ui/skeleton-loader";
 
 const routeConfig: Record<string, { title: string; activeView: string }> = {
-  "/dnc/agent/dashboard": { title: "Dashboard", activeView: "dashboard" },
+  "/dnc/agent/dashboard": { title: "Agent Dashboard", activeView: "dashboard" },
+  "/dnc/agent/add-entry": { title: "Add Entry", activeView: "add-entry" },
   "/dnc/agent/verify": { title: "Verify Numbers", activeView: "verify" },
   "/dnc/agent/my-entries": { title: "My Entries", activeView: "my-entries" },
-  "/dnc/agent/add-entry": { title: "Add Entry", activeView: "add" },
-  "/dnc/agent/deactivation-requests": { title: "My Deactivation Requests", activeView: "deactivation-requests" },
   "/dnc/agent/profile": { title: "My Profile", activeView: "profile" },
-  "/dnc/agent/settings": { title: "Settings", activeView: "settings" },
 };
 
 function getRouteConfig(pathname: string) {
   if (routeConfig[pathname]) return routeConfig[pathname];
-  return { title: "Agent Portal", activeView: "dashboard" };
+  return { title: "Agent Dashboard", activeView: "dashboard" };
 }
 
-export default function AgentLayoutWrapper({ children }: { children: ReactNode }) {
+export default function AgentLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [authReady, setAuthReady] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  // Defer usePathname usage to avoid SSR context issues
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useLayoutEffect(() => {
     const token = localStorage.getItem("access_token");
@@ -31,50 +36,34 @@ export default function AgentLayoutWrapper({ children }: { children: ReactNode }
 
     if (!token || !userStr) {
       router.replace("/dnc/login");
-      return;
-    }
-
-    try {
+    } else {
       const user = JSON.parse(userStr);
-      const role = user?.role_code || user?.role_name || "";
-      if (role !== "agent") {
+      const isAgent = user.role_code === 'agent';
+      
+      if (!isAgent) {
         router.replace("/dnc/admin/dashboard");
-        return;
+      } else {
+        setAuthReady(true);
       }
-      setAuthReady(true);
-    } catch {
-      router.replace("/dnc/login");
     }
   }, [router]);
 
-  // Block ALL children from rendering until auth confirmed
-  if (!authReady) {
+  if (!authReady || !mounted) {
     return (
-      <div className="h-screen flex items-center justify-center bg-slate-100">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-[#1F56A3] border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-gray-500 font-medium">Loading...</p>
-        </div>
+      <div className="min-h-screen bg-slate-50 dark:bg-gray-900">
+        <DashboardSkeleton />
       </div>
     );
   }
 
-  // Pages that should NOT use the agent shell
-  if (pathname.includes("/no-access") || pathname.includes("/terms-acceptance")) {
-    return (
-      <NotificationHandler>
-        {children}
-      </NotificationHandler>
-    );
-  }
-
-  const { title, activeView } = getRouteConfig(pathname);
+  const config = getRouteConfig(pathname);
 
   return (
-    <NotificationHandler>
-      <AgentShell title={title} activeView={activeView}>
+    <>
+      <NotificationHandler children={null} />
+      <AgentShell title={config.title} activeView={config.activeView}>
         {children}
       </AgentShell>
-    </NotificationHandler>
+    </>
   );
 }

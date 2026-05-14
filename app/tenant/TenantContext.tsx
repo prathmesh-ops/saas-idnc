@@ -41,9 +41,14 @@ export function useTenant() {
   return context;
 }
 
-function TenantProviderInternal({ children }: { children: React.ReactNode }) {
-  const [tenant, setTenant] = useState<TenantData | null>(null);
-  const [loading, setLoading] = useState(true);
+interface TenantProviderProps {
+  children: React.ReactNode;
+  initialTenant?: TenantData | null;
+}
+
+function TenantProviderInternal({ children, initialTenant }: TenantProviderProps) {
+  const [tenant, setTenant] = useState<TenantData | null>(initialTenant || null);
+  const [loading, setLoading] = useState(!initialTenant);
   const [error, setError] = useState<string | null>(null);
 
   const fetchTenant = useCallback(async () => {
@@ -61,14 +66,14 @@ function TenantProviderInternal({ children }: { children: React.ReactNode }) {
         throw new Error("No tenant_id found in cookies");
       }
 
-      // Check cache first (5 minute cache)
+      // Check localStorage first (24 hour cache)
       const cacheKey = `tenant_data_${tenantId}`;
-      const cached = sessionStorage.getItem(cacheKey);
+      const cached = localStorage.getItem(cacheKey);
       if (cached) {
         const { data, timestamp } = JSON.parse(cached);
         const cacheAge = Date.now() - timestamp;
-        // Use cached data if less than 5 minutes old
-        if (cacheAge < 5 * 60 * 1000) {
+        // Use cached data if less than 24 hours old
+        if (cacheAge < 24 * 60 * 60 * 1000) {
           setTenant(data);
           applyTheme(data.theme);
           setLoading(false);
@@ -86,8 +91,8 @@ function TenantProviderInternal({ children }: { children: React.ReactNode }) {
       const data: TenantData = await response.json();
       setTenant(data);
 
-      // Cache the data
-      sessionStorage.setItem(cacheKey, JSON.stringify({
+      // Cache the data in localStorage for 24 hours
+      localStorage.setItem(cacheKey, JSON.stringify({
         data,
         timestamp: Date.now()
       }));
@@ -102,8 +107,20 @@ function TenantProviderInternal({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    fetchTenant();
-  }, [fetchTenant]);
+    // If initial tenant data is provided, use it and skip fetch
+    if (initialTenant) {
+      applyTheme(initialTenant.theme);
+      setLoading(false);
+      return;
+    }
+    
+    // Defer tenant fetch to not block initial render
+    const fetchTimeout = setTimeout(() => {
+      fetchTenant();
+    }, 100); // Small delay to allow initial paint
+
+    return () => clearTimeout(fetchTimeout);
+  }, [initialTenant, fetchTenant]);
 
   const refetchTenant = useCallback(async () => {
     await fetchTenant();

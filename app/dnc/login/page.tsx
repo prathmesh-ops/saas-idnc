@@ -30,23 +30,15 @@ export default function LoginPage() {
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
 
-  // Prefetch all possible post-login destinations for instant navigation
+  // Defer prefetching to not block initial render
   useEffect(() => {
-    // Admin routes
-    router.prefetch("/dnc/admin/dashboard");
-    router.prefetch("/dnc/admin/agents");
-    router.prefetch("/dnc/admin/internal-dnc");
-    router.prefetch("/dnc/admin/activity");
-    router.prefetch("/dnc/admin/fed-dnc");
-    // Agent routes
-    router.prefetch("/dnc/agent/dashboard");
-    router.prefetch("/dnc/agent/verify");
-    router.prefetch("/dnc/agent/my-entries");
-    router.prefetch("/dnc/agent/add-entry");
-    // Compliance / other flows
-    router.prefetch("/dnc/agent/terms-acceptance");
-    router.prefetch("/dnc/forgot-password");
-    router.prefetch("/dnc/signup");
+    const prefetchTimeout = setTimeout(() => {
+      // Prefetch only the most likely routes after initial render
+      router.prefetch("/dnc/forgot-password");
+      router.prefetch("/dnc/signup");
+    }, 3000); // Defer by 3 seconds to allow initial paint
+
+    return () => clearTimeout(prefetchTimeout);
   }, [router]);
 
   // WestUSA Brand Colors

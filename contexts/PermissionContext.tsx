@@ -36,13 +36,13 @@ function hasCachedPermissions(): boolean {
 
 export function PermissionProvider({ children }: PermissionProviderProps) {
   const [permissions, setPermissions] = useState<UserPermissions>(getInitialPermissions);
-  // loading=false if cache exists — sidebar renders immediately with stale data
-  const [loading, setLoading] = useState(() => !hasCachedPermissions());
+  // Always start with loading=false for instant render - use cached data initially
+  const [loading, setLoading] = useState(false);
 
   const fetchPermissions = async (background = false) => {
     try {
-      // Only show loading spinner when there is NO cached data
-      if (!background) setLoading(true);
+      // Never show loading spinner - use cached data for instant render
+      if (!background) setLoading(false);
 
       // Check if user is logged in
       const token = localStorage.getItem('access_token');
@@ -82,8 +82,8 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
   };
 
   useEffect(() => {
-    // If we have cached permissions render immediately, refresh in background
-    fetchPermissions(hasCachedPermissions());
+    // Always fetch in background - never block render
+    fetchPermissions(true);
   }, []);
 
   const hasPermission = useCallback((module: string, action: string): boolean => {

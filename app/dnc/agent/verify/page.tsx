@@ -66,6 +66,13 @@ interface VerificationResult {
 }
 
 function VerifyPage() {
+  const [mounted, setMounted] = useState(false);
+
+  // Defer useSearchParams usage to avoid SSR context issues
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   // Enforce compliance check - redirect if pending compliances
   useComplianceGuard();
 
@@ -112,6 +119,11 @@ function VerifyPage() {
   } | null>(null);
   const [subdomain, setSubdomain] = useState<string>("dnc");
 
+  // Don't render until mounted to avoid SSR issues
+  if (!mounted) {
+    return null;
+  }
+
   // Extract subdomain from hostname
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -131,18 +143,21 @@ function VerifyPage() {
   }, [searchParams]);
 
   useEffect(() => {
-    if (permissionsLoading) return;
+    // Defer permission check to allow initial paint
+    const checkTimeout = setTimeout(() => {
+      if (!canVerify) {
+        router.replace("/dnc/agent/no-access");
+        return;
+      }
 
-    if (!canVerify) {
-      router.replace("/dnc/agent/no-access");
-      return;
-    }
+      const mode = searchParams.get("mode");
+      if (mode === "bulk" && !canBulkVerify) {
+        router.replace("/dnc/agent/no-access");
+      }
+    }, 100); // Small delay to allow initial paint
 
-    const mode = searchParams.get("mode");
-    if (mode === "bulk" && !canBulkVerify) {
-      router.replace("/dnc/agent/no-access");
-    }
-  }, [canBulkVerify, canVerify, permissionsLoading, router, searchParams]);
+    return () => clearTimeout(checkTimeout);
+  }, [canBulkVerify, canVerify, router, searchParams]);
 
   // Generate JSON-LD schemas
   const verificationSchemas = generateVerificationPageSchema(subdomain);

@@ -79,6 +79,17 @@ interface Agent {
 function AgentManagementPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [mounted, setMounted] = useState(false);
+
+  // // Defer useSearchParams usage to avoid SSR context issues
+  // useEffect(() => {
+  //   setMounted(true);
+  // }, []);
+
+  // if (!mounted) {
+  //   return null; // Don't render until mounted to avoid SSR issues
+  // }
+
   const { tenant } = useTenant();
   const [agents, setAgents] = useState<Agent[]>([]);
   const [loading, setLoading] = useState(true);

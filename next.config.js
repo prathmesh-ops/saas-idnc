@@ -12,6 +12,15 @@ const nextConfig = withBundleAnalyzer({
   // Performance optimizations
   experimental: {
     optimizePackageImports: ['lucide-react', 'react-toastify'],
+    // Enable turbopack for faster builds (Next.js 14+)
+    turbo: {
+      rules: {
+        '*.svg': {
+          loaders: ['@svgr/webpack'],
+          as: '*.js',
+        },
+      },
+    },
   },
   images: {
     remotePatterns: [
@@ -32,6 +41,8 @@ const nextConfig = withBundleAnalyzer({
         hostname: '**.s3.amazonaws.com',
       },
     ],
+    formats: ['image/avif', 'image/webp'],
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
   },
   async headers() {
     return [
@@ -45,6 +56,19 @@ const nextConfig = withBundleAnalyzer({
           {
             key: 'Cache-Control',
             value: 'no-cache, no-store, must-revalidate',
+          },
+        ],
+      },
+      {
+        source: '/:path*',
+        headers: [
+          {
+            key: 'X-DNS-Prefetch-Control',
+            value: 'on'
+          },
+          {
+            key: 'X-Frame-Options',
+            value: 'SAMEORIGIN'
           },
         ],
       },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { 
@@ -24,6 +24,16 @@ interface AdminSidebarWithPermissionsProps {
 export function AdminSidebarWithPermissions({ activeView }: AdminSidebarWithPermissionsProps) {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  // Defer usePathname usage to avoid SSR context issues
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return null; // Don't render until mounted to avoid SSR issues
+  }
 
   const isActive = (path: string) => pathname === path;
 
@@ -42,6 +52,7 @@ export function AdminSidebarWithPermissions({ activeView }: AdminSidebarWithPerm
           {/* Dashboard - Always visible */}
           <Link
             href="/dnc/admin/dashboard"
+            prefetch={true}
             className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
               isActive('/dnc/admin/dashboard')
                 ? 'bg-white/20'
@@ -67,6 +78,7 @@ export function AdminSidebarWithPermissions({ activeView }: AdminSidebarWithPerm
               <PermissionGate module="dnc_entries" action="view_all">
                 <Link
                   href="/dnc/admin/internal-dnc"
+                  prefetch={true}
                   className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
                     isActive('/dnc/admin/internal-dnc')
                       ? 'bg-white/20'
@@ -81,6 +93,7 @@ export function AdminSidebarWithPermissions({ activeView }: AdminSidebarWithPerm
               <PermissionGate module="dnc_entries" action="bulk_import">
                 <Link
                   href="/dnc/admin/bulk-import"
+                  prefetch={true}
                   className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
                     isActive('/dnc/admin/bulk-import')
                       ? 'bg-white/20'
@@ -95,6 +108,7 @@ export function AdminSidebarWithPermissions({ activeView }: AdminSidebarWithPerm
               <PermissionGate module="dnc_entries" action="export">
                 <Link
                   href="/dnc/admin/export-entries"
+                  prefetch={true}
                   className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
                     isActive('/dnc/admin/export-entries')
                       ? 'bg-white/20'
@@ -123,6 +137,7 @@ export function AdminSidebarWithPermissions({ activeView }: AdminSidebarWithPerm
               <PermissionGate module="dnc_agents" action="read">
                 <Link
                   href="/dnc/admin/agents"
+                  prefetch={true}
                   className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
                     isActive('/dnc/admin/agents')
                       ? 'bg-white/20'
@@ -137,6 +152,7 @@ export function AdminSidebarWithPermissions({ activeView }: AdminSidebarWithPerm
               <PermissionGate module="dnc_agents" action="create">
                 <Link
                   href="/dnc/admin/agents/create"
+                  prefetch={true}
                   className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
                     isActive('/dnc/admin/agents/create')
                       ? 'bg-white/20'
@@ -151,6 +167,7 @@ export function AdminSidebarWithPermissions({ activeView }: AdminSidebarWithPerm
               <PermissionGate module="dnc_agents" action="bulk_import">
                 <Link
                   href="/dnc/admin/agents/bulk-import"
+                  prefetch={true}
                   className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
                     isActive('/dnc/admin/agents/bulk-import')
                       ? 'bg-white/20'
@@ -179,6 +196,7 @@ export function AdminSidebarWithPermissions({ activeView }: AdminSidebarWithPerm
               <PermissionGate module="dnc_compliance" action="manage_terms">
                 <Link
                   href="/dnc/admin/compliance-terms"
+                  prefetch={true}
                   className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
                     isActive('/dnc/admin/compliance-terms')
                       ? 'bg-white/20'
@@ -193,6 +211,7 @@ export function AdminSidebarWithPermissions({ activeView }: AdminSidebarWithPerm
               <PermissionGate module="dnc_compliance" action="view_audit_logs">
                 <Link
                   href="/dnc/admin/audit-logs"
+                  prefetch={true}
                   className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
                     isActive('/dnc/admin/audit-logs')
                       ? 'bg-white/20'
@@ -217,6 +236,7 @@ export function AdminSidebarWithPermissions({ activeView }: AdminSidebarWithPerm
               
               <Link
                 href="/dnc/admin/activity"
+                prefetch={true}
                 className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
                   isActive('/dnc/admin/activity')
                     ? 'bg-white/20'
@@ -240,6 +260,7 @@ export function AdminSidebarWithPermissions({ activeView }: AdminSidebarWithPerm
               
               <Link
                 href="/dnc/admin/settings"
+                prefetch={true}
                 className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
                   isActive('/dnc/admin/settings')
                     ? 'bg-white/20'

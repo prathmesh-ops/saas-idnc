@@ -130,6 +130,7 @@ export function AgentSidebar({
               <Link
                 key={item.id}
                 href={item.href}
+                prefetch={true}
                 onClick={() => {
                   if (onViewChange) onViewChange(item.id);
                   if (isMobile && onCloseMobile) onCloseMobile();

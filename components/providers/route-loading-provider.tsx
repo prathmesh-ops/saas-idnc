@@ -8,8 +8,15 @@ export function RouteLoadingProvider({ children }: { children: React.ReactNode }
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [loading, setLoading] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  // Defer usePathname usage to avoid SSR context issues
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
+    if (!mounted) return;
     // Show loader on route change
     setLoading(true);
 
@@ -19,7 +26,9 @@ export function RouteLoadingProvider({ children }: { children: React.ReactNode }
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [pathname, searchParams]);
+  }, [pathname, searchParams, mounted]);
+
+  if (!mounted) return null;
 
   return (
     <>
