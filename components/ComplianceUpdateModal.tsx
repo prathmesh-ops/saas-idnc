@@ -130,9 +130,8 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
         localStorage.removeItem('compliance_popup_suppressed');
         closeModal();
       }
-      closeModal();
     }
-  }, [isOpen]);
+  }, [isOpen, onClose, setShowComplianceModal]);
 
   if (!isOpen) {
     return null;

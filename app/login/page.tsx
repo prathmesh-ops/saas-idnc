@@ -159,7 +159,7 @@ export default function LoginPage() {
       }
 
       toast.success("Login successful");
-      if (user.role_code === "super_admin") {
+      if (user.role_code === "super_admin" || user.role_code==="organization_subadmin") {
         router.push("/admin/dashboard");
       } else if (user.organization_id) {
         router.push("/dnc/dashboard");

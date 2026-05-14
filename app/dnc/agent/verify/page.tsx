@@ -68,16 +68,8 @@ interface VerificationResult {
 function VerifyPage() {
   const [mounted, setMounted] = useState(false);
 
-  // Defer useSearchParams usage to avoid SSR context issues
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Enforce compliance check - redirect if pending compliances
-  useComplianceGuard();
-
-  const searchParams = useSearchParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { hasPermission, loading: permissionsLoading } = usePermissions();
 
   const canVerify = hasPermission("dnc_verification", "verify");
@@ -119,30 +111,39 @@ function VerifyPage() {
   } | null>(null);
   const [subdomain, setSubdomain] = useState<string>("dnc");
 
-  // Don't render until mounted to avoid SSR issues
-  if (!mounted) {
-    return null;
-  }
+  // Defer useSearchParams usage to avoid SSR context issues
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Enforce compliance check - redirect if pending compliances
+  useComplianceGuard();
 
   // Extract subdomain from hostname
   useEffect(() => {
+    if (!mounted) return;
+    
     if (typeof window !== "undefined") {
       const host = window.location.hostname;
       const sub = host.split(".")[0] || "dnc";
       setSubdomain(sub);
     }
-  }, []);
+  }, [mounted]);
 
   // Handle URL parameter for pre-filled phone number
   useEffect(() => {
+    if (!mounted) return;
+    
     const numberParam = searchParams.get("number");
     if (numberParam) {
       setPhoneNumbers([numberParam]);
       setPhoneErrors([""]);
     }
-  }, [searchParams]);
+  }, [searchParams, mounted]);
 
   useEffect(() => {
+    if (!mounted) return;
+    
     // Defer permission check to allow initial paint
     const checkTimeout = setTimeout(() => {
       if (!canVerify) {
@@ -157,12 +158,12 @@ function VerifyPage() {
     }, 100); // Small delay to allow initial paint
 
     return () => clearTimeout(checkTimeout);
-  }, [canBulkVerify, canVerify, router, searchParams]);
+  }, [canBulkVerify, canVerify, router, searchParams, mounted]);
 
   // Generate JSON-LD schemas
   const verificationSchemas = generateVerificationPageSchema(subdomain);
 
-  // useCallback wrappers for common event handlers
+  // useCallback wrappers for common event handlers (must be called before early return)
   const handleToggleBulkUpload = useCallback(() => {
     setShowBulkUpload(true);
   }, []);
@@ -190,6 +191,120 @@ function VerifyPage() {
   const handleCloseAddToIdnc = useCallback(() => {
     setShowAddToIdnc(false);
   }, []);
+
+  // Don't render until mounted to avoid SSR issues
+  if (!mounted) {
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-gray-900">
+        <div className="flex items-center justify-center h-screen">
+          <div className="w-10 h-10 border-4 border-[#1F56A3] border-t-transparent rounded-full animate-spin" />
+        </div>
+      </div>
+    );
+  }
+
+  // Regular event handlers (not hooks) - can be after early return
+  const handleDrag = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFileSelect(e.dataTransfer.files[0]);
+    }
+  };
+
+  const handleFileSelect = async (file: File) => {
+    if (file.type !== "text/csv" && !file.name.endsWith(".csv")) {
+      toast.error("Please upload a CSV file");
+      return;
+    }
+    setCsvFile(file);
+
+    // Parse CSV immediately
+    try {
+      const text = await file.text();
+      const lines = text.split("\n").filter((line) => line.trim());
+      const rawNumbers = lines
+        .slice(1)
+        .map((line) => line.split(",")[0].trim())
+        .filter(Boolean);
+
+      if (rawNumbers.length === 0) {
+        throw new Error("No valid phone numbers found in CSV");
+      }
+
+      // Bug #5, #6, #7: Validate and filter phone numbers during bulk upload
+      const validatedNumbers: string[] = [];
+      const invalidNumbers: string[] = [];
+      const duplicates: string[] = [];
+      const seenNumbers = new Set<string>();
+
+      rawNumbers.forEach((num) => {
+        // Remove all non-digit characters for validation
+        const digitsOnly = num.replace(/\D/g, "");
+
+        // Bug #5: Check for non-numeric characters (original had letters)
+        if (!/^[\d\s\-().+]+$/.test(num) && digitsOnly.length === 0) {
+          invalidNumbers.push(num);
+          return;
+        }
+
+        // Bug #7: Check for phone number length (must be exactly 10 digits)
+        if (digitsOnly.length !== 10) {
+          invalidNumbers.push(num);
+          return;
+        }
+
+        // Bug #6: Check for duplicates
+        if (seenNumbers.has(digitsOnly)) {
+          duplicates.push(num);
+          return;
+        }
+
+        seenNumbers.add(digitsOnly);
+        validatedNumbers.push(formatPhoneNumber(num));
+      });
+
+      // Show validation messages
+      if (invalidNumbers.length > 0) {
+        toast.warning(
+          `Invalid Phone Numbers Length. Maximum 10 Digit Is Allowed. ${invalidNumbers.length} invalid phone number(s) removed`
+        );
+      }
+      if (duplicates.length > 0) {
+        toast.warning(
+          `Duplicate entries were skipped. ${duplicates.length} duplicate phone number(s) removed`
+        );
+      }
+
+      if (validatedNumbers.length === 0) {
+        throw new Error("No valid phone numbers found in uploaded file");
+      }
+
+      // Validate row limit (Issue #10)
+      if (validatedNumbers.length > 5000) {
+        throw new Error(
+          "File exceeds maximum limit of 5000 rows. Please split your file and try again."
+        );
+      }
+
+      setParsedNumbers(validatedNumbers);
+      toast.success(`Parsed ${validatedNumbers.length} valid phone numbers`);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to parse CSV");
+      setCsvFile(null);
+    }
+  };
 
   const addPhoneNumber = () => {
     setPhoneNumbers([...phoneNumbers, ""]);
@@ -320,108 +435,6 @@ function VerifyPage() {
     setConfirmationTerms(false);
     setShowConfirmationModal(true);
     return;
-  };
-
-  const handleDrag = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.type === "dragenter" || e.type === "dragover") {
-      setDragActive(true);
-    } else if (e.type === "dragleave") {
-      setDragActive(false);
-    }
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      handleFileSelect(e.dataTransfer.files[0]);
-    }
-  };
-
-  const handleFileSelect = async (file: File) => {
-    if (file.type !== "text/csv" && !file.name.endsWith(".csv")) {
-      toast.error("Please upload a CSV file");
-      return;
-    }
-    setCsvFile(file);
-
-    // Parse CSV immediately
-    try {
-      const text = await file.text();
-      const lines = text.split("\n").filter((line) => line.trim());
-      const rawNumbers = lines
-        .slice(1)
-        .map((line) => line.split(",")[0].trim())
-        .filter(Boolean);
-
-      if (rawNumbers.length === 0) {
-        throw new Error("No valid phone numbers found in CSV");
-      }
-
-      // Bug #5, #6, #7: Validate and filter phone numbers during bulk upload
-      const validatedNumbers: string[] = [];
-      const invalidNumbers: string[] = [];
-      const duplicates: string[] = [];
-      const seenNumbers = new Set<string>();
-
-      rawNumbers.forEach((num) => {
-        // Remove all non-digit characters for validation
-        const digitsOnly = num.replace(/\D/g, "");
-
-        // Bug #5: Check for non-numeric characters (original had letters)
-        if (!/^[\d\s\-().+]+$/.test(num) && digitsOnly.length === 0) {
-          invalidNumbers.push(num);
-          return;
-        }
-
-        // Bug #7: Check for phone number length (must be exactly 10 digits)
-        if (digitsOnly.length !== 10) {
-          invalidNumbers.push(num);
-          return;
-        }
-
-        // Bug #6: Check for duplicates
-        if (seenNumbers.has(digitsOnly)) {
-          duplicates.push(num);
-          return;
-        }
-
-        seenNumbers.add(digitsOnly);
-        validatedNumbers.push(formatPhoneNumber(num));
-      });
-
-      // Show validation messages
-      if (invalidNumbers.length > 0) {
-        toast.warning(
-          `Invalid Phone Numbers Length. Maximum 10 Digit Is Allowed. ${invalidNumbers.length} invalid phone number(s) removed`
-        );
-      }
-      if (duplicates.length > 0) {
-        toast.warning(
-          `Duplicate entries were skipped. ${duplicates.length} duplicate phone number(s) removed`
-        );
-      }
-
-      if (validatedNumbers.length === 0) {
-        throw new Error("No valid phone numbers found in uploaded file");
-      }
-
-      // Validate row limit (Issue #10)
-      if (validatedNumbers.length > 5000) {
-        throw new Error(
-          "File exceeds maximum limit of 5000 rows. Please split your file and try again."
-        );
-      }
-
-      setParsedNumbers(validatedNumbers);
-      toast.success(`Parsed ${validatedNumbers.length} valid phone numbers`);
-    } catch (err: any) {
-      toast.error(err.message || "Failed to parse CSV");
-      setCsvFile(null);
-    }
   };
 
   const handleBulkVerify = async () => {
@@ -661,10 +674,10 @@ function VerifyPage() {
   };
 
   const handleRemovalRequest = (phoneNumber: string, entry?: any) => {
-    if (!hasPermission("dnc_entries", "deactivate")) {
-      toast.error("You don't have permission to request removal.");
-      return;
-    }
+    // if (!hasPermission("dnc_entries", "deactivate")) {
+    //   toast.error("You don't have permission to request removal.");
+    //   return;
+    // }
 
     setSelectedEntryForRemoval(entry);
     setRemovalRequestOpen(true);
@@ -764,12 +777,12 @@ function VerifyPage() {
   const handleRemovalRequestSubmit = async (requestData: any) => {
     if (!selectedEntryForRemoval) return;
 
-    if (!hasPermission("dnc_entries", "delete")) {
-      toast.error("You don't have permission to request removal.");
-      setRemovalRequestOpen(false);
-      setSelectedEntryForRemoval(null);
-      return;
-    }
+    // if (!hasPermission("dnc_entries", "delete")) {
+    //   toast.error("You don't have permission to request removal.");
+    //   setRemovalRequestOpen(false);
+    //   setSelectedEntryForRemoval(null);
+    //   return;
+    // }
 
     setSubmittingRemovalRequest(true);
 

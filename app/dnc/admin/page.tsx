@@ -14,13 +14,13 @@ export default function AdminIndexPage() {
       const userStr = localStorage.getItem("user");
       const role = userStr ? (JSON.parse(userStr)?.role_code || JSON.parse(userStr)?.role_name || "") : "";
 
-      // Org admin always goes to admin dashboard
-      if (role === "organization_admin") {
+      // Org admin and sub-admin always go to admin dashboard
+      if (role === "organization_admin" || role === "organization_subadmin") {
         router.replace("/dnc/admin/dashboard");
         return;
       }
 
-      // For sub-admin and any other admin-role user, enforce dashboard permission
+      // For any other admin-role user, enforce dashboard permission
       try {
         const cached = localStorage.getItem("user_permissions");
         const cachedPermissions = cached ? JSON.parse(cached) : null;

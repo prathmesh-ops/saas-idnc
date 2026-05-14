@@ -100,25 +100,21 @@ export default function LoginPage() {
         return;
       }
 
-      // Trigger AuthProvider to re-check authentication state
-      if (typeof window !== "undefined" && (window as any).triggerAuthCheck) {
-        (window as any).triggerAuthCheck();
-      }
-
-      // Small delay to let AuthProvider update state, then redirect
+      // Determine redirect target based on user role
       const userRole = response.user.role_code || response.user.role_name;
-      if (
+      const redirectTarget =
         userRole === "organization_admin" ||
         userRole === "organization_subadmin" ||
         userRole === "admin" ||
         userRole === "Admin"
-      ) {
-        router.push("/dnc/admin/dashboard");
-      } else if (userRole === "agent" || userRole === "Agent") {
-        router.push("/dnc/agent/dashboard");
-      } else {
-        router.push("/dnc/admin/dashboard");
-      }
+          ? "/dnc/admin/dashboard"
+          : userRole === "agent" || userRole === "Agent"
+          ? "/dnc/agent/dashboard"
+          : "/dnc/admin/dashboard";
+
+      // Redirect immediately without triggering AuthProvider check
+      // The AuthProvider will check auth on the new page
+      router.push(redirectTarget);
     } catch (err: any) {
       let errorMessage = "Login failed. Please check your credentials.";
 

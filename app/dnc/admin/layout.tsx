@@ -51,8 +51,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       router.replace("/dnc/login");
     } else {
       const user = JSON.parse(userStr);
-      const isAdmin = user.role_code === 'super_admin' || user.role_code === 'organization_admin';
-      
+      const isAdmin = user.role_code === 'super_admin' || user.role_code === 'organization_admin' || user.role_code === 'organization_subadmin';
+
       if (!isAdmin) {
         router.replace("/dnc/agent/dashboard");
       } else {

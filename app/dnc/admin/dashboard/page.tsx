@@ -129,7 +129,7 @@ function AdminDashboardPage() {
   const router = useRouter();
   const { branding } = useBranding();
   const dispatch = useAppDispatch();
-  const { canAccess, isOrgAdmin } = useAdminPermissions();
+  const { canAccess, isOrgAdmin, isSubAdmin } = useAdminPermissions();
 
   // Use Redux state
   const {
@@ -145,15 +145,17 @@ function AdminDashboardPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    // Defer permission check to allow initial paint
+    // Defer permission check to allow initial paint and permissions to load
     const checkTimeout = setTimeout(() => {
-      if (!isOrgAdmin && !canAccess("dnc_dashboard", "view")) {
+      // Allow both org admin and subadmin to access dashboard without permission check
+      // Other roles need explicit permission
+      if (!isOrgAdmin && !isSubAdmin && !canAccess("dnc_dashboard", "view")) {
         router.replace("/dnc/admin/no-access");
       }
-    }, 100); // Small delay to allow initial paint
+    }, 500); // Increased delay to allow permissions to load
 
     return () => clearTimeout(checkTimeout);
-  }, [isOrgAdmin, canAccess, router]);
+  }, [isOrgAdmin, isSubAdmin, canAccess, router]);
 
   // Issue #23: Add dashboard filter state
   const [searchQuery, setSearchQuery] = useState("");

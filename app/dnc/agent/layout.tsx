@@ -11,6 +11,7 @@ const routeConfig: Record<string, { title: string; activeView: string }> = {
   "/dnc/agent/add-entry": { title: "Add Entry", activeView: "add-entry" },
   "/dnc/agent/verify": { title: "Verify Numbers", activeView: "verify" },
   "/dnc/agent/my-entries": { title: "My Entries", activeView: "my-entries" },
+  "/dnc/agent/deactivation-requests": { title: "Deactivation Requests", activeView: "deactivation-requests" },
   "/dnc/agent/profile": { title: "My Profile", activeView: "profile" },
 };
 
@@ -58,12 +59,19 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
 
   const config = getRouteConfig(pathname);
 
+  // Skip AgentShell for terms-acceptance page (it has its own header)
+  const isTermsAcceptancePage = pathname === "/dnc/agent/terms-acceptance";
+
   return (
     <>
       <NotificationHandler children={null} />
-      <AgentShell title={config.title} activeView={config.activeView}>
-        {children}
-      </AgentShell>
+      {isTermsAcceptancePage ? (
+        children
+      ) : (
+        <AgentShell title={config.title} activeView={config.activeView}>
+          {children}
+        </AgentShell>
+      )}
     </>
   );
 }
