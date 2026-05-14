@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { useSelector } from "react-redux";
@@ -23,8 +24,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AdvancedRichTextEditor } from "@/components/ui/advanced-rich-text-editor";
-import { KeyPointEditor } from "@/components/ui/key-point-editor";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { useTenant } from "@/app/tenant/TenantContext";
@@ -38,6 +37,20 @@ import {
   fetchComplianceTerms,
   createComplianceTerm
 } from "@/store/thunks/complianceThunks";
+
+// Dynamic imports for heavy components
+const AdvancedRichTextEditor = dynamic(
+  () => import("@/components/ui/advanced-rich-text-editor").then(mod => ({ default: mod.AdvancedRichTextEditor })),
+  { 
+    ssr: false,
+    loading: () => <div className="h-[400px] animate-pulse bg-gray-100 rounded-lg" />
+  }
+);
+
+const KeyPointEditor = dynamic(
+  () => import("@/components/ui/key-point-editor").then(mod => ({ default: mod.KeyPointEditor })),
+  { ssr: false }
+);
 
 interface ComplianceFormData {
   type: "TCPA" | "National DNC" | "Internal DNC" | "Other";

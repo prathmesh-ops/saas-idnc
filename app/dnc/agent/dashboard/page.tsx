@@ -147,14 +147,19 @@ export default function AgentDashboard() {
 
   // Access check — runs once permissions are ready
   useEffect(() => {
-    if (permissionsLoading) return;
-    const hasAnyPermission = Object.values(permissions || {}).some((modulePerms: any) =>
-      Object.values(modulePerms || {}).some((perm) => perm === true)
-    );
-    if (!hasAnyPermission || !canViewDashboard) {
-      router.replace("/dnc/agent/no-access");
-    }
-  }, [permissionsLoading, router]);
+    // Defer permission check to allow initial paint
+    const checkTimeout = setTimeout(() => {
+      if (permissionsLoading) return;
+      const hasAnyPermission = Object.values(permissions || {}).some((modulePerms: any) =>
+        Object.values(modulePerms || {}).some((perm) => perm === true)
+      );
+      if (!hasAnyPermission || !canViewDashboard) {
+        router.replace("/dnc/agent/no-access");
+      }
+    }, 100); // Small delay to allow initial paint
+
+    return () => clearTimeout(checkTimeout);
+  }, [permissionsLoading, router, permissions, canViewDashboard]);
 
   const fetchDashboardData = useCallback(async () => {
     if (!canViewDashboardRef.current) return;
@@ -214,15 +219,20 @@ export default function AgentDashboard() {
     if (permissionsLoading) return;
     if (!canViewDashboard) return;
 
-    fetchDashboardData();
+    // Defer data fetch to allow initial paint
+    const fetchTimeout = setTimeout(() => {
+      fetchDashboardData();
 
-    const userData = localStorage.getItem("user");
-    if (userData) {
-      try {
-        const user = JSON.parse(userData);
-        setUserName(user.first_name || user.agent_name || user.name || "Agent");
-      } catch {}
-    }
+      const userData = localStorage.getItem("user");
+      if (userData) {
+        try {
+          const user = JSON.parse(userData);
+          setUserName(user.first_name || user.agent_name || user.name || "Agent");
+        } catch {}
+      }
+    }, 300); // Defer by 300ms to allow initial paint
+
+    return () => clearTimeout(fetchTimeout);
   }, [permissionsLoading, canViewDashboard, currentPage, searchQuery, fetchDashboardData]);
 
   const handleSearch = useCallback(() => {

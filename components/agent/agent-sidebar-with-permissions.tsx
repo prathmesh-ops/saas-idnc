@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { 
@@ -16,6 +16,16 @@ import { PermissionGate } from "@/components/permissions/PermissionGate";
 export function AgentSidebarWithPermissions() {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  // Defer usePathname usage to avoid SSR context issues
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return null; // Don't render until mounted to avoid SSR issues
+  }
 
   const isActive = (path: string) => pathname === path;
 

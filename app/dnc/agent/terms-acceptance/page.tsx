@@ -69,6 +69,13 @@ const injectCustomStyles = () => {
 };
 
 export default function TermsAcceptancePage() {
+  const [mounted, setMounted] = useState(false);
+
+  // Defer useSearchParams usage to avoid SSR context issues
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const dispatch = useDispatch<AppDispatch>();
@@ -92,22 +99,16 @@ export default function TermsAcceptancePage() {
   const [acceptingTermId, setAcceptingTermId] = useState<string | null>(null);
   const [isRedirecting, setIsRedirecting] = useState(false);
 
-  // Initialize acceptedTermIds from terms that are already accepted
-  useEffect(() => {
-    const alreadyAccepted = new Set<string>();
-    terms.forEach((term) => {
-      if (!term.needs_reacceptance) {
-        alreadyAccepted.add(term.id);
-      }
-    });
-    setAcceptedTermIds(alreadyAccepted);
-    setCurrentStep(0);
-  }, [terms]);
   const [userInfo, setUserInfo] = useState({
     name: "User",
     email: "",
     role: "User",
   });
+
+  // Don't render until mounted to avoid SSR issues
+  if (!mounted) {
+    return null;
+  }
 
   // Get pending terms
   const pendingTerms = terms.filter((term) => term.needs_reacceptance);

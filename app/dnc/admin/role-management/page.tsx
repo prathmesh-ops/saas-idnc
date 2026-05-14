@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-toastify";
 import {
@@ -23,8 +23,6 @@ import {
   CheckCircle2,
   XCircle,
 } from "lucide-react";
-import { DashboardLayout } from "@/components/dnc/DashboardLayout";
-import { AdminSidebar } from "@/components/admin-sidebar";
 import { Button } from "@/components/ui/button";
 import permissionService from "@/services/permissionService";
 import subAdminService from "@/services/subAdminService";
@@ -41,6 +39,7 @@ import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
 export default function RoleManagementPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+
   const [roles, setRoles] = useState<Role[]>([]);
   const [modules, setModules] = useState<PermissionModule[]>([]);
   const [subAdmins, setSubAdmins] = useState<SubAdmin[]>([]);
@@ -88,38 +87,9 @@ export default function RoleManagementPage() {
   const [activeTab, setActiveTab] = useState<"roles" | "subadmins">(
     "subadmins"
   );
+  const [mounted, setMounted] = useState(false);
 
-  useEffect(() => {
-    if (activeTab === "roles") {
-      loadRoles();
-    } else {
-      loadSubAdmins();
-    }
-  }, [activeTab]);
-
-  // Add effect to handle URL tab parameter
-  useEffect(() => {
-    const tab = searchParams.get('tab');
-    if (tab === 'roles' || tab === 'subadmins') {
-      setActiveTab(tab);
-    }
-  }, [searchParams]);
-
-  // Add effect to reload sub-admins when filters change
-  useEffect(() => {
-    if (activeTab === "subadmins") {
-      loadSubAdmins();
-    }
-  }, [filters]);
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      // No timeout to cleanup anymore
-    };
-  }, []);
-
-  const loadRoles = async () => {
+  const loadRoles = useCallback(async () => {
     try {
       setLoading(true);
       const [rolesRes, modulesRes] = await Promise.all([
@@ -134,9 +104,9 @@ export default function RoleManagementPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const loadSubAdmins = async (isSearch = false) => {
+  const loadSubAdmins = useCallback(async (isSearch = false) => {
     try {
       if (isSearch) {
         setSearchLoading(true);
@@ -167,7 +137,61 @@ export default function RoleManagementPage() {
         setLoading(false);
       }
     }
-  };
+  }, [filters]);
+
+  // Defer useSearchParams usage to avoid SSR context issues
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Load data based on active tab
+  useEffect(() => {
+    if (!mounted) return;
+    
+    if (activeTab === "roles") {
+      loadRoles();
+    } else {
+      loadSubAdmins();
+    }
+  }, [activeTab, mounted, loadRoles, loadSubAdmins]);
+
+  // Add effect to handle URL tab parameter
+  useEffect(() => {
+    if (!mounted) return;
+    
+    const tab = searchParams.get('tab');
+    if (tab === 'roles' || tab === 'subadmins') {
+      setActiveTab(tab);
+    }
+  }, [searchParams, mounted]);
+
+  // Add effect to reload sub-admins when filters change
+  useEffect(() => {
+    if (!mounted) return;
+    
+    if (activeTab === "subadmins") {
+      loadSubAdmins();
+    }
+  }, [filters, mounted, activeTab, loadSubAdmins]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      // No timeout to cleanup anymore
+    };
+  }, []);
+
+  // Don't render until mounted to avoid SSR issues
+  if (!mounted) {
+    return (
+      <div className="h-screen flex items-center justify-center bg-slate-100">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-10 h-10 border-4 border-[#1F56A3] border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm text-gray-500 font-medium">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   const handleManagePermissions = (role: Role) => {
     router.push(`/dnc/admin/role-management/permissions/${role.id}`);
@@ -347,29 +371,17 @@ export default function RoleManagementPage() {
 
   if (loading) {
     return (
-      <DashboardLayout
-        title="Role Management"
-        subtitle="Loading..."
-        sidebar={<AdminSidebar activeView="role-management" />}
-      >
-        <div className="flex items-center justify-center h-96">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#1F56A3] mx-auto mb-4"></div>
-            <p className="text-gray-600">Loading roles...</p>
-          </div>
+      <div className="flex items-center justify-center h-96">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#1F56A3] mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading roles...</p>
         </div>
-      </DashboardLayout>
+      </div>
     );
   }
 
   return (
-    <>
-      <DashboardLayout
-        title="Role Management"
-        subtitle="Manage sub-admins and role permissions"
-        sidebar={<AdminSidebar activeView="role-management" />}
-      >
-        <div className="max-w-7xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto space-y-6">
           {/* Tabs */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-200">
             <div className="border-b border-gray-200">
@@ -872,175 +884,172 @@ export default function RoleManagementPage() {
           )}
 
           {/* Modals and Sidebar */}
+          <RightSidebar
+            isOpen={isRightSidebarOpen}
+            onClose={handleCloseSidebar}
+            subAdmin={selectedSubAdmin}
+            mode={sidebarMode}
+            onDelete={handleSidebarDelete}
+            onSuccess={loadSubAdmins}
+          />
 
-        </div>
-      </DashboardLayout>
-      <RightSidebar
-        isOpen={isRightSidebarOpen}
-        onClose={handleCloseSidebar}
-        subAdmin={selectedSubAdmin}
-        mode={sidebarMode}
-        onDelete={handleSidebarDelete}
-        onSuccess={loadSubAdmins}
-      />
+          <DeleteConfirmModal
+            isOpen={isDeleteModalOpen}
+            onClose={handleCloseDeleteModal}
+            subAdmin={selectedSubAdmin}
+            onSuccess={loadSubAdmins}
+          />
 
-      <DeleteConfirmModal
-        isOpen={isDeleteModalOpen}
-        onClose={handleCloseDeleteModal}
-        subAdmin={selectedSubAdmin}
-        onSuccess={loadSubAdmins}
-      />
-
-      {/* Status Change Confirmation Modal */}
-      {isStatusModalOpen && selectedSubAdmin && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-md w-full mx-4 overflow-hidden">
-            {/* Header */}
-            <div className={`px-6 py-4 ${statusAction === 'deactivate'
-                ? 'bg-gradient-to-r from-orange-500 to-orange-600'
-                : 'bg-gradient-to-r from-green-500 to-green-600'
-              }`}>
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-white/20 rounded-full backdrop-blur-sm">
-                  {statusAction === 'deactivate' ? (
-                    <UserX className="w-6 h-6 text-white" />
-                  ) : (
-                    <UserCheck className="w-6 h-6 text-white" />
-                  )}
-                </div>
-                <h3 className="text-xl font-bold text-white">
-                  {statusAction === 'deactivate' ? 'Deactivate Sub-Admin?' : 'Activate Sub-Admin?'}
-                </h3>
-              </div>
-            </div>
-
-            {/* Content */}
-            <div className="p-6">
-              {/* User Info Card */}
-              <div className="bg-muted/50 border border-muted rounded-xl p-4 mb-6">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-gradient-to-br from-primary to-primary/80 rounded-full flex items-center justify-center text-white text-lg font-bold uppercase">
-                    {selectedSubAdmin.first_name?.[0]}{selectedSubAdmin.last_name?.[0]}
-                  </div>
-                  <div>
-                    <p className="font-semibold text-foreground">
-                      {selectedSubAdmin.first_name} {selectedSubAdmin.last_name}
-                    </p>
-                    <p className="text-sm text-muted-foreground">{selectedSubAdmin.email}</p>
+          {/* Status Change Confirmation Modal */}
+          {isStatusModalOpen && selectedSubAdmin && (
+            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+              <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-md w-full mx-4 overflow-hidden">
+                {/* Header */}
+                <div className={`px-6 py-4 ${statusAction === 'deactivate'
+                    ? 'bg-gradient-to-r from-orange-500 to-orange-600'
+                    : 'bg-gradient-to-r from-green-500 to-green-600'
+                  }`}>
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-white/20 rounded-full backdrop-blur-sm">
+                      {statusAction === 'deactivate' ? (
+                        <UserX className="w-6 h-6 text-white" />
+                      ) : (
+                        <UserCheck className="w-6 h-6 text-white" />
+                      )}
+                    </div>
+                    <h3 className="text-xl font-bold text-white">
+                      {statusAction === 'deactivate' ? 'Deactivate Sub-Admin?' : 'Activate Sub-Admin?'}
+                    </h3>
                   </div>
                 </div>
-              </div>
 
-              {/* Warning/Info Message */}
-              <div className={`border rounded-xl p-4 mb-6 ${statusAction === 'deactivate'
-                  ? 'bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800'
-                  : 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800'
-                }`}>
-                <div className="flex items-start gap-3">
-                  <div className={`p-1.5 rounded-full flex-shrink-0 mt-0.5 ${statusAction === 'deactivate'
-                      ? 'bg-orange-100 dark:bg-orange-900/30'
-                      : 'bg-green-100 dark:bg-green-900/30'
+                {/* Content */}
+                <div className="p-6">
+                  {/* User Info Card */}
+                  <div className="bg-muted/50 border border-muted rounded-xl p-4 mb-6">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 bg-gradient-to-br from-primary to-primary/80 rounded-full flex items-center justify-center text-white text-lg font-bold uppercase">
+                        {selectedSubAdmin.first_name?.[0]}{selectedSubAdmin.last_name?.[0]}
+                      </div>
+                      <div>
+                        <p className="font-semibold text-foreground">
+                          {selectedSubAdmin.first_name} {selectedSubAdmin.last_name}
+                        </p>
+                        <p className="text-sm text-muted-foreground">{selectedSubAdmin.email}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Warning/Info Message */}
+                  <div className={`border rounded-xl p-4 mb-6 ${statusAction === 'deactivate'
+                      ? 'bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800'
+                      : 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800'
                     }`}>
-                    {statusAction === 'deactivate' ? (
-                      <AlertCircle className="w-4 h-4 text-orange-600" />
-                    ) : (
-                      <CheckCircle2 className="w-4 h-4 text-green-600" />
-                    )}
+                    <div className="flex items-start gap-3">
+                      <div className={`p-1.5 rounded-full flex-shrink-0 mt-0.5 ${statusAction === 'deactivate'
+                          ? 'bg-orange-100 dark:bg-orange-900/30'
+                          : 'bg-green-100 dark:bg-green-900/30'
+                        }`}>
+                        {statusAction === 'deactivate' ? (
+                          <AlertCircle className="w-4 h-4 text-orange-600" />
+                        ) : (
+                          <CheckCircle2 className="w-4 h-4 text-green-600" />
+                        )}
+                      </div>
+                      <div>
+                        <p className={`font-semibold mb-1 ${statusAction === 'deactivate'
+                            ? 'text-orange-900 dark:text-orange-100'
+                            : 'text-green-900 dark:text-green-100'
+                          }`}>
+                          {statusAction === 'deactivate' ? 'Important Notice' : 'Confirmation'}
+                        </p>
+                        <p className={`text-sm ${statusAction === 'deactivate'
+                            ? 'text-orange-700 dark:text-orange-300'
+                            : 'text-green-700 dark:text-green-300'
+                          }`}>
+                          {statusAction === 'deactivate'
+                            ? 'This sub-admin will lose access to the system immediately. They will not be able to log in or perform any actions until reactivated.'
+                            : 'This sub-admin will regain full access to the system immediately. They will be able to log in and perform actions based on their assigned permissions.'
+                          }
+                        </p>
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <p className={`font-semibold mb-1 ${statusAction === 'deactivate'
-                        ? 'text-orange-900 dark:text-orange-100'
-                        : 'text-green-900 dark:text-green-100'
-                      }`}>
-                      {statusAction === 'deactivate' ? 'Important Notice' : 'Confirmation'}
+
+                  {/* Effects List */}
+                  <div className="space-y-3 mb-6">
+                    <p className="text-sm font-semibold text-foreground">
+                      {statusAction === 'deactivate' ? 'Effects of Deactivation:' : 'Effects of Activation:'}
                     </p>
-                    <p className={`text-sm ${statusAction === 'deactivate'
-                        ? 'text-orange-700 dark:text-orange-300'
-                        : 'text-green-700 dark:text-green-300'
-                      }`}>
-                      {statusAction === 'deactivate'
-                        ? 'This sub-admin will lose access to the system immediately. They will not be able to log in or perform any actions until reactivated.'
-                        : 'This sub-admin will regain full access to the system immediately. They will be able to log in and perform actions based on their assigned permissions.'
-                      }
-                    </p>
+                    <ul className="space-y-2">
+                      {statusAction === 'deactivate' ? (
+                        <>
+                          <li className="flex items-start gap-2 text-sm text-muted-foreground">
+                            <XCircle className="w-4 h-4 text-orange-500 flex-shrink-0 mt-0.5" />
+                            <span>Login access will be immediately revoked</span>
+                          </li>
+                          <li className="flex items-start gap-2 text-sm text-muted-foreground">
+                            <XCircle className="w-4 h-4 text-orange-500 flex-shrink-0 mt-0.5" />
+                            <span>All active sessions will be terminated</span>
+                          </li>
+                          <li className="flex items-start gap-2 text-sm text-muted-foreground">
+                            <XCircle className="w-4 h-4 text-orange-500 flex-shrink-0 mt-0.5" />
+                            <span>Permissions will be retained but inactive</span>
+                          </li>
+                        </>
+                      ) : (
+                        <>
+                          <li className="flex items-start gap-2 text-sm text-muted-foreground">
+                            <CheckCircle2 className="w-4 h-4 text-green-500 flex-shrink-0 mt-0.5" />
+                            <span>Login access will be immediately restored</span>
+                          </li>
+                          <li className="flex items-start gap-2 text-sm text-muted-foreground">
+                            <CheckCircle2 className="w-4 h-4 text-green-500 flex-shrink-0 mt-0.5" />
+                            <span>All assigned permissions will become active</span>
+                          </li>
+                          <li className="flex items-start gap-2 text-sm text-muted-foreground">
+                            <CheckCircle2 className="w-4 h-4 text-green-500 flex-shrink-0 mt-0.5" />
+                            <span>User will receive notification of reactivation</span>
+                          </li>
+                        </>
+                      )}
+                    </ul>
+                  </div>
+                </div>
+
+                {/* Footer Actions */}
+                <div className="bg-muted/30 px-6 py-4 border-t border-border">
+                  <div className="flex justify-end gap-3">
+                    <button
+                      onClick={handleCloseStatusModal}
+                      className="px-5 py-2.5 border border-border bg-background text-foreground rounded-lg font-semibold hover:bg-muted transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handleConfirmStatusChange}
+                      className={`px-5 py-2.5 rounded-lg font-semibold transition-all shadow-lg hover:shadow-xl flex items-center gap-2 ${statusAction === 'deactivate'
+                          ? 'bg-orange-600 text-white hover:bg-orange-700'
+                          : 'bg-green-600 text-white hover:bg-green-700'
+                        }`}
+                    >
+                      {statusAction === 'deactivate' ? (
+                        <>
+                          <UserX className="w-4 h-4" />
+                          Deactivate Sub-Admin
+                        </>
+                      ) : (
+                        <>
+                          <UserCheck className="w-4 h-4" />
+                          Activate Sub-Admin
+                        </>
+                      )}
+                    </button>
                   </div>
                 </div>
               </div>
-
-              {/* Effects List */}
-              <div className="space-y-3 mb-6">
-                <p className="text-sm font-semibold text-foreground">
-                  {statusAction === 'deactivate' ? 'Effects of Deactivation:' : 'Effects of Activation:'}
-                </p>
-                <ul className="space-y-2">
-                  {statusAction === 'deactivate' ? (
-                    <>
-                      <li className="flex items-start gap-2 text-sm text-muted-foreground">
-                        <XCircle className="w-4 h-4 text-orange-500 flex-shrink-0 mt-0.5" />
-                        <span>Login access will be immediately revoked</span>
-                      </li>
-                      <li className="flex items-start gap-2 text-sm text-muted-foreground">
-                        <XCircle className="w-4 h-4 text-orange-500 flex-shrink-0 mt-0.5" />
-                        <span>All active sessions will be terminated</span>
-                      </li>
-                      <li className="flex items-start gap-2 text-sm text-muted-foreground">
-                        <XCircle className="w-4 h-4 text-orange-500 flex-shrink-0 mt-0.5" />
-                        <span>Permissions will be retained but inactive</span>
-                      </li>
-                    </>
-                  ) : (
-                    <>
-                      <li className="flex items-start gap-2 text-sm text-muted-foreground">
-                        <CheckCircle2 className="w-4 h-4 text-green-500 flex-shrink-0 mt-0.5" />
-                        <span>Login access will be immediately restored</span>
-                      </li>
-                      <li className="flex items-start gap-2 text-sm text-muted-foreground">
-                        <CheckCircle2 className="w-4 h-4 text-green-500 flex-shrink-0 mt-0.5" />
-                        <span>All assigned permissions will become active</span>
-                      </li>
-                      <li className="flex items-start gap-2 text-sm text-muted-foreground">
-                        <CheckCircle2 className="w-4 h-4 text-green-500 flex-shrink-0 mt-0.5" />
-                        <span>User will receive notification of reactivation</span>
-                      </li>
-                    </>
-                  )}
-                </ul>
-              </div>
             </div>
-
-            {/* Footer Actions */}
-            <div className="bg-muted/30 px-6 py-4 border-t border-border">
-              <div className="flex justify-end gap-3">
-                <button
-                  onClick={handleCloseStatusModal}
-                  className="px-5 py-2.5 border border-border bg-background text-foreground rounded-lg font-semibold hover:bg-muted transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleConfirmStatusChange}
-                  className={`px-5 py-2.5 rounded-lg font-semibold transition-all shadow-lg hover:shadow-xl flex items-center gap-2 ${statusAction === 'deactivate'
-                      ? 'bg-orange-600 text-white hover:bg-orange-700'
-                      : 'bg-green-600 text-white hover:bg-green-700'
-                    }`}
-                >
-                  {statusAction === 'deactivate' ? (
-                    <>
-                      <UserX className="w-4 h-4" />
-                      Deactivate Sub-Admin
-                    </>
-                  ) : (
-                    <>
-                      <UserCheck className="w-4 h-4" />
-                      Activate Sub-Admin
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
+          )}
         </div>
-      )}
-    </>
-  );
+      );
 }

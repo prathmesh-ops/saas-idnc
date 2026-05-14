@@ -34,6 +34,13 @@ interface EntryForm {
 }
 
 function AddEntryPage() {
+  const [mounted, setMounted] = useState(false);
+
+  // Defer useSearchParams usage to avoid SSR context issues
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   // Enforce compliance check - redirect if pending compliances
   useComplianceGuard();
 
@@ -107,6 +114,11 @@ function AddEntryPage() {
     };
   }>({});
 
+  // Don't render until mounted to avoid SSR issues
+  if (!mounted) {
+    return null;
+  }
+
   // Validate name (letters and spaces only)
   // const validateName = (name: string): boolean => {
   //   return /^[a-zA-Z\s]+$/.test(name.trim()) && name.trim().length >= 2;
@@ -125,26 +137,29 @@ function AddEntryPage() {
 
   // Check for bulk mode parameter and open bulk upload sidebar
   useEffect(() => {
-    if (permissionsLoading) return;
+    // Defer permission check to allow initial paint
+    const checkTimeout = setTimeout(() => {
+      const mode = searchParams.get("mode");
+      const isBulkMode = mode === "bulk";
 
-    const mode = searchParams.get("mode");
-    const isBulkMode = mode === "bulk";
+      if (isBulkMode) {
+        if (!canBulkImport) {
+          router.replace("/dnc/agent/no-access");
+          return;
+        }
 
-    if (isBulkMode) {
-      if (!canBulkImport) {
-        router.replace("/dnc/agent/no-access");
+        setActiveView("bulk");
+        setShowBulkUpload(true);
         return;
       }
 
-      setActiveView("bulk");
-      setShowBulkUpload(true);
-      return;
-    }
+      if (!canCreateEntry) {
+        router.replace("/dnc/agent/no-access");
+      }
+    }, 100); // Small delay to allow initial paint
 
-    if (!canCreateEntry) {
-      router.replace("/dnc/agent/no-access");
-    }
-  }, [canBulkImport, canCreateEntry, permissionsLoading, router, searchParams]);
+    return () => clearTimeout(checkTimeout);
+  }, [canBulkImport, canCreateEntry, router, searchParams]);
 
   const addEntry = () => {
     setEntries([

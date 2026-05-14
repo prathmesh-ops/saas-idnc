@@ -1,7 +1,9 @@
 "use client";
 
 import { Plus, Search, FileText, Home } from "lucide-react";
-import { useRouter, usePathname } from "next/navigation";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState, useEffect } from "react";
 
 interface UserSidebarProps {
   activeView: string;
@@ -13,8 +15,17 @@ interface UserSidebarProps {
 }
 
 export function UserSidebar({ activeView, onViewChange, stats }: UserSidebarProps) {
-  const router = useRouter();
   const pathname = usePathname();
+  const [mounted, setMounted] = useState(false);
+
+  // Defer usePathname usage to avoid SSR context issues
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return null; // Don't render until mounted to avoid SSR issues
+  }
 
   const menuItems = [
     {
@@ -58,12 +69,11 @@ export function UserSidebar({ activeView, onViewChange, stats }: UserSidebarProp
             const Icon = item.icon;
             const isActive = pathname === item.route || activeView === item.id;
             return (
-              <button
+              <Link
                 key={item.id}
-                onClick={() => {
-                  router.push(item.route);
-                  onViewChange(item.id);
-                }}
+                href={item.route}
+                prefetch={true}
+                onClick={() => onViewChange(item.id)}
                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
                   isActive
                     ? `bg-gradient-to-r ${item.gradient} text-white shadow-lg`
@@ -72,7 +82,7 @@ export function UserSidebar({ activeView, onViewChange, stats }: UserSidebarProp
               >
                 <Icon className="w-5 h-5" />
                 <span className="font-medium">{item.label}</span>
-              </button>
+              </Link>
             );
           })}
         </nav>

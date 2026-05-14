@@ -2,18 +2,17 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import "react-toastify/dist/ReactToastify.css";
-import { ThemeProvider } from "@/components/theme-provider";
-import { TenantProvider } from "@/app/tenant/TenantContext";
-import { ReduxProvider } from "@/store/ReduxProvider";
-import { AuthProvider } from "@/components/AuthProvider";
-import { PermissionProvider } from "@/contexts/PermissionContext";
-import { ToastContainer } from "react-toastify";
-import { generateSuperAdminOrganization, generateWebSite } from "@/lib/jsonld";
-import { NotificationHandler } from "@/components/NotificationHandler";
-import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
+import { AppProviders } from "@/components/AppProviders";
+import dynamic from "next/dynamic";
 
-const inter = Inter({ 
-  subsets: ["latin"], 
+// Lazy load WebVitals to not block initial render
+const WebVitals = dynamic(() => import("@/components/WebVitals").then(mod => ({ default: mod.WebVitals })), { ssr: false });
+
+// Lazy load ToastContainer to not block initial render
+const ToastContainer = dynamic(() => import("react-toastify").then(mod => ({ default: mod.ToastContainer })), { ssr: false });
+
+const inter = Inter({
+  subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
 });
@@ -52,57 +51,38 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Generate base JSON-LD schemas
-  const organizationSchema = generateSuperAdminOrganization();
-  const websiteSchema = generateWebSite(
-    'SaaS IDNC - Multi-Tenant Platform',
-    'https://idnc.onpointsoft.com',
-    'Enterprise-grade multi-tenant Do Not Call (DNC) management platform for organizations',
-    'https://idnc.onpointsoft.com/admin/organizations'
-  );
-
   return (
     <html lang="en" suppressHydrationWarning className={inter.variable}>
       <head>
+        {/* Defer JSON-LD schema loading */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(organizationSchema),
-          }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(websiteSchema),
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Organization",
+              "name": "SaaS IDNC",
+              "description": "Enterprise-grade multi-tenant Do Not Call (DNC) management platform"
+            }),
           }}
         />
       </head>
       <body className="font-sans antialiased">
-        <ReduxProvider>
-          <TenantProvider>
-            <ThemeProvider defaultTheme="light" storageKey="theme">
-              <AuthProvider>
-                <PermissionProvider>
-                  <NotificationHandler>
-                    <ServiceWorkerRegister />
-                    {children}
-                    <ToastContainer
-                      position="top-right"
-                      autoClose={3000}
-                      hideProgressBar={false}
-                      newestOnTop={false}
-                      closeOnClick
-                      rtl={false}
-                      draggable
-                      pauseOnHover
-                      theme="light"
-                    />
-                  </NotificationHandler>
-                </PermissionProvider>
-              </AuthProvider>
-            </ThemeProvider>
-          </TenantProvider>
-        </ReduxProvider>
+        <WebVitals />
+        <AppProviders>
+          {children}
+          <ToastContainer
+            position="top-right"
+            autoClose={3000}
+            hideProgressBar={false}
+            newestOnTop={false}
+            closeOnClick
+            rtl={false}
+            draggable
+            pauseOnHover
+            theme="light"
+          />
+        </AppProviders>
       </body>
     </html>
   );

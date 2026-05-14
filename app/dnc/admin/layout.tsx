@@ -1,9 +1,10 @@
 "use client";
 
-import { ReactNode, useState, useLayoutEffect } from "react";
+import { ReactNode, useState, useLayoutEffect, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { AdminSidebar } from "@/components/admin-sidebar";
+import { DashboardSkeleton } from "@/components/ui/skeleton-loader";
 
 const routeConfig: Record<string, { title: string; activeView: string }> = {
   "/dnc/admin/dashboard": { title: "Internal DNC Management System", activeView: "overview" },
@@ -35,6 +36,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [authReady, setAuthReady] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  // Defer usePathname usage to avoid SSR context issues
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useLayoutEffect(() => {
     const token = localStorage.getItem("access_token");
@@ -42,45 +49,32 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
     if (!token || !userStr) {
       router.replace("/dnc/login");
-      return;
-    }
-
-    try {
+    } else {
       const user = JSON.parse(userStr);
-      const role = user?.role_code || user?.role_name || "";
-      if (role === "agent") {
+      const isAdmin = user.role_code === 'super_admin' || user.role_code === 'organization_admin';
+      
+      if (!isAdmin) {
         router.replace("/dnc/agent/dashboard");
-        return;
+      } else {
+        setAuthReady(true);
       }
-      setAuthReady(true);
-    } catch {
-      router.replace("/dnc/login");
     }
   }, [router]);
 
-  // Block ALL children from rendering until auth confirmed
-  if (!authReady) {
+  if (!authReady || !mounted) {
     return (
-      <div className="h-screen flex items-center justify-center bg-slate-100">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-[#1F56A3] border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-gray-500 font-medium">Loading...</p>
-        </div>
+      <div className="min-h-screen bg-slate-50 dark:bg-gray-900">
+        <DashboardSkeleton />
       </div>
     );
   }
 
-  // Pages that should NOT use the dashboard shell
-  if (pathname.includes("/no-access")) {
-    return <>{children}</>;
-  }
-
-  const { title, activeView } = getRouteConfig(pathname);
+  const config = getRouteConfig(pathname);
 
   return (
     <DashboardLayout
-      title={title}
-      sidebar={<AdminSidebar activeView={activeView} />}
+      title={config.title}
+      sidebar={<AdminSidebar activeView={config.activeView} />}
     >
       {children}
     </DashboardLayout>

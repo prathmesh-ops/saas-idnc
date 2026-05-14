@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, createContext, useContext, ReactNode } from "react";
+import React, { useEffect, createContext, useContext, ReactNode, useRef } from "react";
 import authService from "@/services/authService";
 
 interface AuthContextType {
@@ -22,12 +22,27 @@ interface AuthProviderProps {
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
-  // Check user status periodically
+  // Cache auth validation result to reduce API calls
+  const authCache = useRef({
+    isValid: true,
+    lastCheck: 0,
+  });
+
   const validateUserStatus = async (): Promise<boolean> => {
+    const now = Date.now();
+    const cacheAge = now - authCache.current.lastCheck;
+    
+    // Use cached result if less than 5 minutes old
+    if (cacheAge < 5 * 60 * 1000) {
+      return authCache.current.isValid;
+    }
+    
     try {
-      return await authService.validateUserStatus();
+      const isValid = await authService.validateUserStatus();
+      authCache.current = { isValid, lastCheck: now };
+      return isValid;
     } catch (error) {
-      // Assume valid if we can't check
+      // Assume valid if check fails
       return true;
     }
   };
@@ -41,27 +56,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // Defer initial status check to not block initial render
     const initialCheckTimeout = setTimeout(() => {
       validateUserStatus();
-    }, 1000);
+    }, 2000);
 
-    // Set up periodic status checks (every 60 seconds instead of 30 to reduce load)
-    const statusCheckInterval = setInterval(() => {
-      validateUserStatus();
-    }, 60000);
-
-    // Set up visibility change listener to check status when user returns to tab
+    // Only check on visibility change, not periodic polling
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         validateUserStatus();
       }
     };
 
-    // Add event listener (removed focus listener to reduce API calls)
+    // Add event listener
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     // Cleanup
     return () => {
       clearTimeout(initialCheckTimeout);
-      clearInterval(statusCheckInterval);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, []);

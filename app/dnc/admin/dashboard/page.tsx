@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useCallback, memo } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { Shield, LogOut, Menu, Users, FileText, Activity, TrendingUp, BarChart3, LineChart as LineChartIcon, PieChart, ArrowUp, ArrowDown, Clock, CheckCircle2, XCircle, AlertCircle, ArrowRight, Search, Calendar, RotateCcw, Database, Settings, UserPlus, UserMinus, Edit3, Trash2 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { useBranding } from "../../BrandingContext";
@@ -12,23 +13,20 @@ import { useDashboardStats, useAppDispatch } from "@/redux/hooks/useRedux";
 import { fetchAdminStats } from "@/redux/actions/adminActions";
 import { formatDistanceToNow } from "date-fns";
 import { useAdminPermissions } from "@/hooks/useAdminPermissions";
-import {
-  LineChart,
-  Line,
-  AreaChart,
-  Area,
-  BarChart,
-  Bar,
-  PieChart as RechartsPieChart,
-  Pie,
-  Cell,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-} from "recharts";
+
+// Lazy load heavy chart components to improve initial load
+const LineChart = dynamic(() => import("recharts").then(mod => ({ default: mod.LineChart })), { ssr: false });
+const Line = dynamic(() => import("recharts").then(mod => ({ default: mod.Line })), { ssr: false });
+const AreaChart = dynamic(() => import("recharts").then(mod => ({ default: mod.AreaChart })), { ssr: false });
+const Area = dynamic(() => import("recharts").then(mod => ({ default: mod.Area })), { ssr: false });
+const BarChart = dynamic(() => import("recharts").then(mod => ({ default: mod.BarChart })), { ssr: false });
+const Bar = dynamic(() => import("recharts").then(mod => ({ default: mod.Bar })), { ssr: false });
+const XAxis = dynamic(() => import("recharts").then(mod => ({ default: mod.XAxis })), { ssr: false });
+const YAxis = dynamic(() => import("recharts").then(mod => ({ default: mod.YAxis })), { ssr: false });
+const CartesianGrid = dynamic(() => import("recharts").then(mod => ({ default: mod.CartesianGrid })), { ssr: false });
+const Tooltip = dynamic(() => import("recharts").then(mod => ({ default: mod.Tooltip })), { ssr: false });
+const ResponsiveContainer = dynamic(() => import("recharts").then(mod => ({ default: mod.ResponsiveContainer })), { ssr: false });
+const Legend = dynamic(() => import("recharts").then(mod => ({ default: mod.Legend })), { ssr: false });
 
 interface RecentActivity {
   type: string;
@@ -147,9 +145,14 @@ function AdminDashboardPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    if (!isOrgAdmin && !canAccess("dnc_dashboard", "view")) {
-      router.replace("/dnc/admin/no-access");
-    }
+    // Defer permission check to allow initial paint
+    const checkTimeout = setTimeout(() => {
+      if (!isOrgAdmin && !canAccess("dnc_dashboard", "view")) {
+        router.replace("/dnc/admin/no-access");
+      }
+    }, 100); // Small delay to allow initial paint
+
+    return () => clearTimeout(checkTimeout);
   }, [isOrgAdmin, canAccess, router]);
 
   // Issue #23: Add dashboard filter state
@@ -170,17 +173,17 @@ function AdminDashboardPage() {
     setEndDate(initialEndDate);
     setDateRange("7days"); // Set initial date range to match
 
-    // Fetch stats with initial 7-day filter - optimize by debouncing
-    const debounceTimer = setTimeout(() => {
+    // Defer stats fetch to allow initial paint
+    const fetchTimeout = setTimeout(() => {
       const filters = {
         startDate: initialStartDate,
         endDate: initialEndDate,
         search: searchQuery
       };
       dispatch(fetchAdminStats(filters));
-    }, 100); // Reduced debounce time for better UX
+    }, 300); // Defer by 300ms to allow initial paint
 
-    return () => clearTimeout(debounceTimer);
+    return () => clearTimeout(fetchTimeout);
   }, []); // Remove searchQuery dependency to avoid duplicate calls
 
   // Auto-refresh recent activity - remove console log

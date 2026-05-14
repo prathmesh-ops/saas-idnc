@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { LayoutDashboard, Building2, Shield, Activity, Database } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { WestUSALogo } from "@/components/ui/WestUSALogo";
-import { useEffect } from "react";
+import { useState, useEffect } from "react";
 
 const navigation = [
   { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
@@ -23,17 +23,17 @@ export interface SidebarProps {
 
 export function Sidebar({ mobileMenuOpen = false, onMobileMenuToggle }: SidebarProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const { tenant } = useTenant();
+  const [mounted, setMounted] = useState(false);
 
-  // Prefetch all navigation routes on mount for faster navigation
+  // Defer usePathname usage to avoid SSR context issues
   useEffect(() => {
-    navigation.forEach((item) => {
-      if (item.href !== pathname) {
-        router.prefetch(item.href);
-      }
-    });
-  }, [pathname, router]);
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return null; // Don't render until mounted to avoid SSR issues
+  }
 
   return (
     <>
@@ -62,6 +62,7 @@ export function Sidebar({ mobileMenuOpen = false, onMobileMenuToggle }: SidebarP
               <Link
                 key={item.name}
                 href={item.href}
+                prefetch={true}
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                   isActive
