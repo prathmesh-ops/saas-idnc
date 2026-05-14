@@ -105,30 +105,23 @@ export default function TermsAcceptancePage() {
     role: "User",
   });
 
-  // Don't render until mounted to avoid SSR issues
-  if (!mounted) {
-    return null;
-  }
-
   // Get pending terms
   const pendingTerms = terms.filter((term) => term.needs_reacceptance);
   const totalSteps = pendingTerms.length;
 
   // Ensure currentStep is always valid
   useEffect(() => {
+    if (!mounted) return;
+
     if (currentStep >= totalSteps && totalSteps > 0) {
       setCurrentStep(0);
     }
-  }, [currentStep, totalSteps]);
-
-  const currentTerm = pendingTerms[currentStep];
-  const isCurrentStepAccepted = currentTerm
-    ? acceptedTermIds.has(currentTerm.id)
-    : false;
-  const isLastStep = currentStep === totalSteps - 1;
+  }, [currentStep, totalSteps, mounted]);
 
   // Get user info on mount (client-side only)
   useEffect(() => {
+    if (!mounted) return;
+
     // Check if user is authenticated by checking for access token
     const token = localStorage.getItem("access_token");
     if (!token) {
@@ -147,21 +140,59 @@ export default function TermsAcceptancePage() {
             ? `${user.first_name} ${user.last_name || ""}`.trim()
             : user.email?.split("@")[0] || "User",
           email: user.email || "",
-          role: user.role_name || user.role_code || "User",
+          role: user.role_code || user.role_name || "User",
         });
-
-        // Only agent should access this page
-        const role = (user.role_code || user.role_name || "").toLowerCase();
-        if (role !== "agent") {
-          router.replace("/dnc/admin/dashboard");
-        }
-      } catch {
-        // Keep default values if parsing fails
+      } catch (e) {
+        console.error("Failed to parse user data", e);
       }
     }
-    // If user data isn't available yet but token exists, just keep default values
-    // The user data will be loaded eventually
-  }, [router]);
+  }, [router, mounted]);
+
+  // Fetch compliance status on mount
+  useEffect(() => {
+    if (!mounted) return;
+
+    injectCustomStyles();
+    dispatch(fetchUserComplianceStatus() as any);
+
+    // Check if redirected from FCM notification
+    const fromNotification = searchParams.get("from") === "notification";
+    if (fromNotification) {
+      toast.info(
+        "Terms have been updated. Please review and accept to continue.",
+        {
+          position: "top-right",
+          autoClose: 5000,
+        }
+      );
+    }
+  }, [dispatch, searchParams, mounted]);
+
+  // Handle error message
+  useEffect(() => {
+    if (!mounted) return;
+
+    if (error) {
+      toast.error(error);
+    }
+  }, [error, mounted]);
+
+  // Don't render until mounted to avoid SSR issues
+  if (!mounted) {
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-gray-900">
+        <div className="flex items-center justify-center h-screen">
+          <div className="w-10 h-10 border-4 border-[#1F56A3] border-t-transparent rounded-full animate-spin" />
+        </div>
+      </div>
+    );
+  }
+
+  const currentTerm = pendingTerms[currentStep];
+  const isCurrentStepAccepted = currentTerm
+    ? acceptedTermIds.has(currentTerm.id)
+    : false;
+  const isLastStep = currentStep === totalSteps - 1;
 
   // Handle logout
   const handleLogout = async () => {
@@ -180,33 +211,8 @@ export default function TermsAcceptancePage() {
     router.replace("/dnc/login");
   };
 
-  // Fetch compliance status on mount
-  useEffect(() => {
-    injectCustomStyles();
-    dispatch(fetchUserComplianceStatus() as any);
-
-    // Check if redirected from FCM notification
-    const fromNotification = searchParams.get("from") === "notification";
-    if (fromNotification) {
-      toast.info(
-        "Terms have been updated. Please review and accept to continue.",
-        {
-          position: "top-right",
-          autoClose: 5000,
-        }
-      );
-    }
-  }, [dispatch, searchParams]);
-
   // Note: Redirect when user_accepted_all_terms is true is handled by AuthProvider
   // This page only handles the case when user needs to accept terms
-
-  // Handle error message
-  useEffect(() => {
-    if (error) {
-      toast.error(error);
-    }
-  }, [error]);
 
   // Handle redirect when no pending terms
 

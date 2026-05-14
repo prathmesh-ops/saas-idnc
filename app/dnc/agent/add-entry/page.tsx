@@ -114,29 +114,10 @@ function AddEntryPage() {
     };
   }>({});
 
-  // Don't render until mounted to avoid SSR issues
-  if (!mounted) {
-    return null;
-  }
-
-  // Validate name (letters and spaces only)
-  // const validateName = (name: string): boolean => {
-  //   return /^[a-zA-Z\s]+$/.test(name.trim()) && name.trim().length >= 2;
-  // };
-
-  // Validate phone number (extract last 10 digits from full numbers)
-  const validatePhoneNumber = (phone: string): boolean => {
-    const digits = phone.replace(/\D/g, '');
-    return digits.length >= 10; // Accept numbers with 10 or more digits
-  };
-
-  // Check for duplicate phone numbers
-  const checkDuplicatePhone = (phone: string, existingEntries: EntryForm[]): boolean => {
-    return existingEntries.some(entry => entry.phone_1 === phone);
-  };
-
   // Check for bulk mode parameter and open bulk upload sidebar
   useEffect(() => {
+    if (!mounted) return;
+    
     // Defer permission check to allow initial paint
     const checkTimeout = setTimeout(() => {
       const mode = searchParams.get("mode");
@@ -159,7 +140,18 @@ function AddEntryPage() {
     }, 100); // Small delay to allow initial paint
 
     return () => clearTimeout(checkTimeout);
-  }, [canBulkImport, canCreateEntry, router, searchParams]);
+  }, [canBulkImport, canCreateEntry, router, searchParams, mounted]);
+
+  // Don't render until mounted to avoid SSR issues
+  if (!mounted) {
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-gray-900">
+        <div className="flex items-center justify-center h-screen">
+          <div className="w-10 h-10 border-4 border-[#1F56A3] border-t-transparent rounded-full animate-spin" />
+        </div>
+      </div>
+    );
+  }
 
   const addEntry = () => {
     setEntries([

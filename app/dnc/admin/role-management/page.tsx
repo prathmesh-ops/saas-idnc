@@ -276,7 +276,7 @@ export default function RoleManagementPage() {
 
   const handleOpenStatusModal = (subAdmin: SubAdmin) => {
     setSelectedSubAdmin(subAdmin);
-    setStatusAction(subAdmin.status === 'active' ? 'deactivate' : 'activate');
+    setStatusAction(subAdmin.is_active ? 'deactivate' : 'activate');
     setIsStatusModalOpen(true);
   };
 
@@ -289,7 +289,7 @@ export default function RoleManagementPage() {
     if (!selectedSubAdmin) return;
 
     try {
-      const newStatus = selectedSubAdmin.status === 'active' ? "inactive" : "active";
+      const newStatus = selectedSubAdmin.is_active ? "inactive" : "active";
       await subAdminService.toggleSubAdminStatus(selectedSubAdmin.id, newStatus);
       toast.success(`Sub-admin ${newStatus === 'active' ? 'activated' : 'deactivated'} successfully!`);
       loadSubAdmins();
@@ -360,7 +360,7 @@ export default function RoleManagementPage() {
     }
   };
   const safeSubAdmins = Array.isArray(subAdmins) ? subAdmins : [];
-
+  console.log(safeSubAdmins,"safeSubAdmins")
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("en-US", {
       year: "numeric",
@@ -490,7 +490,7 @@ export default function RoleManagementPage() {
                     >
                       Inactive
                     </button>
-                    <button
+                    {/* <button
                       onClick={() => handleStatusFilter("suspended")}
                       className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${filters.status === "suspended"
                           ? "bg-red-100 text-red-800"
@@ -498,7 +498,7 @@ export default function RoleManagementPage() {
                         }`}
                     >
                       Suspended
-                    </button>
+                    </button> */}
                   </div>
                 </div>
               </div>
@@ -649,13 +649,13 @@ export default function RoleManagementPage() {
                                     </button>
                                     <button
                                       onClick={() => handleOpenStatusModal(subAdmin)}
-                                      className={`p-2 rounded-lg transition-colors ${subAdmin.status === 'active'
+                                      className={`p-2 rounded-lg transition-colors ${subAdmin.is_active
                                           ? 'text-orange-600 hover:bg-orange-50'
                                           : 'text-green-600 hover:bg-green-50'
                                         }`}
-                                      title={subAdmin.status === 'active' ? 'Deactivate' : 'Activate'}
+                                      title={subAdmin.is_active ? 'Deactivate' : 'Activate'}
                                     >
-                                      {subAdmin.status === 'active' ? (
+                                      {subAdmin.is_active ? (
                                         <UserX className="h-4 w-4" />
                                       ) : (
                                         <UserCheck className="h-4 w-4" />

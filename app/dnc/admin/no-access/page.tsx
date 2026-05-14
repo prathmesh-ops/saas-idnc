@@ -31,7 +31,8 @@ export default function AdminNoAccessPage() {
       const user = JSON.parse(userStr);
       const role = user?.role_code || user?.role_name || "";
 
-      if (role === "organization_admin") {
+      // Org admin and sub-admin can always access dashboard
+      if (role === "organization_admin" || role === "organization_subadmin") {
         router.replace("/dnc/admin/dashboard");
         return;
       }

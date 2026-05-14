@@ -654,8 +654,14 @@ export default function AgentDashboard() {
               ) : recentActivities.length === 0 ? (
                 <div className="text-center py-16">
                   <div className="p-4 bg-gradient-to-br from-[#F8FAFC] to-white rounded-full w-24 h-24 mx-auto mb-6 flex items-center justify-center shadow-inner border border-[#1F56A3]/20">
-                    {/* ... */}
+                    <Activity className="w-12 h-12 text-[#1F56A3]/40" />
                   </div>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                    No Recent Activity
+                  </h3>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm max-w-xs mx-auto">
+                    Your recent activities will appear here once you start using the system.
+                  </p>
                 </div>
               ) : (
                 <div className="space-y-4">

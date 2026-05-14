@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState, createContext, useContext } from "react";
+import { useRouter } from "next/navigation";
 import { AgentHeader } from "./AgentHeader";
 import { AgentSidebar } from "./AgentSidebar";
+import { ComplianceUpdateModal } from "@/components/ComplianceUpdateModal";
 
 export const AgentLayoutContext = createContext(false);
 
@@ -23,8 +25,11 @@ function AgentLayoutFull({
   activeView,
   showSidebar = true,
 }: AgentLayoutProps) {
+  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userInfo, setUserInfo] = useState<any>({});
+  const [showComplianceModal, setShowComplianceModal] = useState(false);
+  const [complianceNotificationData, setComplianceNotificationData] = useState<any>(null);
 
   useEffect(() => {
     const user = localStorage.getItem("user");
@@ -35,6 +40,98 @@ function AgentLayoutFull({
         setUserInfo({});
       }
     }
+  }, []);
+
+  // Check compliance status
+  useEffect(() => {
+    // Skip check if already on terms acceptance page
+    if (typeof window !== 'undefined' && window.location.pathname.includes('/terms-acceptance')) {
+      console.log("Skipping compliance check - on terms-acceptance page");
+      return;
+    }
+
+    const checkCompliance = () => {
+      const userStr = localStorage.getItem("user");
+      const acceptedTerms = localStorage.getItem("user_accepted_all_terms");
+      const pendingCount = parseInt(localStorage.getItem("pending_terms_count") || "0", 10);
+      const suppressed = localStorage.getItem("compliance_popup_suppressed");
+
+      console.log("Compliance check debug:", {
+        userStr: !!userStr,
+        acceptedTerms,
+        pendingCount,
+        suppressed,
+        pathname: typeof window !== 'undefined' ? window.location.pathname : 'SSR'
+      });
+
+      if (userStr) {
+        try {
+          const user = JSON.parse(userStr);
+          const roleCode = user.role_code || user.role_name;
+          const isAgent = roleCode === "agent" || roleCode === "Agent";
+
+          console.log("User role check:", { roleCode, isAgent });
+
+          // If explicitly marked as not accepted or pending count > 0
+          if ((acceptedTerms === "false" || pendingCount > 0) && isAgent) {
+            console.log("Conditions met, showing modal");
+
+            if (!suppressed) {
+              setComplianceNotificationData({
+                notification: {
+                  title: "Action Required",
+                  body: "You have pending compliance terms to accept."
+                }
+              });
+              setShowComplianceModal(true);
+            } else {
+              console.log("Popup suppressed, checking dashboard redirect");
+              // If suppressed but still pending, force redirect on main navigation
+              // strict enforcement
+              const isDashboard = window.location.pathname.includes('/dashboard');
+              if (isDashboard) {
+                router.replace("/dnc/agent/terms-acceptance");
+              }
+            }
+          } else {
+            console.log("Conditions not met:", {
+              acceptedTerms,
+              pendingCount,
+              isAgent
+            });
+          }
+        } catch (e) {
+          console.error("Error checking compliance status", e);
+        }
+      } else {
+        console.log("No user found in localStorage");
+      }
+    };
+
+    // Check on mount
+    checkCompliance();
+
+    // Listen for localStorage changes (e.g., when pending_terms_count is updated)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'pending_terms_count' || e.key === 'user_accepted_all_terms') {
+        console.log("Storage change detected:", e.key, e.newValue);
+        checkCompliance();
+      }
+    };
+
+    // Listen for window focus (to catch changes made in the same tab)
+    const handleFocus = () => {
+      console.log("Window focused, checking compliance");
+      checkCompliance();
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('focus', handleFocus);
+    };
   }, []);
 
   const handleViewChange = () => {};
@@ -82,6 +179,12 @@ function AgentLayoutFull({
           </main>
         </div>
       </div>
+      <ComplianceUpdateModal
+        isOpen={showComplianceModal}
+        onClose={() => setShowComplianceModal(false)}
+        notificationData={complianceNotificationData}
+        setShowComplianceModal={setShowComplianceModal}
+      />
     </AgentLayoutContext.Provider>
   );
 }

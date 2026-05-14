@@ -265,10 +265,11 @@ function ActivityLogsPage() {
   }, [isOrgAdmin, canAccess, globalFilters]);
 
   useEffect(() => {
-    if (!isOrgAdmin && !canAccess("dnc_activity", "view")) {
+    // Allow both org admin and subadmin to access activity page with proper permissions
+    if (!isOrgAdmin && !isSubAdmin && !canAccess("dnc_activity", "view")) {
       router.replace("/dnc/admin/no-access");
     }
-  }, [isOrgAdmin, canAccess, router]);
+  }, [isOrgAdmin, isSubAdmin, canAccess, router]);
 
   // Handle page limit change
   const handlePageLimitChange = (newLimit: string) => {
@@ -476,7 +477,7 @@ function ActivityLogsPage() {
   };
 
   const handleExport = () => {
-    if (!isOrgAdmin && !canAccess("dnc_activity", "export")) {
+    if (!isOrgAdmin && !isSubAdmin && !canAccess("dnc_activity", "export")) {
       toast.error("You don't have permission to export activity logs");
       return;
     }
