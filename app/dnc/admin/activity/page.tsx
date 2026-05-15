@@ -211,7 +211,7 @@ function ActivityLogsPage() {
   const router = useRouter();
   const { tenant } = useTenant();
   const dispatch = useAppDispatch();
-  const { canAccess, isOrgAdmin } = useAdminPermissions();
+  const { canAccess, isOrgAdmin,isSubAdmin } = useAdminPermissions();
   const {
     activityLogs,
     loading,
