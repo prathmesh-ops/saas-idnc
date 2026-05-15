@@ -1,7 +1,7 @@
 //@ts-nocheck
 "use client";
 
-import { useState, useEffect, useMemo, useCallback, memo } from "react";
+import { useState, useEffect, useMemo, useCallback, memo, lazy, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Plus,
@@ -39,7 +39,6 @@ import {
   GlobalFilterState,
 } from "@/components/admin/global-filter";
 import {
-  AgentSidebar,
   AgentFormValues,
   emptyAgentValues,
 } from "@/components/admin/agent-sidebar";
@@ -47,7 +46,7 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { AIInsightsButton } from "@/components/admin/ai-insights-button";
 import { AIInsightsSheet } from "@/components/admin/ai-insights-sheet";
 import { AgentAIInsights } from "@/components/admin/agent-ai-insights";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "@/lib/utils/dateUtils";
 import { toast } from "react-toastify";
 import {
   Select,
@@ -61,6 +60,9 @@ import { fetchAdminStats } from "@/redux/actions/adminActions";
 import { useAdminPermissions } from "@/hooks/useAdminPermissions";
 // Import service statically since it's used on every page load
 import dncAgentsService from "@/services/dncAgentsService";
+
+// Dynamic imports for heavy components
+const AgentSidebar = lazy(() => import("@/components/admin/agent-sidebar").then(m => ({ default: m.AgentSidebar })));
 
 interface Agent {
   id: string;
@@ -1917,19 +1919,21 @@ function AgentManagementPage() {
       )}
 
       {/* Agent Sidebar */}
-      <AgentSidebar
-        open={sidebarOpen}
-        onClose={() => {
-          setSidebarOpen(false);
-          setEditValues(emptyAgentValues);
-          setPreserveFormValues(undefined);
-        }}
-        mode={sidebarMode}
-        values={editValues}
-        preserveValues={preserveFormValues}
-        onSave={handleSaveAgent}
-        loadingModal={loadingModal}
-      />
+      <Suspense fallback={null}>
+        <AgentSidebar
+          open={sidebarOpen}
+          onClose={() => {
+            setSidebarOpen(false);
+            setEditValues(emptyAgentValues);
+            setPreserveFormValues(undefined);
+          }}
+          mode={sidebarMode}
+          values={editValues}
+          preserveValues={preserveFormValues}
+          onSave={handleSaveAgent}
+          loadingModal={loadingModal}
+        />
+      </Suspense>
     </>
   );
 }

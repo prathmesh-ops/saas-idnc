@@ -30,7 +30,7 @@ import {
   AgentFormValues,
   emptyAgentValues,
 } from "@/components/admin/agent-sidebar";
-import { formatDistanceToNow, format } from "date-fns";
+import { formatDistanceToNow, format } from "@/lib/utils/dateUtils";
 
 interface ActivityLog {
   _id: string;

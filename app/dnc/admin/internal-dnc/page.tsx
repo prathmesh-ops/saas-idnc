@@ -1,7 +1,7 @@
 //@ts-nocheck
 "use client";
 
-import { useState, useEffect, useMemo, useRef, memo } from "react";
+import { useState, useEffect, useMemo, useRef, memo, lazy, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import {
   Plus,
@@ -43,7 +43,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  InternalDNCSidebar,
   InternalDNCFormValues,
   emptyInternalDNCValues,
 } from "@/components/admin/internal-dnc-sidebar";
@@ -52,12 +51,15 @@ import { AIInsightsSheet } from "@/components/admin/ai-insights-sheet";
 import { DNCAIInsights } from "@/components/admin/dnc-ai-insights";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { DeactivationRequestForm } from "@/components/dnc/DeactivationRequestForm";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "@/lib/utils/dateUtils";
 import { toast } from "react-toastify";
 import api from "@/services/api";
 import { useAdminPermissions } from "@/hooks/useAdminPermissions";
 // Import services statically since they're used on every page load
 import dncAgentsService from "@/services/dncAgentsService";
+
+// Dynamic imports for heavy components
+const InternalDNCSidebar = lazy(() => import("@/components/admin/internal-dnc-sidebar").then(m => ({ default: m.InternalDNCSidebar })));
 import dncInternalService from "@/services/dncInternalService";
 
 interface DNCEntry {
@@ -2154,14 +2156,16 @@ function InternalDNCPage() {
         </div>
       )}
 
-      <InternalDNCSidebar
-        open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        mode={sidebarMode}
-        values={editValues}
-        onSave={handleSaveEntry}
-        availableAgents={agents}
-      />
+      <Suspense fallback={null}>
+        <InternalDNCSidebar
+          open={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
+          mode={sidebarMode}
+          values={editValues}
+          onSave={handleSaveEntry}
+          availableAgents={agents}
+        />
+      </Suspense>
 
       {/* Deactivation Request Form */}
       {selectedEntryForDeactivation && (

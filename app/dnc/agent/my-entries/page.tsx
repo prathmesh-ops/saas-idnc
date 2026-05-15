@@ -25,17 +25,20 @@ import { DeactivationRequestForm } from "@/components/dnc/DeactivationRequestFor
 import { DNCEntry } from "@/types/dnc";
 import authService from "@/services/authService";
 import { useComplianceGuard } from "@/hooks/useComplianceGuard";
+import { lazy, Suspense } from "react";
 import MyEntriesStatistics from "@/components/agent/my-entries/MyEntriesStatistics";
 import MyEntriesFilters from "@/components/agent/my-entries/MyEntriesFilters";
 import MyEntriesTable from "@/components/agent/my-entries/MyEntriesTable";
-import ViewEntryModal from "@/components/agent/my-entries/ViewEntryModal";
-import DeleteConfirmationDialog from "@/components/agent/my-entries/DeleteConfirmationDialog";
-import UploadResultsModal from "@/components/agent/my-entries/UploadResultsModal";
-import EditEntryDrawer from "@/components/agent/my-entries/EditEntryDrawer";
-import AddEntryDrawer from "@/components/agent/my-entries/AddEntryDrawer";
-import BulkUploadModal from "@/components/agent/my-entries/BulkUploadModal";
-import AdvancedFiltersDrawer from "@/components/agent/my-entries/AdvancedFiltersDrawer";
-import ToggleStatusConfirmationDialog from "@/components/agent/my-entries/ToggleStatusConfirmationDialog";
+
+// Dynamic imports for heavy modal/drawer components
+const ViewEntryModal = lazy(() => import("@/components/agent/my-entries/ViewEntryModal"));
+const DeleteConfirmationDialog = lazy(() => import("@/components/agent/my-entries/DeleteConfirmationDialog"));
+const UploadResultsModal = lazy(() => import("@/components/agent/my-entries/UploadResultsModal"));
+const EditEntryDrawer = lazy(() => import("@/components/agent/my-entries/EditEntryDrawer"));
+const AddEntryDrawer = lazy(() => import("@/components/agent/my-entries/AddEntryDrawer"));
+const BulkUploadModal = lazy(() => import("@/components/agent/my-entries/BulkUploadModal"));
+const AdvancedFiltersDrawer = lazy(() => import("@/components/agent/my-entries/AdvancedFiltersDrawer"));
+const ToggleStatusConfirmationDialog = lazy(() => import("@/components/agent/my-entries/ToggleStatusConfirmationDialog"));
 
 interface Statistics {
   total: number;
@@ -1195,99 +1198,115 @@ function MyEntriesPage() {
       </AgentLayout>
 
       {/* View Entry Modal */}
-      <ViewEntryModal entry={viewEntry} onClose={handleClearViewEntry} />
+      <Suspense fallback={null}>
+        <ViewEntryModal entry={viewEntry} onClose={handleClearViewEntry} />
+      </Suspense>
 
       {/* Toggle Status Confirmation Dialog */}
-      <ToggleStatusConfirmationDialog
-        isOpen={!!toggleStatusId}
-        entryId={toggleStatusId}
-        entries={entries}
-        isToggling={isTogglingStatus}
-        onCancel={handleClearToggleStatus}
-        onConfirm={handleToggleStatus}
-      />
+      <Suspense fallback={null}>
+        <ToggleStatusConfirmationDialog
+          isOpen={!!toggleStatusId}
+          entryId={toggleStatusId}
+          entries={entries}
+          isToggling={isTogglingStatus}
+          onCancel={handleClearToggleStatus}
+          onConfirm={handleToggleStatus}
+        />
+      </Suspense>
 
       {/* Delete Confirmation Dialog */}
-      <DeleteConfirmationDialog
-        isOpen={!!deleteId}
-        onCancel={handleClearDeleteId}
-        onConfirm={handleDelete}
-      />
+      <Suspense fallback={null}>
+        <DeleteConfirmationDialog
+          isOpen={!!deleteId}
+          onCancel={handleClearDeleteId}
+          onConfirm={handleDelete}
+        />
+      </Suspense>
 
       {/* Edit Entry Drawer */}
-      <EditEntryDrawer
-        entry={editEntry}
-        formData={editFormData}
-        fieldErrors={editFieldErrors}
-        firstNameRef={firstNameRef}
-        lastNameRef={lastNameRef}
-        phone1Ref={phone1Ref}
-        phone2Ref={phone2Ref}
-        addressRef={addressRef}
-        remarksRef={remarksRef}
-        onFieldChange={updateEditField}
-        onPhoneChange={handleEditPhoneChange}
-        onCancel={handleCancelEdit}
-        onSubmit={handleEditSubmit}
-      />
+      <Suspense fallback={null}>
+        <EditEntryDrawer
+          entry={editEntry}
+          formData={editFormData}
+          fieldErrors={editFieldErrors}
+          firstNameRef={firstNameRef}
+          lastNameRef={lastNameRef}
+          phone1Ref={phone1Ref}
+          phone2Ref={phone2Ref}
+          addressRef={addressRef}
+          remarksRef={remarksRef}
+          onFieldChange={updateEditField}
+          onPhoneChange={handleEditPhoneChange}
+          onCancel={handleCancelEdit}
+          onSubmit={handleEditSubmit}
+        />
+      </Suspense>
 
       {/* Advanced Filters Drawer */}
-      <AdvancedFiltersDrawer
-        isOpen={isDrawerOpen}
-        filters={advancedFilters}
-        onFilterChange={setAdvancedFilters}
-        onClose={handleCloseDrawer}
-        onApply={fetchEntries}
-        onReset={() => {
-          setAdvancedFilters({
-            phoneNumber: "",
-            nameContains: "",
-            remarksContains: "",
-            createdBy: "",
-            sortBy: "created_at",
-            sortOrder: "desc",
-            entriesPerPage: 10,
-          });
-        }}
-      />
+      <Suspense fallback={null}>
+        <AdvancedFiltersDrawer
+          isOpen={isDrawerOpen}
+          filters={advancedFilters}
+          onFilterChange={setAdvancedFilters}
+          onClose={handleCloseDrawer}
+          onApply={fetchEntries}
+          onReset={() => {
+            setAdvancedFilters({
+              phoneNumber: "",
+              nameContains: "",
+              remarksContains: "",
+              createdBy: "",
+              sortBy: "created_at",
+              sortOrder: "desc",
+              entriesPerPage: 10,
+            });
+          }}
+        />
+      </Suspense>
 
       {/* Add Entry Drawer */}
-      <AddEntryDrawer
-        isOpen={addEntryDrawerOpen}
-        newEntry={newEntry}
-        errors={addEntryErrors}
-        loading={addEntryLoading}
-        onFieldChange={handleNewEntryChange}
-        onCancel={handleCancelAddEntry}
-        onSubmit={handleAddEntry}
-      />
+      <Suspense fallback={null}>
+        <AddEntryDrawer
+          isOpen={addEntryDrawerOpen}
+          newEntry={newEntry}
+          errors={addEntryErrors}
+          loading={addEntryLoading}
+          onFieldChange={handleNewEntryChange}
+          onCancel={handleCancelAddEntry}
+          onSubmit={handleAddEntry}
+        />
+      </Suspense>
 
       {/* Bulk Upload Modal */}
-      <BulkUploadModal
-        isOpen={showBulkUpload}
-        csvFile={csvFile}
-        parsedEntries={parsedEntries}
-        dragActive={dragActive}
-        loading={bulkUploadLoading}
-        onDrag={handleDrag}
-        onDrop={handleDrop}
-        onFileSelect={handleFileSelect}
-        onCancel={handleCancelBulkUpload}
-        onUpload={handleBulkUpload}
-        onDownloadSample={downloadSample}
-        onClearFile={() => {
-          setCsvFile(null);
-          setParsedEntries([]);
-          if (fileInputRef.current) fileInputRef.current.value = "";
-        }}
-      />
+      <Suspense fallback={null}>
+        <BulkUploadModal
+          isOpen={showBulkUpload}
+          csvFile={csvFile}
+          parsedEntries={parsedEntries}
+          dragActive={dragActive}
+          loading={bulkUploadLoading}
+          onDrag={handleDrag}
+          onDrop={handleDrop}
+          onFileSelect={handleFileSelect}
+          onCancel={handleCancelBulkUpload}
+          onUpload={handleBulkUpload}
+          onDownloadSample={downloadSample}
+          onClearFile={() => {
+            setCsvFile(null);
+            setParsedEntries([]);
+            if (fileInputRef.current) fileInputRef.current.value = "";
+          }}
+        />
+      </Suspense>
 
       {/* Upload Results Modal */}
-      <UploadResultsModal
-        isOpen={showResults}
-        results={uploadResults}
-        onClose={handleCloseBulkUpload}
-      />
+      <Suspense fallback={null}>
+        <UploadResultsModal
+          isOpen={showResults}
+          results={uploadResults}
+          onClose={handleCloseBulkUpload}
+        />
+      </Suspense>
 
       {/* Deactivation Request Form */}
       {selectedEntryForDeactivation && (

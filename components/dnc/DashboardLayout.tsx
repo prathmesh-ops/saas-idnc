@@ -1,12 +1,14 @@
 "use client";
 
-import { ReactNode, useState, useEffect, createContext, useContext } from "react";
+import { ReactNode, useState, useEffect, createContext, useContext, lazy, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { LogOut, Menu, User, ChevronDown } from "lucide-react";
 import { toast } from "react-toastify";
 import authService from "@/services/authService";
-import { ComplianceUpdateModal } from "@/components/ComplianceUpdateModal"; // Import modal
+
+// Dynamic import for ComplianceUpdateModal
+const ComplianceUpdateModal = lazy(() => import("@/components/ComplianceUpdateModal").then(m => ({ default: m.ComplianceUpdateModal })));
 
 export const DashboardLayoutContext = createContext(false);
 
@@ -319,12 +321,16 @@ export function DashboardLayout({
           {children}
         </main>
       </div>
-      <ComplianceUpdateModal
-        isOpen={showComplianceModal}
-        onClose={() => setShowComplianceModal(false)}
-        notificationData={complianceNotificationData}
-        setShowComplianceModal={setShowComplianceModal}
-      />
+      {showComplianceModal && (
+        <Suspense fallback={null}>
+          <ComplianceUpdateModal
+            isOpen={showComplianceModal}
+            onClose={() => setShowComplianceModal(false)}
+            notificationData={complianceNotificationData}
+            setShowComplianceModal={setShowComplianceModal}
+          />
+        </Suspense>
+      )}
     </div>
     </DashboardLayoutContext.Provider>
   );

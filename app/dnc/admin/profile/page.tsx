@@ -6,7 +6,7 @@ import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import authService from "@/services/authService";
 import { User as UserType } from "@/store/actions/authActions";
-import { format } from "date-fns";
+import { format } from "@/lib/utils/dateUtils";
 
 export default function AdminProfilePage() {
   const [user, setUser] = useState<UserType | null>(null);
