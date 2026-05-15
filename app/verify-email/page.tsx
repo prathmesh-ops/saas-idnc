@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-toastify";
 import {
@@ -23,19 +23,12 @@ function VerifyEmailContent() {
   const [isVerifying, setIsVerifying] = useState(false);
   const [isVerified, setIsVerified] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const hasVerifiedRef = useRef(false);
 
-  useEffect(() => {
-    if (!token) {
-      setError("Invalid verification link. Please check your email and try again.");
-      return;
-    }
+  const verifyEmail = useCallback(async () => {
+    if (!token || hasVerifiedRef.current) return;
 
-    verifyEmail();
-  }, [token]);
-
-  const verifyEmail = async () => {
-    if (!token) return;
-
+    hasVerifiedRef.current = true;
     setIsVerifying(true);
     setError(null);
 
@@ -69,7 +62,16 @@ function VerifyEmailContent() {
     } finally {
       setIsVerifying(false);
     }
-  };
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) {
+      setError("Invalid verification link. Please check your email and try again.");
+      return;
+    }
+
+    verifyEmail();
+  }, [token, verifyEmail]);
 
   const handleGoToLogin = () => {
     router.push("/dnc/login");
@@ -117,20 +119,6 @@ function VerifyEmailContent() {
                   Please wait while we verify your email address...
                 </p>
 
-                {/* Debug Info - Remove in production */}
-                {process.env.NODE_ENV === "development" && (
-                  <div className="bg-gray-100 rounded-lg p-3 mb-6 text-xs text-left">
-                    <p className="font-semibold mb-1">Debug Info:</p>
-                    <p>
-                      Token: {token ? `${token.substring(0, 10)}...` : "None"}
-                    </p>
-                    <p>
-                      API URL: {process.env.NEXT_PUBLIC_API_URL || "Production"}
-                    </p>
-                    <p>Attempting verification...</p>
-                  </div>
-                )}
-
                 <div className="w-full bg-gray-100 rounded-full h-2">
                   <div
                     className="bg-gradient-to-r from-blue-500 to-blue-600 h-2 rounded-full animate-pulse"
@@ -154,18 +142,6 @@ function VerifyEmailContent() {
                   check your inbox and sign in with your credentials.
                 </p>
 
-                {/* Debug Info - Remove in production */}
-                {process.env.NODE_ENV === "development" && (
-                  <div className="bg-gray-100 rounded-lg p-3 mb-6 text-xs text-left">
-                    <p className="font-semibold mb-1">Debug Info:</p>
-                    <p>
-                      Token: {token ? `${token.substring(0, 10)}...` : "None"}
-                    </p>
-                    <p>
-                      API URL: {process.env.NEXT_PUBLIC_API_URL || "Production"}
-                    </p>
-                  </div>
-                )}
 
                 <div className="bg-blue-50 rounded-xl p-4 mb-6 border border-blue-200">
                   <div className="flex items-start gap-3">

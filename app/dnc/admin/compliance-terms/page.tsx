@@ -1683,6 +1683,7 @@ export default function ComplianceManagementPage() {
                                 type="date"
                                 value={logFilters.endDate || ""}
                                 onChange={(e) => handleFilterChange('endDate', e.target.value)}
+                                min={logFilters.startDate || undefined}
                                 max={new Date().toISOString().split("T")[0]}
                                 className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background hover:border-primary/50 transition-all"
                               />

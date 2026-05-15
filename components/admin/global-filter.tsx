@@ -94,7 +94,7 @@ export const GlobalFilter = memo(function GlobalFilter({
   useEffect(() => {
     let processedValue = debouncedSearchValue;
     if (debouncedSearchValue && isPhoneNumberSearch(debouncedSearchValue)) {
-      processedValue = normalizePhoneNumber(debouncedSearchValue);
+      processedValue = debouncedSearchValue;
     }
     onFiltersChangeRef.current({ ...filtersRef.current, search: processedValue });
   }, [debouncedSearchValue]);

@@ -577,8 +577,8 @@ function ActivityLogsPage() {
                     activityTypeFilterLabel="Activity Type"
                     autoFocus={false}
                     hideHeader={true}
-                    showAgentFilter={isOrgAdmin || canAccess("dnc_activity", "filter_by_user")}
-                    availableAgents={availableAgents}
+                    showAgentFilter={false}
+                    // availableAgents={availableAgents}
                     showDateFilter={isOrgAdmin || canAccess("dnc_activity", "filter_by_date")}
                   />
                 </div>

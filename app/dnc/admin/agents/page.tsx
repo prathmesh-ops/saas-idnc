@@ -153,6 +153,7 @@ function AgentManagementPage() {
   } | null>(null);
   const dispatch = useAppDispatch();
   const [loadingModal, setLoadingModal] = useState(false);
+  const [exporting, setExporting] = useState(false);
   // Filter state - Initialize from URL params or defaults
   const [globalFilters, setGlobalFilters] = useState<GlobalFilterState>(() => {
     // Try to restore filters from URL params
@@ -674,47 +675,93 @@ function AgentManagementPage() {
     toast.success("Template downloaded successfully!");
   }, []);
 
-  const handleExport = useCallback(() => {
-    if (!filteredAgents || filteredAgents.length === 0) {
-      toast.info("No agents to export");
-      return;
+  const handleExport = useCallback(async () => {
+    try {
+      setExporting(true);
+      
+      // Build filter params for API
+      const filterParams = {
+        search: globalFilters.search || undefined,
+        status:
+          globalFilters.statusFilter !== "all"
+            ? globalFilters.statusFilter
+            : undefined,
+        startDate: globalFilters.startDate || undefined,
+        endDate: globalFilters.endDate || undefined,
+        agentId:
+          globalFilters.agentFilter !== "all"
+            ? globalFilters.agentFilter
+            : undefined,
+      };
+
+      // Call API with limit 100 to get data
+      const response = await dncAgentsService.getAgents(
+        1,
+        100,
+        filterParams
+      );
+
+      if (!response.data || response.data.length === 0) {
+        toast.info("No agents to export");
+        return;
+      }
+
+      // Map API response to component interface
+      const agentsForExport: Agent[] = response.data.map((agent: any) => ({
+        id: agent.id.toString(),
+        agent_id: agent.id,
+        agent_name: `${agent.first_name} ${agent.last_name}`,
+        email: agent.email,
+        phone: agent.phone || "-",
+        dnc_count: agent.dnc_count || 0,
+        last_activity: agent.updated_at,
+        status: (agent.is_active ? "active" : "inactive") as
+          | "active"
+          | "inactive",
+        compliance_accepted: agent.compliance_completed || false,
+        created_at: agent.created_at,
+        updated_at: agent.updated_at,
+      }));
+
+      const headers = [
+        "Agent Name",
+        "Email",
+        "Phone",
+        "Status",
+        "DNC Count",
+        "Created At",
+        "Last Activity"
+      ];
+
+      const csvContent = [
+        headers.join(","),
+        ...agentsForExport.map(agent => [
+          `"${agent.agent_name}"`,
+          `"${agent.email}"`,
+          `"${agent.phone || '-'}"`,
+          agent.status,
+          agent.dnc_count,
+          `"${new Date(agent.created_at).toLocaleDateString()}"`,
+          `"${new Date(agent.last_activity).toLocaleDateString()}"`
+        ].join(","))
+      ].join("\n");
+
+      const blob = new Blob([csvContent], { type: "text/csv" });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `agents_export_${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      toast.success("Agents exported successfully");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to export agents");
+    } finally {
+      setExporting(false);
     }
-
-    const headers = [
-      "Agent Name",
-      "Email",
-      "Phone",
-      "Status",
-      "DNC Count",
-      "Created At",
-      "Last Activity"
-    ];
-
-    const csvContent = [
-      headers.join(","),
-      ...filteredAgents.map(agent => [
-        `"${agent.agent_name}"`,
-        `"${agent.email}"`,
-        `"${agent.phone || '-'}"`,
-        agent.status,
-        agent.dnc_count,
-        `"${new Date(agent.created_at).toLocaleDateString()}"`,
-        `"${new Date(agent.last_activity).toLocaleDateString()}"`
-      ].join(","))
-    ].join("\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv" });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `agents_export_${new Date().toISOString().split('T')[0]}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(url);
-    toast.success("Agents exported successfully");
-  }, [filteredAgents]);
-
+  }, [globalFilters]);
   return (
     <>
         {/* Action Buttons - Moved to Top */}
@@ -723,10 +770,20 @@ function AgentManagementPage() {
             {canAccess("dnc_agents", "export") && (
               <button
                 onClick={handleExport}
-                className="bg-gradient-to-r from-emerald-600 to-emerald-800 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group"
+                disabled={exporting}
+                className="bg-gradient-to-r from-emerald-600 to-emerald-800 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
               >
-                <Download className="w-5 h-5 group-hover:translate-y-0.5 transition-transform duration-300" />
-                Export CSV
+                {exporting ? (
+                  <>
+                    <LoadingSpinner size="sm" />
+                    Exporting...
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-5 h-5 group-hover:translate-y-0.5 transition-transform duration-300" />
+                    Export CSV
+                  </>
+                )}
               </button>
             )}
             {canAccess("dnc_agents", "bulk_import") && (
@@ -1256,7 +1313,9 @@ function AgentManagementPage() {
                     <button
                       onClick={() =>
                         setCurrentPage((prev) => Math.min(totalPages, prev + 1))
-                      }hacdlnNexclassName="px-4 py-2 border rounded-lg font-semibold hover:bg-muted hover:border-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                      }
+                      disabled={currentPage === totalPages}
+                      className="px-4 py-2 border rounded-lg font-semibold hover:bg-muted hover:border-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                     >
                       Next
                       <ChevronRight className="w-4 h-4" />

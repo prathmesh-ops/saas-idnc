@@ -68,12 +68,13 @@ export function SearchFilter({
     const value = e.target.value;
 
     if (searchType === "phone") {
-      // Only allow numbers, max 10 digits
-      const numbersOnly = value.replace(/\D/g, "").slice(0, 10);
-      setInputValue(numbersOnly);
+      // Allow numbers and dashes, format as xxx-xxx-xxxx
+      const phoneInput = value.replace(/[^0-9\-]/g, "");
 
-      // Format for display
-      let formatted = numbersOnly;
+      // Auto-format as user types
+      let formatted = phoneInput;
+      const numbersOnly = phoneInput.replace(/\-/g, "");
+
       if (numbersOnly.length > 0) {
         if (numbersOnly.length <= 3) {
           formatted = numbersOnly;
@@ -83,6 +84,8 @@ export function SearchFilter({
           formatted = `${numbersOnly.slice(0, 3)}-${numbersOnly.slice(3, 6)}-${numbersOnly.slice(6, 10)}`;
         }
       }
+
+      setInputValue(formatted);
       setDisplayValue(formatted);
       // Don't call onSearchChange immediately - wait for button click
     } else {
@@ -99,11 +102,10 @@ export function SearchFilter({
     const pastedData = e.clipboardData.getData('text');
     
     if (searchType === "phone") {
-      // Extract only digits from pasted data, limit to 10
-      const numbersOnly = pastedData.replace(/\D/g, "").slice(0, 10);
-      setInputValue(numbersOnly);
-      
-      // Format for display
+      // Extract digits and dashes from pasted data, format as xxx-xxx-xxxx
+      const phoneInput = pastedData.replace(/[^0-9\-]/g, "");
+      const numbersOnly = phoneInput.replace(/\-/g, "").slice(0, 10);
+
       let formatted = numbersOnly;
       if (numbersOnly.length > 0) {
         if (numbersOnly.length <= 3) {
@@ -114,6 +116,8 @@ export function SearchFilter({
           formatted = `${numbersOnly.slice(0, 3)}-${numbersOnly.slice(3, 6)}-${numbersOnly.slice(6, 10)}`;
         }
       }
+
+      setInputValue(formatted);
       setDisplayValue(formatted);
     } else {
       // For name search: only allow letters, spaces, hyphens, apostrophes, and periods
@@ -132,10 +136,9 @@ export function SearchFilter({
   }, []);
 
   const handleSearchClick = useCallback(() => {
-    const valueToSearch = searchType === "phone" ? inputValue : displayValue;
-    // setSearchValue(valueToSearch);
+    const valueToSearch = displayValue;
     onSearchChangeRef.current(valueToSearch);
-  }, [searchType, inputValue, displayValue]);
+  }, [displayValue]);
 
   const handleKeyPress = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {

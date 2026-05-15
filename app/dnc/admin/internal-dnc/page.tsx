@@ -1149,7 +1149,7 @@ function InternalDNCPage() {
                             >
                               <Edit className="w-4 h-4 text-emerald-600 group-hover/btn:scale-110 transition-transform" />
                             </button>}
-                            {canAccess("dnc_internal_registry", "manage")&&entry?.status === "active" && <button
+                            {canAccess("dnc_internal_registry", "manage")&&(entry?.status === "active"||entry?.status === "inactive") && <button
                               onClick={() => handleStatusChange(entry, entry?.status === "active" ? "deactivate" : "activate")}
                               className={`p-2 rounded-lg transition-all duration-200 group/btn ${entry?.status === "active"
                                 ? "hover:bg-yellow-100 dark:hover:bg-yellow-900/30"
