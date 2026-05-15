@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState, createContext, useContext } from "react";
+import { useEffect, useState, createContext, useContext, lazy, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import { AgentHeader } from "./AgentHeader";
 import { AgentSidebar } from "./AgentSidebar";
-import { ComplianceUpdateModal } from "@/components/ComplianceUpdateModal";
+
+// Dynamic import for ComplianceUpdateModal
+const ComplianceUpdateModal = lazy(() => import("@/components/ComplianceUpdateModal").then(m => ({ default: m.ComplianceUpdateModal })));
 
 export const AgentLayoutContext = createContext(false);
 
@@ -179,12 +181,16 @@ function AgentLayoutFull({
           </main>
         </div>
       </div>
-      <ComplianceUpdateModal
-        isOpen={showComplianceModal}
-        onClose={() => setShowComplianceModal(false)}
-        notificationData={complianceNotificationData}
-        setShowComplianceModal={setShowComplianceModal}
-      />
+      {showComplianceModal && (
+        <Suspense fallback={null}>
+          <ComplianceUpdateModal
+            isOpen={showComplianceModal}
+            onClose={() => setShowComplianceModal(false)}
+            notificationData={complianceNotificationData}
+            setShowComplianceModal={setShowComplianceModal}
+          />
+        </Suspense>
+      )}
     </AgentLayoutContext.Provider>
   );
 }

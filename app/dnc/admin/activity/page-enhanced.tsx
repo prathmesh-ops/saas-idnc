@@ -6,7 +6,7 @@ import { Shield, LogOut, Menu, Activity, User, FileText, CheckCircle, Trash2, Ed
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { GlobalFilter, GlobalFilterState } from "@/components/admin/global-filter";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "@/lib/utils/dateUtils";
 
 interface ActivityLog {
   id: string;

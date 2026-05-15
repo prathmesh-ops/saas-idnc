@@ -17,7 +17,7 @@ import { AdminSidebar } from "@/components/admin-sidebar";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import StatCard from "@/components/admin/stat-card";
 import { Input } from "@/components/ui/input";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "@/lib/utils/dateUtils";
 import { toast } from "react-toastify";
 import { RootState, AppDispatch } from "@/store";
 import {

@@ -11,7 +11,7 @@ import { DashboardSkeleton } from "@/components/ui/skeleton-loader";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDashboardStats, useAppDispatch } from "@/redux/hooks/useRedux";
 import { fetchAdminStats } from "@/redux/actions/adminActions";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "@/lib/utils/dateUtils";
 import { useAdminPermissions } from "@/hooks/useAdminPermissions";
 
 // Lazy load heavy chart components to improve initial load
