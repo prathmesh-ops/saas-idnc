@@ -176,11 +176,11 @@ export default function AgentProfilePage() {
                 >
                   {isEditing ? "Cancel" : "Edit Information"}
                 </Button>
-                {canResetPassword && (
+                {/* {canResetPassword && (
                   <Button variant="outline" onClick={() => router.push("/dnc/change-password")}>
                     Reset Password
                   </Button>
-                )}
+                )} */}
               </div>
             </div>
           </div>

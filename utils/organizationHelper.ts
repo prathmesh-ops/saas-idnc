@@ -18,7 +18,7 @@ export const getOrganizationId = (): string => {
   ) {
     return "1"; // Staging/production westusadnc environment
   } else {
-    return "41"; // All other domains
+    return "1"; // All other domains
   }
 };
 

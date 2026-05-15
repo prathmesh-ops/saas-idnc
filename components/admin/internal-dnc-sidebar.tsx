@@ -437,7 +437,7 @@ export function InternalDNCSidebar({
             >
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
-              <option value="removed">Removed</option>
+              {/* <option value="removed">Removed</option> */}
             </select>
           </div>
 
