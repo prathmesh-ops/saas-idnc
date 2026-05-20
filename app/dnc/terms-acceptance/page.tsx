@@ -47,6 +47,7 @@ export default function TermsAcceptancePage() {
   const [currentStep, setCurrentStep] = useState(0);
   const [acceptedTermIds, setAcceptedTermIds] = useState<Set<string>>(new Set());
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [userInfo, setUserInfo] = useState({ name: "User", email: "", role: "User" });
 
   // Get pending terms
   const pendingTerms = terms.filter((term) => term.needs_reacceptance);
@@ -56,25 +57,24 @@ export default function TermsAcceptancePage() {
   const isLastStep = currentStep === totalSteps - 1;
   const allTermsAccepted = acceptedTermIds.size === totalSteps;
 
-  // Get user info
-  const getUserInfo = () => {
-    const userStr = localStorage.getItem("user");
-    if (userStr) {
-      try {
-        const user = JSON.parse(userStr);
-        return {
-          name: user.first_name ? `${user.first_name} ${user.last_name || ""}`.trim() : user.email?.split("@")[0] || "User",
-          email: user.email || "",
-          role: user.role_name || user.role_code || "User",
-        };
-      } catch {
-        return { name: "User", email: "", role: "User" };
+  // Load user info on mount (client-side only)
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const userStr = localStorage.getItem("user");
+      if (userStr) {
+        try {
+          const user = JSON.parse(userStr);
+          setUserInfo({
+            name: user.first_name ? `${user.first_name} ${user.last_name || ""}`.trim() : user.email?.split("@")[0] || "User",
+            email: user.email || "",
+            role: user.role_name || user.role_code || "User",
+          });
+        } catch {
+          setUserInfo({ name: "User", email: "", role: "User" });
+        }
       }
     }
-    return { name: "User", email: "", role: "User" };
-  };
-
-  const userInfo = getUserInfo();
+  }, []);
 
   // Handle logout
   const handleLogout = () => {
