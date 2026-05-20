@@ -46,7 +46,7 @@ const TENANT_DATABASE: Record<string, any> = {
     metadata: {
       title: "WestUSA DNC Shield - Do Not Call Compliance Management",
       description: "WestUSA's comprehensive DNC management and compliance solution.",
-      favicon: "https://westusa.com/wp-content/uploads/2022/03/cropped-favicon_westusa-32x32.jpg",
+      favicon: "/favicon.ico",
     },
     dnc_config: {
       enable_national_dnc_check: true,
@@ -72,7 +72,7 @@ const TENANT_DATABASE: Record<string, any> = {
     metadata: {
       title: "WestUSA DNC Shield - Do Not Call Compliance Management",
       description: "WestUSA's comprehensive DNC management and compliance solution.",
-      favicon: "https://westusa.com/wp-content/uploads/2022/03/cropped-favicon_westusa-32x32.jpg",
+      favicon: "/favicon.ico",
     },
     dnc_config: {
       enable_national_dnc_check: true,
@@ -124,7 +124,7 @@ const TENANT_DATABASE: Record<string, any> = {
     metadata: {
       title: "WestUSA DNC Shield - Staging",
       description: "WestUSA's comprehensive DNC management and compliance solution.",
-      favicon: "https://westusa.com/wp-content/uploads/2022/03/cropped-favicon_westusa-32x32.jpg",
+      favicon: "/favicon.ico",
     },
     dnc_config: {
       enable_national_dnc_check: true,
@@ -150,7 +150,7 @@ const TENANT_DATABASE: Record<string, any> = {
     metadata: {
       title: "Acme Corporation - DNC Registry",
       description: "Acme Corporation Internal DNC Management",
-      favicon: "/favicons/acme.ico",
+      favicon: "/favicon.ico",
     },
     dnc_config: {
       enable_national_dnc_check: true,
@@ -176,7 +176,7 @@ const TENANT_DATABASE: Record<string, any> = {
     metadata: {
       title: "TechStart Inc - DNC Registry",
       description: "TechStart Internal DNC Management",
-      favicon: "/favicons/techstart.ico",
+      favicon: "/favicon.ico",
     },
     dnc_config: {
       enable_national_dnc_check: true,

@@ -11,9 +11,9 @@ export const metadata: Metadata = {
   title: "WestUSA DNC Shield - Do Not Call Compliance Management",
   description: "WestUSA's comprehensive DNC (Do Not Call) management and compliance solution. Verify phone numbers, manage DNC lists, and maintain TCPA compliance for WestUSA operations.",
   icons: {
-    icon: "https://westusa.com/wp-content/uploads/2022/03/cropped-favicon_westusa-32x32.jpg",
-    shortcut: "https://westusa.com/wp-content/uploads/2022/03/cropped-favicon_westusa-32x32.jpg",
-    apple: "https://westusa.com/wp-content/uploads/2022/03/cropped-favicon_westusa-180x180.jpg",
+    icon: "/favicon.ico",
+    shortcut: "/favicon.ico",
+    apple: "/favicon.ico",
   },
   openGraph: {
     title: "WestUSA DNC Shield - Do Not Call Compliance Management",
