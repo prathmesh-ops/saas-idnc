@@ -6,19 +6,11 @@ import { Provider } from "react-redux";
 import { store } from "@/store";
 import { TenantProvider } from "@/app/tenant/TenantContext";
 import { ThemeProvider } from "@/components/theme-provider";
+import AuthProvider from "@/components/AuthProvider";
+import { PermissionProvider } from "@/contexts/PermissionContext";
 
-// Keep Redux Provider synchronous for instant state access
-// Lazy load only non-critical providers
-const AuthProviderLazy = dynamic(
-  () => import("@/components/AuthProvider").then(mod => ({ default: mod.default })),
-  { ssr: false }
-);
-
-const PermissionProviderLazy = dynamic(
-  () => import("@/contexts/PermissionContext").then(mod => ({ default: mod.PermissionProvider })),
-  { ssr: false }
-);
-
+// Only lazy-load heavy components that import Firebase SDK
+// AuthProvider and PermissionProvider are tiny — import them statically
 const NotificationHandlerLazy = dynamic(
   () => import("@/components/NotificationHandler").then(mod => ({ default: mod.NotificationHandler })),
   { ssr: false }
@@ -34,14 +26,14 @@ function AppProvidersInternal({ children }: { children: React.ReactNode }) {
     <Provider store={store}>
       <TenantProvider>
         <ThemeProvider defaultTheme="light" storageKey="theme">
-          <AuthProviderLazy>
-            <PermissionProviderLazy>
-              <NotificationHandlerLazy>
-                <ServiceWorkerRegisterLazy />
-                {children}
-              </NotificationHandlerLazy>
-            </PermissionProviderLazy>
-          </AuthProviderLazy>
+          <AuthProvider>
+            <PermissionProvider>
+              {children}
+              {/* Render Firebase/notification handlers as siblings so they NEVER block page render */}
+              <NotificationHandlerLazy />
+              <ServiceWorkerRegisterLazy />
+            </PermissionProvider>
+          </AuthProvider>
         </ThemeProvider>
       </TenantProvider>
     </Provider>
