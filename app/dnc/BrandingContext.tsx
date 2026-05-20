@@ -17,7 +17,7 @@ const DEFAULT_BRANDING: OrganizationBrandingInfo = {
   logoUrl: "/dnc-logo.png",
   primaryColor: "#8b5cf6", // Purple
   secondaryColor: "#06b6d4", // Cyan
-  faviconUrl: "/dnc-favicon.ico",
+  faviconUrl: "/favicon.ico",
   tagline: "Do Not Call Management System",
   description: "Comprehensive DNC management and compliance solution",
 };
@@ -129,7 +129,7 @@ function applyBrandingTheme(brandingData: OrganizationBrandingInfo) {
   
   // Update favicon dynamically
   if (brandingData.faviconUrl) {
-    updateFavicon(brandingData.faviconUrl || "https://s3-alpha.figma.com/hub/file/4148725880/cc597ea4-9f31-4ed2-b07b-6e37246f1b89-cover.png");
+    updateFavicon(brandingData.faviconUrl || "/favicon.ico");
   }
   
   // Update document title
