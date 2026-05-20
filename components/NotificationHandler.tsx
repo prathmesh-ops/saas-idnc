@@ -8,14 +8,12 @@ import { toast } from 'react-toastify';
 import { ComplianceUpdateModal } from './ComplianceUpdateModal';
 import { checkSessionInvalidated, clearSessionInvalidated } from '../services/apiErrorHandler';
 
-interface NotificationHandlerProps {
-  children: React.ReactNode;
-}
+interface NotificationHandlerProps {}
 
 /**
  * Component to handle FCM notifications and redirect to terms-acceptance
  */
-export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ children }) => {
+export const NotificationHandler: React.FC<NotificationHandlerProps> = () => {
   const router = useRouter();
   const [notification, setNotification] = useState<any>(null);
   const [showComplianceModal, setShowComplianceModal] = useState(false);
@@ -440,7 +438,6 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = ({ childr
 
   return (
     <>
-      {children}
       <ComplianceUpdateModal
         isOpen={showComplianceModal}
         setShowComplianceModal={setShowComplianceModal}

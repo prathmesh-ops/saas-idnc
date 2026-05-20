@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { ThemeProvider } from "@/components/theme-provider";
 import { QueryProvider } from "@/components/QueryProvider";
-import { headers } from "next/headers";
 import { 
   generateDNCOrganization, 
   generateWebSite, 
@@ -51,18 +50,17 @@ export default function DNCLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Extract subdomain from headers
-  const headersList = headers();
-  const host = headersList.get('host') || '';
-  const subdomain = host.split('.')[0] || 'dnc';
+  // Use a static subdomain for JSON-LD generation to avoid calling headers()
+  // headers() opts the entire route into dynamic SSR on every request (no caching)
+  const subdomain = 'westusadnc';
   
   // Generate DNC-specific JSON-LD schemas
   const organizationSchema = generateDNCOrganization(subdomain);
   const websiteSchema = generateWebSite(
     'WestUSA DNC Shield - Do Not Call Compliance Management',
-    `https://${subdomain}.onpointsoft.com`,
+    `https://westusadnc.com`,
     'WestUSA\'s comprehensive DNC (Do Not Call) management and compliance solution. Verify phone numbers, manage DNC lists, and maintain TCPA compliance for WestUSA operations.',
-    `https://${subdomain}.onpointsoft.com/verify`
+    `https://westusadnc.com/verify`
   );
   const softwareAppSchema = generateDNCSoftwareApp(subdomain);
 
