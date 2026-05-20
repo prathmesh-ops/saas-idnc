@@ -64,7 +64,7 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <NotificationHandler children={null} />
+      <NotificationHandler />
       {isTermsAcceptancePage ? (
         children
       ) : (
