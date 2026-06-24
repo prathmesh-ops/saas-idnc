@@ -109,7 +109,7 @@ export default function ForgotPasswordPage() {
                   Forgot Password?
                 </h1>
                 <p className="text-sm sm:text-base text-gray-600">
-                  No worries! Enter your email address and we'll send you a link to reset your password.
+                  Enter Your Registered Email Address. A Temporary Password Will Be Sent To Your Email For Login.
                 </p>
               </div>
 
