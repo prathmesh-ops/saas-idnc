@@ -109,11 +109,7 @@ export default function ForgotPasswordPage() {
                   Forgot Password?
                 </h1>
                 <p className="text-sm sm:text-base text-gray-600">
-<<<<<<< HEAD
-                   Enter Your Registered Email Address. A Temporary Password Will Be Sent To Your Email For Login.
-=======
                   Enter Your Registered Email Address. A Temporary Password Will Be Sent To Your Email For Login.
->>>>>>> f02d6a75fce9909190bb55605206d4b118be55a1
                 </p>
               </div>
 
