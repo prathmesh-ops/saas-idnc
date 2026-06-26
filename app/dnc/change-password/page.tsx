@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { useBranding } from "../BrandingContext";
@@ -17,7 +17,56 @@ export default function ChangePasswordPage() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passwordChanged, setPasswordChanged] = useState(false);
+  const [isForcedReset, setIsForcedReset] = useState(false);
   const { branding, loading: brandingLoading } = useBranding();
+
+  useEffect(() => {
+    const userStr = localStorage.getItem("user");
+    if (!userStr) return;
+
+    try {
+      const user = JSON.parse(userStr);
+      setIsForcedReset(user.reset_password_required === true);
+    } catch {
+      setIsForcedReset(false);
+    }
+  }, []);
+
+  const getRedirectPath = (): string => {
+    const userStr = localStorage.getItem("user");
+    const acceptedTerms = localStorage.getItem("user_accepted_all_terms");
+    const pendingCount = parseInt(localStorage.getItem("pending_terms_count") || "0", 10);
+
+    let role = "";
+    if (userStr) {
+      try {
+        const user = JSON.parse(userStr);
+        role = user.role_code || user.role_name || "";
+      } catch {
+        role = "";
+      }
+    }
+
+    const isAgent = role === "agent" || role === "Agent";
+    if (isAgent && (acceptedTerms === "false" || pendingCount > 0)) {
+      return "/dnc/agent/terms-acceptance";
+    }
+
+    if (isAgent) {
+      return "/dnc/agent/dashboard";
+    }
+
+    if (
+      role === "organization_admin" ||
+      role === "organization_subadmin" ||
+      role === "admin" ||
+      role === "Admin"
+    ) {
+      return "/dnc/admin/dashboard";
+    }
+
+    return "/dnc/admin/dashboard";
+  };
 
   const [formData, setFormData] = useState({
     oldPassword: "",
@@ -98,16 +147,20 @@ export default function ChangePasswordPage() {
     // Validation
     let hasError = false;
 
-    if (!formData.oldPassword.trim()) {
+    const trimmedOldPassword = formData.oldPassword.trim();
+    const trimmedNewPassword = formData.newPassword.trim();
+    const trimmedConfirmPassword = formData.confirmPassword.trim();
+
+    if (!isForcedReset && !trimmedOldPassword) {
       setErrors((prev) => ({ ...prev, oldPassword: "Current password is required" }));
       hasError = true;
     }
 
-    if (!formData.newPassword.trim()) {
+    if (!trimmedNewPassword) {
       setErrors((prev) => ({ ...prev, newPassword: "New password is required" }));
       hasError = true;
     } else {
-      const validationErrors = validatePassword(formData.newPassword);
+      const validationErrors = validatePassword(trimmedNewPassword);
       if (validationErrors.length > 0) {
         setErrors((prev) => ({
           ...prev,
@@ -117,15 +170,15 @@ export default function ChangePasswordPage() {
       }
     }
 
-    if (!formData.confirmPassword.trim()) {
+    if (!trimmedConfirmPassword) {
       setErrors((prev) => ({ ...prev, confirmPassword: "Please confirm your password" }));
       hasError = true;
-    } else if (formData.newPassword !== formData.confirmPassword) {
+    } else if (trimmedNewPassword !== trimmedConfirmPassword) {
       setErrors((prev) => ({ ...prev, confirmPassword: "Passwords do not match" }));
       hasError = true;
     }
 
-    if (formData.oldPassword === formData.newPassword) {
+    if (!isForcedReset && trimmedOldPassword === trimmedNewPassword) {
       setErrors((prev) => ({
         ...prev,
         newPassword: "New password must be different from current password",
@@ -140,24 +193,43 @@ export default function ChangePasswordPage() {
     setLoading(true);
 
     try {
-      const response = await api.post("/auth/change-password", {
-        oldPassword: formData.oldPassword,
-        newPassword: formData.newPassword,
-      });
+      const payload: { oldPassword?: string; newPassword: string } = {
+        newPassword: trimmedNewPassword,
+      };
+
+      if (!isForcedReset) {
+        payload.oldPassword = trimmedOldPassword;
+      }
+
+      const response = await api.post("/auth/change-password", payload);
 
       if (response.success) {
+        const userStr = localStorage.getItem("user");
+        if (userStr) {
+          try {
+            const user = JSON.parse(userStr);
+            user.reset_password_required = false;
+            localStorage.setItem("user", JSON.stringify(user));
+          } catch {
+            // Ignore parse errors
+          }
+        }
+
         setPasswordChanged(true);
         toast.success("Password changed successfully!");
-        
-        // Redirect to dashboard after 2 seconds
+
+        const redirectPath = getRedirectPath();
         setTimeout(() => {
-          router.push("/dnc/dashboard");
+          router.push(redirectPath);
         }, 2000);
       } else {
         toast.error(response.message || "Failed to change password");
       }
     } catch (err: any) {
-      const errorMessage = err.message || "Failed to change password. Please try again.";
+      const errorMessage =
+        err.response?.data?.message ||
+        err.message ||
+        "Failed to change password. Please try again.";
       
       // Handle specific error cases
       if (errorMessage.toLowerCase().includes("incorrect") || errorMessage.toLowerCase().includes("wrong")) {
@@ -174,15 +246,17 @@ export default function ChangePasswordPage() {
     <div className="min-h-screen bg-gray-50 flex items-center justify-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
       <div className="w-full max-w-md">
         {/* Back Button */}
-        <div className="mb-8">
-          <button
-            onClick={() => router.back()}
-            className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            <span className="font-medium">Back</span>
-          </button>
-        </div>
+        {!isForcedReset && (
+          <div className="mb-8">
+            <button
+              onClick={() => router.back()}
+              className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" />
+              <span className="font-medium">Back</span>
+            </button>
+          </div>
+        )}
 
         {/* Logo */}
         <div className="mb-8 text-center">
@@ -222,16 +296,19 @@ export default function ChangePasswordPage() {
                     <Shield className="w-6 h-6" style={{ color: primaryColor }} />
                   </div>
                   <h1 className="text-3xl font-bold text-gray-900">
-                    Change Password
+                    {isForcedReset ? "Set New Password" : "Change Password"}
                   </h1>
                 </div>
                 <p className="text-gray-600">
-                  Update your password to keep your account secure.
+                  {isForcedReset
+                    ? "You must change your temporary password before continuing."
+                    : "Update your password to keep your account secure."}
                 </p>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-5">
                 {/* Current Password */}
+                {!isForcedReset && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Current Password
@@ -267,6 +344,7 @@ export default function ChangePasswordPage() {
                     <p className="mt-1.5 text-sm text-red-600">{errors.oldPassword}</p>
                   )}
                 </div>
+                )}
 
                 {/* New Password */}
                 <div>
@@ -377,7 +455,7 @@ export default function ChangePasswordPage() {
                   className="w-full text-white font-semibold py-3.5 rounded-lg transition-all disabled:opacity-50 hover:opacity-90 mt-6"
                   style={{ backgroundColor: primaryColor }}
                 >
-                  {loading ? "Changing Password..." : "Change Password"}
+                  {loading ? "Changing Password..." : isForcedReset ? "Set Password" : "Change Password"}
                 </button>
               </form>
             </>
@@ -405,19 +483,20 @@ export default function ChangePasswordPage() {
           )}
         </div>
 
-        {/* Footer */}
-        <div className="mt-8 text-center">
-          <p className="text-sm text-gray-500">
-            Need help?{" "}
-            <Link
-              href="/dnc/dashboard"
-              className="font-semibold hover:underline"
-              style={{ color: primaryColor }}
-            >
-              Go to Dashboard
-            </Link>
-          </p>
-        </div>
+        {!isForcedReset && (
+          <div className="mt-8 text-center">
+            <p className="text-sm text-gray-500">
+              Need help?{" "}
+              <Link
+                href="/dnc/dashboard"
+                className="font-semibold hover:underline"
+                style={{ color: primaryColor }}
+              >
+                Go to Dashboard
+              </Link>
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

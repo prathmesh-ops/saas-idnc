@@ -25,6 +25,11 @@ const PUBLIC_ROUTES = [
 
 const TERMS_ACCEPTANCE_ROUTES = ["/dnc/agent/terms-acceptance"];
 
+const CHANGE_PASSWORD_ROUTE = "/dnc/change-password";
+
+const isChangePasswordRoute = (pathname: string) =>
+  pathname === CHANGE_PASSWORD_ROUTE || pathname.startsWith(`${CHANGE_PASSWORD_ROUTE}?`);
+
 const isPublicRoute = (pathname: string) =>
   PUBLIC_ROUTES.some(
     (route) => pathname === route || pathname.startsWith(`${route}?`)
@@ -96,6 +101,18 @@ const needsTermsAcceptance = (): boolean => {
   if (accepted === "false") return true;
   // If not set or null, check if there are pending terms
   return pending > 0;
+};
+
+const needsPasswordReset = (): boolean => {
+  const userStr = localStorage.getItem("user");
+  if (!userStr) return false;
+
+  try {
+    const user = JSON.parse(userStr);
+    return user.reset_password_required === true;
+  } catch {
+    return false;
+  }
 };
 
 const clearAuthData = () => {
@@ -232,11 +249,23 @@ export function AuthProvider({ children }: AuthProviderProps) {
   /* ---------- REDIRECTION LOGIC ---------- */
 
   useEffect(() => {
+    // Immediate check for mandatory password reset
+    if (
+      isAuthenticated &&
+      !isChecking &&
+      needsPasswordReset() &&
+      !isChangePasswordRoute(pathname)
+    ) {
+      window.location.href = CHANGE_PASSWORD_ROUTE;
+      return;
+    }
+
     // Immediate check for agent dashboard terms acceptance - bypass redirectingRef
     if (
       isAuthenticated &&
       !isChecking &&
       pathname === "/dnc/agent/dashboard" &&
+      !needsPasswordReset() &&
       needsTermsAcceptance()
     ) {
       const user = localStorage.getItem("user");
@@ -262,11 +291,24 @@ export function AuthProvider({ children }: AuthProviderProps) {
       return;
     }
 
+    /* Logged in → must change temporary password */
+    if (
+      isAuthenticated &&
+      needsPasswordReset() &&
+      !isChangePasswordRoute(pathname)
+    ) {
+      redirectingRef.current = true;
+      router.replace(CHANGE_PASSWORD_ROUTE);
+      resetRedirectingRef();
+      return;
+    }
+
     /* Logged in → needs terms */
     if (
       isAuthenticated &&
       !isPublicRoute(pathname) &&
       !isTermsAcceptanceRoute(pathname) &&
+      !isChangePasswordRoute(pathname) &&
       needsTermsAcceptance()
     ) {
       redirectingRef.current = true;
@@ -286,7 +328,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       isAuthenticated &&
       !isPublicRoute(pathname) &&
       !isTermsAcceptanceRoute(pathname) &&
+      !isChangePasswordRoute(pathname) &&
       !needsTermsAcceptance() &&
+      !needsPasswordReset() &&
       pathname !== "/dnc/login"
     ) {
       // Get user permissions and role from localStorage
@@ -408,7 +452,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
         // Check if there's an intended URL to redirect to
         const intendedUrl = intendedUrlRef.current;
 
-        if (needsTermsAcceptance()) {
+        if (needsPasswordReset()) {
+          router.replace(CHANGE_PASSWORD_ROUTE);
+        } else if (needsTermsAcceptance()) {
           if (role === "agent" || role === "Agent") {
             router.replace("/dnc/agent/terms-acceptance");
           } else {

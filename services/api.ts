@@ -38,9 +38,10 @@ apiClient.interceptors.response.use(
     
     // Don't handle 401 errors on login page - let login component handle them
     const isLoginPage = window.location.pathname.includes('/login');
+    const isChangePasswordPage = window.location.pathname.includes('/change-password');
     
-    // Handle 401 Unauthorized - Token expired (but not on login page)
-    if (error.response?.status === 401 && !originalRequest._retry && !isLoginPage) {
+    // Handle 401 Unauthorized - Token expired (but not on login or change-password pages)
+    if (error.response?.status === 401 && !originalRequest._retry && !isLoginPage && !isChangePasswordPage) {
       originalRequest._retry = true;
 
       try {
