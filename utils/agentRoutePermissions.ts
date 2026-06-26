@@ -34,11 +34,6 @@ export const ROUTE_PERMISSIONS: Record<string, { module: string; action: string;
     action: 'view_own_activity',
     fallback: '/dnc/agent/dashboard'
   },
-  '/dnc/agent/change-password': {
-    module: 'profile',
-    action: 'change_password',
-    fallback: '/dnc/agent/dashboard'
-  }
 };
 
 // Check if user has permission for a specific route

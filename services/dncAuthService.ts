@@ -24,6 +24,7 @@ export interface LoginResponse {
     status?: string;
     created_at?: string;
     updated_at?: string;
+    reset_password_required?: boolean;
   };
   // Terms acceptance fields
   user_accepted_all_terms: boolean;

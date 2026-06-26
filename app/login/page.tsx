@@ -97,6 +97,17 @@ export default function LoginPage() {
 
       const { user, access_token, refresh_token, expires_in, user_accepted_all_terms, pending_terms_count } = response;
 
+      // Mandatory password change before any other post-login flow
+      if (user?.reset_password_required) {
+        dispatch(loginSuccess(user, access_token, refresh_token, expires_in));
+        dispatch(setAuthError(null));
+        toast.info("Please change your temporary password to continue.");
+        router.push("/dnc/change-password");
+        setLoading(false);
+        dispatch(setAuthLoading(false));
+        return;
+      }
+
       // Dispatch login success to Redux
       dispatch(loginSuccess(user, access_token, refresh_token, expires_in));
 

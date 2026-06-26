@@ -83,7 +83,14 @@ export default function LoginPage() {
       toast.success("Login successful!");
 
       // Check compliance status from response
-      const { user_accepted_all_terms, pending_terms_count } = response;
+      const { user_accepted_all_terms, pending_terms_count, user } = response;
+
+      // Mandatory password change before any other post-login flow
+      if (user?.reset_password_required) {
+        toast.info("Please change your temporary password to continue.");
+        router.push("/dnc/change-password");
+        return;
+      }
 
       // Store compliance status in localStorage
       localStorage.setItem('user_accepted_all_terms', user_accepted_all_terms?.toString() || 'true');

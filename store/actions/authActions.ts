@@ -26,6 +26,7 @@ export interface User {
   updated_at: string;
   role_name: string;
   role_code: string;
+  reset_password_required?: boolean;
 }
 
 export interface LoginSuccessAction {
