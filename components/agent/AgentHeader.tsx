@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Menu, LogOut, User, ChevronDown, Settings, LogIn } from "lucide-react";
+import { Menu, LogOut, User, ChevronDown, Lock } from "lucide-react";
 import authService from "@/services/authService";
 
 interface AgentHeaderProps {
@@ -46,6 +46,11 @@ export function AgentHeader({
 
   const handleProfile = () => {
     router.push("/dnc/agent/profile");
+    setIsDropdownOpen(false);
+  };
+
+  const handleResetPassword = () => {
+    router.push("/dnc/change-password");
     setIsDropdownOpen(false);
   };
 
@@ -128,6 +133,13 @@ export function AgentHeader({
                       Profile
                     </button>
                     <button
+                      onClick={handleResetPassword}
+                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                    >
+                      <Lock className="w-4 h-4 text-gray-400" />
+                      Reset Password
+                    </button>
+                    <button
                       onClick={handleLogout}
                       className="w-full flex items-center gap-3 px-4 py-2 text-sm text-[#BA2C2C] hover:bg-red-50 transition-colors"
                     >
@@ -159,6 +171,13 @@ export function AgentHeader({
             >
               <User className="w-4 h-4 text-gray-400" />
               Profile
+            </button>
+            <button
+              onClick={handleResetPassword}
+              className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+            >
+              <Lock className="w-4 h-4 text-gray-400" />
+              Reset Password
             </button>
             <button
               onClick={handleLogout}
