@@ -4,6 +4,7 @@ import { useEffect, useState, createContext, useContext, lazy, Suspense } from "
 import { useRouter } from "next/navigation";
 import { AgentHeader } from "./AgentHeader";
 import { AgentSidebar } from "./AgentSidebar";
+import { needsPasswordReset } from "@/hooks/usePasswordResetGuard";
 
 // Dynamic import for ComplianceUpdateModal
 const ComplianceUpdateModal = lazy(() => import("@/components/ComplianceUpdateModal").then(m => ({ default: m.ComplianceUpdateModal })));
@@ -46,7 +47,11 @@ function AgentLayoutFull({
 
   // Check compliance status
   useEffect(() => {
-    // Skip check if already on terms acceptance page
+    // Skip check if password reset is required or already on terms acceptance page
+    if (needsPasswordReset()) {
+      return;
+    }
+
     if (typeof window !== 'undefined' && window.location.pathname.includes('/terms-acceptance')) {
       console.log("Skipping compliance check - on terms-acceptance page");
       return;

@@ -6,6 +6,8 @@ import Image from "next/image";
 import { LogOut, Menu, User, ChevronDown } from "lucide-react";
 import { toast } from "react-toastify";
 import authService from "@/services/authService";
+import { needsPasswordReset } from "@/hooks/usePasswordResetGuard";
+import { AdminPageLoader } from "@/components/admin/AdminPageLoader";
 
 // Dynamic import for ComplianceUpdateModal
 const ComplianceUpdateModal = lazy(() => import("@/components/ComplianceUpdateModal").then(m => ({ default: m.ComplianceUpdateModal })));
@@ -35,6 +37,10 @@ export function DashboardLayout({
 
   // Check compliance status
   useEffect(() => {
+    if (needsPasswordReset()) {
+      return;
+    }
+
     // Skip check if already on terms acceptance page
     if (typeof window !== 'undefined' && window.location.pathname.includes('/terms-acceptance')) {
       return;
@@ -103,6 +109,9 @@ export function DashboardLayout({
   const handleLogout = async () => {
     if (loggingOut) return;
 
+    setLoggingOut(true);
+    setIsDropdownOpen(false);
+
     try {
       await authService.logout();
     } catch (error) {
@@ -143,6 +152,14 @@ export function DashboardLayout({
 
   if (isNested) {
     return <>{children}</>;
+  }
+
+  if (loggingOut) {
+    return (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-100">
+        <AdminPageLoader message="Signing out..." />
+      </div>
+    );
   }
 
   return (

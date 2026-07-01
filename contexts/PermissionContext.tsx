@@ -51,10 +51,24 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
         return;
       }
 
-      // Skip API call on compliance acceptance page — use cache only
-      if (typeof window !== 'undefined' && window.location.pathname === '/dnc/agent/terms-acceptance') {
-        setLoading(false);
-        return;
+      // Skip API call on compliance acceptance or change-password pages — use cache only
+      if (typeof window !== 'undefined') {
+        const path = window.location.pathname;
+        if (path === '/dnc/agent/terms-acceptance' || path === '/dnc/change-password') {
+          setLoading(false);
+          return;
+        }
+      }
+
+      // Skip API call if forced password reset is pending — use cache only
+      try {
+        const userStr = localStorage.getItem('user');
+        if (userStr && JSON.parse(userStr).reset_password_required === true) {
+          setLoading(false);
+          return;
+        }
+      } catch {
+        // ignore parse errors
       }
 
       // Skip API call if terms pending — use cache only

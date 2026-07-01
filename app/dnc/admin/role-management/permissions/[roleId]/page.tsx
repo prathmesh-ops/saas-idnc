@@ -7,6 +7,7 @@ import { Save, RotateCcw, ArrowLeft, Shield } from 'lucide-react';
 import { DashboardLayout } from '@/components/dnc/DashboardLayout';
 import { AdminSidebar } from '@/components/admin-sidebar';
 import { Button } from '@/components/ui/button';
+import { AdminPageLoader } from '@/components/admin/AdminPageLoader';
 import permissionService from '@/services/permissionService';
 import { PermissionModule, RolePermissionsResponse } from '@/types/permissions';
 
@@ -86,20 +87,7 @@ export default function ManageRolePermissionsPage() {
   };
 
   if (loading) {
-    return (
-      <DashboardLayout
-        title="Manage Role Permissions"
-        subtitle="Loading..."
-        sidebar={<AdminSidebar activeView="role-management" />}
-      >
-        <div className="flex items-center justify-center h-96">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#1F56A3] mx-auto mb-4"></div>
-            <p className="text-gray-600">Loading permissions...</p>
-          </div>
-        </div>
-      </DashboardLayout>
-    );
+    return <AdminPageLoader message="Loading permissions..." />;
   }
 
   return (

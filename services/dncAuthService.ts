@@ -54,20 +54,28 @@ class DNCAuthService {
         // Store terms acceptance status
         localStorage.setItem('user_accepted_all_terms', String(response.user_accepted_all_terms ?? true));
         localStorage.setItem('pending_terms_count', String(response.pending_terms_count ?? 0));
+
+        // Suppress compliance UI until forced password reset is complete
+        if (response.user?.reset_password_required) {
+          localStorage.setItem('compliance_popup_suppressed', 'true');
+        }
         
-        // Fetch and store user permissions immediately
-        try {
-          const permissionsResponse = await permissionService.getCurrentUserPermissions();
-          localStorage.setItem('user_permissions', JSON.stringify(permissionsResponse.permissions));
-          
-          // Trigger permission context update in other components
-          window.dispatchEvent(new StorageEvent('storage', {
-            key: 'user_permissions',
-            newValue: JSON.stringify(permissionsResponse.permissions)
-          }));
-        } catch (permissionError) {
-          // Failed to fetch permissions during login
-          // Don't fail login if permissions fetch fails, permissions will be fetched later
+        // Fetch permissions after login — skip during forced password reset
+        // (permissions API may return COMPLIANCE_PENDING and flash the terms screen)
+        if (!response.user?.reset_password_required) {
+          try {
+            const permissionsResponse = await permissionService.getCurrentUserPermissions();
+            localStorage.setItem('user_permissions', JSON.stringify(permissionsResponse.permissions));
+            
+            // Trigger permission context update in other components
+            window.dispatchEvent(new StorageEvent('storage', {
+              key: 'user_permissions',
+              newValue: JSON.stringify(permissionsResponse.permissions)
+            }));
+          } catch (permissionError) {
+            // Failed to fetch permissions during login
+            // Don't fail login if permissions fetch fails, permissions will be fetched later
+          }
         }
       }
       

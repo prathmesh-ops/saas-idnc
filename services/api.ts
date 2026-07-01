@@ -80,11 +80,22 @@ apiClient.interceptors.response.use(
     }
 
     // Handle 403 Forbidden - Session timeout or insufficient permissions (but not on login page)
-    if (error.response?.status === 403 && !isLoginPage) {
+    if (error.response?.status === 403 && !isLoginPage && !isChangePasswordPage) {
       const errorData = error.response?.data as any;
 
+      // Password reset takes priority — never trigger compliance UI during forced reset
+      let resetRequired = false;
+      try {
+        const userStr = localStorage.getItem('user');
+        if (userStr) {
+          resetRequired = JSON.parse(userStr).reset_password_required === true;
+        }
+      } catch {
+        resetRequired = false;
+      }
+
       // Check if this is a COMPLIANCE_PENDING error - show popup without notification
-      if (errorData?.error === 'COMPLIANCE_PENDING' && errorData?.showPopup) {
+      if (!resetRequired && errorData?.error === 'COMPLIANCE_PENDING' && errorData?.showPopup) {
         
         // Call the global handler for compliance pending error
         if (typeof window !== 'undefined' && (window as any).handleCompliancePendingError) {

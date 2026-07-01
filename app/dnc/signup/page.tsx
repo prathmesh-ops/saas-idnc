@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { useAppSelector } from "@/redux/hooks/useRedux";
 import { getOrganizationId } from "@/utils/organizationHelper";
+import { isValidTenDigitPhone } from "@/lib/utils/validation";
 import Link from "next/link";
 import {
   Eye,
@@ -199,7 +200,7 @@ export default function SignupPage() {
         filteredValue = value.replace(/[^a-zA-Z\s]/g, "");
         break;
       case "phone":
-        filteredValue = value.replace(/\D/g, "");
+        filteredValue = value.replace(/\D/g, "").slice(0, 10);
         if (filteredValue.length > 6) {
           filteredValue = `${filteredValue.slice(0, 3)}-${filteredValue.slice(
             3,
@@ -241,7 +242,11 @@ export default function SignupPage() {
     if (!formData.firstName.trim()) errors.firstName = "First name is required";
     if (!formData.lastName.trim()) errors.lastName = "Last name is required";
     if (!formData.email.trim()) errors.email = "Email is required";
-    if (!formData.phone.trim()) errors.phone = "Phone is required";
+    if (!formData.phone.trim()) {
+      errors.phone = "Phone is required";
+    } else if (!isValidTenDigitPhone(formData.phone)) {
+      errors.phone = "Enter a valid 10-digit phone number";
+    }
 
     // Validate email format
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -567,7 +572,8 @@ export default function SignupPage() {
                             ? "border-red-300 bg-red-50"
                             : "border-slate-300"
                           }`}
-                        placeholder="+1234567890"
+                        placeholder="123-456-7890"
+                        maxLength={12}
                       />
                     </div>
                     {fieldErrors.phone && (

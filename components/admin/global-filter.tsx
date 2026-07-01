@@ -96,6 +96,8 @@ export const GlobalFilter = memo(function GlobalFilter({
     if (debouncedSearchValue && isPhoneNumberSearch(debouncedSearchValue)) {
       processedValue = debouncedSearchValue;
     }
+    const currentSearch = filtersRef.current.search || "";
+    if (processedValue === currentSearch) return;
     onFiltersChangeRef.current({ ...filtersRef.current, search: processedValue });
   }, [debouncedSearchValue]);
 

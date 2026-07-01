@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { AdminPageLoader } from "@/components/admin/AdminPageLoader";
 import { StatCard } from "@/components/admin/stat-card";
 import api from "@/services/api";
 import { toast } from "react-toastify";
@@ -92,7 +93,7 @@ export default function FedDncPage() {
   const [activeTab, setActiveTab] = useState<"overview" | "upload" | "files">(
     "overview"
   );
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [dragActive, setDragActive] = useState(false);
@@ -109,8 +110,15 @@ export default function FedDncPage() {
 
   // Fetch data on component mount and set up polling
   useEffect(() => {
+    let isInitial = true;
+
     const loadData = async () => {
+      if (isInitial) setLoading(true);
       await Promise.all([fetchCurrentDnc(), fetchFiles(), fetchStatistics()]);
+      if (isInitial) {
+        setLoading(false);
+        isInitial = false;
+      }
     };
 
     loadData();
@@ -483,6 +491,11 @@ export default function FedDncPage() {
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString();
   };
+
+  if (loading) {
+    return <AdminPageLoader message="Loading federal DNC..." />;
+  }
+
   return (
     <>
       <Head>

@@ -24,6 +24,7 @@ import { AdminSidebar } from "@/components/admin-sidebar";
 import { toast } from "react-toastify";
 import { getOrganizationId } from "@/utils/organizationHelper";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
+import { AdminPageLoader } from "@/components/admin/AdminPageLoader";
 import { useAppSelector } from "@/redux/hooks/useRedux";
 
 interface WhitelistDomain {
@@ -46,7 +47,7 @@ export default function SettingsPage() {
   const [whitelistDomains, setWhitelistDomains] = useState<WhitelistDomain[]>(
     []
   );
-  const [domainsLoading, setDomainsLoading] = useState(false);
+  const [domainsLoading, setDomainsLoading] = useState(true);
   const [domainsError, setDomainsError] = useState<string | null>(null);
 
   // Load whitelist domains on mount
@@ -60,6 +61,7 @@ export default function SettingsPage() {
 
     if (!organizationId) {
       setDomainsError("Organization ID not found. Please log in again.");
+      setDomainsLoading(false);
       return;
     }
 
@@ -256,6 +258,11 @@ export default function SettingsPage() {
       router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`);
     }
   };
+
+  if (domainsLoading) {
+    return <AdminPageLoader message="Loading settings..." />;
+  }
+
   return (
     <DashboardLayout
       title="Configuration"

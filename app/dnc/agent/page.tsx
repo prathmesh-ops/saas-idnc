@@ -3,12 +3,18 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useTenant } from "@/app/tenant/TenantContext";
+import { needsPasswordReset } from "@/hooks/usePasswordResetGuard";
 
 export default function AgentIndexPage() {
   const router = useRouter();
   const { tenant } = useTenant();
 
   useEffect(() => {
+    if (needsPasswordReset()) {
+      router.replace("/dnc/change-password");
+      return;
+    }
+
     // Check if user needs terms acceptance
     const userAcceptedAllTerms = localStorage.getItem("user_accepted_all_terms");
     const pendingTermsCount = parseInt(localStorage.getItem("pending_terms_count") || "0", 10);

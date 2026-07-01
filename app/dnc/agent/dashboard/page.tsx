@@ -49,6 +49,7 @@ import {
 } from "@/components/ui/select";
 import { toast } from "react-toastify";
 import { useComplianceGuard } from "@/hooks/useComplianceGuard";
+import { needsPasswordReset } from "@/hooks/usePasswordResetGuard";
 import api from "@/services/api";
 import StatCard from "@/components/admin/stat-card";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -252,6 +253,11 @@ export default function AgentDashboard() {
 
   const checkTermsAcceptance = async () => {
     try {
+      if (needsPasswordReset()) {
+        router.replace("/dnc/change-password");
+        return;
+      }
+
       // Check if terms were accepted in this session
       const sessionAccepted = sessionStorage.getItem("user_accepted_all_terms");
 

@@ -33,6 +33,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "react-toastify";
 import api from "@/services/api";
 import { Textarea } from "../ui/textarea";
+import { AdminPageLoader } from "@/components/admin/AdminPageLoader";
 import dncInternalService from "@/services/dncInternalService";
 import authService from "@/services/authService";
 
@@ -472,6 +473,9 @@ export default function DeactivationRequestsPage() {
       new Date(dateString).toLocaleTimeString();
   };
 
+  if (loading) {
+    return <AdminPageLoader message="Loading deactivation requests..." />;
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">

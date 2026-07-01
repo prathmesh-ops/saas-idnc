@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import { needsPasswordReset } from '@/hooks/usePasswordResetGuard';
 
 /**
  * Hook to guard protected routes and ensure users with pending compliance
@@ -18,12 +19,18 @@ export function useComplianceGuard() {
             '/dnc/login',
             '/dnc/signup',
             '/dnc/forgot-password',
+            '/dnc/change-password',
             '/dnc/agent/terms-acceptance',
             '/dnc/admin/compliance-terms', // Allow admins to manage compliance
         ];
 
         // Don't redirect if already on an allowed path
         if (allowedPaths.some(path => pathname.startsWith(path))) {
+            return;
+        }
+
+        // Password reset takes priority over compliance acceptance
+        if (needsPasswordReset()) {
             return;
         }
 
