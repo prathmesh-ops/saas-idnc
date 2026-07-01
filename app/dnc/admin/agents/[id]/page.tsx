@@ -24,6 +24,7 @@ import {
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { AdminPageLoader } from "@/components/admin/AdminPageLoader";
 import StatCard from "@/components/admin/stat-card";
 import {
   AgentSidebar,
@@ -367,21 +368,7 @@ export default function AgentDetailsPage() {
   };
   console.log(agent, "agent");
   if (loading) {
-    return (
-      <DashboardLayout
-        title="Agent Details"
-        subtitle="Loading agent information"
-        sidebar={
-          <AdminSidebar
-            activeView={activeView}
-          />
-        }
-      >
-        <div className="flex items-center justify-center min-h-[400px]">
-          <LoadingSpinner size="xl" message="Loading agent details..." />
-        </div>
-      </DashboardLayout>
-    );
+    return <AdminPageLoader message="Loading agent details..." />;
   }
 
   if (!agent) {

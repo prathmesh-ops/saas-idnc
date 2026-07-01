@@ -9,6 +9,7 @@ import Link from "next/link";
 import { ArrowLeft, Lock, Eye, EyeOff, CheckCircle, Shield } from "lucide-react";
 import api from "@/services/api";
 import { PageLoader } from "@/components/ui/page-loader";
+import permissionService from "@/services/permissionService";
 
 export default function ChangePasswordPage() {
   const router = useRouter();
@@ -213,6 +214,19 @@ export default function ChangePasswordPage() {
           } catch {
             // Ignore parse errors
           }
+        }
+
+        localStorage.removeItem("compliance_popup_suppressed");
+
+        try {
+          const permissionsResponse = await permissionService.getCurrentUserPermissions();
+          localStorage.setItem("user_permissions", JSON.stringify(permissionsResponse.permissions));
+          window.dispatchEvent(new StorageEvent("storage", {
+            key: "user_permissions",
+            newValue: JSON.stringify(permissionsResponse.permissions),
+          }));
+        } catch {
+          // Permissions will be fetched on next navigation
         }
 
         setPasswordChanged(true);

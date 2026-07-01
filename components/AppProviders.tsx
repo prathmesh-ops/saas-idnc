@@ -7,6 +7,7 @@ import { store } from "@/store";
 import { TenantProvider } from "@/app/tenant/TenantContext";
 import { ThemeProvider } from "@/components/theme-provider";
 import AuthProvider from "@/components/AuthProvider";
+import { PasswordResetGuard } from "@/components/PasswordResetGuard";
 import { PermissionProvider } from "@/contexts/PermissionContext";
 
 // Only lazy-load heavy components that import Firebase SDK
@@ -28,7 +29,9 @@ function AppProvidersInternal({ children }: { children: React.ReactNode }) {
         <ThemeProvider defaultTheme="light" storageKey="theme">
           <AuthProvider>
             <PermissionProvider>
-              {children}
+              <PasswordResetGuard>
+                {children}
+              </PasswordResetGuard>
               {/* Render Firebase/notification handlers as siblings so they NEVER block page render */}
               <NotificationHandlerLazy />
               <ServiceWorkerRegisterLazy />

@@ -5,6 +5,7 @@ import { ReactNode, useState, useLayoutEffect, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AgentLayout as AgentShell } from "@/components/agent/AgentLayout";
 import { DashboardSkeleton } from "@/components/ui/skeleton-loader";
+import { needsPasswordReset } from "@/hooks/usePasswordResetGuard";
 
 const routeConfig: Record<string, { title: string; activeView: string }> = {
   "/dnc/agent/dashboard": { title: "Agent Dashboard", activeView: "dashboard" },
@@ -43,6 +44,8 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
       
       if (!isAgent) {
         router.replace("/dnc/admin/dashboard");
+      } else if (needsPasswordReset()) {
+        router.replace("/dnc/change-password");
       } else {
         setAuthReady(true);
       }

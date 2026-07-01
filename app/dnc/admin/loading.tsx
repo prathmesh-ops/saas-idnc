@@ -1,9 +1,5 @@
-import { DashboardSkeleton } from "@/components/ui/skeleton-loader";
+import { AdminPageLoader } from "@/components/admin/AdminPageLoader";
 
 export default function AdminLoading() {
-  return (
-    <div className="min-h-screen bg-slate-50 dark:bg-gray-900">
-      <DashboardSkeleton />
-    </div>
-  );
+  return <AdminPageLoader />;
 }

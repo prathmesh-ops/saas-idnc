@@ -7,7 +7,7 @@ import { Shield, LogOut, Menu, Users, FileText, Activity, TrendingUp, BarChart3,
 import { useTenant } from "@/app/tenant/TenantContext";
 import { useBranding } from "../../BrandingContext";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import { DashboardSkeleton } from "@/components/ui/skeleton-loader";
+import { AdminPageLoader } from "@/components/admin/AdminPageLoader";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDashboardStats, useAppDispatch } from "@/redux/hooks/useRedux";
 import { fetchAdminStats } from "@/redux/actions/adminActions";
@@ -319,7 +319,7 @@ function AdminDashboardPage() {
 
   // Show loading state while fetching data
   if (loading || !statistics) {
-    return <DashboardSkeleton />;
+    return <AdminPageLoader message="Loading dashboard..." />;
   }
 
   return (

@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 import { User, Mail, Shield, Building, Clock, CheckCircle2, AlertCircle } from "lucide-react";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { AdminSidebar } from "@/components/admin-sidebar";
+import { AdminPageLoader } from "@/components/admin/AdminPageLoader";
 import authService from "@/services/authService";
 import { User as UserType } from "@/store/actions/authActions";
 import { format } from "@/lib/utils/dateUtils";
+import { formatRoleDisplayName } from "@/lib/utils/roleDisplay";
 
 export default function AdminProfilePage() {
   const [user, setUser] = useState<UserType | null>(null);
@@ -17,10 +19,14 @@ export default function AdminProfilePage() {
   }, []);
 
   if (!user) {
-    return null;
+    return <AdminPageLoader message="Loading profile..." />;
   }
 
-  const roleName = user.role_code || user.role_name || "Administrator";
+  const roleName = formatRoleDisplayName(
+    user.role_code,
+    user.role_name,
+    "Administrator"
+  );
 
   return (
     <DashboardLayout
@@ -42,7 +48,7 @@ export default function AdminProfilePage() {
               </h1>
               <div className="flex flex-wrap justify-center sm:justify-start items-center gap-3">
                 <span className="px-4 py-1.5 bg-white/20 backdrop-blur-sm rounded-full text-white text-sm font-medium border border-white/10">
-                  {roleName.charAt(0).toUpperCase() + roleName.slice(1)}
+                  {roleName}
                 </span>
                 <span className="flex items-center gap-2 text-white/80 text-sm">
                   <Mail className="w-4 h-4" />

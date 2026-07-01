@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { X, AlertTriangle, LogOut, Shield, RefreshCw } from "lucide-react";
 import { toast } from "react-toastify";
 import authService from "@/services/authService";
+import { needsPasswordReset } from "@/hooks/usePasswordResetGuard";
 
 interface ComplianceUpdateModalProps {
   isOpen: boolean;
@@ -124,8 +125,9 @@ export const ComplianceUpdateModal: React.FC<ComplianceUpdateModalProps> = ({
     if (isOpen) {
       const shouldSuppress = localStorage.getItem('compliance_popup_suppressed') === 'true';
       const isOnCompliancePage = window.location.pathname === '/dnc/agent/terms-acceptance';
+      const isOnChangePasswordPage = window.location.pathname === '/dnc/change-password';
 
-      if (shouldSuppress || isOnCompliancePage) {
+      if (shouldSuppress || isOnCompliancePage || isOnChangePasswordPage || needsPasswordReset()) {
         // Clear suppression flag
         localStorage.removeItem('compliance_popup_suppressed');
         closeModal();

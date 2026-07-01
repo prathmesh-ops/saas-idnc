@@ -43,6 +43,7 @@ import {
   emptyAgentValues,
 } from "@/components/admin/agent-sidebar";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { AdminPageLoader } from "@/components/admin/AdminPageLoader";
 import { AIInsightsButton } from "@/components/admin/ai-insights-button";
 import { AIInsightsSheet } from "@/components/admin/ai-insights-sheet";
 import { AgentAIInsights } from "@/components/admin/agent-ai-insights";
@@ -83,14 +84,10 @@ function AgentManagementPage() {
   const searchParams = useSearchParams();
   const [mounted, setMounted] = useState(false);
 
-  // // Defer useSearchParams usage to avoid SSR context issues
-  // useEffect(() => {
-  //   setMounted(true);
-  // }, []);
-
-  // if (!mounted) {
-  //   return null; // Don't render until mounted to avoid SSR issues
-  // }
+  // Defer useSearchParams usage to avoid SSR context issues
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const { tenant } = useTenant();
   const [agents, setAgents] = useState<Agent[]>([]);
@@ -764,6 +761,15 @@ function AgentManagementPage() {
       setExporting(false);
     }
   }, [globalFilters]);
+
+  if (!mounted) {
+    return <AdminPageLoader message="Loading agents..." />;
+  }
+
+  if (loading) {
+    return <AdminPageLoader message="Loading agents..." />;
+  }
+
   return (
     <>
         {/* Action Buttons - Moved to Top */}

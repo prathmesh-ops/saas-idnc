@@ -50,6 +50,7 @@ import { AIInsightsButton } from "@/components/admin/ai-insights-button";
 import { AIInsightsSheet } from "@/components/admin/ai-insights-sheet";
 import { DNCAIInsights } from "@/components/admin/dnc-ai-insights";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { AdminPageLoader } from "@/components/admin/AdminPageLoader";
 import { DeactivationRequestForm } from "@/components/dnc/DeactivationRequestForm";
 import { formatDistanceToNow } from "@/lib/utils/dateUtils";
 import { toast } from "react-toastify";
@@ -859,6 +860,9 @@ function InternalDNCPage() {
     }
   };
 
+  if (loading) {
+    return <AdminPageLoader message="Loading DNC registry..." />;
+  }
 
   return (
     <>

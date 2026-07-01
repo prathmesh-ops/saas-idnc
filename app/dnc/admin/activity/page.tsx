@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback, memo, lazy, Suspense } from "react";
+import React, { useState, useEffect, useMemo, useCallback, memo, lazy, Suspense, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   Shield,
@@ -47,6 +47,7 @@ import {
   exportActivityLogs,
 } from "@/redux/actions/adminActions";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { AdminPageLoader } from "@/components/admin/AdminPageLoader";
 import { toast } from "react-toastify";
 import { useAdminPermissions } from "@/hooks/useAdminPermissions";
 import {
@@ -241,6 +242,8 @@ function ActivityLogsPage() {
     endDate: "",
     activityType: "", // This will be for activity types (create, update, delete, etc.)
   });
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const lastFetchKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (isOrgAdmin) return;
@@ -291,34 +294,40 @@ function ActivityLogsPage() {
 
   // Fetch activity logs on component mount and when filters change
   useEffect(() => {
-    const fetchLogs = () => {
-      const filters = {
-        search: globalFilters.search || undefined,
-        startDate: globalFilters.startDate || undefined,
-        endDate: globalFilters.endDate || undefined,
-        agentFilter:
-          globalFilters.agentFilter && globalFilters.agentFilter !== "all"
-            ? globalFilters.agentFilter
-            : undefined,
-        statusFilter:
-          globalFilters.statusFilter && globalFilters.statusFilter !== "all"
-            ? globalFilters.statusFilter
-            : undefined,
-        activityType:
-          globalFilters.activityType && globalFilters.activityType !== "all"
-            ? globalFilters.activityType
-            : undefined, // For activity types (create, update, delete, etc.)
-        page: 1, // Always reset to page 1 when filters change
-        limit: pageLimit,
-      };
+    if (showComingSoon) return;
 
-      dispatch(fetchActivityLogs(filters));
+    const filters = {
+      search: globalFilters.search || undefined,
+      startDate: globalFilters.startDate || undefined,
+      endDate: globalFilters.endDate || undefined,
+      agentFilter:
+        globalFilters.agentFilter && globalFilters.agentFilter !== "all"
+          ? globalFilters.agentFilter
+          : undefined,
+      statusFilter:
+        globalFilters.statusFilter && globalFilters.statusFilter !== "all"
+          ? globalFilters.statusFilter
+          : undefined,
+      activityType:
+        globalFilters.activityType && globalFilters.activityType !== "all"
+          ? globalFilters.activityType
+          : undefined,
+      page: 1,
+      limit: pageLimit,
     };
 
-    if (!showComingSoon) {
-      fetchLogs();
+    const fetchKey = JSON.stringify(filters);
+    if (lastFetchKeyRef.current === fetchKey) return;
+    lastFetchKeyRef.current = fetchKey;
+
+    dispatch(fetchActivityLogs(filters));
+  }, [dispatch, globalFilters, pageLimit, showComingSoon]);
+
+  useEffect(() => {
+    if (!loading && !hasLoaded) {
+      setHasLoaded(true);
     }
-  }, [dispatch, globalFilters, pageLimit, showComingSoon]); // Remove pagination.page from dependencies
+  }, [loading, hasLoaded]);
 
   const activityTypes = [
     { value: "all", label: "All Types" },
@@ -514,6 +523,10 @@ function ActivityLogsPage() {
     setShowDetailsModal(false);
     setSelectedActivity(null);
   };
+
+  if (loading && !hasLoaded) {
+    return <AdminPageLoader message="Loading activity logs..." />;
+  }
 
   return (
     <>

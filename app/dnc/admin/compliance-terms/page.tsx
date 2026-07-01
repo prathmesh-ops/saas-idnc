@@ -33,6 +33,7 @@ import {
   publishComplianceTerm,
 } from "@/store/thunks/complianceThunks";
 import RichTextEditor from "@/components/ui/rich-text-editor";
+import { AdminPageLoader } from "@/components/admin/AdminPageLoader";
 
 // Compliance Document Interface
 interface ComplianceTerm {
@@ -221,6 +222,7 @@ export default function ComplianceManagementPage() {
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   // Ref for auto-focus
   const titleInputRef = useRef<HTMLInputElement>(null);
@@ -234,6 +236,12 @@ export default function ComplianceManagementPage() {
     dispatch(fetchComplianceTerms({ page: 1, limit: 50 }) as any);
     // dispatch(fetchVersionHistory() as any);
   }, [dispatch]);
+
+  useEffect(() => {
+    if (!reduxLoading && !hasLoaded) {
+      setHasLoaded(true);
+    }
+  }, [reduxLoading, hasLoaded]);
 
   // Fetch acceptance logs on component mount and when logs tab is active
   useEffect(() => {
@@ -967,6 +975,11 @@ export default function ComplianceManagementPage() {
       setIsUpdatingOrder(false);
     }
   };
+
+  if (reduxLoading && !hasLoaded) {
+    return <AdminPageLoader message="Loading compliance terms..." />;
+  }
+
   return (
     <>
       <DashboardLayout

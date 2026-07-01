@@ -44,6 +44,10 @@ export function validateEmail(email: string): boolean {
   return emailRegex.test(email);
 }
 
+export function isValidTenDigitPhone(phone: string): boolean {
+  return phone.replace(/\D/g, "").length === 10;
+}
+
 export function validateColor(hex: string): boolean {
   const hexRegex = /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/;
   return hexRegex.test(hex);

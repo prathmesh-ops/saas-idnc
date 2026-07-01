@@ -35,6 +35,7 @@ import {
 import Link from "next/link";
 import RightSidebar from "@/components/admin/RightSidebar";
 import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
+import { AdminPageLoader } from "@/components/admin/AdminPageLoader";
 
 export default function RoleManagementPage() {
   const router = useRouter();
@@ -183,14 +184,7 @@ export default function RoleManagementPage() {
 
   // Don't render until mounted to avoid SSR issues
   if (!mounted) {
-    return (
-      <div className="h-screen flex items-center justify-center bg-slate-100">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-[#1F56A3] border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-gray-500 font-medium">Loading...</p>
-        </div>
-      </div>
-    );
+    return <AdminPageLoader message="Loading role management..." />;
   }
 
   const handleManagePermissions = (role: Role) => {
@@ -370,14 +364,7 @@ export default function RoleManagementPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#1F56A3] mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading roles...</p>
-        </div>
-      </div>
-    );
+    return <AdminPageLoader message="Loading roles..." />;
   }
 
   return (

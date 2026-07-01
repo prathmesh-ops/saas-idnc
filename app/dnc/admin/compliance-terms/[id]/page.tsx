@@ -56,6 +56,7 @@ import { ComplianceTerm, ComplianceVersion } from "@/store/actions/complianceAct
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { PageLoader } from "@/components/ui/page-loader";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { AdminPageLoader } from "@/components/admin/AdminPageLoader";
 
 export default function ComplianceDetailsPage() {
   const params = useParams();
@@ -220,17 +221,7 @@ export default function ComplianceDetailsPage() {
   };
 
   if (loading) {
-    return (
-      <DashboardLayout
-        title="Compliance Details"
-        subtitle="View compliance information and version history"
-        sidebar={<AdminSidebar activeView="compliance" />}
-      >
-        <div className="flex items-center justify-center h-64">
-          <LoadingSpinner size="xl" message={"Loading Complaince Details"} />
-        </div>
-      </DashboardLayout>
-    );
+    return <AdminPageLoader message="Loading compliance details..." />;
   }
 
   if (!compliance) {

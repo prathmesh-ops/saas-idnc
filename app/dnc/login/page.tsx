@@ -88,7 +88,8 @@ export default function LoginPage() {
       // Mandatory password change before any other post-login flow
       if (user?.reset_password_required) {
         toast.info("Please change your temporary password to continue.");
-        router.push("/dnc/change-password");
+        localStorage.setItem("compliance_popup_suppressed", "true");
+        window.location.href = "/dnc/change-password";
         return;
       }
 

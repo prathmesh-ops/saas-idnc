@@ -4,7 +4,8 @@ import { ReactNode, useState, useLayoutEffect, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { DashboardLayout } from "@/components/dnc/DashboardLayout";
 import { AdminSidebar } from "@/components/admin-sidebar";
-import { DashboardSkeleton } from "@/components/ui/skeleton-loader";
+import { AdminPageLoader } from "@/components/admin/AdminPageLoader";
+import { needsPasswordReset } from "@/hooks/usePasswordResetGuard";
 
 const routeConfig: Record<string, { title: string; activeView: string }> = {
   "/dnc/admin/dashboard": { title: "Internal DNC Management System", activeView: "overview" },
@@ -55,6 +56,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
       if (!isAdmin) {
         router.replace("/dnc/agent/dashboard");
+      } else if (needsPasswordReset()) {
+        router.replace("/dnc/change-password");
       } else {
         setAuthReady(true);
       }
@@ -63,8 +66,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   if (!authReady || !mounted) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-gray-900">
-        <DashboardSkeleton />
+      <div className="min-h-screen bg-slate-50 dark:bg-gray-900 flex items-center justify-center">
+        <AdminPageLoader />
       </div>
     );
   }

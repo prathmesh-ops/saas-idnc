@@ -7,6 +7,7 @@ import { registerFcmToken } from '../services/fcmService';
 import { toast } from 'react-toastify';
 import { ComplianceUpdateModal } from './ComplianceUpdateModal';
 import { checkSessionInvalidated, clearSessionInvalidated } from '../services/apiErrorHandler';
+import { needsPasswordReset } from '@/hooks/usePasswordResetGuard';
 
 interface NotificationHandlerProps {}
 
@@ -64,6 +65,11 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = () => {
       return;
     }
 
+    // Password reset takes priority — never show compliance UI during forced reset
+    if (needsPasswordReset()) {
+      return;
+    }
+
     // Block ALL compliance features for admin users - CHECK FIRST
     if (isAdminUser()) {
       return;
@@ -72,8 +78,13 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = () => {
     // Don't show popup during initial login - let auth-provider handle redirect to terms-acceptance
     if (typeof window !== 'undefined') {
       const currentPath = window.location.pathname;
-      // Skip popup if on login page or terms-acceptance page - auth-provider will handle redirect
-      if (currentPath === '/dnc/login' || currentPath === '/dnc/agent/terms-acceptance' || currentPath === '/dnc') {
+      // Skip popup if on login page, change-password, or terms-acceptance page
+      if (
+        currentPath === '/dnc/login' ||
+        currentPath === '/dnc/change-password' ||
+        currentPath === '/dnc/agent/terms-acceptance' ||
+        currentPath === '/dnc'
+      ) {
         // Just set the pending terms flag and let auth-provider redirect
         localStorage.removeItem('user_accepted_all_terms');
         localStorage.setItem('pending_terms_count', '1');
@@ -129,6 +140,11 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = () => {
     const token = localStorage.getItem('access_token');
     const user = localStorage.getItem('user');
     if (!token || !user) {
+      return;
+    }
+
+    // Password reset takes priority — never show compliance UI during forced reset
+    if (needsPasswordReset()) {
       return;
     }
 

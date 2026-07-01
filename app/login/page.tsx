@@ -102,9 +102,8 @@ export default function LoginPage() {
         dispatch(loginSuccess(user, access_token, refresh_token, expires_in));
         dispatch(setAuthError(null));
         toast.info("Please change your temporary password to continue.");
-        router.push("/dnc/change-password");
-        setLoading(false);
-        dispatch(setAuthLoading(false));
+        localStorage.setItem("compliance_popup_suppressed", "true");
+        window.location.href = "/dnc/change-password";
         return;
       }
 

@@ -205,21 +205,6 @@ export function AdminSidebar({ activeView }: AdminSidebarProps | any) {
           );
         })}
       </nav>
-
-      {/* Bottom Section */}
-      <div className="p-4 border-t border-white/10">
-        <div className="bg-gradient-to-r from-[#1F56A3]/20 to-[#FFC20E]/20 rounded-xl p-4 backdrop-blur-sm">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-gradient-to-br from-[#1F56A3] to-[#FFC20E] rounded-lg flex items-center justify-center">
-              <Settings className="w-4 h-4 text-white" />
-            </div>
-            <div className="flex-1">
-              <p className="text-sm font-medium text-white">Quick Settings</p>
-              <p className="text-xs text-white/60">Configure your admin panel</p>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

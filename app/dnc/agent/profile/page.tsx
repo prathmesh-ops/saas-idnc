@@ -11,6 +11,7 @@ import dncAgentsService from "@/services/dncAgentsService";
 import api from "@/services/api";
 import { toast } from "react-toastify";
 import { usePermissions } from "@/contexts/PermissionContext";
+import { formatRoleDisplayName } from "@/lib/utils/roleDisplay";
 
 interface UserProfile {
   id: number;
@@ -130,6 +131,8 @@ export default function AgentProfilePage() {
     );
   }
 
+  const displayRole = formatRoleDisplayName(user.role_code, user.role_name, "Agent");
+
   return (
     <AgentLayout
       title="My Profile"
@@ -156,7 +159,7 @@ export default function AgentProfilePage() {
                 </h1>
                 <div className="flex items-center gap-2 mt-1 text-slate-500">
                   <BadgeCheck className="w-4 h-4 text-[#FFC20E]" />
-                  <span className="text-sm font-medium">{user.role_name}</span>
+                  <span className="text-sm font-medium">{displayRole}</span>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -177,7 +180,11 @@ export default function AgentProfilePage() {
                   {isEditing ? "Cancel" : "Edit Information"}
                 </Button>
                 {canResetPassword && (
-                  <Button variant="outline" onClick={() => router.push("/dnc/change-password")}>
+                  <Button
+                    variant="outline"
+                    disabled={isEditing}
+                    onClick={() => router.push("/dnc/change-password")}
+                  >
                     Reset Password
                   </Button>
                 )}
@@ -261,7 +268,7 @@ export default function AgentProfilePage() {
               )}
               <div>
                 <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Role</label>
-                <p className="mt-1 text-slate-900 font-medium">{user.role_name} ({user.role_code})</p>
+                <p className="mt-1 text-slate-900 font-medium">{displayRole}</p>
               </div>
               <div>
                 <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Organization ID</label>
