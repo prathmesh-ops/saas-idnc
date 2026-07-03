@@ -26,6 +26,7 @@ import authService from "@/services/authService";
 import { permissionService } from "@/services/permissionService";
 import Image from "next/image";
 import { getDefaultRouteForUser } from "@/utils/agentRoutePermissions";
+import { UserAvatar } from "@/components/common/UserAvatar";
 
 // Add custom styles for animations (only inject once)
 const injectCustomStyles = () => {
@@ -75,6 +76,17 @@ export default function TermsAcceptancePage() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Get user profile picture from localStorage
+  const getUserProfilePicture = () => {
+    if (typeof window !== "undefined" && localStorage.getItem("user")) {
+      const user = JSON.parse(localStorage.getItem("user")!);
+      return user.profile_picture || null;
+    }
+    return null;
+  };
+
+  const profilePicture = getUserProfilePicture();
 
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -496,11 +508,12 @@ export default function TermsAcceptancePage() {
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                 className="flex items-center gap-2 p-2.5 hover:bg-gray-100 rounded-xl transition-all duration-200 hover:shadow-md"
               >
-                <div className="w-9 h-9 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl flex items-center justify-center shadow-md">
-                  <span className="text-sm font-bold text-white">
-                    {userInfo.name.charAt(0).toUpperCase()}
-                  </span>
-                </div>
+                <UserAvatar
+                  firstName={userInfo.name.split(" ")[0]}
+                  lastName={userInfo.name.split(" ")[1] || ""}
+                  profilePicture={profilePicture}
+                  size="md"
+                />
               </button>
             </div>
 
@@ -521,11 +534,12 @@ export default function TermsAcceptancePage() {
                   onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                   className="flex items-center gap-2 p-2.5 hover:bg-gray-100 rounded-xl transition-all duration-200 hover:shadow-md"
                 >
-                  <div className="w-10 h-10 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl flex items-center justify-center shadow-md">
-                    <span className="text-sm font-bold text-white">
-                      {userInfo.name.charAt(0).toUpperCase()}
-                    </span>
-                  </div>
+                  <UserAvatar
+                    firstName={userInfo.name.split(" ")[0]}
+                    lastName={userInfo.name.split(" ")[1] || ""}
+                    profilePicture={profilePicture}
+                    size="lg"
+                  />
                   <ChevronDown
                     className={`w-4 h-4 text-gray-500 transition-all duration-200 ${isDropdownOpen ? "rotate-180 text-[#1F56A3]" : ""
                       }`}

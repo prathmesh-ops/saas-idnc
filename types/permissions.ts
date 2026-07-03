@@ -44,6 +44,7 @@ export interface User {
   is_active?: any;
   is_verified?: boolean;
   organization_name?: string;
+  profile_picture?: string | null;
 }
 
 export interface SubAdmin extends User {

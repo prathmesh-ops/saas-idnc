@@ -7,6 +7,7 @@ import { LogOut, Menu, User, ChevronDown } from "lucide-react";
 import { toast } from "react-toastify";
 import authService from "@/services/authService";
 import { needsPasswordReset } from "@/hooks/usePasswordResetGuard";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import { AdminPageLoader } from "@/components/admin/AdminPageLoader";
 
 // Dynamic import for ComplianceUpdateModal
@@ -137,14 +138,16 @@ export function DashboardLayout({
       const user = JSON.parse(localStorage.getItem("user")!);
       return {
         firstName: user.first_name || "Admin",
+        lastName: user.last_name || "",
         email: user.email || "admin@example.com",
-        initial: user.first_name?.charAt(0).toUpperCase() || "A",
+        profilePicture: user.profile_picture || null,
       };
     }
     return {
       firstName: "Admin",
+      lastName: "",
       email: "admin@example.com",
-      initial: "A",
+      profilePicture: null,
     };
   };
 
@@ -220,11 +223,12 @@ export function DashboardLayout({
                   onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                   className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-lg transition-colors"
                 >
-                  <div className="w-8 h-8 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-full flex items-center justify-center">
-                    <span className="text-xs font-medium text-white">
-                      {userInfo.initial}
-                    </span>
-                  </div>
+                  <UserAvatar
+                    firstName={userInfo.firstName}
+                    lastName={userInfo.lastName}
+                    profilePicture={userInfo.profilePicture}
+                    size="md"
+                  />
                 </button>
               </div>
 
@@ -243,11 +247,12 @@ export function DashboardLayout({
                     onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                     className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-lg transition-colors"
                   >
-                    <div className="w-9 h-9 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-full flex items-center justify-center">
-                      <span className="text-sm font-medium text-white">
-                        {userInfo.initial}
-                      </span>
-                    </div>
+                    <UserAvatar
+                      firstName={userInfo.firstName}
+                      lastName={userInfo.lastName}
+                      profilePicture={userInfo.profilePicture}
+                      size="lg"
+                    />
                     <ChevronDown
                       className={`w-4 h-4 text-gray-500 transition-transform ${isDropdownOpen ? "rotate-180" : ""
                         }`}

@@ -58,11 +58,11 @@ import {
 } from "@/components/ui/select";
 import { useAppDispatch, useDashboardStats } from "@/redux/hooks/useRedux";
 import { fetchAdminStats } from "@/redux/actions/adminActions";
+import { UserAvatar } from "@/components/common/UserAvatar";
+
 import { useAdminPermissions } from "@/hooks/useAdminPermissions";
 // Import service statically since it's used on every page load
 import dncAgentsService from "@/services/dncAgentsService";
-
-// Dynamic imports for heavy components
 const AgentSidebar = lazy(() => import("@/components/admin/agent-sidebar").then(m => ({ default: m.AgentSidebar })));
 
 interface Agent {
@@ -77,6 +77,7 @@ interface Agent {
   compliance_accepted: boolean;
   created_at: string;
   updated_at: string;
+  profile_picture?: string | null;
 }
 
 function AgentManagementPage() {
@@ -210,6 +211,7 @@ function AgentManagementPage() {
         compliance_accepted: agent.compliance_completed, // API doesn't provide this yet
         created_at: agent.created_at,
         updated_at: agent.updated_at,
+        profile_picture: agent.profile_picture || null,
       }));
 
       setAgents(mappedAgents);
@@ -1085,14 +1087,12 @@ function AgentManagementPage() {
                       >
                         <td className="p-4">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 bg-gradient-to-br from-primary/20 to-primary/10 rounded-full flex items-center justify-center font-semibold text-primary">
-                              {agent.agent_name
-                                .split(" ")
-                                .map((n) => n[0])
-                                .join("")
-                                .toUpperCase()
-                                .slice(0, 2)}
-                            </div>
+                            <UserAvatar
+                              firstName={agent.agent_name.split(" ")[0]}
+                              lastName={agent.agent_name.split(" ")[1] || ""}
+                              profilePicture={agent.profile_picture}
+                              size="md"
+                            />
                             <div>
                               <button
                                 onClick={() =>

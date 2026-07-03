@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import permissionService from "@/services/permissionService";
+import { AdminPageLoader } from "@/components/admin/AdminPageLoader";
 import subAdminService from "@/services/subAdminService";
 import {
   Role,
@@ -35,7 +36,7 @@ import {
 import Link from "next/link";
 import RightSidebar from "@/components/admin/RightSidebar";
 import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
-import { AdminPageLoader } from "@/components/admin/AdminPageLoader";
+import { UserAvatar } from "@/components/common/UserAvatar";
 
 export default function RoleManagementPage() {
   const router = useRouter();
@@ -564,15 +565,23 @@ export default function RoleManagementPage() {
                             {safeSubAdmins?.map((subAdmin) => (
                               <tr key={subAdmin.id} className="hover:bg-gray-50">
                                 <td className="px-6 py-4 whitespace-nowrap">
-                                  <div>
-                                    <div className="text-sm font-medium text-gray-900">
-                                      {subAdmin.first_name} {subAdmin.last_name}
-                                    </div>
-                                    {subAdmin.phone && (
-                                      <div className="text-xs text-gray-400">
-                                        {subAdmin.phone}
+                                  <div className="flex items-center gap-3">
+                                    <UserAvatar
+                                      firstName={subAdmin.first_name}
+                                      lastName={subAdmin.last_name}
+                                      profilePicture={subAdmin.profile_picture}
+                                      size="md"
+                                    />
+                                    <div>
+                                      <div className="text-sm font-medium text-gray-900">
+                                        {subAdmin.first_name} {subAdmin.last_name}
                                       </div>
-                                    )}
+                                      {subAdmin.phone && (
+                                        <div className="text-xs text-gray-400">
+                                          {subAdmin.phone}
+                                        </div>
+                                      )}
+                                    </div>
                                   </div>
                                 </td>
                                 <td>
