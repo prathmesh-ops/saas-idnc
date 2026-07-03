@@ -26,6 +26,7 @@ import { AdminSidebar } from "@/components/admin-sidebar";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { AdminPageLoader } from "@/components/admin/AdminPageLoader";
 import StatCard from "@/components/admin/stat-card";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import {
   AgentSidebar,
   AgentFormValues,
@@ -428,8 +429,14 @@ export default function AgentDetailsPage() {
           <div className="bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-2xl p-8 text-white shadow-xl">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-6">
-                <div className="w-20 h-20 bg-white/90 backdrop-blur-sm text-[#1F56A3] rounded-xl flex items-center justify-center text-3xl font-bold shadow-lg">
-                  {agent.first_name?.charAt(0)}{agent.last_name?.charAt(0)}
+                <div className="w-20 h-20 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center shadow-lg overflow-hidden">
+                  <UserAvatar
+                    firstName={agent.first_name}
+                    lastName={agent.last_name}
+                    profilePicture={agent.profile_picture}
+                    size="xl"
+                    className="w-full h-full text-3xl"
+                  />
                 </div>
                 <div>
                   <h1 className="text-2xl font-bold mb-2 text-white">{fullName}</h1>
