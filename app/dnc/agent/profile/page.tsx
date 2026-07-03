@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AgentLayout } from "@/components/agent/AgentLayout";
 import { useComplianceGuard } from "@/hooks/useComplianceGuard";
-import { User, Mail, Phone, Shield, Calendar, BadgeCheck } from "lucide-react";
+import { User, Mail, Phone, Shield, Calendar, BadgeCheck, X, Save } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import dncAgentsService from "@/services/dncAgentsService";
@@ -40,8 +40,8 @@ export default function AgentProfilePage() {
   const canResetPassword = hasPermission("dnc_agents", "reset_password");
 
   const [isEditing, setIsEditing] = useState(false);
-  const [isEditingPicture, setIsEditingPicture] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
   const [form, setForm] = useState({
     first_name: "",
     last_name: "",
@@ -138,6 +138,7 @@ export default function AgentProfilePage() {
       localStorage.setItem("user", JSON.stringify(updatedUser));
       setUser(updatedUser);
       setIsEditing(false);
+      setShowEditModal(false);
       toast.success("Profile updated successfully");
     } catch (error: any) {
       console.error("Failed to update profile:", error);
@@ -145,6 +146,22 @@ export default function AgentProfilePage() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleEditClick = () => {
+    if (!user) return;
+    setForm({
+      first_name: user.first_name || "",
+      last_name: user.last_name || "",
+      phone: user.phone || "",
+    });
+    setPhoneError("");
+    setShowEditModal(true);
+  };
+
+  const handleEditCancel = () => {
+    setShowEditModal(false);
+    setPhoneError("");
   };
 
   if (!user) {
@@ -174,29 +191,17 @@ export default function AgentProfilePage() {
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div className="bg-gradient-to-r from-[#192B42] to-[#1F56A3] h-32 relative">
             <div className="absolute -bottom-12 left-8">
-              {isEditingPicture ? (
-                <div className="w-24 h-24 bg-white rounded-full p-1 shadow-lg">
-                  <ProfilePictureUpload
-                    currentProfilePicture={user.profile_picture}
-                    firstName={user.first_name}
-                    lastName={user.last_name}
-                    onUpdate={handleProfilePictureUpdate}
-                    isAgent={true}
-                    agentId={user.id}
-                    size="xl"
-                  />
-                </div>
-              ) : (
-                <div className="w-24 h-24 bg-white rounded-full p-1 shadow-lg">
-                  <UserAvatar
-                    firstName={user.first_name}
-                    lastName={user.last_name}
-                    profilePicture={user.profile_picture}
-                    size="xl"
-                    className="w-full h-full text-2xl"
-                  />
-                </div>
-              )}
+              <div className="w-24 h-24 bg-white rounded-full p-1 shadow-lg">
+                <ProfilePictureUpload
+                  currentProfilePicture={user.profile_picture}
+                  firstName={user.first_name}
+                  lastName={user.last_name}
+                  onUpdate={handleProfilePictureUpdate}
+                  isAgent={true}
+                  agentId={user.id}
+                  size="xl"
+                />
+              </div>
             </div>
           </div>
           <div className="pt-16 pb-6 px-8">
@@ -216,28 +221,14 @@ export default function AgentProfilePage() {
                 </div>
                 <Button
                   variant="outline"
-                  onClick={() => {
-                    setIsEditing((v) => !v);
-                    setForm({
-                      first_name: user.first_name || "",
-                      last_name: user.last_name || "",
-                      phone: user.phone || "",
-                    });
-                  }}
+                  onClick={handleEditClick}
                 >
-                  {isEditing ? "Cancel" : "Edit Information"}
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={isEditing}
-                  onClick={() => setIsEditingPicture(!isEditingPicture)}
-                >
-                  {isEditingPicture ? 'Done' : 'Change Picture'}
+                  Edit Information
                 </Button>
                 {canResetPassword && (
                   <Button
                     variant="outline"
-                    disabled={isEditing || isEditingPicture}
+                    disabled={isEditing}
                     onClick={() => router.push("/dnc/change-password")}
                   >
                     Reset Password
@@ -267,29 +258,9 @@ export default function AgentProfilePage() {
               </div>
               <div>
                 <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Phone Number</label>
-                {isEditing ? (
-                  <>
-                    <input
-                      type="tel"
-                      value={form.phone}
-                      onChange={(e) => handlePhoneChange(e.target.value)}
-                      className={`mt-1 w-full px-3 py-2 border rounded-lg bg-white ${
-                        phoneError ? "border-red-300 bg-red-50" : "border-slate-300"
-                      }`}
-                      placeholder="Enter phone number"
-                      maxLength={12}
-                    />
-                    {phoneError && (
-                      <p className="text-red-600 text-xs mt-1.5 flex items-center gap-1">
-                        {phoneError}
-                      </p>
-                    )}
-                  </>
-                ) : (
-                  <div className="mt-1 text-slate-900 font-medium flex items-center gap-2">
-                    {user.phone || "Not provided"}
-                  </div>
-                )}
+                <div className="mt-1 text-slate-900 font-medium flex items-center gap-2">
+                  {user.phone || "Not provided"}
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -303,35 +274,10 @@ export default function AgentProfilePage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-4 space-y-4">
-              {isEditing && (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">First Name</label>
-                      <input
-                        value={form.first_name}
-                        onChange={(e) => setForm((p) => ({ ...p, first_name: e.target.value }))}
-                        className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
-                        placeholder="First name"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Last Name</label>
-                      <input
-                        value={form.last_name}
-                        onChange={(e) => setForm((p) => ({ ...p, last_name: e.target.value }))}
-                        className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
-                        placeholder="Last name"
-                      />
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button onClick={handleSave} disabled={saving}>
-                      {saving ? "Saving..." : "Save Changes"}
-                    </Button>
-                  </div>
-                </div>
-              )}
+              <div>
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Full Name</label>
+                <p className="mt-1 text-slate-900 font-medium">{user.first_name} {user.last_name}</p>
+              </div>
               <div>
                 <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Role</label>
                 <p className="mt-1 text-slate-900 font-medium">{displayRole}</p>
@@ -344,6 +290,104 @@ export default function AgentProfilePage() {
           </Card>
         </div>
       </div>
+
+      {/* Edit Information Modal */}
+      {showEditModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-hidden">
+            {/* Header */}
+            <div className="p-6 border-b border-gray-200 flex items-center justify-between">
+              <h2 className="text-xl font-semibold text-gray-900">Edit Information</h2>
+              <button
+                onClick={handleEditCancel}
+                className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+                disabled={saving}
+              >
+                <X className="w-5 h-5 text-gray-500" />
+              </button>
+            </div>
+
+            {/* Form */}
+            <div className="p-6 space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    First Name
+                  </label>
+                  <input
+                    type="text"
+                    value={form.first_name}
+                    onChange={(e) => setForm((p) => ({ ...p, first_name: e.target.value }))}
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent"
+                    placeholder="First name"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Last Name
+                  </label>
+                  <input
+                    type="text"
+                    value={form.last_name}
+                    onChange={(e) => setForm((p) => ({ ...p, last_name: e.target.value }))}
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent"
+                    placeholder="Last name"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Phone Number
+                </label>
+                <input
+                  type="tel"
+                  value={form.phone}
+                  onChange={(e) => handlePhoneChange(e.target.value)}
+                  className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent ${
+                    phoneError ? "border-red-300 bg-red-50 focus:ring-red-500" : "border-gray-300 focus:ring-[#1F56A3]"
+                  }`}
+                  placeholder="XXX-XXX-XXXX"
+                  maxLength={12}
+                />
+                {phoneError && (
+                  <p className="text-red-600 text-sm mt-1.5 flex items-center gap-1">
+                    {phoneError}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="p-6 border-t border-gray-200 flex justify-end gap-3">
+              <button
+                onClick={handleEditCancel}
+                disabled={saving}
+                className="px-6 py-2.5 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSave}
+                disabled={saving}
+                className="flex items-center gap-2 px-6 py-2.5 bg-[#1F56A3] text-white rounded-lg hover:bg-[#192B42] transition-colors disabled:opacity-50"
+              >
+                {saving ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-4 h-4" />
+                    Save Changes
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </AgentLayout>
   );
 }
