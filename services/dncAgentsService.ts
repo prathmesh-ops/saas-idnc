@@ -13,6 +13,7 @@ export interface Agent {
   role_code: string;
   name: string;
   reset_password_required?: boolean;
+  profile_picture?: string | null;
 }
 
 export interface AgentsListResponse {

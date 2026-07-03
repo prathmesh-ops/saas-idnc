@@ -27,6 +27,7 @@ export interface User {
   role_name: string;
   role_code: string;
   reset_password_required?: boolean;
+  profile_picture?: string | null;
 }
 
 export interface LoginSuccessAction {

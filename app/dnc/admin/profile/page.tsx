@@ -9,14 +9,26 @@ import authService from "@/services/authService";
 import { User as UserType } from "@/store/actions/authActions";
 import { format } from "@/lib/utils/dateUtils";
 import { formatRoleDisplayName } from "@/lib/utils/roleDisplay";
+import { UserAvatar } from "@/components/common/UserAvatar";
+import { ProfilePictureUpload } from "@/components/common/ProfilePictureUpload";
+import { Button } from "@/components/ui/button";
 
 export default function AdminProfilePage() {
   const [user, setUser] = useState<UserType | null>(null);
+  const [isEditingPicture, setIsEditingPicture] = useState(false);
 
   useEffect(() => {
     const currentUser = authService.getCurrentUser();
     setUser(currentUser);
   }, []);
+
+  const handleProfilePictureUpdate = (newUrl: string | null) => {
+    if (user) {
+      const updatedUser = { ...user, profile_picture: newUrl };
+      setUser(updatedUser);
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+    }
+  };
 
   if (!user) {
     return <AdminPageLoader message="Loading profile..." />;
@@ -38,10 +50,23 @@ export default function AdminProfilePage() {
         {/* Header Section */}
         <div className="relative overflow-hidden bg-gradient-to-r from-[#192B42] to-[#1F56A3] rounded-3xl p-8 sm:p-12 shadow-2xl">
           <div className="relative z-10 flex flex-col sm:flex-row items-center gap-8">
-            <div className="w-32 h-32 bg-white/10 backdrop-blur-md border border-white/20 rounded-full flex items-center justify-center text-white text-5xl font-bold shadow-inner group transition-transform hover:scale-105">
-              {user.first_name?.[0]?.toUpperCase()}
-              {user.last_name?.[0]?.toUpperCase()}
-            </div>
+            {isEditingPicture ? (
+              <ProfilePictureUpload
+                currentProfilePicture={user.profile_picture}
+                firstName={user.first_name}
+                lastName={user.last_name}
+                onUpdate={handleProfilePictureUpdate}
+                size="xl"
+              />
+            ) : (
+              <UserAvatar
+                firstName={user.first_name}
+                lastName={user.last_name}
+                profilePicture={user.profile_picture}
+                size="xl"
+                className="w-32 h-32 text-5xl"
+              />
+            )}
             <div className="text-center sm:text-left space-y-2">
               <h1 className="text-3xl sm:text-4xl font-bold text-white tracking-tight">
                 {user.first_name} {user.last_name}
@@ -54,6 +79,16 @@ export default function AdminProfilePage() {
                   <Mail className="w-4 h-4" />
                   {user.email}
                 </span>
+              </div>
+              <div className="mt-3">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsEditingPicture(!isEditingPicture)}
+                  className="bg-white/10 text-white border-white/20 hover:bg-white/20"
+                >
+                  {isEditingPicture ? 'Done' : 'Change Profile Picture'}
+                </Button>
               </div>
             </div>
           </div>

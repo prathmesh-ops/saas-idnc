@@ -25,6 +25,7 @@ export interface Agent {
   created_by_name?: string;
   created_by_email?: string;
   created_by_id?: string;
+  profile_picture?: string | null;
 }
 
 export interface ActivityLog {

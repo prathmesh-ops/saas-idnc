@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Menu, LogOut, User, ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import authService from "@/services/authService";
+import { UserAvatar } from "@/components/common/UserAvatar";
 
 interface TopNavbarProps {
   title?: string;
@@ -72,11 +73,12 @@ export function TopNavbar({
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
               className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-lg transition-colors"
             >
-              <div className="w-8 h-8 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-full flex items-center justify-center">
-                <span className="text-xs font-medium text-white">
-                  {userName.charAt(0).toUpperCase()}
-                </span>
-              </div>
+              <UserAvatar
+                firstName={userInfo?.first_name}
+                lastName={userInfo?.last_name}
+                profilePicture={userInfo?.profile_picture}
+                size="md"
+              />
             </button>
           </div>
 
@@ -93,11 +95,12 @@ export function TopNavbar({
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                 className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-lg transition-colors"
               >
-                <div className="w-9 h-9 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-full flex items-center justify-center">
-                  <span className="text-sm font-medium text-white">
-                    {userName.charAt(0).toUpperCase()}
-                  </span>
-                </div>
+                <UserAvatar
+                  firstName={userInfo?.first_name}
+                  lastName={userInfo?.last_name}
+                  profilePicture={userInfo?.profile_picture}
+                  size="lg"
+                />
                 <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
 

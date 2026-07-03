@@ -12,6 +12,9 @@ import api from "@/services/api";
 import { toast } from "react-toastify";
 import { usePermissions } from "@/contexts/PermissionContext";
 import { formatRoleDisplayName } from "@/lib/utils/roleDisplay";
+import { isValidTenDigitPhone } from "@/lib/utils/validation";
+import { UserAvatar } from "@/components/common/UserAvatar";
+import { ProfilePictureUpload } from "@/components/common/ProfilePictureUpload";
 
 interface UserProfile {
   id: number;
@@ -23,6 +26,7 @@ interface UserProfile {
   role_name: string;
   organization_id: number;
   status?: string;
+  profile_picture?: string | null;
 }
 
 export default function AgentProfilePage() {
@@ -36,12 +40,14 @@ export default function AgentProfilePage() {
   const canResetPassword = hasPermission("dnc_agents", "reset_password");
 
   const [isEditing, setIsEditing] = useState(false);
+  const [isEditingPicture, setIsEditingPicture] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     first_name: "",
     last_name: "",
     phone: "",
   });
+  const [phoneError, setPhoneError] = useState("");
 
   useEffect(() => {
     if (permissionsLoading) return;
@@ -66,6 +72,24 @@ export default function AgentProfilePage() {
     }
   }, [hasPermission, permissionsLoading, router]);
 
+  const handlePhoneChange = (value: string) => {
+    let digits = value.replace(/\D/g, "").slice(0, 10);
+    if (digits.length > 6) {
+      digits = `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6, 10)}`;
+    } else if (digits.length > 3) {
+      digits = `${digits.slice(0, 3)}-${digits.slice(3)}`;
+    }
+    setForm((p) => ({ ...p, phone: digits }));
+    if (phoneError) setPhoneError("");
+  };
+
+  const handleProfilePictureUpdate = (newUrl: string | null) => {
+    if (user) {
+      const updatedUser = { ...user, profile_picture: newUrl };
+      setUser(updatedUser);
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+    }
+  };
   const handleSave = async () => {
     if (!user) return;
 
@@ -75,6 +99,11 @@ export default function AgentProfilePage() {
 
     if (!firstName || !lastName) {
       toast.error("First name and last name are required");
+      return;
+    }
+
+    if (!phone || !isValidTenDigitPhone(phone)) {
+      setPhoneError("Enter a valid 10-digit phone number");
       return;
     }
 
@@ -98,11 +127,12 @@ export default function AgentProfilePage() {
         });
       }
 
-      const updatedUser = {
+      const updatedUser: UserProfile = {
         ...user,
         first_name: result?.first_name ?? result?.user?.first_name ?? firstName,
         last_name: result?.last_name ?? result?.user?.last_name ?? lastName,
         phone: result?.phone ?? result?.user?.phone ?? phone,
+        profile_picture: user.profile_picture,
       };
 
       localStorage.setItem("user", JSON.stringify(updatedUser));
@@ -144,11 +174,29 @@ export default function AgentProfilePage() {
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div className="bg-gradient-to-r from-[#192B42] to-[#1F56A3] h-32 relative">
             <div className="absolute -bottom-12 left-8">
-              <div className="w-24 h-24 bg-white rounded-full p-1 shadow-lg">
-                <div className="w-full h-full bg-slate-100 rounded-full flex items-center justify-center text-[#1F56A3]">
-                  <User className="w-10 h-10" />
+              {isEditingPicture ? (
+                <div className="w-24 h-24 bg-white rounded-full p-1 shadow-lg">
+                  <ProfilePictureUpload
+                    currentProfilePicture={user.profile_picture}
+                    firstName={user.first_name}
+                    lastName={user.last_name}
+                    onUpdate={handleProfilePictureUpdate}
+                    isAgent={true}
+                    agentId={user.id}
+                    size="xl"
+                  />
                 </div>
-              </div>
+              ) : (
+                <div className="w-24 h-24 bg-white rounded-full p-1 shadow-lg">
+                  <UserAvatar
+                    firstName={user.first_name}
+                    lastName={user.last_name}
+                    profilePicture={user.profile_picture}
+                    size="xl"
+                    className="w-full h-full text-2xl"
+                  />
+                </div>
+              )}
             </div>
           </div>
           <div className="pt-16 pb-6 px-8">
@@ -179,10 +227,17 @@ export default function AgentProfilePage() {
                 >
                   {isEditing ? "Cancel" : "Edit Information"}
                 </Button>
+                <Button
+                  variant="outline"
+                  disabled={isEditing}
+                  onClick={() => setIsEditingPicture(!isEditingPicture)}
+                >
+                  {isEditingPicture ? 'Done' : 'Change Picture'}
+                </Button>
                 {canResetPassword && (
                   <Button
                     variant="outline"
-                    disabled={isEditing}
+                    disabled={isEditing || isEditingPicture}
                     onClick={() => router.push("/dnc/change-password")}
                   >
                     Reset Password
@@ -213,12 +268,23 @@ export default function AgentProfilePage() {
               <div>
                 <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Phone Number</label>
                 {isEditing ? (
-                  <input
-                    value={form.phone}
-                    onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
-                    className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
-                    placeholder="Enter phone number"
-                  />
+                  <>
+                    <input
+                      type="tel"
+                      value={form.phone}
+                      onChange={(e) => handlePhoneChange(e.target.value)}
+                      className={`mt-1 w-full px-3 py-2 border rounded-lg bg-white ${
+                        phoneError ? "border-red-300 bg-red-50" : "border-slate-300"
+                      }`}
+                      placeholder="Enter phone number"
+                      maxLength={12}
+                    />
+                    {phoneError && (
+                      <p className="text-red-600 text-xs mt-1.5 flex items-center gap-1">
+                        {phoneError}
+                      </p>
+                    )}
+                  </>
                 ) : (
                   <div className="mt-1 text-slate-900 font-medium flex items-center gap-2">
                     {user.phone || "Not provided"}

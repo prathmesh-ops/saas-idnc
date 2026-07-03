@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Menu, LogOut, User, ChevronDown, Lock } from "lucide-react";
 import authService from "@/services/authService";
+import { UserAvatar } from "@/components/common/UserAvatar";
 
 interface AgentHeaderProps {
   title: string;
@@ -22,6 +23,17 @@ export function AgentHeader({
 }: AgentHeaderProps) {
   const router = useRouter();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+
+  // Get user profile picture from localStorage
+  const getUserProfilePicture = () => {
+    if (typeof window !== "undefined" && localStorage.getItem("user")) {
+      const user = JSON.parse(localStorage.getItem("user")!);
+      return user.profile_picture || null;
+    }
+    return null;
+  };
+
+  const profilePicture = getUserProfilePicture();
 
   const handleLogout = async () => {
     setIsDropdownOpen(false);
@@ -85,11 +97,12 @@ export function AgentHeader({
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
               className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-lg transition-colors"
             >
-              <div className="w-8 h-8 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-full flex items-center justify-center">
-                <span className="text-xs font-medium text-white">
-                  {userName?.charAt(0)?.toUpperCase()}
-                </span>
-              </div>
+              <UserAvatar
+                firstName={userName?.split(" ")[0]}
+                lastName={userName?.split(" ")[1] || ""}
+                profilePicture={profilePicture}
+                size="md"
+              />
             </button>
           </div>
 
@@ -106,11 +119,12 @@ export function AgentHeader({
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                 className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-lg transition-colors"
               >
-                <div className="w-9 h-9 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-full flex items-center justify-center">
-                  <span className="text-sm font-medium text-white">
-                    {userName?.charAt(0)?.toUpperCase()}
-                  </span>
-                </div>
+                <UserAvatar
+                  firstName={userName?.split(" ")[0]}
+                  lastName={userName?.split(" ")[1] || ""}
+                  profilePicture={profilePicture}
+                  size="lg"
+                />
                 <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
 

@@ -27,8 +27,20 @@ import {
   acceptComplianceTerms,
 } from "@/store/thunks/userComplianceThunks";
 import { UserComplianceTerm } from "@/services/userComplianceService";
+import { UserAvatar } from "@/components/common/UserAvatar";
 
 export default function TermsAcceptancePage() {
+  // Get user profile picture from localStorage
+  const getUserProfilePicture = () => {
+    if (typeof window !== "undefined" && localStorage.getItem("user")) {
+      const user = JSON.parse(localStorage.getItem("user")!);
+      return user.profile_picture || null;
+    }
+    return null;
+  };
+
+  const profilePicture = getUserProfilePicture();
+
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
 
@@ -273,9 +285,12 @@ export default function TermsAcceptancePage() {
           <div className="flex items-center gap-2 sm:gap-4">
             <div className="md:hidden">
               <button onClick={() => setIsDropdownOpen(!isDropdownOpen)} className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-lg transition-colors">
-                <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
-                  <span className="text-xs font-medium text-white">{userInfo.name.charAt(0).toUpperCase()}</span>
-                </div>
+                <UserAvatar
+                  firstName={userInfo.name.split(" ")[0]}
+                  lastName={userInfo.name.split(" ")[1] || ""}
+                  profilePicture={profilePicture}
+                  size="md"
+                />
               </button>
             </div>
 
@@ -286,9 +301,12 @@ export default function TermsAcceptancePage() {
               </div>
               <div className="relative">
                 <button onClick={() => setIsDropdownOpen(!isDropdownOpen)} className="flex items-center gap-3 p-3 hover:bg-gray-50 rounded-xl transition-all duration-200 border border-gray-200 hover:border-gray-300">
-                  <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-sm">
-                    <span className="text-sm font-bold text-white">{userInfo.name.charAt(0).toUpperCase()}</span>
-                  </div>
+                  <UserAvatar
+                    firstName={userInfo.name.split(" ")[0]}
+                    lastName={userInfo.name.split(" ")[1] || ""}
+                    profilePicture={profilePicture}
+                    size="lg"
+                  />
                   <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${isDropdownOpen ? "rotate-180" : ""}`} />
                 </button>
                 {isDropdownOpen && (
