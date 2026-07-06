@@ -153,7 +153,25 @@ class DNCAuthService {
       
       return registerResponse;
     } catch (error: any) {
-      throw new Error(error.message || 'Registration failed');
+      // Extract error message from API response
+      const apiErrorMessage = error.response?.data?.message || error.message;
+      
+      // Provide user-friendly error messages
+      if (apiErrorMessage?.toLowerCase().includes('email') && 
+          (apiErrorMessage?.toLowerCase().includes('exists') || 
+           apiErrorMessage?.toLowerCase().includes('already') ||
+           apiErrorMessage?.toLowerCase().includes('registered'))) {
+        throw new Error('This email is already registered. Please use a different email or try logging in.');
+      }
+      
+      if (apiErrorMessage?.toLowerCase().includes('phone') && 
+          (apiErrorMessage?.toLowerCase().includes('exists') || 
+           apiErrorMessage?.toLowerCase().includes('already'))) {
+        throw new Error('This phone number is already registered. Please use a different phone number.');
+      }
+      
+      // Return the API error message if available, otherwise use generic message
+      throw new Error(apiErrorMessage || 'Registration failed. Please try again.');
     }
   }
 

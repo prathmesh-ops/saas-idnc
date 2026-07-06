@@ -54,8 +54,11 @@ function VerifyEmailContent() {
           "Email verified successfully! (Demo mode - API not available)"
         );
       } else {
+        // Check for invalid verification token error
         const errorMessage =
-          error.message || "Email verification failed. Please try again.";
+          error.response?.data?.message === "Invalid verification token"
+            ? "This verification link is expired"
+            : error.message || "Email verification failed. Please try again.";
         setError(errorMessage);
         toast.error(errorMessage);
       }

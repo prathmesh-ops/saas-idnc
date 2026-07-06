@@ -2,15 +2,17 @@
 
 import React, { useState, useCallback, useRef } from 'react';
 import Cropper, { Area, Point } from 'react-easy-crop';
-import { X, Check, RotateCw, ZoomIn, ZoomOut, Upload, Image as ImageIcon } from 'lucide-react';
+import { X, Check, RotateCw, ZoomIn, ZoomOut, Upload, Image as ImageIcon, Trash2 } from 'lucide-react';
 import profilePictureService, { validateProfilePicture } from '@/services/profilePictureService';
 
 interface ProfilePictureCropperProps {
   onCropComplete: (croppedImageBlob: Blob) => void;
   onCancel: () => void;
+  currentProfilePicture?: string | null;
+  onRemove?: () => Promise<void>;
 }
 
-export function ProfilePictureCropper({ onCropComplete, onCancel }: ProfilePictureCropperProps) {
+export function ProfilePictureCropper({ onCropComplete, onCancel, currentProfilePicture, onRemove }: ProfilePictureCropperProps) {
   const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
@@ -19,6 +21,8 @@ export function ProfilePictureCropper({ onCropComplete, onCancel }: ProfilePictu
   const [rotation, setRotation] = useState(0);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
+  const [isRemoving, setIsRemoving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const onCropCompleteHandler = useCallback((croppedArea: Area, croppedAreaPixels: Area) => {
@@ -68,6 +72,28 @@ export function ProfilePictureCropper({ onCropComplete, onCancel }: ProfilePictu
     setZoom(1);
     setRotation(0);
     setCroppedAreaPixels(null);
+  };
+
+  const handleRemoveClick = () => {
+    setShowRemoveConfirm(true);
+  };
+
+  const handleRemoveConfirm = async () => {
+    if (!onRemove) return;
+    
+    setIsRemoving(true);
+    try {
+      await onRemove();
+      setShowRemoveConfirm(false);
+    } catch (error) {
+      console.error('Failed to remove profile picture:', error);
+    } finally {
+      setIsRemoving(false);
+    }
+  };
+
+  const handleRemoveCancel = () => {
+    setShowRemoveConfirm(false);
   };
 
   const createCroppedImage = useCallback(async () => {
@@ -161,11 +187,36 @@ export function ProfilePictureCropper({ onCropComplete, onCancel }: ProfilePictu
         {!selectedFile ? (
           /* File Selection View */
           <div className="flex-1 flex flex-col items-center justify-center p-8">
-            <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-6">
-              <ImageIcon className="w-10 h-10 text-gray-400" />
-            </div>
+            {currentProfilePicture ? (
+              /* Show current profile picture with remove option */
+              <div className="relative mb-6">
+                <img
+                  src={currentProfilePicture}
+                  alt="Current profile picture"
+                  className="w-20 h-20 rounded-full object-cover"
+                />
+                <button
+                  onClick={handleRemoveClick}
+                  className="absolute bottom-0 right-0 bg-red-500 rounded-full p-2 shadow-lg cursor-pointer hover:bg-red-600 transition-colors"
+                  disabled={isRemoving}
+                >
+                  {isRemoving ? (
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  ) : (
+                    <Trash2 className="w-4 h-4 text-white" />
+                  )}
+                </button>
+              </div>
+            ) : (
+              /* Show placeholder */
+              <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-6">
+                <ImageIcon className="w-10 h-10 text-gray-400" />
+              </div>
+            )}
             
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">Choose a photo</h3>
+            <h3 className="text-xl font-semibold text-gray-900 mb-2">
+              {currentProfilePicture ? 'Change profile picture' : 'Choose a photo'}
+            </h3>
             <p className="text-gray-500 text-sm text-center mb-6">
               JPG, JPEG, or PNG (max 5MB)
             </p>
@@ -183,7 +234,7 @@ export function ProfilePictureCropper({ onCropComplete, onCancel }: ProfilePictu
               className="flex items-center gap-2 px-6 py-3 bg-[#1F56A3] text-white rounded-lg hover:bg-[#192B42] transition-colors"
             >
               <Upload className="w-5 h-5" />
-              Select Photo
+              {currentProfilePicture ? 'Change Photo' : 'Select Photo'}
             </button>
 
             {error && (
@@ -284,6 +335,42 @@ export function ProfilePictureCropper({ onCropComplete, onCancel }: ProfilePictu
           </>
         )}
       </div>
+
+      {/* Remove Confirmation Dialog */}
+      {showRemoveConfirm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">Remove Profile Picture</h3>
+            <p className="text-gray-600 mb-6">Are you sure you want to remove your profile picture? This action cannot be undone.</p>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={handleRemoveCancel}
+                disabled={isRemoving}
+                className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleRemoveConfirm}
+                disabled={isRemoving}
+                className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50"
+              >
+                {isRemoving ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    Removing...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4" />
+                    Remove
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

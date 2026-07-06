@@ -115,6 +115,8 @@ export function ProfilePictureUpload({
         <ProfilePictureCropper
           onCropComplete={handleCropComplete}
           onCancel={handleCropCancel}
+          currentProfilePicture={currentProfilePicture}
+          onRemove={handleRemove}
         />
       )}
     </>
