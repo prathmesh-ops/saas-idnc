@@ -30,6 +30,34 @@ export default function LoginPage() {
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
 
+  // Redirect authenticated users away from login page
+  useEffect(() => {
+    const token = localStorage.getItem("access_token");
+    const user = localStorage.getItem("user");
+
+    if (token && user) {
+      try {
+        const userData = JSON.parse(user);
+        const role = userData.role_code || userData.role_name;
+
+        // Redirect based on role
+        const redirectTarget =
+          role === "organization_admin" ||
+          role === "organization_subadmin" ||
+          role === "admin" ||
+          role === "Admin"
+            ? "/dnc/admin/dashboard"
+            : role === "agent" || role === "Agent"
+            ? "/dnc/agent/dashboard"
+            : "/dnc/admin/dashboard";
+
+        router.replace(redirectTarget);
+      } catch (error) {
+        console.error("Error parsing user data:", error);
+      }
+    }
+  }, [router]);
+
   // Defer prefetching to not block initial render
   useEffect(() => {
     const prefetchTimeout = setTimeout(() => {
@@ -47,6 +75,7 @@ export default function LoginPage() {
   const accentColor = "#FFC20E"; // Gold
 
   const handleSubmit = async (e: React.FormEvent) => {
+    debugger;
     e.preventDefault();
     setLoading(true);
     setError("");

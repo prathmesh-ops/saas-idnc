@@ -112,6 +112,34 @@ export default function SignupPage() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  // Redirect authenticated users away from signup page
+  useEffect(() => {
+    const token = localStorage.getItem("access_token");
+    const user = localStorage.getItem("user");
+
+    if (token && user) {
+      try {
+        const userData = JSON.parse(user);
+        const role = userData.role_code || userData.role_name;
+
+        // Redirect based on role
+        const redirectTarget =
+          role === "organization_admin" ||
+          role === "organization_subadmin" ||
+          role === "admin" ||
+          role === "Admin"
+            ? "/dnc/admin/dashboard"
+            : role === "agent" || role === "Agent"
+            ? "/dnc/agent/dashboard"
+            : "/dnc/admin/dashboard";
+
+        router.replace(redirectTarget);
+      } catch (error) {
+        console.error("Error parsing user data:", error);
+      }
+    }
+  }, [router]);
+
   // Auto-focus email input on mount
   useEffect(() => {
     if (emailInputRef.current) {
