@@ -9,6 +9,7 @@ import {
   User,
   Shield,
   Settings,
+  BookOpen,
 } from "lucide-react";
 import { WestUSALogo } from "@/components/ui/WestUSALogo";
 import { usePermissions } from "@/contexts/PermissionContext";
@@ -65,6 +66,15 @@ const menuItems = [
     iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#192B42]/20",
     href: "/dnc/agent/deactivation-requests",
     // requiredPermission: { module: "dnc_deactivation_requests", permission: "view_own" },
+  },
+  {
+    id: "training",
+    label: "Training",
+    icon: BookOpen,
+    gradient: "from-[#1F56A3] to-[#192B42]",
+    iconBg: "bg-gradient-to-br from-[#1F56A3]/20 to-[#FFC20E]/20",
+    href: "/dnc/agent/training",
+    // requiredPermission: { module: "dnc_training", permission: "view" },
   },
   {
     id: "profile",

@@ -9,7 +9,8 @@ import {
   PlusCircle, 
   CheckCircle,
   User,
-  Activity
+  Activity,
+  BookOpen
 } from "lucide-react";
 import { PermissionGate } from "@/components/permissions/PermissionGate";
 
@@ -131,6 +132,29 @@ export function AgentSidebarWithPermissions() {
                   {!isCollapsed && <span>History</span>}
                 </Link>
               </PermissionGate>
+            </div>
+          </PermissionGate>
+
+          {/* Training Section */}
+          <PermissionGate module="training" action="view">
+            <div className="pt-4">
+              {!isCollapsed && (
+                <p className="px-3 text-xs font-semibold text-white/60 uppercase tracking-wider mb-2">
+                  Training
+                </p>
+              )}
+              
+              <Link
+                href="/dnc/agent/training"
+                className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
+                  isActive('/dnc/agent/training')
+                    ? 'bg-white/20'
+                    : 'hover:bg-white/10'
+                }`}
+              >
+                <BookOpen className="h-5 w-5 flex-shrink-0" />
+                {!isCollapsed && <span>My Training</span>}
+              </Link>
             </div>
           </PermissionGate>
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { LayoutDashboard, Users, Shield, Activity, FileCheck, Settings, Database, UserCog, Clock } from "lucide-react";
+import { LayoutDashboard, Users, Shield, Activity, FileCheck, Settings, Database, UserCog, Clock, BookOpen } from "lucide-react";
 import { WestUSALogo } from "@/components/ui/WestUSALogo";
 import { usePermissions } from "@/contexts/PermissionContext";
 
@@ -116,6 +116,17 @@ export function AdminSidebar({ activeView }: AdminSidebarProps | any) {
       href: "/dnc/admin/compliance-terms",
       permission: { module: 'dnc_compliance', action: 'manage_terms' },
       // Compliance is available to Organization Admin and above (NOT Sub-Admin)
+      allowedRoles: ['all']
+    },
+    {
+      id: "training-management",
+      label: "Training Management",
+      icon: BookOpen,
+      gradient: "from-[#1F56A3] to-[#192B42]",
+      iconBg: "bg-gradient-to-br from-[#FFC20E]/20 to-[#1F56A3]/20",
+      href: "/dnc/admin/training-management",
+      permission: { module: 'training', action: 'manage' },
+      // Training Management is available to all admin roles
       allowedRoles: ['all']
     },
     {

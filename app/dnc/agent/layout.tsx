@@ -13,6 +13,7 @@ const routeConfig: Record<string, { title: string; activeView: string }> = {
   "/dnc/agent/verify": { title: "Verify Numbers", activeView: "verify" },
   "/dnc/agent/my-entries": { title: "My Entries", activeView: "my-entries" },
   "/dnc/agent/deactivation-requests": { title: "Deactivation Requests", activeView: "deactivation-requests" },
+  "/dnc/agent/training": { title: "My Training", activeView: "training" },
   "/dnc/agent/profile": { title: "My Profile", activeView: "profile" },
 };
 

@@ -18,6 +18,7 @@ const routeConfig: Record<string, { title: string; activeView: string }> = {
   "/dnc/admin/role-management/add-subadmin": { title: "Add Sub-Admin", activeView: "role-management" },
   "/dnc/admin/compliance-terms": { title: "Compliance Management", activeView: "compliance-terms" },
   "/dnc/admin/compliance-terms/editor": { title: "Create Compliance Term", activeView: "compliance-terms" },
+  "/dnc/admin/training-management": { title: "Training Management", activeView: "training-management" },
   "/dnc/admin/settings": { title: "Configuration", activeView: "settings" },
   "/dnc/admin/profile": { title: "Admin Profile", activeView: "profile" },
 };
