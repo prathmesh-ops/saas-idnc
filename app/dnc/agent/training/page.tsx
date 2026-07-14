@@ -3,11 +3,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { 
-  BookOpen, Play, FileText, CheckCircle2, Clock, 
-  ChevronRight, ChevronDown, Video, Download, 
+  BookOpen, Play, CheckCircle2, Clock, 
   AlertCircle, Trophy, Target, TrendingUp, Filter,
-  Search, Loader2, Lock, Unlock, Star, Award, Flame,
-  Volume2, Maximize, X, Shield
+  Search, Loader2, Lock, Star, Award, Flame, Shield
 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { Input } from "@/components/ui/input";
@@ -66,13 +64,9 @@ export default function AgentTrainingPage() {
   const [trainingSections, setTrainingSections] = useState<TrainingSection[]>([]);
   const [trainingMaterials, setTrainingMaterials] = useState<TrainingMaterial[]>([]);
   const [trainingProgress, setTrainingProgress] = useState<TrainingProgress[]>([]);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
-  const [selectedSection, setSelectedSection] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState<"all" | "pending" | "completed">("all");
   const [loading, setLoading] = useState(true);
-  const [currentMaterial, setCurrentMaterial] = useState<TrainingMaterial | null>(null);
-  const [materialModalOpen, setMaterialModalOpen] = useState(false);
 
   // Fetch training data
   const fetchTrainingData = useCallback(async () => {
@@ -245,11 +239,6 @@ export default function AgentTrainingPage() {
       setTrainingSections(mockSections);
       setTrainingMaterials(mockMaterials);
       setTrainingProgress(mockProgress);
-
-      // Expand first section by default
-      if (mockSections.length > 0) {
-        setExpandedSections(new Set([mockSections[0].id]));
-      }
     } catch (error: any) {
       console.error("Failed to fetch training data:", error);
       toast.error(error.message || "Failed to fetch training data");
@@ -261,17 +250,6 @@ export default function AgentTrainingPage() {
   useEffect(() => {
     fetchTrainingData();
   }, [fetchTrainingData]);
-
-  // Toggle section expansion
-  const toggleSection = (sectionId: string) => {
-    const newExpanded = new Set(expandedSections);
-    if (newExpanded.has(sectionId)) {
-      newExpanded.delete(sectionId);
-    } else {
-      newExpanded.add(sectionId);
-    }
-    setExpandedSections(newExpanded);
-  };
 
   // Get material progress
   const getMaterialProgress = (materialId: string) => {
@@ -291,48 +269,6 @@ export default function AgentTrainingPage() {
       completed: completedCount,
       percentage: sectionMaterials.length > 0 ? Math.round((completedCount / sectionMaterials.length) * 100) : 0
     };
-  };
-
-  // Handle material click
-  const handleMaterialClick = (material: TrainingMaterial) => {
-    setCurrentMaterial(material);
-    setMaterialModalOpen(true);
-
-    // Update progress to in_progress
-    const existingProgress = getMaterialProgress(material.id);
-    if (existingProgress?.status === "not_started") {
-      const updatedProgress = trainingProgress.map(p =>
-        p.materialId === material.id
-          ? { ...p, status: "in_progress" as const, lastAccessedAt: new Date().toISOString() }
-          : p
-      );
-      setTrainingProgress(updatedProgress);
-    }
-  };
-
-  // Mark material as complete
-  const handleMarkComplete = async (materialId: string) => {
-    try {
-      // TODO: Replace with actual API call
-      // await trainingService.markComplete(materialId);
-
-      const updatedProgress = trainingProgress.map(p =>
-        p.materialId === materialId
-          ? {
-              ...p,
-              status: "completed" as const,
-              progressPercentage: 100,
-              completedAt: new Date().toISOString(),
-              lastAccessedAt: new Date().toISOString()
-            }
-          : p
-      );
-      setTrainingProgress(updatedProgress);
-      toast.success("Training material marked as complete!");
-    } catch (error: any) {
-      console.error("Failed to mark complete:", error);
-      toast.error(error.message || "Failed to mark as complete");
-    }
   };
 
   // Filter sections based on search
@@ -400,7 +336,7 @@ export default function AgentTrainingPage() {
               
               {continueMaterial && overallStats.overallProgress < 100 && (
                 <Button
-                  onClick={() => handleMaterialClick(continueMaterial)}
+                  onClick={() => router.push(`/dnc/agent/training/${continueMaterial.sectionId}`)}
                   className="bg-[#FFC20E] hover:bg-[#FFC20E]/90 text-[#192B42] font-semibold"
                 >
                   <Play className="w-4 h-4 mr-2" />
@@ -600,7 +536,7 @@ export default function AgentTrainingPage() {
                 <Card 
                   key={section.id} 
                   className="group overflow-hidden hover:shadow-2xl transition-all duration-300 cursor-pointer border-2 border-transparent hover:border-[#1F56A3]/30"
-                  onClick={() => toggleSection(section.id)}
+                  onClick={() => router.push(`/dnc/agent/training/${section.id}`)}
                 >
                   {/* Course Thumbnail */}
                   <div className="relative h-40 bg-gradient-to-br from-[#1F56A3] to-[#192B42] overflow-hidden">
@@ -676,323 +612,12 @@ export default function AgentTrainingPage() {
                       </span>
                     </div>
                   </div>
-
-                  {/* Expanded Materials */}
-                  {expandedSections.has(section.id) && (
-                    <div className="border-t bg-muted/30 p-4 space-y-2">
-                      {sectionMaterials.length === 0 ? (
-                        <p className="text-sm text-muted-foreground text-center py-2">
-                          No materials in this section
-                        </p>
-                      ) : (
-                        sectionMaterials.map((material) => {
-                          const progress = getMaterialProgress(material.id);
-                          const isCompleted = progress?.status === "completed";
-                          const isInProgress = progress?.status === "in_progress";
-
-                          return (
-                            <div
-                              key={material.id}
-                              className="flex items-center gap-3 p-2 rounded-lg hover:bg-background transition-colors cursor-pointer"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleMaterialClick(material);
-                              }}
-                            >
-                              <div className={`p-1.5 rounded ${
-                                isCompleted 
-                                  ? "bg-green-100" 
-                                  : isInProgress 
-                                    ? "bg-[#FFC20E]/20" 
-                                    : "bg-muted"
-                              }`}>
-                                {material.type === "video" && <Video className="w-4 h-4 text-muted-foreground" />}
-                                {material.type === "document" && <FileText className="w-4 h-4 text-muted-foreground" />}
-                                {material.type === "presentation" && <FileText className="w-4 h-4 text-muted-foreground" />}
-                                {material.type === "quiz" && <CheckCircle2 className="w-4 h-4 text-muted-foreground" />}
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium text-foreground truncate">{material.title}</p>
-                                {material.duration && (
-                                  <p className="text-xs text-muted-foreground">{material.duration}</p>
-                                )}
-                              </div>
-                              {isCompleted && <CheckCircle2 className="w-4 h-4 text-green-600" />}
-                            </div>
-                          );
-                        })
-                      )}
-                    </div>
-                  )}
                 </Card>
               );
             })
           )}
         </div>
       </div>
-
-      {/* Material Modal - Udemy-style */}
-      {materialModalOpen && currentMaterial && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
-          <div className="w-full max-w-6xl h-[90vh] bg-background rounded-2xl overflow-hidden flex flex-col">
-            {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b bg-muted/30">
-              <div className="flex items-center gap-3">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setMaterialModalOpen(false)}
-                >
-                  <ChevronRight className="w-4 h-4 rotate-180" />
-                </Button>
-                <div>
-                  <h3 className="font-semibold text-foreground">{currentMaterial.title}</h3>
-                  <p className="text-xs text-muted-foreground">
-                    {currentMaterial.type.charAt(0).toUpperCase() + currentMaterial.type.slice(1)}
-                    {currentMaterial.duration && ` • ${currentMaterial.duration}`}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                {getMaterialProgress(currentMaterial.id)?.status !== "completed" && (
-                  <Button
-                    onClick={() => handleMarkComplete(currentMaterial.id)}
-                    className="bg-[#1F56A3] hover:bg-[#1F56A3]/90"
-                    size="sm"
-                  >
-                    <CheckCircle2 className="w-4 h-4 mr-2" />
-                    Mark Complete
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setMaterialModalOpen(false)}
-                >
-                  <X className="w-5 h-5" />
-                </Button>
-              </div>
-            </div>
-
-            {/* Content Area */}
-            <div className="flex-1 flex overflow-hidden">
-              {/* Main Content */}
-              <div className="flex-1 overflow-y-auto p-6">
-                {currentMaterial.type === "video" && (
-                  <div className="space-y-4">
-                    <div className="aspect-video bg-black rounded-xl overflow-hidden relative">
-                      <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#1F56A3]/20 to-[#192B42]/20">
-                        <div className="text-center">
-                          <div className="w-20 h-20 bg-white/10 rounded-full flex items-center justify-center mx-auto mb-4 hover:bg-white/20 transition-colors cursor-pointer">
-                            <Play className="w-10 h-10 text-white ml-1" />
-                          </div>
-                          <p className="text-white/80 font-medium">Click to play video</p>
-                          <p className="text-white/60 text-sm mt-1">{currentMaterial.duration}</p>
-                        </div>
-                      </div>
-                      {/* Video Controls Placeholder */}
-                      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4">
-                        <div className="flex items-center gap-3">
-                          <Play className="w-5 h-5 text-white" />
-                          <div className="flex-1 h-1 bg-white/30 rounded-full">
-                            <div className="h-full w-1/3 bg-[#FFC20E] rounded-full" />
-                          </div>
-                          <span className="text-white text-xs">5:15 / 15:30</span>
-                          <div className="flex items-center gap-2">
-                            <Volume2 className="w-5 h-5 text-white" />
-                            <Maximize className="w-5 h-5 text-white" />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    {/* Video Info */}
-                    <div className="bg-muted/30 rounded-xl p-4">
-                      <h4 className="font-semibold text-foreground mb-2">About this video</h4>
-                      <p className="text-sm text-muted-foreground">
-                        This training video covers essential topics related to the course material. 
-                        Watch carefully and take notes as needed.
-                      </p>
-                    </div>
-                  </div>
-                )}
-                
-                {currentMaterial.type === "document" && (
-                  <div className="space-y-4">
-                    <div className="border-2 border-dashed rounded-xl p-12 text-center bg-muted/20">
-                      <FileText className="w-20 h-20 text-muted-foreground mx-auto mb-4" />
-                      <h4 className="text-lg font-semibold text-foreground mb-2">Document Viewer</h4>
-                      <p className="text-sm text-muted-foreground mb-4">
-                        {(currentMaterial.fileSize / (1024 * 1024)).toFixed(2)} MB
-                      </p>
-                      <Button className="bg-[#1F56A3] hover:bg-[#1F56A3]/90 gap-2">
-                        <Download className="w-4 h-4" />
-                        Download Document
-                      </Button>
-                    </div>
-                    
-                    <div className="bg-muted/30 rounded-xl p-4">
-                      <h4 className="font-semibold text-foreground mb-2">Document Information</h4>
-                      <div className="space-y-2 text-sm text-muted-foreground">
-                        <p><span className="font-medium">Type:</span> PDF Document</p>
-                        <p><span className="font-medium">Size:</span> {(currentMaterial.fileSize / (1024 * 1024)).toFixed(2)} MB</p>
-                        <p><span className="font-medium">Uploaded:</span> {formatDistanceToNow(currentMaterial.createdAt)}</p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-                
-                {currentMaterial.type === "presentation" && (
-                  <div className="space-y-4">
-                    <div className="border-2 border-dashed rounded-xl p-12 text-center bg-muted/20">
-                      <FileText className="w-20 h-20 text-muted-foreground mx-auto mb-4" />
-                      <h4 className="text-lg font-semibold text-foreground mb-2">Presentation Viewer</h4>
-                      <p className="text-sm text-muted-foreground mb-4">
-                        {(currentMaterial.fileSize / (1024 * 1024)).toFixed(2)} MB
-                      </p>
-                      <Button className="bg-[#1F56A3] hover:bg-[#1F56A3]/90 gap-2">
-                        <Download className="w-4 h-4" />
-                        Download Presentation
-                      </Button>
-                    </div>
-                    
-                    <div className="bg-muted/30 rounded-xl p-4">
-                      <h4 className="font-semibold text-foreground mb-2">Presentation Information</h4>
-                      <div className="space-y-2 text-sm text-muted-foreground">
-                        <p><span className="font-medium">Type:</span> PowerPoint Presentation</p>
-                        <p><span className="font-medium">Size:</span> {(currentMaterial.fileSize / (1024 * 1024)).toFixed(2)} MB</p>
-                        <p><span className="font-medium">Uploaded:</span> {formatDistanceToNow(currentMaterial.createdAt)}</p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-                
-                {currentMaterial.type === "quiz" && (
-                  <div className="space-y-4">
-                    <div className="border-2 border-dashed rounded-xl p-12 text-center bg-muted/20">
-                      <CheckCircle2 className="w-20 h-20 text-muted-foreground mx-auto mb-4" />
-                      <h4 className="text-lg font-semibold text-foreground mb-2">Knowledge Quiz</h4>
-                      <p className="text-sm text-muted-foreground mb-4">
-                        Test your understanding of the material
-                      </p>
-                      <Button className="bg-[#1F56A3] hover:bg-[#1F56A3]/90">
-                        Start Quiz
-                      </Button>
-                    </div>
-                    
-                    <div className="bg-muted/30 rounded-xl p-4">
-                      <h4 className="font-semibold text-foreground mb-2">Quiz Information</h4>
-                      <div className="space-y-2 text-sm text-muted-foreground">
-                        <p><span className="font-medium">Questions:</span> 10</p>
-                        <p><span className="font-medium">Time Limit:</span> 15 minutes</p>
-                        <p><span className="font-medium">Passing Score:</span> 70%</p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Sidebar - Course Content */}
-              <div className="w-80 border-l bg-muted/20 overflow-y-auto">
-                <div className="p-4">
-                  <h4 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-                    <BookOpen className="w-4 h-4" />
-                    Course Content
-                  </h4>
-                  
-                  {/* Section Materials */}
-                  {(() => {
-                    const section = trainingSections.find(s => s.id === currentMaterial.sectionId);
-                    const sectionMaterials = trainingMaterials.filter(m => m.sectionId === currentMaterial.sectionId && m.status === "Active");
-                    
-                    return (
-                      <div className="space-y-2">
-                        {section && (
-                          <div className="mb-4">
-                            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-                              {section.title}
-                            </p>
-                          </div>
-                        )}
-                        
-                        {sectionMaterials.map((material) => {
-                          const progress = getMaterialProgress(material.id);
-                          const isCompleted = progress?.status === "completed";
-                          const isInProgress = progress?.status === "in_progress";
-                          const isCurrent = material.id === currentMaterial.id;
-                          
-                          return (
-                            <div
-                              key={material.id}
-                              className={`p-3 rounded-lg cursor-pointer transition-all ${
-                                isCurrent 
-                                  ? "bg-[#1F56A3] text-white" 
-                                  : "bg-background hover:bg-muted/50"
-                              }`}
-                              onClick={() => {
-                                setCurrentMaterial(material);
-                              }}
-                            >
-                              <div className="flex items-start gap-3">
-                                <div className={`mt-0.5 ${
-                                  isCurrent ? "text-white" : isCompleted ? "text-green-600" : "text-muted-foreground"
-                                }`}>
-                                  {isCompleted ? (
-                                    <CheckCircle2 className="w-4 h-4" />
-                                  ) : (
-                                    <Lock className="w-4 h-4" />
-                                  )}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <p className={`text-sm font-medium line-clamp-2 ${
-                                    isCurrent ? "text-white" : "text-foreground"
-                                  }`}>
-                                    {material.title}
-                                  </p>
-                                  <div className="flex items-center gap-2 mt-1">
-                                    {material.duration && (
-                                      <span className={`text-xs ${
-                                        isCurrent ? "text-white/70" : "text-muted-foreground"
-                                      }`}>
-                                        {material.duration}
-                                      </span>
-                                    )}
-                                    {material.type === "video" && (
-                                      <Video className={`w-3 h-3 ${
-                                        isCurrent ? "text-white/70" : "text-muted-foreground"
-                                      }`} />
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
-            </div>
-
-            {/* Progress Bar */}
-            <div className="p-4 border-t bg-muted/30">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-muted-foreground">Your Progress</span>
-                <span className="text-sm font-medium text-foreground">
-                  {getMaterialProgress(currentMaterial.id)?.progressPercentage || 0}%
-                </span>
-              </div>
-              <div className="h-2 bg-muted rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-[#1F56A3] to-[#FFC20E] transition-all duration-500"
-                  style={{ width: `${getMaterialProgress(currentMaterial.id)?.progressPercentage || 0}%` }}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
