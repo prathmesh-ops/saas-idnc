@@ -67,6 +67,7 @@ export default function AgentTrainingPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState<"all" | "pending" | "completed">("all");
   const [loading, setLoading] = useState(true);
+  const [standaloneMaterials, setStandaloneMaterials] = useState<TrainingMaterial[]>([]);
 
   // Fetch training data
   const fetchTrainingData = useCallback(async () => {
@@ -188,6 +189,34 @@ export default function AgentTrainingPage() {
           createdAt: new Date(Date.now() - 85 * 24 * 60 * 60 * 1000).toISOString(),
           updatedAt: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString(),
           uploadedBy: "Product Team"
+        },
+        // Standalone materials (no section)
+        {
+          id: "tm6",
+          sectionId: "",
+          title: "Quick Tips for Better Performance",
+          type: "video",
+          fileUrl: "/videos/tips.mp4",
+          fileSize: 15728640,
+          duration: "8:45",
+          status: "Active",
+          mandatory: false,
+          createdAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
+          updatedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
+          uploadedBy: "Admin User"
+        },
+        {
+          id: "tm7",
+          sectionId: "",
+          title: "Monthly Safety Briefing",
+          type: "presentation",
+          fileUrl: "/presentations/safety.pptx",
+          fileSize: 8388608,
+          status: "Active",
+          mandatory: true,
+          createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+          updatedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
+          uploadedBy: "Safety Team"
         }
       ];
 
@@ -233,12 +262,31 @@ export default function AgentTrainingPage() {
           progressPercentage: 0,
           timeSpent: 0,
           lastAccessedAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
+        },
+        // Standalone material progress
+        {
+          materialId: "tm6",
+          sectionId: "",
+          status: "completed",
+          completedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
+          progressPercentage: 100,
+          timeSpent: 9,
+          lastAccessedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString()
+        },
+        {
+          materialId: "tm7",
+          sectionId: "",
+          status: "not_started",
+          progressPercentage: 0,
+          timeSpent: 0,
+          lastAccessedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
         }
       ];
 
       setTrainingSections(mockSections);
       setTrainingMaterials(mockMaterials);
       setTrainingProgress(mockProgress);
+      setStandaloneMaterials(mockMaterials.filter(m => !m.sectionId));
     } catch (error: any) {
       console.error("Failed to fetch training data:", error);
       toast.error(error.message || "Failed to fetch training data");
@@ -521,7 +569,7 @@ export default function AgentTrainingPage() {
       {/* Training Sections - Udemy-style Course Cards */}
       <div>
         <h3 className="text-xl font-semibold text-foreground mb-4">Training Courses</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
           {filteredSections.length === 0 ? (
             <Card className="p-8 text-center col-span-full">
               <BookOpen className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
@@ -618,6 +666,109 @@ export default function AgentTrainingPage() {
           )}
         </div>
       </div>
+
+      {/* Standalone Materials Section */}
+      {standaloneMaterials.length > 0 && (
+        <div>
+          <h3 className="text-xl font-semibold text-foreground mb-4">Standalone Materials</h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
+            {standaloneMaterials.map((material) => {
+              const progress = getMaterialProgress(material.id);
+              
+              return (
+                <Card 
+                  key={material.id} 
+                  className="group overflow-hidden hover:shadow-2xl transition-all duration-300 cursor-pointer border-2 border-transparent hover:border-[#1F56A3]/30"
+                  onClick={() => router.push(`/dnc/agent/training/material/${material.id}`)}
+                >
+                  {/* Material Thumbnail */}
+                  <div className="relative h-40 bg-gradient-to-br from-[#FFC20E] to-[#1F56A3] overflow-hidden">
+                    <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4xIj48cGF0aCBkPSJNMjAgMjBoMnYyaC0yem0wLTRoMnYyaC0yem0wLThoMnYyaC0yem0tNCAwaDJ2MmgtMnptMCA0aDJ2MmgtMnptMCA0aDJ2MmgtMnptLTQgMGgydjJoLTJ6bTAtNGgydjJoLTJ6bTAtNGgydjJoLTJ6Ii8+PC9nPjwvZz48L3N2Zz4=')] opacity-50" />
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      {material.type === "video" ? (
+                        <Play className="w-16 h-16 text-white/30 group-hover:scale-110 transition-transform duration-300" />
+                      ) : (
+                        <BookOpen className="w-16 h-16 text-white/30 group-hover:scale-110 transition-transform duration-300" />
+                      )}
+                    </div>
+                    
+                    {/* Mandatory Badge */}
+                    {material.mandatory && (
+                      <div className="absolute top-3 right-3 bg-[#BA2C2C] text-white px-2 py-1 rounded-full text-xs font-semibold">
+                        Mandatory
+                      </div>
+                    )}
+
+                    {/* Completion Badge */}
+                    {progress?.status === "completed" && (
+                      <div className="absolute top-3 left-3 bg-green-500 text-white px-2 py-1 rounded-full text-xs font-semibold flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3" />
+                        Complete
+                      </div>
+                    )}
+
+                    {/* Play Button Overlay */}
+                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                      <div className="w-12 h-12 bg-white/90 rounded-full flex items-center justify-center">
+                        <Play className="w-5 h-5 text-[#1F56A3] ml-1" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Material Content */}
+                  <div className="p-4">
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="px-2 py-0.5 text-xs rounded-full bg-[#FFC20E]/10 text-[#FFC20E] font-medium capitalize">
+                        {material.type}
+                      </span>
+                      {material.duration && (
+                        <span className="text-xs text-muted-foreground flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          {material.duration}
+                        </span>
+                      )}
+                    </div>
+                    
+                    <h4 className="font-semibold text-foreground mb-2 line-clamp-2 group-hover:text-[#1F56A3] transition-colors">
+                      {material.title}
+                    </h4>
+                    
+                    <p className="text-xs text-muted-foreground mb-3">
+                      Uploaded {formatDistanceToNow(material.createdAt)}
+                    </p>
+
+                    {/* Progress Info */}
+                    <div className="flex items-center justify-between pt-3 border-t">
+                      <div className="flex items-center gap-2">
+                        {progress?.status === "completed" ? (
+                          <CheckCircle2 className="w-4 h-4 text-green-600" />
+                        ) : progress?.status === "in_progress" ? (
+                          <Clock className="w-4 h-4 text-[#FFC20E]" />
+                        ) : (
+                          <Lock className="w-4 h-4 text-muted-foreground" />
+                        )}
+                        <span className="text-xs text-muted-foreground">
+                          {progress?.status === "completed" 
+                            ? "Completed" 
+                            : progress?.status === "in_progress" 
+                              ? `${progress.progressPercentage}% complete` 
+                              : "Not started"
+                          }
+                        </span>
+                      </div>
+                      {progress?.progressPercentage && (
+                        <span className="text-xs font-medium text-foreground">
+                          {progress.progressPercentage}%
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
