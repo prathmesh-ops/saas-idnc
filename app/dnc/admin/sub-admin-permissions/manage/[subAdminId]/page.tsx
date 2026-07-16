@@ -87,17 +87,17 @@ console.log("subAdminInfo:", subAdminInfo);
   };
 
   const handleToggleModule = (moduleCode: string, enable: boolean) => {
-    const module = modules.find((m) => m.module_code === moduleCode);
-    if (!module) return;
+    const modulePerms = userPermissions[moduleCode];
+    if (!modulePerms) return;
 
-    const modulePerms: Record<string, boolean> = {};
-    module.permissions.forEach((perm) => {
-      modulePerms[perm.code] = enable;
+    const updatedPerms: Record<string, boolean> = {};
+    Object.keys(modulePerms).forEach((permCode) => {
+      updatedPerms[permCode] = enable;
     });
 
     setUserPermissions((prev) => ({
       ...prev,
-      [moduleCode]: modulePerms,
+      [moduleCode]: updatedPerms,
     }));
   };
 
@@ -216,31 +216,38 @@ console.log("subAdminInfo:", subAdminInfo);
 
         {/* Permission Modules */}
         <div className="space-y-6">
-          {/* Simple check if modules exist */}
-          {modules.length === 0 ? (
+          {Object.keys(userPermissions).length === 0 ? (
             <div className="bg-red-50 border border-red-200 rounded-xl p-6">
               <h3 className="text-lg font-semibold text-red-900">
-                No modules loaded
+                No permissions loaded
               </h3>
               <p className="text-sm text-red-700 mt-1">
-                Permission modules failed to load. Check console for errors.
+                Sub-admin permissions failed to load. Check console for errors.
               </p>
             </div>
           ) : (
-            modules.map((module: PermissionModule) => {
-              const modulePermissions =
-                userPermissions[module.module_code] || {};
-              const enabledCount =
-                Object.values(modulePermissions).filter(Boolean).length;
-              const totalCount = module.permissions.length;
+            Object.entries(userPermissions)
+              .filter(([moduleCode, modulePerms]) => {
+                // Filter out empty modules (no permissions)
+                return Object.keys(modulePerms).length > 0;
+              })
+              .map(([moduleCode, modulePerms]) => {
+              const enabledCount = Object.values(modulePerms).filter(Boolean).length;
+              const totalCount = Object.keys(modulePerms).length;
               const allEnabled = enabledCount === totalCount;
               const someEnabled = enabledCount > 0 && enabledCount < totalCount;
+              const isCollapsed = collapsedModules.has(moduleCode);
 
-              const isCollapsed = collapsedModules.has(module.module_code);
+              const formattedModuleName = moduleCode
+                // .replace('dnc_', '')
+                .replace('_', ' ')
+                .split(' ')
+                .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+                .join(' ');
 
               return (
                 <div
-                  key={module.id}
+                  key={moduleCode}
                   className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
                 >
                   {/* Module Header */}
@@ -248,7 +255,7 @@ console.log("subAdminInfo:", subAdminInfo);
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3 flex-1">
                         <button
-                          onClick={() => toggleModuleCollapse(module.module_code)}
+                          onClick={() => toggleModuleCollapse(moduleCode)}
                           className="p-2 hover:bg-gray-200 rounded-lg transition-colors"
                           title={isCollapsed ? "Expand module" : "Collapse module"}
                         >
@@ -260,7 +267,7 @@ console.log("subAdminInfo:", subAdminInfo);
                         </button>
                         <div>
                           <h3 className="text-lg font-semibold text-gray-900">
-                            {module.module_name}
+                            {formattedModuleName}
                           </h3>
                           <p className="text-sm text-gray-600 mt-1">
                             {enabledCount} of {totalCount} permissions enabled
@@ -270,17 +277,13 @@ console.log("subAdminInfo:", subAdminInfo);
 
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() =>
-                            handleToggleModule(module.module_code, true)
-                          }
+                          onClick={() => handleToggleModule(moduleCode, true)}
                           className="px-4 py-2 text-sm font-medium text-[#1F56A3] hover:bg-[#1F56A3]/10 rounded-lg transition-colors"
                         >
                           Enable All
                         </button>
                         <button
-                          onClick={() =>
-                            handleToggleModule(module.module_code, false)
-                          }
+                          onClick={() => handleToggleModule(moduleCode, false)}
                           className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
                         >
                           Disable All
@@ -293,47 +296,48 @@ console.log("subAdminInfo:", subAdminInfo);
                   {!isCollapsed && (
                     <div className="p-6">
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {module.permissions.map((perm: Permission) => {
-                        const isEnabled = modulePermissions[perm.code] === true;
+                        {Object.entries(modulePerms).map(([permCode, isEnabled]) => {
+                          let formattedPermName = permCode
+                            .replace(/_/g, ' ')
+                            .split(' ')
+                            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+                            .join(' ');
 
-                        // Safety check - ensure perm has required properties
-                        if (!perm.code || !perm.name) {
-                          console.warn("Invalid permission structure:", perm);
-                          return null;
-                        }
+                          // Special formatting for dnc_entries module - add "Dnc Entries" suffix
+                          if (moduleCode === 'dnc_entries') {
+                            formattedPermName = `${formattedPermName} Dnc Entries`;
+                          }
 
-                        return (
-                          <label
-                            key={perm.id}
-                            className={`flex items-start gap-3 p-4 rounded-lg border-2 cursor-pointer transition-all ${
-                              isEnabled
-                                ? "border-[#1F56A3] bg-[#1F56A3]/5"
-                                : "border-gray-200 hover:border-gray-300 bg-white"
-                            }`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={isEnabled}
-                              onChange={() =>
-                                handleToggle(module.module_code, perm.code)
-                              }
-                              className="mt-1 w-5 h-5 text-[#1F56A3] rounded focus:ring-[#1F56A3]"
-                            />
-                            <div className="flex-1">
-                              <p
-                                className={`font-medium text-sm ${
-                                  isEnabled ? "text-[#1F56A3]" : "text-gray-900"
-                                }`}
-                              >
-                                {perm.name}
-                              </p>
-                              <p className="text-xs text-gray-500 mt-1">
-                                {perm.code}
-                              </p>
-                            </div>
-                          </label>
-                        );
-                      })}
+                          return (
+                            <label
+                              key={permCode}
+                              className={`flex items-start gap-3 p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                                isEnabled
+                                  ? "border-[#1F56A3] bg-[#1F56A3]/5"
+                                  : "border-gray-200 hover:border-gray-300 bg-white"
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isEnabled}
+                                onChange={() => handleToggle(moduleCode, permCode)}
+                                className="mt-1 w-5 h-5 text-[#1F56A3] rounded focus:ring-[#1F56A3]"
+                              />
+                              <div className="flex-1">
+                                <p
+                                  className={`font-medium text-sm ${
+                                    isEnabled ? "text-[#1F56A3]" : "text-gray-900"
+                                  }`}
+                                >
+                                  {formattedPermName}
+                                </p>
+                                <p className="text-xs text-gray-500 mt-1">
+                                  {permCode}
+                                </p>
+                              </div>
+                            </label>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -341,6 +345,31 @@ console.log("subAdminInfo:", subAdminInfo);
               );
             })
           )}
+        </div>
+      </div>
+
+      {/* Bottom Action Bar */}
+      <div className=" bottom-0 z-10 mt-8">
+        <div className="bg-white/95 backdrop-blur border-t border-gray-200 p-4">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row gap-3 sm:gap-4 sm:items-center sm:justify-end">
+            <Button
+              onClick={handleReset}
+              disabled={saving}
+              variant="outline"
+              className="flex items-center gap-2"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Reset to Defaults
+            </Button>
+            <Button
+              onClick={handleSave}
+              disabled={saving}
+              className="flex items-center gap-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42]"
+            >
+              <Save className="h-4 w-4" />
+              {saving ? "Saving..." : "Save Changes"}
+            </Button>
+          </div>
         </div>
       </div>
 
