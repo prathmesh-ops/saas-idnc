@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { X, FolderOpen, Upload, Play, Loader2 } from "lucide-react";
+import { X, FolderOpen, Upload, Play, Loader2, Users, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -9,6 +9,7 @@ interface TrainingSection {
   description: string;
   category: string;
   status: "Active" | "Archived";
+  visibility: "admin" | "everyone";
   order: number;
   thumbnailUrl?: string;
   thumbnailType?: "image" | "video";
@@ -61,10 +62,10 @@ function SectionDrawer({
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-foreground">
-                    {section.id ? "Edit Training Section" : "Add Training Section"}
+                    {section.id ? "Edit Playlist" : "Add Playlist"}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    {section.id ? "Update section details" : "Create a new training section"}
+                    {section.id ? "Update playlist details" : "Create a new training playlist"}
                   </p>
                 </div>
               </div>
@@ -90,12 +91,12 @@ function SectionDrawer({
               <div>
                 <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
                   <FolderOpen className="h-4 w-4 text-[#1F56A3]" />
-                  Section Title <span className="text-red-500">*</span>
+                  Playlist Title <span className="text-red-500">*</span>
                 </label>
                 <Input
                   value={section.title || ""}
                   onChange={(e) => onFieldChange("title", e.target.value)}
-                  placeholder="Enter section title"
+                  placeholder="Enter playlist title"
                   className={errors.title ? "border-red-500" : ""}
                 />
                 {errors.title && (
@@ -112,7 +113,7 @@ function SectionDrawer({
                 <textarea
                   value={section.description || ""}
                   onChange={(e) => onFieldChange("description", e.target.value)}
-                  placeholder="Enter section description"
+                  placeholder="Enter playlist description"
                   rows={4}
                   className={`w-full px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1F56A3] focus:border-transparent bg-background hover:border-[#1F56A3]/50 transition-all duration-200 ${
                     errors.description ? "border-red-500" : ""
@@ -163,6 +164,50 @@ function SectionDrawer({
                   <option value="Active">Active</option>
                   <option value="Archived">Archived</option>
                 </select>
+              </div>
+
+              {/* Visibility */}
+              <div>
+                <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                  <Users className="h-4 w-4 text-[#1F56A3]" />
+                  Visibility
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onFieldChange("visibility", "everyone")}
+                    className={`flex items-center gap-3 p-4 border-2 rounded-xl transition-all ${
+                      (section.visibility || "everyone") === "everyone"
+                        ? "border-[#1F56A3] bg-[#1F56A3]/5"
+                        : "border-border hover:border-[#1F56A3]/50"
+                    }`}
+                  >
+                    <div className="p-2 bg-[#1F56A3]/10 rounded-lg">
+                      <Users className="w-5 h-5 text-[#1F56A3]" />
+                    </div>
+                    <div className="text-left">
+                      <p className="text-sm font-medium text-foreground">Everyone</p>
+                      <p className="text-xs text-muted-foreground">Visible to all agents</p>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onFieldChange("visibility", "admin")}
+                    className={`flex items-center gap-3 p-4 border-2 rounded-xl transition-all ${
+                      section.visibility === "admin"
+                        ? "border-[#1F56A3] bg-[#1F56A3]/5"
+                        : "border-border hover:border-[#1F56A3]/50"
+                    }`}
+                  >
+                    <div className="p-2 bg-[#BA2C2C]/10 rounded-lg">
+                      <Lock className="w-5 h-5 text-[#BA2C2C]" />
+                    </div>
+                    <div className="text-left">
+                      <p className="text-sm font-medium text-foreground">Admin Only</p>
+                      <p className="text-xs text-muted-foreground">Restricted access</p>
+                    </div>
+                  </button>
+                </div>
               </div>
 
               {/* Thumbnail Upload */}
@@ -270,7 +315,7 @@ function SectionDrawer({
                     Uploading...
                   </>
                 ) : (
-                  section.id ? "Update Section" : "Create Section"
+                  section.id ? "Update Playlist" : "Create Playlist"
                 )}
               </Button>
             </div>

@@ -5,7 +5,8 @@ import { useRouter, useParams } from "next/navigation";
 import { 
   BookOpen, Plus, Upload, FolderOpen, 
   Clock, AlertCircle, Edit, Trash2, 
-  Search, User, X, Loader2, Eye, Archive, Play, ArrowLeft, GripVertical
+  Search, User, X, Loader2, Eye, Archive, Play, ArrowLeft, GripVertical,
+  Users, Lock
 } from "lucide-react";
 import { useTenant } from "@/app/tenant/TenantContext";
 import { Input } from "@/components/ui/input";
@@ -24,6 +25,7 @@ interface TrainingSection {
   description: string;
   category: string;
   status: "Active" | "Archived";
+  visibility: "admin" | "everyone";
   order: number;
   createdAt: string;
   updatedAt: string;
@@ -44,6 +46,7 @@ interface TrainingMaterial {
   duration?: string;
   status: "Active" | "Archived";
   mandatory: boolean;
+  visibility: "admin" | "everyone";
   createdAt: string;
   updatedAt: string;
   uploadedBy: string;
@@ -79,6 +82,7 @@ export default function TrainingSectionDetailsPage() {
         description: "Initial training for new agents joining the organization. This section covers company policies, compliance requirements, and essential skills needed for success.",
         category: "Onboarding",
         status: "Active",
+        visibility: "everyone",
         order: 1,
         createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
         updatedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
@@ -100,6 +104,7 @@ export default function TrainingSectionDetailsPage() {
           duration: "15:30",
           status: "Active",
           mandatory: true,
+          visibility: "everyone",
           createdAt: new Date(Date.now() - 25 * 24 * 60 * 60 * 1000).toISOString(),
           updatedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
           uploadedBy: "Admin User"
@@ -113,6 +118,7 @@ export default function TrainingSectionDetailsPage() {
           fileSize: 2097152,
           status: "Active",
           mandatory: true,
+          visibility: "everyone",
           createdAt: new Date(Date.now() - 28 * 24 * 60 * 60 * 1000).toISOString(),
           updatedAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString(),
           uploadedBy: "HR Team"
@@ -126,6 +132,7 @@ export default function TrainingSectionDetailsPage() {
           fileSize: 10485760,
           status: "Active",
           mandatory: true,
+          visibility: "admin",
           createdAt: new Date(Date.now() - 55 * 24 * 60 * 60 * 1000).toISOString(),
           updatedAt: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000).toISOString(),
           uploadedBy: "Compliance Team"
@@ -139,6 +146,7 @@ export default function TrainingSectionDetailsPage() {
           fileSize: 524288,
           status: "Active",
           mandatory: true,
+          visibility: "admin",
           createdAt: new Date(Date.now() - 50 * 24 * 60 * 60 * 1000).toISOString(),
           updatedAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
           uploadedBy: "Compliance Team"
@@ -153,6 +161,7 @@ export default function TrainingSectionDetailsPage() {
           duration: "20:15",
           status: "Active",
           mandatory: false,
+          visibility: "everyone",
           createdAt: new Date(Date.now() - 85 * 24 * 60 * 60 * 1000).toISOString(),
           updatedAt: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString(),
           uploadedBy: "Product Team"
@@ -320,7 +329,7 @@ export default function TrainingSectionDetailsPage() {
             className="bg-[#1F56A3] hover:bg-[#1F56A3]/90"
           >
             <Upload className="w-4 h-4 mr-2" />
-            Add Material
+            Add Content
           </Button>
           <Button
             variant="outline"
@@ -379,13 +388,24 @@ export default function TrainingSectionDetailsPage() {
                     <span className="px-2 py-1 text-xs rounded-full bg-[#1F56A3]/10 text-[#1F56A3]">
                       {section.category}
                     </span>
+                    <span className={`px-2 py-1 text-xs rounded-full flex items-center gap-1 ${
+                      section.visibility === "admin"
+                        ? "bg-[#BA2C2C]/10 text-[#BA2C2C]"
+                        : "bg-[#1F56A3]/10 text-[#1F56A3]"
+                    }`}>
+                      {section.visibility === "admin" ? (
+                        <><Lock className="w-3 h-3" /> Admin Only</>
+                      ) : (
+                        <><Users className="w-3 h-3" /> Everyone</>
+                      )}
+                    </span>
                   </div>
                 </div>
               </div>
               <p className="text-sm text-muted-foreground mb-4">{section.description}</p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <div>
-                  <p className="text-xs text-muted-foreground">Materials</p>
+                  <p className="text-xs text-muted-foreground">Content</p>
                   <p className="text-sm font-medium">{section.trainingCount}</p>
                 </div>
                 <div>
@@ -408,7 +428,7 @@ export default function TrainingSectionDetailsPage() {
         {/* Training Materials */}
         <Card className="p-6">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-semibold text-foreground">Training Materials</h3>
+            <h3 className="text-lg font-semibold text-foreground">Content</h3>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <span>{materials.length} total</span>
               <span>•</span>
@@ -419,10 +439,10 @@ export default function TrainingSectionDetailsPage() {
           {materials.length === 0 ? (
             <div className="text-center py-12">
               <FolderOpen className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground mb-4">No training materials added yet</p>
+              <p className="text-muted-foreground mb-4">No content added yet</p>
               <Button onClick={handleAddMaterial}>
                 <Upload className="w-4 h-4 mr-2" />
-                Add First Material
+                Add First Content
               </Button>
             </div>
           ) : (
@@ -445,18 +465,32 @@ export default function TrainingSectionDetailsPage() {
                     <div className="p-4 bg-white rounded-full shadow-md">
                       {getMaterialIcon(material.type)}
                     </div>
-                    {material.mandatory && (
-                      <div className="absolute top-3 right-3">
+                    <div className="absolute top-3 right-3 flex flex-col items-end gap-1.5">
+                      {material.mandatory && (
                         <span className="px-2 py-1 text-xs font-medium rounded-full bg-[#BA2C2C] text-white">
                           Mandatory
                         </span>
-                      </div>
-                    )}
+                      )}
+                      <span className={`px-2 py-1 text-xs font-medium rounded-full flex items-center gap-1 ${
+                        material.visibility === "admin"
+                          ? "bg-[#BA2C2C] text-white"
+                          : "bg-[#1F56A3] text-white"
+                      }`}>
+                        {material.visibility === "admin" ? (
+                          <><Lock className="w-3 h-3" /> Admin</>
+                        ) : (
+                          <><Users className="w-3 h-3" /> Everyone</>
+                        )}
+                      </span>
+                    </div>
                   </div>
 
                   {/* Content */}
                   <div className="p-4">
-                    <h4 className="font-semibold text-foreground mb-2 group-hover:text-[#1F56A3] transition-colors">
+                    <h4 
+                      className="font-semibold text-foreground mb-2 group-hover:text-[#1F56A3] transition-colors cursor-pointer"
+                      onClick={() => router.push(`/dnc/admin/training-management/content/${material.id}`)}
+                    >
                       {material.title}
                     </h4>
                     
@@ -489,7 +523,7 @@ export default function TrainingSectionDetailsPage() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => window.open(material.fileUrl, '_blank')}
+                        onClick={() => router.push(`/dnc/admin/training-management/content/${material.id}`)}
                         className="flex-1"
                       >
                         <Eye className="w-4 h-4 mr-1" />
@@ -538,10 +572,10 @@ export default function TrainingSectionDetailsPage() {
                       </div>
                       <div>
                         <h3 className="text-lg font-semibold text-foreground">
-                          Edit Training Material
+                          Edit Content
                         </h3>
                         <p className="text-xs text-muted-foreground">
-                          Update material details
+                          Update content details
                         </p>
                       </div>
                     </div>
@@ -567,12 +601,12 @@ export default function TrainingSectionDetailsPage() {
                     <div>
                       <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
                         <BookOpen className="h-4 w-4 text-[#1F56A3]" />
-                        Material Title <span className="text-red-500">*</span>
+                        Content Title <span className="text-red-500">*</span>
                       </label>
                       <Input
                         value={editingMaterial.title}
                         onChange={(e) => setEditingMaterial({ ...editingMaterial, title: e.target.value })}
-                        placeholder="Enter material title"
+                        placeholder="Enter content title"
                       />
                     </div>
 
@@ -580,7 +614,7 @@ export default function TrainingSectionDetailsPage() {
                     <div>
                       <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
                         <BookOpen className="h-4 w-4 text-[#1F56A3]" />
-                        Material Type
+                        Content Type
                       </label>
                       <select
                         value={editingMaterial.type}
@@ -619,6 +653,50 @@ export default function TrainingSectionDetailsPage() {
                       <label htmlFor="mandatory" className="text-sm font-medium text-foreground">
                         Mark as mandatory training
                       </label>
+                    </div>
+
+                    {/* Visibility */}
+                    <div>
+                      <label className="flex items-center gap-2 text-sm font-semibold mb-2 text-foreground">
+                        <Users className="h-4 w-4 text-[#1F56A3]" />
+                        Visibility
+                      </label>
+                      <div className="grid grid-cols-2 gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setEditingMaterial({ ...editingMaterial, visibility: "everyone" })}
+                          className={`flex items-center gap-3 p-4 border-2 rounded-xl transition-all ${
+                            editingMaterial.visibility === "everyone"
+                              ? "border-[#1F56A3] bg-[#1F56A3]/5"
+                              : "border-border hover:border-[#1F56A3]/50"
+                          }`}
+                        >
+                          <div className="p-2 bg-[#1F56A3]/10 rounded-lg">
+                            <Users className="w-5 h-5 text-[#1F56A3]" />
+                          </div>
+                          <div className="text-left">
+                            <p className="text-sm font-medium text-foreground">Everyone</p>
+                            <p className="text-xs text-muted-foreground">All agents</p>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingMaterial({ ...editingMaterial, visibility: "admin" })}
+                          className={`flex items-center gap-3 p-4 border-2 rounded-xl transition-all ${
+                            editingMaterial.visibility === "admin"
+                              ? "border-[#1F56A3] bg-[#1F56A3]/5"
+                              : "border-border hover:border-[#1F56A3]/50"
+                          }`}
+                        >
+                          <div className="p-2 bg-[#BA2C2C]/10 rounded-lg">
+                            <Lock className="w-5 h-5 text-[#BA2C2C]" />
+                          </div>
+                          <div className="text-left">
+                            <p className="text-sm font-medium text-foreground">Admin Only</p>
+                            <p className="text-xs text-muted-foreground">Restricted</p>
+                          </div>
+                        </button>
+                      </div>
                     </div>
 
                     {/* Status */}
