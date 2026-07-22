@@ -1,10 +1,89 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { useTenant } from "@/app/tenant/TenantContext";
-import { UserSidebar } from "@/components/user-sidebar";
-import { Shield, LogOut, Menu, Plus, Search, FileText, ArrowRight } from "lucide-react";
+import {
+  Shield,
+  LogOut,
+  Menu,
+  Activity,
+  Users,
+  User,
+  FileText,
+  CheckCircle,
+  Trash2,
+  Edit,
+  Download,
+  Clock,
+  ChevronLeft,
+  ChevronRight,
+  TrendingUp,
+  Phone,
+  X,
+  Calendar,
+  BarChart3,
+  Filter,
+  Search,
+  AlertCircle,
+  Zap,
+  Database,
+  Globe,
+  ArrowUp,
+  ChevronDown,
+  ChevronUp,
+  ArrowDown,
+  Eye,
+  Plus,
+  Upload,
+  Info,
+  XCircle,
+} from "lucide-react";
+import { AgentLayout } from "@/components/agent/AgentLayout";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { toast } from "react-toastify";
+import { useComplianceGuard } from "@/hooks/useComplianceGuard";
+import { needsPasswordReset } from "@/hooks/usePasswordResetGuard";
+import api from "@/services/api";
+import StatCard from "@/components/admin/stat-card";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { usePermissions } from "@/contexts/PermissionContext";
+interface DashboardStats {
+  totalEntriesAdded: number;
+  numbersVerified: number;
+  flaggedNumbers: number;
+  recentVerifications: number;
+  totalActiveEntries: number;
+  entriesChangePercent: number;
+  verifiedChangePercent: number;
+  flaggedChangePercent: number;
+  recentChangePercent: number;
+  activeChangePercent: number;
+}
+
+interface RecentActivity {
+  id: string;
+  timestamp: string;
+  activityType: "add" | "verify" | "remove";
+  consumerName: string;
+  phoneNumber: string;
+  status: "success" | "failed";
+  summary: string;
+}
+
+interface ComplianceBanner {
+  header: string;
+  highlights: string[];
+  learnMoreUrl: string;
+  pendingCompliance: boolean;
+  warningMessage?: string;
+}
 
 interface DNCStats {
   total_entries: number;
@@ -14,254 +93,737 @@ interface DNCStats {
 }
 
 export default function AgentDashboard() {
+  // Enforce compliance check - redirect if pending compliances
+  useComplianceGuard();
+
   const router = useRouter();
-  const { tenant, loading: tenantLoading } = useTenant();
-  const [stats, setStats] = useState<DNCStats | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeView, setActiveView] = useState("home");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState<boolean | null>(null);
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [activitiesLoading, setActivitiesLoading] = useState(false);
+  const [complianceLoading, setComplianceLoading] = useState(false);
+  const [stats, setStats] = useState<DashboardStats>({
+    totalEntriesAdded: 0,
+    numbersVerified: 0,
+    flaggedNumbers: 0,
+    recentVerifications: 0,
+    totalActiveEntries: 0,
+    entriesChangePercent: 0,
+    verifiedChangePercent: 0,
+    flaggedChangePercent: 0,
+    recentChangePercent: 0,
+    activeChangePercent: 0,
+  });
+  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>(
+    []
+  );
+  const [complianceBanner, setComplianceBanner] =
+    useState<ComplianceBanner | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [userName, setUserName] = useState<string>("Agent");
 
+  const { hasPermission, permissions, loading: permissionsLoading } = usePermissions();
+
+  const canViewDashboard = hasPermission("dnc_dashboard", "view");
+  const canViewAnalytics = hasPermission("dnc_dashboard", "view_analytics");
+
+  const canViewActivity =
+    hasPermission("dnc_activity", "view") ||
+    hasPermission("dnc_activity", "view_own_activity");
+
+  // Check if user has any permissions at all
+  // Stable refs so fetchDashboardData always reads current values without being in deps
+  const canViewDashboardRef = useRef(canViewDashboard);
+  const canViewAnalyticsRef = useRef(canViewAnalytics);
+  const canViewActivityRef = useRef(canViewActivity);
+  const currentPageRef = useRef(currentPage);
+  const searchQueryRef = useRef(searchQuery);
+  useEffect(() => { canViewDashboardRef.current = canViewDashboard; }, [canViewDashboard]);
+  useEffect(() => { canViewAnalyticsRef.current = canViewAnalytics; }, [canViewAnalytics]);
+  useEffect(() => { canViewActivityRef.current = canViewActivity; }, [canViewActivity]);
+  useEffect(() => { currentPageRef.current = currentPage; }, [currentPage]);
+  useEffect(() => { searchQueryRef.current = searchQuery; }, [searchQuery]);
+
+  // Access check — runs once permissions are ready
   useEffect(() => {
-    if (!tenantLoading && tenant) {
-      fetchDashboardStats();
-    }
-  }, [tenant, tenantLoading]);
+    // Defer permission check to allow initial paint
+    const checkTimeout = setTimeout(() => {
+      if (permissionsLoading) return;
+      const hasAnyPermission = Object.values(permissions || {}).some((modulePerms: any) =>
+        Object.values(modulePerms || {}).some((perm) => perm === true)
+      );
+      if (!hasAnyPermission || !canViewDashboard) {
+        router.replace("/dnc/agent/no-access");
+      }
+    }, 100); // Small delay to allow initial paint
 
-  const fetchDashboardStats = async () => {
+    return () => clearTimeout(checkTimeout);
+  }, [permissionsLoading, router, permissions, canViewDashboard]);
+
+  const fetchDashboardData = useCallback(async () => {
+    if (!canViewDashboardRef.current) return;
+    setLoading(true);
+    setStatsLoading(canViewAnalyticsRef.current);
+    setActivitiesLoading(canViewActivityRef.current);
+    setComplianceLoading(true);
+
     try {
-      setLoading(true);
-      
-      // Fetch DNC entries
-      const entriesRes = await fetch("/api/dnc/entries");
-      const entriesData = await entriesRes.json();
-      
-      // Fetch agents
-      const agentsRes = await fetch("/api/dnc/agents");
-      const agentsData = await agentsRes.json();
+      const fetches: Promise<any>[] = [];
 
-      const activeEntries = entriesData.entries?.filter(
-        (e: any) => e.status === "active"
-      ).length || 0;
+      if (canViewAnalyticsRef.current) {
+        fetches.push(api.get(`/dnc/agent/dashboard/summary`));
+      } else {
+        fetches.push(Promise.resolve(null));
+      }
 
-      const compliantAgents = agentsData.agents?.filter(
-        (a: any) => a.compliance_accepted
-      ).length || 0;
+      if (canViewActivityRef.current) {
+        fetches.push(
+          api.get(`/dnc/agent/recent-activity?page=${currentPageRef.current}&limit=10${
+            searchQueryRef.current ? `&search=${searchQueryRef.current}` : ""
+          }`)
+        );
+      } else {
+        fetches.push(Promise.resolve(null));
+      }
 
-      setStats({
-        total_entries: entriesData.total || 0,
-        active_entries: activeEntries,
-        total_agents: agentsData.total || 0,
-        compliance_rate:
-          agentsData.total > 0
-            ? Math.round((compliantAgents / agentsData.total) * 100)
-            : 0,
-      });
+      const [summaryRes, activitiesRes] = await Promise.all(fetches);
+
+      if (summaryRes?.data) {
+        setStats(summaryRes.data);
+      }
+      setStatsLoading(false);
+
+      if (activitiesRes?.data) {
+        setRecentActivities(activitiesRes.data.activities || []);
+        setTotalPages(activitiesRes.data.pagination?.totalPages || 1);
+      } else {
+        setRecentActivities([]);
+        setTotalPages(1);
+      }
+      setActivitiesLoading(false);
+      setComplianceLoading(false);
     } catch (error) {
-      console.error("Failed to fetch dashboard stats:", error);
+      console.error("Failed to fetch dashboard data:", error);
+      toast.error("Failed to load dashboard data");
+      setStatsLoading(false);
+      setActivitiesLoading(false);
+      setComplianceLoading(false);
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  // Fetch on mount once permissions ready, and on pagination/search changes
+  useEffect(() => {
+    if (permissionsLoading) return;
+    if (!canViewDashboard) return;
+
+    // Defer data fetch to allow initial paint
+    const fetchTimeout = setTimeout(() => {
+      fetchDashboardData();
+
+      const userData = localStorage.getItem("user");
+      if (userData) {
+        try {
+          const user = JSON.parse(userData);
+          setUserName(user.first_name || user.agent_name || user.name || "Agent");
+        } catch {}
+      }
+    }, 300); // Defer by 300ms to allow initial paint
+
+    return () => clearTimeout(fetchTimeout);
+  }, [permissionsLoading, canViewDashboard, currentPage, searchQuery, fetchDashboardData]);
+
+  const handleSearch = useCallback(() => {
+    setCurrentPage(1);
+  }, []);
+
+  const handleClearSearch = useCallback(() => {
+    setSearchQuery("");
+    setCurrentPage(1);
+  }, []);
+
+  const handleSearchKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      handleSearch();
+    }
   };
 
-  if (tenantLoading || loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading dashboard...</p>
+  const checkTermsAcceptance = async () => {
+    try {
+      if (needsPasswordReset()) {
+        router.replace("/dnc/change-password");
+        return;
+      }
+
+      // Check if terms were accepted in this session
+      const sessionAccepted = sessionStorage.getItem("user_accepted_all_terms");
+
+      if (sessionAccepted === "true") {
+        setTermsAccepted(true);
+        return;
+      }
+
+      // TODO: Call API to check if agent has accepted terms
+      // const response = await api.get("/agent/terms-acceptance/status");
+      // if (!response.data.accepted) {
+      //   router.push("/dnc/agent/terms-acceptance");
+      // } else {
+      //   setTermsAccepted(true);
+      // }
+
+      // For now, always redirect to terms acceptance on first load
+      const hasAcceptedTerms =
+        sessionStorage.getItem("user_accepted_all_terms") === "true";
+      if (!hasAcceptedTerms) {
+        router.push("/dnc/agent/terms-acceptance");
+      } else {
+        setTermsAccepted(true);
+      }
+    } catch (error) {
+      console.error("Error checking terms acceptance:", error);
+      // On error, allow access but log the issue
+      setTermsAccepted(true);
+    }
+  };
+
+
+  const handleCardClick = (cardType: string) => {
+    switch (cardType) {
+      case "entries":
+        router.push("/dnc/agent/my-entries");
+        break;
+      case "verify":
+        router.push("/dnc/agent/verify");
+        break;
+      case "add":
+        router.push("/dnc/agent/add-entry");
+        break;
+      case "upload":
+        router.push("/dnc/agent/add-entry?mode=bulk");
+        break;
+      default:
+        break;
+    }
+  };
+
+  const handleQuickAction = (action: string) => {
+    switch (action) {
+      case "verify":
+        router.push("/dnc/agent/verify");
+        break;
+      case "add":
+        router.push("/dnc/agent/add-entry");
+        break;
+      case "bulk":
+        router.push("/dnc/agent/add-entry?mode=bulk");
+        break;
+      case "entries":
+        router.push("/dnc/agent/my-entries");
+        break;
+      default:
+        break;
+    }
+  };
+
+  const formatDate = (timestamp: string) => {
+    const date = new Date(timestamp);
+    return date.toLocaleString("en-US", {
+      month: "2-digit",
+      day: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
+
+  const getActivityIcon = (type: string) => {
+    switch (type) {
+      case "add":
+        return FileText;
+      case "verify":
+        return CheckCircle;
+      case "remove":
+        return Trash2;
+      default:
+        return Activity;
+    }
+  };
+
+  const getActivityColor = (type: string) => {
+    switch (type) {
+      case "add":
+        return "text-[#1F56A3] bg-[#1F56A3]/10";
+      case "verify":
+        return "text-[#1F56A3] bg-[#1F56A3]/10";
+      case "remove":
+        return "text-[#BA2C2C] bg-[#BA2C2C]/10";
+      default:
+        return "text-[#7A7B7B] bg-[#7A7B7B]/10";
+    }
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case "success":
+        return <CheckCircle className="h-4 w-4 text-[#1F56A3]" />;
+      case "failed":
+        return <XCircle className="h-4 w-4 text-[#BA2C2C]" />;
+      default:
+        return <Clock className="h-4 w-4 text-[#FFC20E]" />;
+    }
+  };
+
+  const canQuickVerify = hasPermission("dnc_verification", "verify");
+  const canQuickAdd = hasPermission("dnc_entries", "create");
+  const canQuickBulkUpload = hasPermission("dnc_entries", "bulk_import");
+  const canQuickMyEntries = hasPermission("dnc_entries", "view_own_only");
+
+  const canSummaryTotalEntriesAdded = hasPermission("dnc_entries", "create");
+  const canSummaryNumbersVerified =
+    hasPermission("dnc_verification", "view_verification_history") ||
+    hasPermission("dnc_verification", "view_own_only");
+  const canSummaryRecentVerifications = canSummaryNumbersVerified;
+  const canSummaryActiveEntries = hasPermission("dnc_entries", "view_own_only");
+
+  const summaryCardsCount = [
+    canSummaryTotalEntriesAdded,
+    canSummaryNumbersVerified,
+    canSummaryRecentVerifications,
+    canSummaryActiveEntries,
+  ].filter(Boolean).length;
+
+  const summaryCardsGridClass =
+    summaryCardsCount >= 4
+      ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-6"
+      : summaryCardsCount === 3
+        ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-6"
+        : summaryCardsCount === 2
+          ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-2 gap-4 lg:gap-6"
+          : "grid grid-cols-1 gap-4 lg:gap-6";
+
+  const quickActionsCount = [
+    canQuickVerify,
+    canQuickAdd,
+    canQuickBulkUpload,
+    canQuickMyEntries,
+  ].filter(Boolean).length;
+
+  const quickActionsGridClass =
+    quickActionsCount >= 4
+      ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+      : quickActionsCount === 3
+        ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+        : quickActionsCount === 2
+          ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4"
+          : "grid grid-cols-1 gap-4";
+
+  const hasAnySummaryCardPermission = canViewAnalytics && summaryCardsCount > 0;
+  const hasAnyQuickAction = quickActionsCount > 0;
+
+  const StatsSkeleton = () => (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 lg:gap-6">
+      {[...Array(5)].map((_, index) => (
+        <div
+          key={index}
+          className="bg-gray-100 dark:bg-gray-800 rounded-2xl p-6 animate-pulse"
+        >
+          <div className="flex items-start justify-between mb-4">
+            <div className="p-3 bg-gray-200 dark:bg-gray-700 rounded-xl w-12 h-12"></div>
+            <div className="bg-gray-200 dark:bg-gray-700 rounded-full w-8 h-6"></div>
+          </div>
+          <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded-lg mb-2"></div>
+          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded-lg w-3/4"></div>
         </div>
-      </div>
+      ))}
+    </div>
+  );
+
+  const ActivitiesSkeleton = () => (
+    <div className="space-y-3">
+      {[...Array(5)].map((_, index) => (
+        <div
+          key={index}
+          className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 animate-pulse"
+        >
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 bg-gray-200 dark:bg-gray-700 rounded-lg"></div>
+            <div className="flex-1">
+              <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded-lg mb-2 w-3/4"></div>
+              <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded-lg w-1/2"></div>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
+  if (loading) {
+    return (
+      <AgentLayout
+        title="Dashboard"
+        subtitle="Loading your dashboard..."
+        activeView="dashboard"
+      >
+        <div className="flex items-center justify-center min-h-[400px]">
+          <LoadingSpinner size="lg" message="Loading your dashboard..." />
+        </div>
+      </AgentLayout>
     );
   }
 
-  const dashboardCards = [
-    {
-      id: "add",
-      title: "Add to IDNC",
-      description: "Register new phone numbers to the Internal Do Not Call registry",
-      icon: Plus,
-      gradient: "from-blue-500 to-indigo-600",
-      iconBg: "bg-gradient-to-br from-blue-200 to-indigo-200",
-      lightBg: "bg-blue-50",
-      iconColor: "text-blue-600",
-    },
-    {
-      id: "verify",
-      title: "Verify Numbers",
-      description: "Search and verify phone numbers against IDNC and National DNC",
-      icon: Search,
-      gradient: "from-emerald-500 to-teal-600",
-      iconBg: "bg-gradient-to-br from-emerald-200 to-teal-200",
-      lightBg: "bg-emerald-50",
-      iconColor: "text-emerald-600",
-    },
-    {
-      id: "entries",
-      title: "My Entries",
-      description: "View and manage your registered IDNC entries",
-      icon: FileText,
-      gradient: "from-purple-500 to-pink-600",
-      iconBg: "bg-gradient-to-br from-purple-200 to-pink-200",
-      lightBg: "bg-purple-50",
-      iconColor: "text-purple-600",
-    },
-  ];
+  return (
+    <AgentLayout
+      title="Dashboard"
+      subtitle="Welcome back! Here's your activity overview"
+      activeView="dashboard"
+    >
+      <div className="max-w-7xl mx-auto space-y-8">
+        {/* Compliance Reminder Banner */}
+        {!complianceLoading && complianceBanner && (
+          <div
+            className={`rounded-xl p-4 sm:p-6 border shadow-md ${complianceBanner.pendingCompliance
+              ? "bg-[#BA2C2C]/10 border-[#BA2C2C]/30"
+              : "bg-gradient-to-r from-[#1F56A3]/10 to-[#192B42]/10 border-[#1F56A3]/30"
+              }`}
+          >
+            {/* ... */}
+          </div>
+        )}
 
-  const renderContent = () => {
-    if (activeView === "add") {
-      router.push("/dnc/add-entry");
-      return null;
-    }
-    if (activeView === "verify") {
-      router.push("/dnc/verify");
-      return null;
-    }
-    if (activeView === "entries") {
-      router.push("/dnc/my-entries");
-      return null;
-    }
+        {/* Stats Section */}
+        {canViewAnalytics && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+                Summary
+              </h2>
+            </div>
 
-    return (
-      <div className="space-y-6">
-        <div className="mb-8">
-          <h2 className="text-3xl font-bold tracking-tight text-foreground mb-2">Welcome Back!</h2>
-          <p className="text-muted-foreground">
-            Manage your IDNC entries and verify phone numbers
-          </p>
-        </div>
-        
-        <div className="grid md:grid-cols-3 gap-6">
-          {dashboardCards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <div
-                key={card.id}
-                className={`group cursor-pointer border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 ${card.lightBg} rounded-2xl p-6 relative overflow-hidden`}
-                onClick={() => setActiveView(card.id)}
-              >
-                <div className={`absolute inset-0 bg-gradient-to-br ${card.gradient} opacity-0 group-hover:opacity-5 transition-opacity duration-300 rounded-2xl`}></div>
-                <div className="relative z-10">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className={`p-3 ${card.iconBg} rounded-xl shadow-md group-hover:scale-110 transition-transform duration-300`}>
-                      <Icon className={`w-6 h-6 ${card.iconColor}`} />
-                    </div>
-                    <ArrowRight className="w-5 h-5 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </div>
-                  <h3 className="text-xl font-bold mb-2">{card.title}</h3>
-                  <p className="text-sm leading-relaxed text-gray-600">
-                    {card.description}
-                  </p>
+            {statsLoading ? (
+              <StatsSkeleton />
+            ) : !hasAnySummaryCardPermission ? (
+              <div className="text-center py-12 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700">
+                <Shield className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                  No Summary Access
+                </h3>
+                <p className="text-gray-600 dark:text-gray-400">
+                  You don't have permission to view summary statistics.
+                </p>
+              </div>
+            ) : (
+              <div className={summaryCardsGridClass}>
+                {canSummaryTotalEntriesAdded && (
+                  <StatCard
+                    title="Total Entries Added"
+                    value={stats.totalEntriesAdded}
+                    icon={FileText}
+                    gradient="from-[#1F56A3] to-[#192B42]"
+                    subtitle="Entries created by you"
+                    trend={{ value: stats.entriesChangePercent, isPositive: stats.entriesChangePercent >= 0 }}
+                  />
+                )}
+                {canSummaryNumbersVerified && (
+                  <StatCard
+                    title="Numbers Verified"
+                    value={stats.numbersVerified}
+                    icon={CheckCircle}
+                    gradient="from-[#FFC20E] to-[#1F56A3]"
+                    subtitle="Verification checks"
+                    trend={{ value: stats.verifiedChangePercent, isPositive: stats.verifiedChangePercent >= 0 }}
+                  />
+                )}
+                {canSummaryRecentVerifications && (
+                  <StatCard
+                    title="Recent Verifications"
+                    value={stats.recentVerifications}
+                    icon={Activity}
+                    gradient="from-[#1F56A3] to-[#FFC20E]"
+                    subtitle="Last 24 hours"
+                    trend={{ value: stats.recentChangePercent, isPositive: stats.recentChangePercent >= 0 }}
+                  />
+                )}
+                {canSummaryActiveEntries && (
+                  <StatCard
+                    title="Active Entries"
+                    value={stats.totalActiveEntries}
+                    icon={Database}
+                    gradient="from-[#192B42] to-[#1F56A3]"
+                    subtitle="Currently active"
+                    trend={{ value: stats.activeChangePercent, isPositive: stats.activeChangePercent >= 0 }}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Quick Actions Panel */}
+        {hasAnyQuickAction && (
+          <div className="bg-gradient-to-br from-white to-[#F8FAFC] border border-[#1F56A3]/20 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
+            {/* ... */}
+            <div className="flex items-center justify-between mb-5">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl shadow-md">
+                  <Zap className="h-5 w-5 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-[#192B42]">Quick Actions</h3>
+                  <p className="text-sm text-[#7A7B7B]">Shortcuts based on your access</p>
                 </div>
               </div>
-            );
-          })}
-        </div>
+            </div>
 
-        {/* Info Section */}
-        <div className="mt-8 shadow-lg border-0 bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-200 to-orange-200 flex items-center justify-center shadow-md">
-              <Shield className="w-5 h-5 text-amber-600" />
-            </div>
-            <h3 className="text-xl font-bold">Important Reminders</h3>
-          </div>
-          <div className="space-y-3">
-            <div className="flex items-start gap-3 p-4 rounded-xl bg-white shadow-sm">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-200 to-orange-200 flex items-center justify-center flex-shrink-0 shadow-md">
-                <span className="text-amber-700 text-sm font-bold">1</span>
-              </div>
-              <p className="text-sm leading-relaxed text-gray-700">
-                Always verify numbers against the National DNC Registry in addition to IDNC before making calls
-              </p>
-            </div>
-            <div className="flex items-start gap-3 p-4 rounded-xl bg-white shadow-sm">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-200 to-orange-200 flex items-center justify-center flex-shrink-0 shadow-md">
-                <span className="text-amber-700 text-sm font-bold">2</span>
-              </div>
-              <p className="text-sm leading-relaxed text-gray-700">
-                TCPA violations can result in penalties of $500-$1,500 per call. Stay compliant!
-              </p>
-            </div>
-            <div className="flex items-start gap-3 p-4 rounded-xl bg-white shadow-sm">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-200 to-orange-200 flex items-center justify-center flex-shrink-0 shadow-md">
-                <span className="text-amber-700 text-sm font-bold">3</span>
-              </div>
-              <p className="text-sm leading-relaxed text-gray-700">
-                Keep your IDNC entries up to date to ensure you're not contacted on unwanted numbers
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
+            <div className={quickActionsGridClass}>
+              {canQuickVerify && (
+                <Button
+                  onClick={() => handleQuickAction("verify")}
+                  className="group h-auto w-full justify-start gap-3 !px-5 !py-4 bg-white hover:bg-[#F8FAFC] text-[#192B42] border border-[#1F56A3]/15 rounded-xl shadow-sm hover:shadow-md transition-all duration-300 hover:text-[#1F56A3]"
+                  variant="outline"
+                >
+                  <div className="p-2.5 bg-[#1F56A3]/10 rounded-xl border border-[#1F56A3]/15 group-hover:bg-[#1F56A3]/15 transition-colors">
+                    <Search className="h-5 w-5 text-[#1F56A3]" />
+                  </div>
+                  <div className="text-left">
+                    <p className="font-semibold">Verify Number</p>
+                    <p className="text-xs text-[#7A7B7B]">Check against IDNC registries</p>
+                  </div>
+                </Button>
+              )}
 
-  return (
-    <div className="h-screen bg-background flex flex-col relative overflow-hidden">
-      {/* Decorative background accents */}
-      <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-rose-400 to-transparent opacity-40 rounded-bl-full pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-80 h-80 bg-gradient-to-tr from-yellow-400 to-transparent opacity-30 rounded-tr-full pointer-events-none" />
-      {/* Fixed Header */}
-      <header className="bg-white border-b border-gray-200 shadow-lg z-20 flex-shrink-0">
-        <div className="px-3 py-3 md:px-8 md:py-5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 md:gap-4 min-w-0 flex-1">
-            {/* Mobile menu trigger */}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden flex-shrink-0 p-2 hover:bg-gray-100 rounded-lg"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-            <div className="relative flex-shrink-0 hidden sm:block">
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-2xl blur-sm opacity-50"></div>
-              <div className="relative p-2 md:p-3 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-2xl shadow-xl">
-                <Shield className="w-5 h-5 md:w-7 md:h-7 text-white" />
-              </div>
-            </div>
-            <div className="min-w-0 flex-1">
-              <h1 className="text-base sm:text-lg md:text-2xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent truncate">
-                IDNC Dashboard
-              </h1>
-              <p className="text-xs md:text-sm text-gray-600 font-medium hidden sm:block truncate">Welcome back</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 md:gap-6 flex-shrink-0">
-            <div className="hidden lg:flex items-center gap-3 px-3 py-2.5 bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl border border-gray-200">
-              <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-              <span className="text-sm text-gray-600">Logged in</span>
-            </div>
-            <button
-              onClick={() => router.push("/dnc/login")}
-              className="gap-1 md:gap-2 bg-gradient-to-r from-red-50 to-rose-50 border border-red-200 text-red-600 hover:bg-red-50 px-3 py-2 rounded-xl font-semibold text-xs md:text-sm flex items-center"
-            >
-              <LogOut className="w-3 h-3 md:w-4 md:h-4" />
-              <span className="hidden sm:inline">Logout</span>
-            </button>
-          </div>
-        </div>
-      </header>
+              {canQuickAdd && (
+                <Button
+                  onClick={() => handleQuickAction("add")}
+                  className="group h-auto w-full justify-start gap-3 !px-5 !py-4 bg-white hover:bg-[#F8FAFC] text-[#192B42] border border-[#1F56A3]/15 rounded-xl shadow-sm hover:shadow-md transition-all duration-300 hover:text-[#1F56A3]"
+                  variant="outline"
+                >
+                  <div className="p-2.5 bg-[#192B42]/10 rounded-xl border border-[#192B42]/15 group-hover:bg-[#192B42]/15 transition-colors">
+                    <Plus className="h-5 w-5 text-[#192B42]" />
+                  </div>
+                  <div className="text-left">
+                    <p className="font-semibold">Add Entry</p>
+                    <p className="text-xs text-[#7A7B7B]">Create a new IDNC entry</p>
+                  </div>
+                </Button>
+              )}
 
-      {/* Main Content with Fixed Sidebar */}
-      <div className="flex flex-1 overflow-hidden">
-        <div className="hidden md:block flex-shrink-0">
-          <UserSidebar activeView={activeView} onViewChange={setActiveView} />
-        </div>
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-background/70 backdrop-blur">
-          {renderContent()}
-        </main>
-      </div>
+              {canQuickBulkUpload && (
+                <Button
+                  onClick={() => handleQuickAction("bulk")}
+                  className="group h-auto w-full justify-start gap-3 !px-5 !py-4 bg-white hover:bg-[#F8FAFC] text-[#192B42] border border-[#1F56A3]/15 rounded-xl shadow-sm hover:shadow-md transition-all duration-300 hover:text-[#1F56A3]"
+                  variant="outline"
+                >
+                  <div className="p-2.5 bg-[#FFC20E]/20 rounded-xl border border-[#FFC20E]/30 group-hover:bg-[#FFC20E]/25 transition-colors">
+                    <Upload className="h-5 w-5 text-[#192B42]" />
+                  </div>
+                  <div className="text-left">
+                    <p className="font-semibold">Bulk Upload</p>
+                    <p className="text-xs text-[#7A7B7B]">Import entries in one go</p>
+                  </div>
+                </Button>
+              )}
 
-      {/* Mobile Sidebar */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 bg-black/50 z-50 md:hidden" onClick={() => setMobileMenuOpen(false)}>
-          <div className="w-64 bg-white h-full" onClick={(e) => e.stopPropagation()}>
-            <UserSidebar activeView={activeView} onViewChange={(view) => {
-              setActiveView(view);
-              setMobileMenuOpen(false);
-            }} />
+              {canQuickMyEntries && (
+                <Button
+                  onClick={() => handleQuickAction("entries")}
+                  className="group h-auto w-full justify-start gap-3 !px-5 !py-4 bg-white hover:bg-[#F8FAFC] text-[#192B42] border border-[#1F56A3]/15 rounded-xl shadow-sm hover:shadow-md transition-all duration-300 hover:text-[#1F56A3]"
+                  variant="outline"
+                >
+                  <div className="p-2.5 bg-[#1F56A3]/10 rounded-xl border border-[#1F56A3]/15 group-hover:bg-[#1F56A3]/15 transition-colors">
+                    <FileText className="h-5 w-5 text-[#1F56A3]" />
+                  </div>
+                  <div className="text-left">
+                    <p className="font-semibold">My Entries</p>
+                    <p className="text-xs text-[#7A7B7B]">View entries you can access</p>
+                  </div>
+                </Button>
+              )}
+            </div>
           </div>
+        )}
+
+        {/* Recent Activity */}
+        {canViewActivity && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+                Recent Activity
+              </h2>
+            </div>
+            <div className="p-6">
+              {activitiesLoading ? (
+                <ActivitiesSkeleton />
+              ) : recentActivities.length === 0 ? (
+                <div className="text-center py-16">
+                  <div className="p-4 bg-gradient-to-br from-[#F8FAFC] to-white rounded-full w-24 h-24 mx-auto mb-6 flex items-center justify-center shadow-inner border border-[#1F56A3]/20">
+                    <Activity className="w-12 h-12 text-[#1F56A3]/40" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                    No Recent Activity
+                  </h3>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm max-w-xs mx-auto">
+                    Your recent activities will appear here once you start using the system.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {/* Enhanced Activity Cards */}
+                  {recentActivities.map((activity, index) => (
+                    <div
+                      key={activity.id}
+                      className="group relative bg-gradient-to-r from-white to-[#F8FAFC] border border-[#1F56A3]/10 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 hover:border-[#1F56A3]/25 cursor-pointer overflow-hidden"
+                      onClick={() => {
+                      }}
+                    >
+                      {/* Activity Header */}
+                      <div className="p-5 border-b border-[#1F56A3]/8 bg-gradient-to-r from-[#F8FAFC]/30 to-transparent">
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-center gap-4">
+                            <div
+                              className={`w-12 h-12 rounded-xl flex items-center justify-center shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:shadow-xl ${activity.activityType === "add"
+                                ? "bg-gradient-to-br from-[#1F56A3] to-[#192B42] !text-white"
+                                : activity.activityType === "verify"
+                                  ? "bg-gradient-to-br from-[#FFC20E] to-[#1F56A3] !text-white"
+                                  : "bg-gradient-to-br from-[#BA2C2C] to-[#1F56A3] !text-white"
+                                }`}
+                            >
+                              {React.createElement(
+                                getActivityIcon(activity.activityType),
+                                { className: "w-6 h-6 text-white" }
+                              )}
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2 mb-1">
+                                <h4 className="font-bold text-[#192B42] uppercase">
+                                  {activity.activityType === "add"
+                                    ? "ENTRY ADDED"
+                                    : activity.activityType === "verify"
+                                      ? "NUMBER VERIFIED"
+                                      : activity.activityType.toUpperCase()}
+                                </h4>
+                                {index === 0 && (
+                                  <div className="px-2 py-1 bg-[#FFC20E]/20 text-[#FFC20E] text-xs font-semibold rounded-full border border-[#FFC20E]/30">
+                                    Latest
+                                  </div>
+                                )}
+                              </div>
+                              <p className="text-sm text-[#7A7B7B]">
+                                {new Date(activity.timestamp).toLocaleString(
+                                  "en-US",
+                                  {
+                                    month: "short",
+                                    day: "numeric",
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                    hour12: true,
+                                  }
+                                )}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Activity Content */}
+                      <div className="p-5">
+                        <div className="flex flex-row gap-6">
+                          {/* Phone Number */}
+                          <div className="flex items-center gap-3 flex-1">
+                            <div
+                              className={`w-8 h-8 ${getActivityColor(
+                                activity.activityType
+                              )} rounded-lg flex items-center justify-center flex-shrink-0`}
+                            >
+                              <Phone className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <p className="text-xs text-[#7A7B7B] uppercase tracking-wider">
+                                Phone Number
+                              </p>
+                              <p className="font-semibold text-[#192B42]">
+                                {activity.phoneNumber}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Consumer Info */}
+                          <div className="flex items-center gap-3 flex-1">
+                            <div
+                              className={`w-8 h-8 ${getActivityColor(
+                                activity.activityType
+                              )} rounded-lg flex items-center justify-center flex-shrink-0`}
+                            >
+                              <User className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <p className="text-xs text-[#7A7B7B] uppercase tracking-wider">
+                                Consumer Name
+                              </p>
+                              <p className="font-semibold text-[#192B42]">
+                                {activity.consumerName}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Status */}
+                          <div className="flex items-center gap-3 flex-1">
+                            <div
+                              className={`w-8 h-8 ${getActivityColor(
+                                activity.activityType
+                              )} rounded-lg flex items-center justify-center flex-shrink-0`}
+                            >
+                              <CheckCircle className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <p className="text-xs text-[#7A7B7B] uppercase tracking-wider">
+                                Status
+                              </p>
+                              <p className="font-semibold uppercase">
+                                {activity.status.toUpperCase()}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Summary */}
+                        <div className="mt-4">
+                          <div className="flex items-start gap-3">
+                            <div
+                              className={`w-8 h-8 ${getActivityColor(
+                                activity.activityType
+                              )} rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5`}
+                            >
+                              {React.createElement(
+                                getActivityIcon(activity.activityType),
+                                { className: "w-4 h-4" }
+                              )}
+                            </div>
+                            <div className="flex-1">
+                              <p className="text-xs text-[#7A7B7B] uppercase tracking-wider">
+                                Summary
+                              </p>
+                              <p className="text-sm text-[#7A7B7B] mt-1 bg-gradient-to-r from-[#F8FAFC] to-white p-3 rounded-lg border border-[#1F56A3]/10">
+                                {activity.summary}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Hover Effect Overlay */}
+                      <div className="absolute inset-0 bg-gradient-to-r from-[#1F56A3]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
         </div>
-      )}
-    </div>
+    </AgentLayout>
   );
 }

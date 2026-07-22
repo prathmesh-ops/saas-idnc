@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Shield, Check, X, Crown, UserCog, Plus, Mail, User as UserIcon, Trash2 } from "lucide-react";
+import { Shield, Check, X, Crown, UserCog, Plus, Mail, User as UserIcon, Trash2, Edit, CheckCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -111,50 +111,76 @@ export default function RolesPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8 p-6">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Role Management</h1>
-          <p className="text-muted-foreground">Manage system roles and permissions</p>
+        <div className="space-y-1">
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-primary via-purple-600 to-pink-600 bg-clip-text text-transparent dark:from-blue-400 dark:via-purple-400 dark:to-pink-400">
+            Roles & Permissions
+          </h1>
+          <p className="text-muted-foreground text-lg">Manage system roles and access control</p>
         </div>
-        <Button onClick={() => setAddSubAdminOpen(true)} className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700">
-          <Plus className="mr-2 h-4 w-4" />
+        <Button onClick={() => setAddSubAdminOpen(true)} size="lg" className="gap-2 bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90 shadow-lg hover:shadow-xl transition-all">
+          <Plus className="h-4 w-4" />
           Add Sub Super Admin
         </Button>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
-        <Card className="border-l-4 border-l-purple-500 hover:shadow-lg transition-shadow">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Roles</CardTitle>
+      <div className="grid gap-6 md:grid-cols-4">
+        <Card className="group cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-105 hover:-translate-y-1 border-2 hover:border-purple-500/50 dark:hover:border-purple-500/30 bg-gradient-to-br from-card to-card/50 dark:from-card dark:to-card/80">
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <CardTitle className="text-sm font-semibold text-muted-foreground group-hover:text-foreground transition-colors">
+              Total Roles
+            </CardTitle>
+            <div className="p-3 rounded-xl bg-gradient-to-br from-purple-500/10 to-purple-600/5 dark:from-purple-500/20 dark:to-purple-600/10 group-hover:from-purple-500/20 group-hover:to-purple-600/10 dark:group-hover:from-purple-500/30 dark:group-hover:to-purple-600/20 transition-all">
+              <Shield className="h-6 w-6 text-purple-600 dark:text-purple-400 group-hover:scale-110 transition-transform" />
+            </div>
           </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-foreground">{roles.length}</div>
+          <CardContent className="space-y-2">
+            <div className="text-4xl font-bold text-foreground tracking-tight">{roles.length}</div>
+            <p className="text-xs text-muted-foreground">System roles</p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-purple-500 hover:shadow-lg transition-shadow">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Super Admins</CardTitle>
+        <Card className="group cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-105 hover:-translate-y-1 border-2 hover:border-purple-500/50 dark:hover:border-purple-500/30 bg-gradient-to-br from-card to-card/50 dark:from-card dark:to-card/80">
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <CardTitle className="text-sm font-semibold text-muted-foreground group-hover:text-foreground transition-colors">
+              Super Admins
+            </CardTitle>
+            <div className="p-3 rounded-xl bg-gradient-to-br from-purple-500/10 to-purple-600/5 dark:from-purple-500/20 dark:to-purple-600/10 group-hover:from-purple-500/20 group-hover:to-purple-600/10 dark:group-hover:from-purple-500/30 dark:group-hover:to-purple-600/20 transition-all">
+              <Crown className="h-6 w-6 text-purple-600 dark:text-purple-400 group-hover:scale-110 transition-transform" />
+            </div>
           </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-purple-600">{superAdmins.length}</div>
+          <CardContent className="space-y-2">
+            <div className="text-4xl font-bold text-purple-600 dark:text-purple-400 tracking-tight">{superAdmins.length}</div>
+            <p className="text-xs text-muted-foreground">Full access</p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-blue-500 hover:shadow-lg transition-shadow">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Sub Super Admins</CardTitle>
+        <Card className="group cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-105 hover:-translate-y-1 border-2 hover:border-blue-500/50 dark:hover:border-blue-500/30 bg-gradient-to-br from-card to-card/50 dark:from-card dark:to-card/80">
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <CardTitle className="text-sm font-semibold text-muted-foreground group-hover:text-foreground transition-colors">
+              Sub Super Admins
+            </CardTitle>
+            <div className="p-3 rounded-xl bg-gradient-to-br from-blue-500/10 to-blue-600/5 dark:from-blue-500/20 dark:to-blue-600/10 group-hover:from-blue-500/20 group-hover:to-blue-600/10 dark:group-hover:from-blue-500/30 dark:group-hover:to-blue-600/20 transition-all">
+              <UserCog className="h-6 w-6 text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform" />
+            </div>
           </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-blue-600">{subSuperAdmins.length}</div>
+          <CardContent className="space-y-2">
+            <div className="text-4xl font-bold text-blue-600 dark:text-blue-400 tracking-tight">{subSuperAdmins.length}</div>
+            <p className="text-xs text-muted-foreground">Limited access</p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-green-500 hover:shadow-lg transition-shadow">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Permissions</CardTitle>
+        <Card className="group cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-105 hover:-translate-y-1 border-2 hover:border-emerald-500/50 dark:hover:border-emerald-500/30 bg-gradient-to-br from-card to-card/50 dark:from-card dark:to-card/80">
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <CardTitle className="text-sm font-semibold text-muted-foreground group-hover:text-foreground transition-colors">
+              Permissions
+            </CardTitle>
+            <div className="p-3 rounded-xl bg-gradient-to-br from-emerald-500/10 to-emerald-600/5 dark:from-emerald-500/20 dark:to-emerald-600/10 group-hover:from-emerald-500/20 group-hover:to-emerald-600/10 dark:group-hover:from-emerald-500/30 dark:group-hover:to-emerald-600/20 transition-all">
+              <CheckCircle className="h-6 w-6 text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform" />
+            </div>
           </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-foreground">{allPermissions.length}</div>
+          <CardContent className="space-y-2">
+            <div className="text-4xl font-bold text-foreground tracking-tight">{allPermissions.length}</div>
+            <p className="text-xs text-muted-foreground">Available</p>
           </CardContent>
         </Card>
       </div>
@@ -162,15 +188,15 @@ export default function RolesPage() {
       {/* Admin Lists */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Super Admins List */}
-        <Card>
-          <CardHeader className="bg-gradient-to-r from-purple-50 to-indigo-50 border-b">
+        <Card className="border-2 bg-gradient-to-br from-card to-card/50 dark:from-card dark:to-card/80">
+          <CardHeader className="border-b border-border/50 bg-gradient-to-r from-purple-500/5 to-indigo-500/5 dark:from-purple-500/10 dark:to-indigo-500/10">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-purple-100 rounded-lg">
-                <Crown className="w-5 h-5 text-purple-600" />
+              <div className="p-3 rounded-xl bg-gradient-to-br from-purple-500/20 to-indigo-500/20 dark:from-purple-500/30 dark:to-indigo-500/30">
+                <Crown className="w-6 h-6 text-purple-600 dark:text-purple-400" />
               </div>
               <div>
-                <CardTitle>Super Admins</CardTitle>
-                <p className="text-sm text-muted-foreground mt-1">{superAdmins.length} administrators</p>
+                <CardTitle className="text-xl">Super Admins</CardTitle>
+                <p className="text-sm text-muted-foreground mt-1">{superAdmins.length} administrators with full access</p>
               </div>
             </div>
           </CardHeader>
@@ -203,7 +229,7 @@ export default function RolesPage() {
 
         {/* Sub Super Admins List */}
         <Card>
-          <CardHeader className="bg-gradient-to-r from-blue-50 to-cyan-50 border-b">
+          <CardHeader className="bg-gradient-to-r from-blue-50 to-cyan-50 dark:bg-gradient-to-r dark:from-blue-900 dark:to-cyan-900 border-b">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-blue-100 rounded-lg">
                 <UserCog className="w-5 h-5 text-blue-600" />

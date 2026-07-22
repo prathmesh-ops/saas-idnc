@@ -10,9 +10,9 @@ interface TabNavigationProps {
 
 const tabs = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
-  { id: "agents", label: "Agents", icon: Users },
+  // { id: "agents", label: "Agents", icon: Users },
   { id: "branding", label: "Branding & SEO", icon: Palette },
-  { id: "settings", label: "Settings", icon: Settings },
+  // { id: "settings", label: "Settings", icon: Settings },
   { id: "activity", label: "Activity", icon: Activity },
 ];
 

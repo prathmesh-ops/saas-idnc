@@ -1,61 +1,84 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+/* Add this at the top of your globals.css */
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --success: 142.1 76.2% 36.3%;
-    --success-foreground: 355.7 100% 97.3%;
-    --warning: 38 92% 50%;
-    --warning-foreground: 48 96% 89%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
-    --radius: 0.5rem;
-    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --background: 0 0% 100% !important;
+    --foreground: 0 0% 3.9% !important;
+    --card: 0 0% 100% !important;
+    --card-foreground: 0 0% 3.9% !important;
+    --popover: 0 0% 100% !important;
+    --popover-foreground: 0 0% 3.9% !important;
+    --primary: 214 55% 37% !important; /* Light Blue #1F56A3 */
+    --primary-foreground: 0 0% 98% !important;
+    --secondary: 213 45% 18% !important; /* Dark Blue #192B42 */
+    --secondary-foreground: 0 0% 98% !important;
+    
+    /* WestUSA Brand Colors */
+    --brand-dark-gray: #444444;
+    --brand-light-gray: #7A7B7B;
+    --brand-dark-blue: #192B42;
+    --brand-light-blue: #1F56A3;
+    --brand-red: #BA2C2C;
+    --brand-gold: #FFC20E;
+    
+    /* Dynamic organization branding colors */
+    --primary-color: #1F56A3 !important; /* Light Blue */
+    --secondary-color: #192B42 !important; /* Dark Blue */
+    --muted: 0 0% 96.1% !important;
+    --muted-foreground: 0 0% 45.1% !important;
+    --accent: 214 55% 37% !important; /* Light Blue */
+    --accent-foreground: 0 0% 98% !important;
+    --destructive: 0 60% 45% !important; /* Red #BA2C2C */
+    --destructive-foreground: 0 0% 98% !important;
+    --success: 142.1 76.2% 36.3% !important;
+    --success-foreground: 355.7 100% 97.3% !important;
+    --warning: 45 100% 53% !important; /* Gold #FFC20E */
+    --warning-foreground: 0 0% 9% !important;
+    --border: 0 0% 89.8% !important;
+    --input: 0 0% 89.8% !important;
+    --ring: 214 55% 37% !important; /* Light Blue */
+    --radius: 0.5rem !important;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace !important;
+    --chart-1: 214 55% 37%; /* Light Blue */
+    --chart-2: 213 45% 18%; /* Dark Blue */
+    --chart-3: 0 60% 45%; /* Red */
+    --chart-4: 45 100% 53%; /* Gold */
+    --chart-5: 0 0% 48%; /* Light Gray */
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --success: 142.1 70.6% 45.3%;
-    --success-foreground: 144.9 80.4% 10%;
-    --warning: 38 92% 50%;
-    --warning-foreground: 20.5 90.2% 48.2%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
+    --background: 213 45% 12% !important; /* Based on Dark Blue */
+    --foreground: 0 0% 98% !important;
+    --card: 213 45% 15% !important;
+    --card-foreground: 0 0% 98% !important;
+    --popover: 213 45% 15% !important;
+    --popover-foreground: 0 0% 98% !important;
+    --primary: 214 55% 37% !important; /* Light Blue */
+    --primary-foreground: 0 0% 98% !important;
+    --secondary: 213 45% 18% !important; /* Dark Blue */
+    --secondary-foreground: 0 0% 98% !important;
+    --muted: 213 30% 20% !important;
+    --muted-foreground: 0 0% 63.9% !important;
+    --accent: 214 55% 37% !important; /* Light Blue */
+    --accent-foreground: 0 0% 98% !important;
+    --destructive: 0 60% 45% !important; /* Red */
+    --destructive-foreground: 0 0% 98% !important;
+    --success: 142.1 70.6% 45.3% !important;
+    --success-foreground: 144.9 80.4% 10% !important;
+    --warning: 45 100% 53% !important; /* Gold */
+    --warning-foreground: 0 0% 9% !important;
+    --border: 213 30% 25% !important;
+    --input: 213 30% 20% !important;
+    --ring: 214 55% 37% !important; /* Light Blue */
+    --chart-1: 214 55% 37% !important; /* Light Blue */
+    --chart-2: 213 45% 18% !important; /* Dark Blue */
+    --chart-3: 0 60% 45% !important; /* Red */
+    --chart-4: 45 100% 53% !important; /* Gold */
+    --chart-5: 0 0% 48% !important; /* Light Gray */
   }
 }
 
@@ -66,6 +89,20 @@
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
+  }
+  
+  /* Ensure all elements respect theme colors */
+  h1, h2, h3, h4, h5, h6 {
+    @apply text-foreground;
+  }
+  
+  a {
+    @apply text-foreground;
+  }
+  
+  /* Override any hardcoded colors */
+  .dark * {
+    border-color: hsl(var(--border));
   }
 }
 
@@ -93,6 +130,19 @@
     transition-duration: 0.01ms !important;
   }
 }
+@keyframes rotate-border {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 360% 50%;
+  }
+}
+
+.animate-rotate-border {
+  background-size: 400% 400%;
+  animation: rotate-border 6s linear infinite;
+}
 
 /* Login Page Animations */
 @keyframes fade-in {
@@ -117,7 +167,15 @@
     transform: translateX(10px);
   }
 }
+html.dark,
+html.dark body {
+  color-scheme: dark;
+}
 
+html.light,
+html.light body {
+  color-scheme: light;
+}
 .animate-fade-in {
   animation: fade-in 0.6s ease-out;
 }
@@ -136,4 +194,8 @@
   .container-query {
     container-type: inline-size;
   }
+}
+input::-ms-reveal,
+input::-ms-clear {
+    display: none;
 }

@@ -86,7 +86,7 @@ export function DNCAIInsights({ entries }: DNCAIInsightsProps) {
           <h3 className="text-lg font-bold text-emerald-900">AI Analysis</h3>
         </div>
         <p className="text-sm text-emerald-700 leading-relaxed">
-          Based on your DNC registry data, we've identified key patterns and trends
+          Based on your DNC registry data, we&apos;ve identified key patterns and trends
           to help you maintain compliance and optimize your calling operations.
         </p>
       </div>

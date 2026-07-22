@@ -2,10 +2,11 @@ export type OrganizationStatus = 'active' | 'pending' | 'suspended' | 'provision
 
 export interface ImageData {
   file?: File;
-  preview: string; // Base64 string
+  preview: string; // Base64 string or URL
   name: string;
   size: number;
   type: string;
+  url?: string; // S3 URL after upload
 }
 
 export interface Organization {
@@ -71,14 +72,14 @@ export interface WizardFormData {
     inviteExpiry: '30min' | '1hour' | '24hours';
   };
   step3: {
-    logo: ImageData | null;
-    favicon: ImageData | null;
+    logo: ImageData | string | null; // ImageData object or S3 URL string
+    favicon: ImageData | string | null; // ImageData object or S3 URL string
     primaryColor: string;
     secondaryColor: string;
     metaTitle: string;
     metaDescription: string;
     metaKeywords: string[];
-    ogImage: ImageData | null;
+    ogImage: ImageData | string | null; // ImageData object or S3 URL string
   };
   step4: {
     subdomainType: 'auto' | 'custom';

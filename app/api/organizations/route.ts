@@ -84,14 +84,14 @@ export async function POST(request: NextRequest) {
         sslStatus: "pending",
       },
       branding: {
-        logo: formData.step3.logo || undefined,
-        favicon: formData.step3.favicon || undefined,
+        logo: typeof formData.step3.logo === 'object' && formData.step3.logo !== null ? formData.step3.logo : undefined,
+        favicon: typeof formData.step3.favicon === 'object' && formData.step3.favicon !== null ? formData.step3.favicon : undefined,
         primaryColor: formData.step3.primaryColor,
         secondaryColor: formData.step3.secondaryColor,
         metaTitle: formData.step3.metaTitle,
         metaDescription: formData.step3.metaDescription,
         metaKeywords: formData.step3.metaKeywords,
-        ogImage: formData.step3.ogImage || undefined,
+        ogImage: typeof formData.step3.ogImage === 'object' && formData.step3.ogImage !== null ? formData.step3.ogImage : undefined,
       },
       stats: {
         totalAgents: 0,
@@ -150,8 +150,14 @@ export async function POST(request: NextRequest) {
 }
 
 // Initialize with mock data on first load
-export function initializeMockData(mockOrgs: Organization[]) {
+// Note: This function is not exported as Next.js API routes should only export HTTP handlers
+function initializeMockData(mockOrgs: Organization[]) {
   if (organizations.length === 0) {
     organizations = [...mockOrgs];
   }
+}
+
+// Auto-initialize if needed
+if (organizations.length === 0) {
+  // You can call initializeMockData here if you have default data
 }

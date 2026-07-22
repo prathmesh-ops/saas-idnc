@@ -1,20 +1,32 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { WizardFormData } from "@/lib/types/organization";
 import { ImageUpload } from "@/components/organizations/shared/ImageUpload";
 import { Input } from "@/components/ui/input";
 import { validateMetaTitle, validateMetaDescription } from "@/lib/utils/validation";
 import { X } from "lucide-react";
+import { ColorPickers } from "@/components/admin/colourPicker";
+import Image from "next/image";
 
 interface Step3BrandingThemeProps {
   data: WizardFormData["step3"];
   onChange: (data: Partial<WizardFormData["step3"]>) => void;
   errors: Record<string, string>;
+  organizationId?: string; // For S3 upload
 }
 
-export function Step3BrandingTheme({ data, onChange, errors }: Step3BrandingThemeProps) {
+export function Step3BrandingTheme({ data, onChange, errors, organizationId }: Step3BrandingThemeProps) {
+  const [accessToken, setAccessToken] = useState<string>("");
   const titleValidation = validateMetaTitle(data.metaTitle);
   const descValidation = validateMetaDescription(data.metaDescription);
+  // Get access token from localStorage
+  useEffect(() => {
+    const token = localStorage.getItem("access_token");
+    if (token) {
+      setAccessToken(token);
+    }
+  }, []);
 
   const addKeyword = (keyword: string) => {
     if (keyword && data.metaKeywords.length < 10 && !data.metaKeywords.includes(keyword)) {
@@ -45,9 +57,22 @@ export function Step3BrandingTheme({ data, onChange, errors }: Step3BrandingThem
             maxSize={2 * 1024 * 1024} // 2MB
             recommended={{ width: 200, height: 60 }}
             value={data.logo}
-            onChange={(logo) => onChange({ logo })}
+            onChange={(logo) => {
+              // If logo is a string (S3 URL), store it directly
+              // If it's an ImageData object with url, it will be handled in handleSubmit
+              onChange({ logo });
+            }}
             error={errors.logo}
             required
+            // S3 Upload (only if organizationId is provided)
+            uploadToS3={!!organizationId && !!accessToken}
+            organizationId={organizationId}
+            imageType="logos"
+            accessToken={accessToken}
+            onUploadComplete={(url) => {
+              console.log("Logo uploaded to S3:", url);
+              onChange({ logo: url });
+            }}
           />
 
           {/* Favicon Upload */}
@@ -57,52 +82,25 @@ export function Step3BrandingTheme({ data, onChange, errors }: Step3BrandingThem
             maxSize={500 * 1024} // 500KB
             recommended={{ width: 32, height: 32 }}
             value={data.favicon}
-            onChange={(favicon) => onChange({ favicon })}
+            onChange={(favicon) => {
+              // If favicon is a string (S3 URL), store it directly
+              // If it's an ImageData object with url, it will be handled in handleSubmit
+              onChange({ favicon });
+            }}
             error={errors.favicon}
             required
+            // S3 Upload (only if organizationId is provided)
+            uploadToS3={!!organizationId && !!accessToken}
+            organizationId={organizationId}
+            imageType="logos"
+            accessToken={accessToken}
+            onUploadComplete={(url) => {
+              // Update form data with S3 URL
+              onChange({ favicon: url });
+            }}
           />
 
-          {/* Primary Color */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">
-              Primary Color <span className="text-destructive">*</span>
-            </label>
-            <div className="flex gap-3">
-              <input
-                type="color"
-                value={data.primaryColor}
-                onChange={(e) => onChange({ primaryColor: e.target.value })}
-                className="h-10 w-20 rounded-md border border-input cursor-pointer"
-              />
-              <Input
-                placeholder="#3B82F6"
-                value={data.primaryColor}
-                onChange={(e) => onChange({ primaryColor: e.target.value })}
-                className="flex-1"
-              />
-            </div>
-          </div>
-
-          {/* Secondary Color */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">
-              Secondary Color <span className="text-destructive">*</span>
-            </label>
-            <div className="flex gap-3">
-              <input
-                type="color"
-                value={data.secondaryColor}
-                onChange={(e) => onChange({ secondaryColor: e.target.value })}
-                className="h-10 w-20 rounded-md border border-input cursor-pointer"
-              />
-              <Input
-                placeholder="#10B981"
-                value={data.secondaryColor}
-                onChange={(e) => onChange({ secondaryColor: e.target.value })}
-                className="flex-1"
-              />
-            </div>
-          </div>
+         <ColorPickers data={data} onChange={onChange}/>
 
           {/* Meta Title */}
           <div className="space-y-2">
@@ -224,7 +222,14 @@ export function Step3BrandingTheme({ data, onChange, errors }: Step3BrandingThem
                 style={{ backgroundColor: data.primaryColor + "20" }}
               >
                 {data.logo ? (
-                  <img src={data.logo.preview} alt="Logo" className="h-12 object-contain" />
+                  <Image 
+                    src={typeof data.logo === 'string' ? data.logo : data.logo.preview} 
+                    alt="Logo" 
+                    width={48}
+                    height={48}
+                    className="h-12 object-contain" 
+                    unoptimized
+                  />
                 ) : (
                   <div className="h-12 flex items-center text-sm text-muted-foreground">
                     Logo preview
@@ -253,7 +258,7 @@ export function Step3BrandingTheme({ data, onChange, errors }: Step3BrandingThem
               <div className="overflow-hidden rounded-md border border-border">
                 {data.ogImage ? (
                   <img
-                    src={data.ogImage.preview}
+                    src={typeof data.ogImage === 'string' ? data.ogImage : data.ogImage.preview}
                     alt="OG"
                     className="h-32 w-full object-cover"
                   />

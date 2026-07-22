@@ -6,7 +6,7 @@ import { Shield, LogOut, Menu, Activity, User, FileText, CheckCircle, Trash2, Ed
 import { useTenant } from "@/app/tenant/TenantContext";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { GlobalFilter, GlobalFilterState } from "@/components/admin/global-filter";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "@/lib/utils/dateUtils";
 
 interface ActivityLog {
   id: string;
@@ -59,10 +59,11 @@ export default function ActivityLogsPage() {
 
   const filteredActivities = useMemo(() => {
     return activities.filter((activity) => {
+      const search = (globalFilters.search ?? "").toLowerCase();
       const matchesSearch =
-        globalFilters.search === "" ||
-        activity.user.toLowerCase().includes(globalFilters.search.toLowerCase()) ||
-        activity.action.toLowerCase().includes(globalFilters.search.toLowerCase());
+        search === "" ||
+        activity.user.toLowerCase().includes(search) ||
+        activity.action.toLowerCase().includes(search);
 
       const matchesAgent =
         globalFilters.agentFilter === "all" || activity.user === globalFilters.agentFilter;
@@ -122,25 +123,37 @@ export default function ActivityLogsPage() {
   };
 
   const handleExport = () => {
+    // Issue #11: Properly format CSV with escaped quotes and special characters
+    const escapeCSV = (value: string) => {
+      if (value === null || value === undefined) return '';
+      const stringValue = String(value);
+      // Escape quotes and wrap in quotes if contains comma, quote, or newline
+      if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
+        return `"${stringValue.replace(/"/g, '""')}"`;
+      }
+      return stringValue;
+    };
+
     const csv = [
       ["User", "Action", "Type", "Timestamp", "Details"],
       ...filteredActivities.map((a) => [
-        a.user,
-        a.action,
-        a.type,
-        new Date(a.timestamp).toLocaleString(),
-        a.details || "",
+        escapeCSV(a.user),
+        escapeCSV(a.action),
+        escapeCSV(a.type),
+        escapeCSV(new Date(a.timestamp).toLocaleString()),
+        escapeCSV(a.details || ""),
       ]),
     ]
       .map((row) => row.join(","))
       .join("\n");
 
-    const blob = new Blob([csv], { type: "text/csv" });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
     link.download = `activity-logs-${new Date().toISOString().split("T")[0]}.csv`;
     link.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -175,8 +188,8 @@ export default function ActivityLogsPage() {
       </header>
 
       <div className="flex flex-1 overflow-hidden">
-        <div className="hidden md:block flex-shrink-0">
-          <AdminSidebar activeView="activity" onViewChange={(view) => router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`)} />
+        <div className="hidden max-h-screen md:block flex-shrink-0">
+          <AdminSidebar activeView="activity"/>
         </div>
 
         <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-background/70 backdrop-blur">
@@ -186,17 +199,23 @@ export default function ActivityLogsPage() {
               onFiltersChange={setGlobalFilters}
               availableAgents={availableAgents}
               statusOptions={activityTypes}
+              statusFilterLabel="Activity"
             />
 
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-              <div>
+              <div className="flex items-center gap-2">
                 <h2 className="text-2xl font-bold text-foreground">Recent Activity</h2>
-                <p className="text-sm text-muted-foreground">{filteredActivities.length} activities found</p>
+                <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-semibold bg-[#FFC20E]/10 text-[#FFC20E]">
+                  Coming Soon
+                </span>
               </div>
-              <button onClick={handleExport} className="bg-orange-600 text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center gap-2">
-                <Download className="w-5 h-5" />
-                Export CSV
-              </button>
+              <div className="flex items-center gap-2">
+                <p className="text-sm text-muted-foreground">{filteredActivities.length} activities found</p>
+                <button onClick={handleExport} className="bg-orange-600 text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center gap-2">
+                  <Download className="w-5 h-5" />
+                  Export CSV
+                </button>
+              </div>
             </div>
 
             <div className="space-y-6">
@@ -249,6 +268,19 @@ export default function ActivityLogsPage() {
                 </div>
               )}
             </div>
+            
+            {/* Coming Soon Overlay */}
+            <div className="text-center py-12 border-2 border-dashed border-[#1F56A3]/20 rounded-xl bg-gradient-to-br from-[#F8F9FA] to-white mt-4">
+              <Activity className="w-16 h-16 text-[#1F56A3]/30 mx-auto mb-4" />
+              <h4 className="text-lg font-semibold text-[#192B42] mb-2">Activity Monitoring Feature</h4>
+              <p className="text-[#7A7B7B] mb-6 max-w-md mx-auto">
+                Monitor and track all system activities including user actions, compliance events, and audit trails with advanced filtering and real-time updates.
+              </p>
+              <div className="flex items-center justify-center gap-2 text-sm text-[#1F56A3] font-medium">
+                <div className="w-2 h-2 bg-[#1F56A3] rounded-full animate-pulse"></div>
+                This feature will be available soon
+              </div>
+            </div>
           </div>
         </main>
       </div>
@@ -256,7 +288,7 @@ export default function ActivityLogsPage() {
       {mobileMenuOpen && (
         <div className="fixed inset-0 bg-black/50 z-50 md:hidden" onClick={() => setMobileMenuOpen(false)}>
           <div className="w-72 bg-white h-full" onClick={(e) => e.stopPropagation()}>
-            <AdminSidebar activeView="activity" onViewChange={(view) => { router.push(`/dnc/admin/${view === "overview" ? "dashboard" : view}`); setMobileMenuOpen(false); }} />
+            <AdminSidebar activeView="activity"/>
           </div>
         </div>
       )}

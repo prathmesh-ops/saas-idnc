@@ -2,7 +2,9 @@ import { AUTH_ACTIONS, AuthActionTypes, User } from "../actions/authActions";
 
 export interface AuthState {
   user: User | null;
-  token: string | null;
+  access_token: string | null;
+  refresh_token: string | null;
+  expires_in: number | null;
   isAuthenticated: boolean;
   loading: boolean;
   error: string | null;
@@ -10,7 +12,9 @@ export interface AuthState {
 
 const initialState: AuthState = {
   user: null,
-  token: null,
+  access_token: null,
+  refresh_token: null,
+  expires_in: null,
   isAuthenticated: false,
   loading: false,
   error: null,
@@ -25,7 +29,9 @@ export function authReducer(
       return {
         ...state,
         user: action.payload.user,
-        token: action.payload.token,
+        access_token: action.payload.access_token,
+        refresh_token: action.payload.refresh_token,
+        expires_in: action.payload.expires_in,
         isAuthenticated: true,
         loading: false,
         error: null,

@@ -11,6 +11,7 @@ interface WizardNavigationProps {
   onCancel: () => void;
   onSubmit: () => void;
   canProceed: boolean;
+  isEditMode?: boolean;
 }
 
 export function WizardNavigation({
@@ -21,6 +22,7 @@ export function WizardNavigation({
   onCancel,
   onSubmit,
   canProceed,
+  isEditMode = false,
 }: WizardNavigationProps) {
   const isFirstStep = currentStep === 1;
   const isLastStep = currentStep === totalSteps;
@@ -43,7 +45,7 @@ export function WizardNavigation({
 
         {isLastStep ? (
           <Button onClick={onSubmit} disabled={!canProceed}>
-            Create Organization
+            {isEditMode ? "Update Organization" : "Create Organization"}
           </Button>
         ) : (
           <Button onClick={onNext}>

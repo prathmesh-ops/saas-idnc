@@ -1,0 +1,479 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { onMessageListener } from '../lib/firebase';
+import { registerFcmToken } from '../services/fcmService';
+import { toast } from 'react-toastify';
+import { ComplianceUpdateModal } from './ComplianceUpdateModal';
+import { checkSessionInvalidated, clearSessionInvalidated } from '../services/apiErrorHandler';
+import { needsPasswordReset } from '@/hooks/usePasswordResetGuard';
+
+interface NotificationHandlerProps {}
+
+/**
+ * Component to handle FCM notifications and redirect to terms-acceptance
+ */
+export const NotificationHandler: React.FC<NotificationHandlerProps> = () => {
+  const router = useRouter();
+  const [notification, setNotification] = useState<any>(null);
+  const [showComplianceModal, setShowComplianceModal] = useState(false);
+  const [complianceNotificationData, setComplianceNotificationData] = useState<any>(null);
+  const [hasShownTabNotification, setHasShownTabNotification] = useState(false);
+  const [notificationId, setNotificationId] = useState<string | null>(null); // Prevent duplicates
+  const [isSessionInvalidated, setIsSessionInvalidated] = useState(false);
+  const [isProcessingNotification, setIsProcessingNotification] = useState(false); // Global flag
+
+  useEffect(() => {
+    // Register FCM token on component mount
+    registerFcmToken();
+
+    // Set up notification listener
+    setupNotificationListener();
+
+    // Set up tab focus detection
+    setupTabFocusDetection();
+
+    // Set up API error handler
+    setupApiErrorHandler();
+
+    // Set up service worker message listener
+    setupServiceWorkerListener();
+  }, []);
+
+  // Centralized admin check function
+  const isAdminUser = () => {
+    try {
+      const user = localStorage.getItem('user');
+      if (!user) return false;
+      const userData = JSON.parse(user);
+      const role = (userData?.role_code || userData?.role_name || '')?.toLowerCase();
+      // Only 'agent' role should see compliance popups
+      return role !== 'agent';
+    } catch (error) {
+      return false;
+    }
+  };
+
+  // Handle 403 COMPLIANCE_PENDING error - show popup without notification
+  const handleCompliancePendingError = (errorData: any) => {
+
+    // Check if user is authenticated first
+    const token = localStorage.getItem('access_token');
+    const user = localStorage.getItem('user');
+    if (!token || !user) {
+      return;
+    }
+
+    // Password reset takes priority — never show compliance UI during forced reset
+    if (needsPasswordReset()) {
+      return;
+    }
+
+    // Block ALL compliance features for admin users - CHECK FIRST
+    if (isAdminUser()) {
+      return;
+    }
+
+    // Don't show popup during initial login - let auth-provider handle redirect to terms-acceptance
+    if (typeof window !== 'undefined') {
+      const currentPath = window.location.pathname;
+      // Skip popup if on login page, change-password, or terms-acceptance page
+      if (
+        currentPath === '/dnc/login' ||
+        currentPath === '/dnc/change-password' ||
+        currentPath === '/dnc/agent/terms-acceptance' ||
+        currentPath === '/dnc'
+      ) {
+        // Just set the pending terms flag and let auth-provider redirect
+        localStorage.removeItem('user_accepted_all_terms');
+        localStorage.setItem('pending_terms_count', '1');
+        return;
+      }
+    }
+
+    // Prevent if modal is already showing
+    if (showComplianceModal) {
+      return;
+    }
+
+    // Prevent multiple simultaneous notifications
+    if (isProcessingNotification) {
+      return;
+    }
+
+    setIsProcessingNotification(true);
+
+    // Clear terms acceptance flags when compliance error is received (for mid-session updates)
+    localStorage.removeItem('user_accepted_all_terms');
+    // Set pending terms count to trigger terms acceptance flow
+    localStorage.setItem('pending_terms_count', '1');
+
+    // Set flag to prevent AuthProvider from redirecting to login (only when showing popup)
+    localStorage.setItem('compliance_popup_showing', 'true');
+
+    // Show compliance modal immediately WITHOUT toast notification
+    setComplianceNotificationData({
+      notification: {
+        title: errorData.title || 'Compliance Required',
+        body: errorData.message || 'You have pending compliance terms to accept. Please review and accept the terms to continue.'
+      },
+      data: {
+        type: 'compliance_update',
+        reason: errorData.data?.reason || 'compliance_pending',
+        requiresReLogin: errorData.data?.requiresReLogin || false,
+        redirectTo: errorData.data?.redirectTo || '/compliance'
+      }
+    });
+    setShowComplianceModal(true);
+
+    // Reset processing flag after delay
+    setTimeout(() => {
+      setIsProcessingNotification(false);
+    }, 2000);
+  };
+
+  // Centralized function to handle all compliance notifications
+  const handleComplianceNotification = (payload: any, source: string) => {
+
+    // Check if user is authenticated first
+    const token = localStorage.getItem('access_token');
+    const user = localStorage.getItem('user');
+    if (!token || !user) {
+      return;
+    }
+
+    // Password reset takes priority — never show compliance UI during forced reset
+    if (needsPasswordReset()) {
+      return;
+    }
+
+    // Block ALL compliance features for admin users - CHECK FIRST
+    if (isAdminUser()) {
+      return;
+    }
+
+    // Prevent if modal is already showing
+    if (showComplianceModal) {
+      return;
+    }
+
+    // Prevent multiple simultaneous notifications
+    if (isProcessingNotification) {
+      return;
+    }
+
+    // Generate unique notification ID to prevent duplicates
+    const messageId = payload.messageId || payload.from || JSON.stringify(payload.data);
+    if (notificationId === messageId) {
+      return;
+    }
+
+    setIsProcessingNotification(true);
+    setNotificationId(messageId);
+
+    // Clear terms acceptance flags when compliance update is received
+    localStorage.removeItem('user_accepted_all_terms');
+    localStorage.removeItem('pending_terms_count');
+
+    // Set flag to prevent AuthProvider from redirecting to login
+    localStorage.setItem('compliance_popup_showing', 'true');
+
+    const notificationTitle = payload.notification?.title || 'Compliance Update';
+    const notificationBody = payload.notification?.body || 'Please review and accept the updated terms.';
+
+    // Show toast notification only for certain sources to prevent duplicates
+    if (source === 'FCM foreground' || source === 'service worker') {
+      toast.warning(notificationTitle, {
+        position: 'top-right',
+        autoClose: 5000,
+      });
+    }
+
+    // Show compliance modal immediately
+    setComplianceNotificationData(payload);
+    setShowComplianceModal(true);
+
+    // Show browser notification if permission granted
+    if (Notification.permission === 'granted') {
+      const notification = new Notification(notificationTitle, {
+        body: notificationBody,
+        icon: '/favicon.ico',
+        tag: 'compliance-update',
+        requireInteraction: true,
+      });
+
+      notification.onclick = () => {
+        window.focus();
+        notification.close();
+      };
+
+      setShowComplianceModal(true);
+    }
+
+    // Reset processing flag after delay
+    setTimeout(() => {
+      setIsProcessingNotification(false);
+    }, 2000);
+  };
+  const setupServiceWorkerListener = () => {
+    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+      const handleMessage = (event: MessageEvent) => {
+        if (event.data && event.data.type === 'PUSH_MESSAGE') {
+          // Handle different notification types
+          const payload = event.data.data;
+          const { type, action } = payload.data || {};
+
+          // COMPLIANCE UPDATE - Use centralized handler
+          if (type === 'compliance_update' || action === 'FORCE_TERMS_ACCEPT') {
+            handleComplianceNotification(payload, 'service worker');
+          }
+          // FORCED LOGOUT - Use centralized handler
+          else if (type === 'forced_logout' || action === 'FORCE_LOGOUT') {
+            handleComplianceNotification(payload, 'service worker');
+          }
+          // COMPLIANCE REMINDER - Use centralized handler
+          else if (type === 'compliance_reminder' || action === 'ACCEPT_TERMS') {
+            handleComplianceNotification(payload, 'service worker');
+          }
+        }
+      };
+
+      navigator.serviceWorker.addEventListener('message', handleMessage);
+
+      return () => {
+        navigator.serviceWorker.removeEventListener('message', handleMessage);
+      };
+    }
+  };
+
+  /**
+   * Setup API error handler for 403 session invalidated
+   */
+  const setupApiErrorHandler = () => {
+    //                                                                                                         Listen for custom API error events
+    const handleApiError = (event: CustomEvent) => {
+      const error = event.detail;
+
+      if (error.statusCode === 403 && error.error === 'SESSION_INVALIDATED') {
+        handleSessionInvalidated(error);
+      }
+    };
+
+    // Add event listener
+    window.addEventListener('api_error', handleApiError as EventListener);
+
+    // Cleanup
+    return () => {
+      window.removeEventListener('api_error', handleApiError as EventListener);
+    };
+  };
+
+  /**
+   * Handle session invalidated error
+   */
+  const handleSessionInvalidated = (errorData: any) => {
+    // Use centralized handler for consistency
+    handleComplianceNotification(errorData, 'API error');
+  };
+
+  /**
+   * Setup tab focus detection for same-tab notifications
+   */
+  const setupTabFocusDetection = () => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && !hasShownTabNotification) {
+        // Tab became visible, check for compliance updates
+        checkComplianceUpdates();
+      }
+    };
+
+    const handleWindowFocus = () => {
+      if (!hasShownTabNotification) {
+        // Window gained focus, check for compliance updates
+        checkComplianceUpdates();
+      }
+    };
+
+    // Add event listeners
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleWindowFocus);
+
+    // Cleanup
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleWindowFocus);
+    };
+  };
+
+  /**
+   * Check for compliance updates and show notification if needed
+   */
+  const checkComplianceUpdates = async () => {
+    try {
+      // Check if user is authenticated first
+      const token = localStorage.getItem('access_token');
+      const user = localStorage.getItem('user');
+      if (!token || !user) {
+        return;
+      }
+
+      // Block notifications for admin users
+      if (isAdminUser()) {
+        return;
+      }
+
+      // Check if user has pending compliance terms
+      const authToken = localStorage.getItem('access_token');
+      if (!authToken) return;
+
+      // Check for session invalidated error first
+      const sessionError = checkSessionInvalidated();
+      if (sessionError) {
+        handleSessionInvalidated(sessionError);
+        clearSessionInvalidated();
+        return;
+      }
+
+      // You can add an API call here to check compliance status
+      // For now, we'll simulate a compliance check
+      const hasPendingCompliance = localStorage.getItem('pending_compliance') === 'true';
+
+      if (hasPendingCompliance) {
+        // Use centralized handler for consistency
+        handleComplianceNotification({
+          notification: {
+            title: 'Compliance Update',
+            body: 'Compliance updates require your attention.'
+          },
+          data: { type: 'compliance_update' }
+        }, 'tab focus');
+
+        setHasShownTabNotification(true);
+      }
+    } catch (error) {
+      // Error checking compliance updates
+    }
+  };
+
+  /**
+   * Setup foreground message listener with redirect logic
+   */
+  const setupNotificationListener = async () => {
+    try {
+      onMessageListener()
+        .then((payload: any) => {
+          setNotification(payload);
+
+          // Handle different notification types
+          const { type, action } = payload.data || {};
+
+          // COMPLIANCE UPDATE - Use centralized handler
+          if (type === 'compliance_update' || action === 'FORCE_TERMS_ACCEPT') {
+            handleComplianceNotification(payload, 'FCM foreground');
+          }
+          // FORCED LOGOUT - Use centralized handler
+          else if (type === 'forced_logout' || action === 'FORCE_LOGOUT') {
+            handleComplianceNotification(payload, 'FCM foreground');
+          }
+          // COMPLIANCE REMINDER - Use centralized handler
+          else if (type === 'compliance_reminder' || action === 'ACCEPT_TERMS') {
+            handleComplianceNotification(payload, 'FCM foreground');
+          }
+
+          // Listen for next message
+          setupNotificationListener();
+        })
+        .catch((err) => {
+          setupNotificationListener();
+        });
+    } catch (error) {
+      // Error setting up notification listener
+    }
+  };
+
+  /**
+   * Handle compliance reminder - REDIRECT TO TERMS
+   */
+  const handleComplianceReminderRedirect = (payload: any) => {
+    // Use centralized handler for consistency
+    handleComplianceNotification(payload, 'compliance reminder');
+  };
+
+  /**
+   * Handle forced logout
+   */
+  const handleForcedLogout = (payload: any) => {
+    const reason = payload.data?.reason || 'Your session has been invalidated. Please log in again.';
+
+    // Show notification
+    if (Notification.permission === 'granted') {
+      const notification = new Notification('Session Expired', {
+        body: reason,
+        icon: '/favicon.ico',
+        requireInteraction: true
+      });
+    }
+
+    // Clear auth tokens
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
+
+    // Show toast
+    toast.error(reason, {
+      position: 'top-right',
+      autoClose: 3000
+    });
+
+    // Redirect to login
+    setTimeout(() => {
+      router.push('/login');
+    }, 1000);
+  };
+
+  /**
+   * IMMEDIATE REDIRECT TO TERMS PAGE
+   */
+  const redirectImmediatelyToTerms = () => {
+    // Force redirect to terms-acceptance page
+    router.replace('/dnc/agent/terms-acceptance');
+  };
+
+  // Make the compliance error handler available globally for API error handling
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      (window as any).handleCompliancePendingError = handleCompliancePendingError;
+    }
+
+    return () => {
+      if (typeof window !== 'undefined') {
+        delete (window as any).handleCompliancePendingError;
+      }
+    };
+  }, [handleCompliancePendingError]);
+
+  return (
+    <>
+      <ComplianceUpdateModal
+        isOpen={showComplianceModal}
+        setShowComplianceModal={setShowComplianceModal}
+        onClose={() => {
+          setShowComplianceModal(false);
+          setIsSessionInvalidated(false);
+          // Clear flag to allow AuthProvider to work normally
+          localStorage.removeItem('compliance_popup_showing');
+
+          // Force close after a delay to ensure it closes
+          setTimeout(() => {
+            setShowComplianceModal(false);
+          }, 50);
+        }}
+        notificationData={complianceNotificationData}
+        isSessionInvalidated={isSessionInvalidated}
+      />
+    </>
+  );
+};
+
+// Memoize NotificationHandler to prevent unnecessary re-renders
+export default React.memo(NotificationHandler);

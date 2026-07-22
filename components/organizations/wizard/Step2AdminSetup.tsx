@@ -7,9 +7,15 @@ interface Step2AdminSetupProps {
   data: WizardFormData["step2"];
   onChange: (data: Partial<WizardFormData["step2"]>) => void;
   errors: Record<string, string>;
+  isEditMode?: boolean;
 }
 
-export function Step2AdminSetup({ data, onChange, errors }: Step2AdminSetupProps) {
+export function Step2AdminSetup({
+  data,
+  onChange,
+  errors,
+  isEditMode = false,
+}: Step2AdminSetupProps) {
   return (
     <div className="space-y-6">
       <div>
@@ -27,7 +33,10 @@ export function Step2AdminSetup({ data, onChange, errors }: Step2AdminSetupProps
         <Input
           placeholder="Enter admin full name"
           value={data.adminName}
-          onChange={(e) => onChange({ adminName: e.target.value })}
+          onChange={(e) => {
+            const value = e.target.value.replace(/[^a-zA-Z\s]/g, "");
+            onChange({ adminName: value });
+          }}
           className={errors.adminName ? "border-destructive" : ""}
         />
         {errors.adminName && (
@@ -45,7 +54,10 @@ export function Step2AdminSetup({ data, onChange, errors }: Step2AdminSetupProps
           type="email"
           placeholder="admin@example.com"
           value={data.adminEmail}
-          onChange={(e) => onChange({ adminEmail: e.target.value })}
+          onChange={(e) => {
+            const value = e.target.value.replace(/[^a-zA-Z0-9@._-]/g, "");
+            onChange({ adminEmail: value });
+          }}
           className={errors.adminEmail ? "border-destructive" : ""}
         />
         {errors.adminEmail && (
@@ -63,15 +75,20 @@ export function Step2AdminSetup({ data, onChange, errors }: Step2AdminSetupProps
         </label>
         <Input
           type="tel"
-          placeholder="+1-555-0000"
+          placeholder="+15550000"
           value={data.adminPhone}
-          onChange={(e) => onChange({ adminPhone: e.target.value })}
+          onChange={(e) => {
+            // Allow only one + at the start, then digits only
+            const value = e.target.value.replace(/(?!^\+)\D/g, "");
+            onChange({ adminPhone: value });
+          }}
         />
+
         <p className="text-xs text-muted-foreground">International format</p>
       </div>
 
       {/* Send Invitation Toggle */}
-      <div className="space-y-4 rounded-lg border border-border p-4">
+      {/* <div className="space-y-4 rounded-lg border border-border p-4">
         <label className="flex items-center gap-3">
           <input
             type="checkbox"
@@ -80,14 +97,15 @@ export function Step2AdminSetup({ data, onChange, errors }: Step2AdminSetupProps
             className="h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-primary"
           />
           <div>
-            <span className="text-sm font-medium text-foreground">Send Invitation</span>
+            <span className="text-sm font-medium text-foreground">
+              Send Invitation
+            </span>
             <p className="text-xs text-muted-foreground">
               Send an email invitation to the admin
             </p>
           </div>
         </label>
 
-        {/* Invitation Expiry (conditional) */}
         {data.sendInvite && (
           <div className="space-y-2 pl-7">
             <label className="text-sm font-medium text-foreground">
@@ -105,16 +123,20 @@ export function Step2AdminSetup({ data, onChange, errors }: Step2AdminSetupProps
                     name="inviteExpiry"
                     value={option.value}
                     checked={data.inviteExpiry === option.value}
-                    onChange={(e) => onChange({ inviteExpiry: e.target.value as any })}
+                    onChange={(e) =>
+                      onChange({ inviteExpiry: e.target.value as any })
+                    }
                     className="h-4 w-4 border-border text-primary focus:ring-2 focus:ring-primary"
                   />
-                  <span className="text-sm text-foreground">{option.label}</span>
+                  <span className="text-sm text-foreground">
+                    {option.label}
+                  </span>
                 </label>
               ))}
             </div>
           </div>
         )}
-      </div>
+      </div> */}
     </div>
   );
 }

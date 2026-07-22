@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback, memo } from "react";
 
 export interface TenantData {
   tenant_id: string;
@@ -33,9 +33,22 @@ interface TenantContextType {
 
 const TenantContext = createContext<TenantContextType | undefined>(undefined);
 
-export function TenantProvider({ children }: { children: React.ReactNode }) {
-  const [tenant, setTenant] = useState<TenantData | null>(null);
-  const [loading, setLoading] = useState(true);
+export function useTenant() {
+  const context = useContext(TenantContext);
+  if (context === undefined) {
+    throw new Error("useTenant must be used within a TenantProvider");
+  }
+  return context;
+}
+
+interface TenantProviderProps {
+  children: React.ReactNode;
+  initialTenant?: TenantData | null;
+}
+
+function TenantProviderInternal({ children, initialTenant }: TenantProviderProps) {
+  const [tenant, setTenant] = useState<TenantData | null>(initialTenant || null);
+  const [loading, setLoading] = useState(!initialTenant);
   const [error, setError] = useState<string | null>(null);
 
   const fetchTenant = useCallback(async () => {
@@ -53,9 +66,24 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
         throw new Error("No tenant_id found in cookies");
       }
 
+      // Check localStorage first (24 hour cache)
+      const cacheKey = `tenant_data_${tenantId}`;
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const { data, timestamp } = JSON.parse(cached);
+        const cacheAge = Date.now() - timestamp;
+        // Use cached data if less than 24 hours old
+        if (cacheAge < 24 * 60 * 60 * 1000) {
+          setTenant(data);
+          applyTheme(data.theme);
+          setLoading(false);
+          return;
+        }
+      }
+
       // Fetch tenant data from API
       const response = await fetch(`/api/tenant/resolve?tenant_id=${tenantId}`);
-      
+
       if (!response.ok) {
         throw new Error("Failed to fetch tenant data");
       }
@@ -63,19 +91,36 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
       const data: TenantData = await response.json();
       setTenant(data);
 
+      // Cache the data in localStorage for 24 hours
+      localStorage.setItem(cacheKey, JSON.stringify({
+        data,
+        timestamp: Date.now()
+      }));
+
       // Apply theme CSS variables dynamically
       applyTheme(data.theme);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
-      console.error("Tenant resolution error:", err);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchTenant();
-  }, [fetchTenant]);
+    // If initial tenant data is provided, use it and skip fetch
+    if (initialTenant) {
+      applyTheme(initialTenant.theme);
+      setLoading(false);
+      return;
+    }
+    
+    // Defer tenant fetch to not block initial render
+    const fetchTimeout = setTimeout(() => {
+      fetchTenant();
+    }, 100); // Small delay to allow initial paint
+
+    return () => clearTimeout(fetchTimeout);
+  }, [initialTenant, fetchTenant]);
 
   const refetchTenant = useCallback(async () => {
     await fetchTenant();
@@ -88,13 +133,8 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function useTenant() {
-  const context = useContext(TenantContext);
-  if (context === undefined) {
-    throw new Error("useTenant must be used within a TenantProvider");
-  }
-  return context;
-}
+// Memoize TenantProvider to prevent unnecessary re-renders
+export const TenantProvider = memo(TenantProviderInternal);
 
 function applyTheme(theme: TenantData["theme"]) {
   const root = document.documentElement;

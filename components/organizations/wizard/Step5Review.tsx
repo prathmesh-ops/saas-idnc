@@ -4,6 +4,7 @@ import { WizardFormData } from "@/lib/types/organization";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Edit } from "lucide-react";
+import Image from "next/image";
 
 interface Step5ReviewProps {
   formData: WizardFormData;
@@ -114,20 +115,30 @@ export function Step5Review({ formData, onEdit, onChange, errors }: Step5ReviewP
             <div>
               <p className="text-sm text-muted-foreground mb-2">Logo</p>
               {formData.step3.logo && (
-                <img
-                  src={formData.step3.logo.preview}
+                <Image
+                  src={
+                    //@ts-ignore
+                    formData.step3.logo.preview}
                   alt="Logo"
+                  width={64}
+                  height={64}
                   className="h-16 rounded-md border border-border object-contain p-2"
+                  unoptimized
                 />
               )}
             </div>
             <div>
               <p className="text-sm text-muted-foreground mb-2">Favicon</p>
               {formData.step3.favicon && (
-                <img
-                  src={formData.step3.favicon.preview}
+                <Image
+                  src={
+                    //@ts-ignore
+                    formData.step3.favicon.preview}
                   alt="Favicon"
+                  width={64}
+                  height={64}
                   className="h-16 rounded-md border border-border object-contain p-2"
+                  unoptimized
                 />
               )}
             </div>
@@ -206,19 +217,7 @@ export function Step5Review({ formData, onEdit, onChange, errors }: Step5ReviewP
                 : "Bulk CSV upload"}
             </p>
           </div>
-          <div className="md:col-span-2">
-            <p className="text-sm text-muted-foreground mb-2">Initial Resources</p>
-            <div className="flex flex-wrap gap-2">
-              {formData.step4.resources.map((resource) => (
-                <span
-                  key={resource}
-                  className="rounded-full bg-success/10 px-3 py-1 text-sm text-success"
-                >
-                  {resource.replace(/_/g, " ")}
-                </span>
-              ))}
-            </div>
-          </div>
+     
         </CardContent>
       </Card>
 

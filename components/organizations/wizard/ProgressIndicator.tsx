@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { Check } from "lucide-react";
 
 interface ProgressIndicatorProps {
   currentStep: number;
@@ -17,47 +18,50 @@ const steps = [
 
 export function ProgressIndicator({ currentStep, totalSteps }: ProgressIndicatorProps) {
   return (
-    <div className="flex items-center gap-0">
+    <div className="flex items-center justify-between mb-8">
       {steps.map((step, index) => {
         const isCompleted = step.number < currentStep;
         const isCurrent = step.number === currentStep;
-        const isLast = index === steps.length - 1;
 
         return (
           <div key={step.number} className="flex items-center flex-1">
-            {/* Step Arrow */}
-            <div className="relative flex-1">
+            {/* Step Circle */}
+            <div className="flex flex-col items-center flex-1">
               <div
                 className={cn(
-                  "relative flex h-12 items-center justify-start pl-6 pr-12 transition-all",
-                  isCurrent && "bg-primary text-primary-foreground",
-                  isCompleted && "bg-primary/80 text-primary-foreground",
-                  !isCurrent && !isCompleted && "bg-muted text-muted-foreground"
+                  "flex h-12 w-12 items-center justify-center rounded-full font-semibold transition-all duration-300 shadow-lg",
+                  isCurrent && "bg-gradient-to-br from-primary to-purple-600 text-white scale-110 ring-4 ring-primary/20",
+                  isCompleted && "bg-emerald-500 text-white",
+                  !isCurrent && !isCompleted && "bg-muted text-muted-foreground border-2 border-border"
                 )}
-                style={{
-                  clipPath: isLast
-                    ? "polygon(0 0, 100% 0, 100% 100%, 0 100%)"
-                    : "polygon(0 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 0 100%, 20px 50%)",
-                  marginLeft: index === 0 ? "0" : "-20px",
-                }}
               >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={cn(
-                      "flex h-7 w-7 items-center justify-center rounded-full border-2 text-sm font-semibold",
-                      isCurrent && "border-primary-foreground bg-primary-foreground text-primary",
-                      isCompleted && "border-primary-foreground bg-primary-foreground text-primary",
-                      !isCurrent && !isCompleted && "border-muted-foreground/30 bg-background"
-                    )}
-                  >
-                    {step.number}
-                  </div>
-                  <span className="text-sm font-medium whitespace-nowrap">
-                    {step.title}
-                  </span>
-                </div>
+                {isCompleted ? (
+                  <Check className="h-6 w-6" />
+                ) : (
+                  <span className="text-lg">{step.number}</span>
+                )}
               </div>
+              <span className={cn(
+                "mt-2 text-sm font-medium text-center whitespace-nowrap transition-colors",
+                isCurrent && "text-primary font-semibold",
+                isCompleted && "text-emerald-600 dark:text-emerald-400",
+                !isCurrent && !isCompleted && "text-muted-foreground"
+              )}>
+                {step.title}
+              </span>
             </div>
+
+            {/* Connector Line */}
+            {index < steps.length - 1 && (
+              <div className="flex-1 h-1 mx-2 -mt-6">
+                <div className={cn(
+                  "h-full transition-all duration-300",
+                  isCompleted 
+                    ? "bg-gradient-to-r from-emerald-500 to-primary" 
+                    : "bg-muted"
+                )} />
+              </div>
+            )}
           </div>
         );
       })}

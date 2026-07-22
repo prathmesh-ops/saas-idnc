@@ -19,7 +19,7 @@ const mockAgents = [
   { id: "4", name: "Alice Williams", email: "alice@example.com", role: "Viewer", status: "inactive", lastActive: "2024-10-15T16:30:00Z", invitedAt: "2024-03-10T12:00:00Z" },
 ];
 
-export function TabAgents({ organization }: TabAgentsProps) {
+export function TabAgents({ organization }: TabAgentsProps | any) {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [actionMenu, setActionMenu] = useState<string | null>(null);

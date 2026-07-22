@@ -1,62 +1,169 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-export async function middleware(request: NextRequest) {
-  const hostname = request.headers.get("host") || "";
-  const domain = hostname.split(":")[0]; // Remove port if present
+// Pre-computed tenant mapping for instant resolution
+const TENANT_MAP: Record<string, string> = {
+  "idnc.onpointsoft.com": "super_admin",
+  "localhost": "dnc_dev",
+  "westusa": "dnc_westusa",
+  "westusa.onpointsoft.com": "dnc_westusa",
+  "idnc-staging.westusadnc.com": "dnc_staging",
+  "westusadnc.com": "dnc_westusadnc",
+};
 
-  // Check if tenant_id cookie already exists
-  const existingTenantId = request.cookies.get("tenant_id")?.value;
-
-  // If no tenant cookie or domain changed, resolve tenant
-  if (!existingTenantId) {
-    // In production, you would call your backend API here
-    // For now, we'll use a simple domain-to-tenant mapping
-    // Example: tenant1.yourdomain.com -> tenant_1
-    
-    const tenantId = await resolveTenantFromDomain(domain);
-    
-    const response = NextResponse.next();
-    
-    // Set tenant_id cookie for server components to read
-    response.cookies.set("tenant_id", tenantId, {
-      httpOnly: false, // Allow client-side access for TenantContext
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24, // 24 hours
-    });
-    
-    return response;
+function getTenantId(domain: string): string {
+  // Check pre-computed map first
+  if (TENANT_MAP[domain]) {
+    return TENANT_MAP[domain];
   }
-
-  return NextResponse.next();
+  
+  // Fallback to subdomain extraction
+  if (domain === "localhost" || domain.startsWith("localhost:")) {
+    return "dnc_dev";
+  }
+  
+  const subdomain = domain.split(".")[0];
+  return `dnc_${subdomain}`;
 }
 
-async function resolveTenantFromDomain(domain: string): Promise<string> {
-  // In production, call your backend API:
-  // const response = await fetch(`${process.env.API_URL}/api/tenant/resolve?domain=${domain}`);
-  // const data = await response.json();
-  // return data.tenant_id;
-  
-  // For development/demo purposes, map domains to tenant IDs
-  const tenantMap: Record<string, string> = {
-    "localhost": "tenant_default",
-    "tenant1.localhost": "tenant_1",
-    "tenant2.localhost": "tenant_2",
+export async function middleware(request: NextRequest) {
+  const hostname = request.headers.get("host") || "";
+  const domain = hostname.split(":")[0]; // remove port
+  const url = request.nextUrl;
+
+  const isSuperAdminDomain = domain === "idnc.onpointsoft.com";
+
+  const isDNCTenantDomain =
+    (domain.endsWith(".onpointsoft.com") && !domain.startsWith("idnc.")) ||
+    domain === "localhost" ||
+    domain.startsWith("localhost:") ||
+    domain === "westusa" ||
+    domain.startsWith("westusa.") ||
+    domain === "idnc-staging.westusadnc.com" ||
+    domain.startsWith("idnc-staging.") ||
+    domain === "westusadnc.com" ||
+    domain.endsWith(".westusadnc.com");
+
+  // Helper to set cookie only if not already set or changed
+  const setTenantCookie = (response: NextResponse, tenantId: string) => {
+    const existingCookie = request.cookies.get("tenant_id")?.value;
+    if (existingCookie !== tenantId) {
+      response.cookies.set("tenant_id", tenantId, {
+        httpOnly: false,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24 * 30, // 30 days for better performance
+      });
+    }
+    return response;
   };
-  
-  return tenantMap[domain] || "tenant_default";
+
+  /* ---------------- SUPER ADMIN ---------------- */
+  if (isSuperAdminDomain) {
+    /* Public routes - bypass all redirects */
+    const publicRoutes = ["/verify-email", "/forgot-password"];
+    if (publicRoutes.includes(url.pathname)) {
+      const response = NextResponse.next();
+      return setTenantCookie(response, "super_admin");
+    }
+
+    if (url.pathname.startsWith("/dnc")) {
+      return NextResponse.redirect(
+        new URL("/admin/dashboard", request.url)
+      );
+    }
+
+    const response = NextResponse.next();
+    return setTenantCookie(response, "super_admin");
+  }
+
+  /* ---------------- DNC TENANT ---------------- */
+  if (isDNCTenantDomain) {
+    const tenantId = getTenantId(domain);
+    
+    const accessToken = request.cookies.get("access_token")?.value;
+    const isAuthenticated = !!accessToken;
+
+    const dncRoutes = [
+      "/dashboard",
+      "/login",
+      "/signup",
+      "/my-entries",
+      "/add-entry",
+      "/admin",
+      "/agent",
+    ];
+
+    const isDNCRoute = dncRoutes.some(
+      route =>
+        url.pathname === route ||
+        url.pathname.startsWith(route + "/")
+    );
+
+    /* /dnc */
+    if (url.pathname === "/dnc") {
+      // Always redirect to login as default landing page
+      return NextResponse.redirect(
+        new URL("/dnc/login", request.url)
+      );
+    }
+
+    /* Root → /dnc/login */
+    if (url.pathname === "/" || url.pathname === "") {
+      url.pathname = "/dnc/login";
+      const response = NextResponse.rewrite(url);
+      return setTenantCookie(response, tenantId);
+    }
+
+    /* Clean URLs → /dnc/* */
+    if (isDNCRoute) {
+      url.pathname = `/dnc${url.pathname}`;
+      const response = NextResponse.rewrite(url);
+      return setTenantCookie(response, tenantId);
+    }
+
+    /* All /dnc/* routes - allow them through */
+    if (url.pathname.startsWith("/dnc")) {
+      const response = NextResponse.next();
+      return setTenantCookie(response, tenantId);
+    }
+
+    /* Block admin */
+    if (url.pathname.startsWith("/admin")) {
+      url.pathname = "/dnc";
+      return NextResponse.rewrite(url);
+    }
+
+    /* Public routes - bypass all redirects */
+    const publicRoutes = ["/verify-email", "/forgot-password"];
+    if (publicRoutes.includes(url.pathname)) {
+      const response = NextResponse.next();
+      return setTenantCookie(response, tenantId);
+    }
+
+    /* Catch-all: redirect unknown routes to /dnc/login */
+    url.pathname = "/dnc/login";
+    const response = NextResponse.rewrite(url);
+    return setTenantCookie(response, tenantId);
+  }
+
+  /* ---------------- FALLBACK ---------------- */
+  /* Public routes - bypass all redirects for any domain */
+  const publicRoutes = ["/verify-email", "/forgot-password"];
+  if (publicRoutes.includes(url.pathname)) {
+    const tenantId = getTenantId(domain);
+    const response = NextResponse.next();
+    return setTenantCookie(response, tenantId);
+  }
+
+  const tenantId = getTenantId(domain);
+  const response = NextResponse.next();
+  return setTenantCookie(response, tenantId);
 }
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - api (API routes)
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     */
-    "/((?!api|_next/static|_next/image|favicon.ico).*)",
+    // Match all routes except API routes, static files, and Next.js internals
+    "/((?!api|_next/static|_next/image|favicon.ico|firebase-messaging-sw.js).*)",
   ],
 };

@@ -29,6 +29,110 @@ const TENANT_DATABASE: Record<string, any> = {
       retention_days: 1460, // 4 years
     },
   },
+  dnc_westusadnc: {
+    tenant_id: "dnc_westusadnc",
+    name: "WestUSA DNC Shield",
+    domain: "westusadnc.com",
+    logo: "/logo.png",
+    theme: {
+      primary: "#1F56A3",
+      secondary: "#192B42",
+      accent: "#FFC20E",
+      background: "#ffffff",
+      foreground: "#0f172a",
+      muted: "#f1f5f9",
+      border: "#e2e8f0",
+    },
+    metadata: {
+      title: "WestUSA DNC Shield - Do Not Call Compliance Management",
+      description: "WestUSA's comprehensive DNC management and compliance solution.",
+      favicon: "/favicon.ico",
+    },
+    dnc_config: {
+      enable_national_dnc_check: true,
+      enable_internal_dnc: true,
+      auto_compliance_check: true,
+      retention_days: 1460, // 4 years
+    },
+  },
+  dnc_westusa: {
+    tenant_id: "dnc_westusa",
+    name: "WestUSA DNC Shield",
+    domain: "westusa.onpointsoft.com",
+    logo: "/logo.png",
+    theme: {
+      primary: "#1F56A3",
+      secondary: "#192B42",
+      accent: "#FFC20E",
+      background: "#ffffff",
+      foreground: "#0f172a",
+      muted: "#f1f5f9",
+      border: "#e2e8f0",
+    },
+    metadata: {
+      title: "WestUSA DNC Shield - Do Not Call Compliance Management",
+      description: "WestUSA's comprehensive DNC management and compliance solution.",
+      favicon: "/favicon.ico",
+    },
+    dnc_config: {
+      enable_national_dnc_check: true,
+      enable_internal_dnc: true,
+      auto_compliance_check: true,
+      retention_days: 1460,
+    },
+  },
+  dnc_dev: {
+    tenant_id: "dnc_dev",
+    name: "West USA IDNC (Dev)",
+    domain: "localhost",
+    logo: "/logo.png",
+    theme: {
+      primary: "#1F56A3",
+      secondary: "#192B42",
+      accent: "#FFC20E",
+      background: "#ffffff",
+      foreground: "#0f172a",
+      muted: "#f1f5f9",
+      border: "#e2e8f0",
+    },
+    metadata: {
+      title: "WestUSA DNC - Development",
+      description: "TCPA Compliant DNC Management System",
+      favicon: "/favicon.ico",
+    },
+    dnc_config: {
+      enable_national_dnc_check: true,
+      enable_internal_dnc: true,
+      auto_compliance_check: true,
+      retention_days: 1460,
+    },
+  },
+  dnc_staging: {
+    tenant_id: "dnc_staging",
+    name: "WestUSA DNC Shield (Staging)",
+    domain: "idnc-staging.westusadnc.com",
+    logo: "/logo.png",
+    theme: {
+      primary: "#1F56A3",
+      secondary: "#192B42",
+      accent: "#FFC20E",
+      background: "#ffffff",
+      foreground: "#0f172a",
+      muted: "#f1f5f9",
+      border: "#e2e8f0",
+    },
+    metadata: {
+      title: "WestUSA DNC Shield - Staging",
+      description: "WestUSA's comprehensive DNC management and compliance solution.",
+      favicon: "/favicon.ico",
+    },
+    dnc_config: {
+      enable_national_dnc_check: true,
+      enable_internal_dnc: true,
+      auto_compliance_check: true,
+      retention_days: 1460,
+    },
+  },
   tenant_1: {
     tenant_id: "tenant_1",
     name: "Acme Corporation",
@@ -46,7 +150,7 @@ const TENANT_DATABASE: Record<string, any> = {
     metadata: {
       title: "Acme Corporation - DNC Registry",
       description: "Acme Corporation Internal DNC Management",
-      favicon: "/favicons/acme.ico",
+      favicon: "/favicon.ico",
     },
     dnc_config: {
       enable_national_dnc_check: true,
@@ -72,7 +176,7 @@ const TENANT_DATABASE: Record<string, any> = {
     metadata: {
       title: "TechStart Inc - DNC Registry",
       description: "TechStart Internal DNC Management",
-      favicon: "/favicons/techstart.ico",
+      favicon: "/favicon.ico",
     },
     dnc_config: {
       enable_national_dnc_check: true,

@@ -8,10 +8,10 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface TabOverviewProps {
-  organization: Organization;
+  organization: Organization | any;
 }
 
-export function TabOverview({ organization }: TabOverviewProps) {
+export function TabOverview({ organization }: TabOverviewProps | any) {
   const [copied, setCopied] = useState(false);
 
   const copyToClipboard = (text: string) => {
@@ -20,7 +20,7 @@ export function TabOverview({ organization }: TabOverviewProps) {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const storagePercentage = (organization.stats.storageUsed / organization.stats.storageQuota) * 100;
+  const storagePercentage = (organization.stats?.storageUsed / organization.stats?.storageQuota) * 100;
 
   return (
     <div className="space-y-6">
@@ -44,13 +44,13 @@ export function TabOverview({ organization }: TabOverviewProps) {
               <p className="text-xs text-muted-foreground">Status</p>
               <span
                 className={cn(
-                  "inline-flex rounded-full px-2 py-1 text-xs font-medium",
+                  "inline-flex rounded-full px-2 py-1 text-xs font-medium uppercase",
                   organization.status === "active" && "bg-success/10 text-success",
                   organization.status === "pending" && "bg-warning/10 text-warning",
                   organization.status === "suspended" && "bg-destructive/10 text-destructive"
                 )}
               >
-                {organization.status}
+                {organization.status.toUpperCase()}
               </span>
             </div>
             <div>
@@ -82,16 +82,24 @@ export function TabOverview({ organization }: TabOverviewProps) {
                 <p className="text-sm text-foreground">{organization.admin.phone}</p>
               </div>
             )}
+            {organization.admin.role && (
+              <div>
+                <p className="text-xs text-muted-foreground">Role</p>
+                <span className="inline-flex rounded-full px-2 py-1 text-xs font-medium bg-primary/10 text-primary">
+                  {organization.admin.role}
+                </span>
+              </div>
+            )}
             <div>
               <p className="text-xs text-muted-foreground">Status</p>
               <span
                 className={cn(
-                  "inline-flex rounded-full px-2 py-1 text-xs font-medium",
+                  "inline-flex rounded-full px-2 py-1 text-xs font-medium uppercase",
                   organization.admin.status === "active" && "bg-success/10 text-success",
                   organization.admin.status === "pending" && "bg-warning/10 text-warning"
                 )}
               >
-                {organization.admin.status}
+                {organization.admin.status.toUpperCase()}
               </span>
             </div>
             {organization.admin.lastLogin && (
@@ -111,26 +119,7 @@ export function TabOverview({ organization }: TabOverviewProps) {
             <CardTitle className="text-base">Tenant Access</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div>
-              <p className="text-xs text-muted-foreground">Subdomain URL</p>
-              <div className="flex items-center gap-2">
-                <p className="flex-1 truncate font-mono text-sm text-primary">
-                  {organization.tenant.subdomain}
-                </p>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-6 w-6"
-                  onClick={() => copyToClipboard(`https://${organization.tenant.subdomain}`)}
-                >
-                  {copied ? (
-                    <CheckCircle className="h-4 w-4 text-success" />
-                  ) : (
-                    <Copy className="h-4 w-4" />
-                  )}
-                </Button>
-              </div>
-            </div>
+
             {organization.tenant.customDomain && (
               <div>
                 <p className="text-xs text-muted-foreground">Custom Domain</p>
@@ -143,13 +132,13 @@ export function TabOverview({ organization }: TabOverviewProps) {
               <p className="text-xs text-muted-foreground">SSL Status</p>
               <span
                 className={cn(
-                  "inline-flex rounded-full px-2 py-1 text-xs font-medium",
+                  "inline-flex rounded-full px-2 py-1 text-xs font-medium uppercase",
                   organization.tenant.sslStatus === "active" && "bg-success/10 text-success",
                   organization.tenant.sslStatus === "pending" && "bg-warning/10 text-warning",
                   organization.tenant.sslStatus === "failed" && "bg-destructive/10 text-destructive"
                 )}
               >
-                {organization.tenant.sslStatus}
+                {organization.tenant.sslStatus.toUpperCase()}
               </span>
             </div>
           </CardContent>
@@ -197,8 +186,8 @@ export function TabOverview({ organization }: TabOverviewProps) {
                       storagePercentage > 90
                         ? "bg-destructive"
                         : storagePercentage > 75
-                        ? "bg-warning"
-                        : "bg-success"
+                          ? "bg-warning"
+                          : "bg-success"
                     )}
                     style={{ width: `${Math.min(storagePercentage, 100)}%` }}
                   />
@@ -230,8 +219,8 @@ export function TabOverview({ organization }: TabOverviewProps) {
                   ) : (
                     <Loader2 className="h-5 w-5 animate-spin text-primary" />
                   )}
-                  <span className="text-sm text-foreground capitalize">
-                    {key.replace(/_/g, " ")}
+                  <span className="text-sm text-foreground uppercase">
+                    {key.replace(/_/g, " ").toUpperCase()}
                   </span>
                 </div>
               ))}

@@ -41,6 +41,7 @@ export function Step4Provisioning({ data, onChange, errors }: Step4ProvisioningP
               type="radio"
               name="subdomainType"
               value="auto"
+              disabled
               checked={data.subdomainType === "auto"}
               onChange={(e) => onChange({ subdomainType: e.target.value as "auto" })}
               className="h-4 w-4 border-border text-primary focus:ring-2 focus:ring-primary"
@@ -57,6 +58,7 @@ export function Step4Provisioning({ data, onChange, errors }: Step4ProvisioningP
               type="radio"
               name="subdomainType"
               value="custom"
+              disabled
               checked={data.subdomainType === "custom"}
               onChange={(e) => onChange({ subdomainType: e.target.value as "custom" })}
               className="h-4 w-4 border-border text-primary focus:ring-2 focus:ring-primary"
@@ -71,29 +73,7 @@ export function Step4Provisioning({ data, onChange, errors }: Step4ProvisioningP
         </div>
       </div>
 
-      {/* Initial Resources */}
-      <div className="space-y-3">
-        <label className="text-sm font-medium text-foreground">Initial Resources</label>
-        <p className="text-xs text-muted-foreground">
-          Select which resources to provision for this organization
-        </p>
-        <div className="space-y-2">
-          {resourceOptions.map((resource) => (
-            <label
-              key={resource.id}
-              className="flex items-center gap-3 rounded-lg border border-border p-4 hover:bg-accent/20 cursor-pointer"
-            >
-              <input
-                type="checkbox"
-                checked={data.resources.includes(resource.id)}
-                onChange={() => toggleResource(resource.id)}
-                className="h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-primary"
-              />
-              <span className="text-sm text-foreground">{resource.label}</span>
-            </label>
-          ))}
-        </div>
-      </div>
+     
 
       {/* Agent Provisioning */}
       <div className="space-y-3">
@@ -104,6 +84,7 @@ export function Step4Provisioning({ data, onChange, errors }: Step4ProvisioningP
               type="radio"
               name="agentProvisioning"
               value="manual"
+              disabled
               checked={data.agentProvisioning === "manual"}
               onChange={(e) => onChange({ agentProvisioning: e.target.value as "manual" })}
               className="h-4 w-4 border-border text-primary focus:ring-2 focus:ring-primary"
@@ -120,6 +101,7 @@ export function Step4Provisioning({ data, onChange, errors }: Step4ProvisioningP
               type="radio"
               name="agentProvisioning"
               value="bulk"
+              disabled
               checked={data.agentProvisioning === "bulk"}
               onChange={(e) => onChange({ agentProvisioning: e.target.value as "bulk" })}
               className="h-4 w-4 border-border text-primary focus:ring-2 focus:ring-primary"

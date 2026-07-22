@@ -1,0 +1,437 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { toast } from "react-toastify";
+import { Save, RotateCcw, ArrowLeft, User, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
+import { DashboardLayout } from "@/components/dnc/DashboardLayout";
+import { AdminSidebar } from "@/components/admin-sidebar";
+import { Button } from "@/components/ui/button";
+import { AdminPageLoader } from "@/components/admin/AdminPageLoader";
+import permissionService from "@/services/permissionService";
+import dncAgentsService from "@/services/dncAgentsService";
+import {
+  PermissionModule,
+  UserWithPermissions,
+  Permission,
+} from "@/types/permissions";
+import { Agent } from "@/services/dncAgentsService";
+
+export default function ManageUserPermissionsPage() {
+  const params = useParams();
+  const router = useRouter();
+  const userId = parseInt(params.userId as string);
+
+  const [modules, setModules] = useState<PermissionModule[]>([]);
+  const [userPermissions, setUserPermissions] = useState<
+    Record<string, Record<string, boolean>>
+  >({});
+  const [userInfo, setUserInfo] = useState<UserWithPermissions["user"] | null>(
+    null
+  );
+  const [agentInfo, setAgentInfo] = useState<Agent | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [showResetModal, setShowResetModal] = useState(false);
+  const [collapsedModules, setCollapsedModules] = useState<Set<string>>(new Set());
+
+  const isAgent = userInfo?.role_name?.toLowerCase() === 'agent';
+
+  useEffect(() => {
+    loadData();
+  }, [userId]);
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+
+      console.log("Loading data for userId:", userId);
+
+      // Load permissions data first
+      const [modulesRes, permissionsRes] = await Promise.all([
+        permissionService.getPermissionModules(),
+        permissionService.getUserPermissions(userId),
+      ]);
+
+      console.log("Permissions response:", permissionsRes);
+
+      setModules(modulesRes);
+      setUserPermissions(permissionsRes.permissions);
+      setUserInfo(permissionsRes.user);
+
+      // Try to load agent details separately
+      try {
+        // Use the user ID from permissions response to fetch agent details
+        const actualUserId = permissionsRes.user.id;
+        console.log("Fetching agent details for actualUserId:", actualUserId);
+        console.log("Original userId from URL:", userId);
+
+        const agentRes = await dncAgentsService.getAgentById(actualUserId);
+        console.log("Agent response:", agentRes);
+
+        if (agentRes) {
+          setAgentInfo(agentRes);
+
+          // Enhance user info with agent details
+          //@ts-ignore
+          setUserInfo(agentRes.data);
+        }
+      } catch (agentError) {
+        console.log(
+          "Agent API failed (user might not be an agent):",
+          agentError
+        );
+        // Don't show error toast for agent API failure - user might be sub-admin
+
+        // Still show basic user info from permissions response
+        console.log("Using basic user info from permissions response");
+      }
+    } catch (error: any) {
+      console.error("Load error:", error);
+      toast.error(error.message || "Failed to load permissions");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const toggleModuleCollapse = (moduleCode: string) => {
+    setCollapsedModules((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(moduleCode)) {
+        newSet.delete(moduleCode);
+      } else {
+        newSet.add(moduleCode);
+      }
+      return newSet;
+    });
+  };
+
+  const handleToggle = (moduleCode: string, permCode: string) => {
+    setUserPermissions((prev) => ({
+      ...prev,
+      [moduleCode]: {
+        ...prev[moduleCode],
+        [permCode]: !prev[moduleCode]?.[permCode],
+      },
+    }));
+  };
+
+  const handleToggleModule = (moduleCode: string, enable: boolean) => {
+    const modulePerms = userPermissions[moduleCode];
+    if (!modulePerms) return;
+
+    const updatedPerms: Record<string, boolean> = {};
+    Object.keys(modulePerms).forEach((permCode) => {
+      updatedPerms[permCode] = enable;
+    });
+
+    setUserPermissions((prev) => ({
+      ...prev,
+      [moduleCode]: updatedPerms,
+    }));
+  };
+
+  const handleSave = async () => {
+    try {
+      setSaving(true);
+      await permissionService.updateUserPermissions(userId, {
+        permissions: userPermissions,
+      });
+      toast.success("Permissions updated successfully!");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to update permissions");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleReset = async () => {
+    setShowResetModal(true);
+  };
+
+  const confirmReset = async () => {
+    setShowResetModal(false);
+
+    try {
+      setSaving(true);
+      await permissionService.resetUserPermissions(userId);
+      toast.success("Permissions reset to role defaults!");
+      loadData(); // Reload to show updated permissions
+    } catch (error: any) {
+      toast.error(error.message || "Failed to reset permissions");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return <AdminPageLoader message="Loading permissions..." />;
+  }
+  return (
+    <DashboardLayout
+      title="Manage User Permissions"
+      subtitle={`Configure permissions for ${userInfo?.first_name} ${userInfo?.last_name}`}
+      sidebar={<AdminSidebar activeView="agents" />}
+    >
+      <div className="max-w-7xl mx-auto">
+        {/* Header Actions */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => router.back()}
+                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <ArrowLeft className="h-5 w-5 text-gray-600" />
+              </button>
+
+              <div className="flex items-center gap-3">
+                <div className="p-3 bg-gradient-to-br from-[#1F56A3] to-[#192B42] rounded-xl">
+                  <User className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-gray-900">
+                    {userInfo?.first_name} {userInfo?.last_name}
+                  </h2>
+                  <div className="space-y-1">
+                    <p className="text-sm text-gray-600">{userInfo?.email}</p>
+                    <div className="flex items-center gap-3 text-xs">
+                      <span className="px-2 py-1 bg-[#1F56A3]/10 text-[#1F56A3] rounded-full font-medium">
+                        {userInfo?.role_name}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <Button
+                onClick={handleReset}
+                disabled={saving}
+                variant="outline"
+                className="flex items-center gap-2"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Reset to Defaults
+              </Button>
+              <Button
+                onClick={handleSave}
+                disabled={saving}
+                className="flex items-center gap-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42]"
+              >
+                <Save className="h-4 w-4" />
+                {saving ? "Saving..." : "Save Changes"}
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Permission Modules */}
+        <div className="space-y-6">
+          {Object.keys(userPermissions).length === 0 ? (
+            <div className="bg-red-50 border border-red-200 rounded-xl p-6">
+              <h3 className="text-lg font-semibold text-red-900">
+                No permissions loaded
+              </h3>
+              <p className="text-sm text-red-700 mt-1">
+                User permissions failed to load. Check console for errors.
+              </p>
+            </div>
+          ) : (
+            Object.entries(userPermissions)
+              .filter(([moduleCode, modulePerms]) => {
+                // Filter out empty modules (no permissions)
+                return Object.keys(modulePerms).length > 0;
+              })
+              .map(([moduleCode, modulePerms]) => {
+              const enabledCount = Object.values(modulePerms).filter(Boolean).length;
+              const totalCount = Object.keys(modulePerms).length;
+              const allEnabled = enabledCount === totalCount;
+              const someEnabled = enabledCount > 0 && enabledCount < totalCount;
+              const isCollapsed = collapsedModules.has(moduleCode);
+
+              const formattedModuleName = moduleCode
+                // .replace('dnc_', '')
+                .replace('_', ' ')
+                .split(' ')
+                .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+                .join(' ');
+
+              return (
+                <div
+                  key={moduleCode}
+                  className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
+                >
+                  {/* Module Header */}
+                  <div className="bg-gradient-to-r from-gray-50 to-white p-6 border-b border-gray-200">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3 flex-1">
+                        <button
+                          onClick={() => toggleModuleCollapse(moduleCode)}
+                          className="p-2 hover:bg-gray-200 rounded-lg transition-colors"
+                          title={isCollapsed ? "Expand module" : "Collapse module"}
+                        >
+                          {isCollapsed ? (
+                            <ChevronDown className="h-5 w-5 text-gray-600" />
+                          ) : (
+                            <ChevronUp className="h-5 w-5 text-gray-600" />
+                          )}
+                        </button>
+                        <div>
+                          <h3 className="text-lg font-semibold text-gray-900">
+                            {formattedModuleName}
+                          </h3>
+                          <p className="text-sm text-gray-600 mt-1">
+                            {enabledCount} of {totalCount} permissions enabled
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleToggleModule(moduleCode, true)}
+                          className="px-4 py-2 text-sm font-medium text-[#1F56A3] hover:bg-[#1F56A3]/10 rounded-lg transition-colors"
+                        >
+                          Enable All
+                        </button>
+                        <button
+                          onClick={() => handleToggleModule(moduleCode, false)}
+                          className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                        >
+                          Disable All
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Permissions Grid */}
+                  {!isCollapsed && (
+                    <div className="p-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {Object.entries(modulePerms).map(([permCode, isEnabled]) => {
+                          let formattedPermName = permCode
+                            .replace(/_/g, ' ')
+                            .split(' ')
+                            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+                            .join(' ');
+
+                          // Special formatting for dnc_entries module - add "Dnc Entries" suffix
+                          if (moduleCode === 'dnc_entries') {
+                            formattedPermName = `${formattedPermName} Dnc Entries`;
+                          }
+
+                          return (
+                            <label
+                              key={permCode}
+                              className={`flex items-start gap-3 p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                                isEnabled
+                                  ? "border-[#1F56A3] bg-[#1F56A3]/5"
+                                  : "border-gray-200 hover:border-gray-300 bg-white"
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isEnabled}
+                                onChange={() => handleToggle(moduleCode, permCode)}
+                                className="mt-1 w-5 h-5 text-[#1F56A3] rounded focus:ring-[#1F56A3]"
+                              />
+                              <div className="flex-1">
+                                <p
+                                  className={`font-medium text-sm ${
+                                    isEnabled ? "text-[#1F56A3]" : "text-gray-900"
+                                  }`}
+                                >
+                                  {formattedPermName}
+                                </p>
+                                <p className="text-xs text-gray-500 mt-1">
+                                  {permCode}
+                                </p>
+                              </div>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      {/* Bottom Action Bar */}
+      <div className=" bottom-0 z-10 mt-8">
+        <div className="bg-white/95 backdrop-blur border-t border-gray-200 p-4">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row gap-3 sm:gap-4 sm:items-center sm:justify-end">
+            <Button
+              onClick={handleReset}
+              disabled={saving}
+              variant="outline"
+              className="flex items-center gap-2"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Reset to Defaults
+            </Button>
+            <Button
+              onClick={handleSave}
+              disabled={saving}
+              className="flex items-center gap-2 bg-gradient-to-r from-[#1F56A3] to-[#192B42]"
+            >
+              <Save className="h-4 w-4" />
+              {saving ? "Saving..." : "Save Changes"}
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Reset Confirmation Modal */}
+      {showResetModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl shadow-2xl p-6 max-w-md w-full mx-4">
+            <div className="flex items-center gap-4 mb-4">
+              <div className="p-3 bg-red-100 rounded-full">
+                <AlertTriangle className="h-6 w-6 text-red-600" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Reset Permissions
+                </h3>
+                <p className="text-sm text-gray-600">
+                  Are you sure you want to reset this user's permissions to
+                  their role defaults?
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-6">
+              <p className="text-sm text-yellow-800">
+                <strong>Warning:</strong> This action cannot be undone. All
+                custom permissions will be lost and the user will receive the
+                default permissions for their role ({userInfo?.role_name}).
+              </p>
+            </div>
+
+            <div className="flex gap-3 justify-end">
+              <Button
+                variant="outline"
+                onClick={() => setShowResetModal(false)}
+                disabled={saving}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={confirmReset}
+                disabled={saving}
+                className="bg-red-600 hover:bg-red-700 text-white"
+              >
+                {saving ? "Resetting..." : "Reset Permissions"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </DashboardLayout>
+  );
+}

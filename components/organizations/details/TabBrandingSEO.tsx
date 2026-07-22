@@ -1,23 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Organization } from "@/lib/types/organization";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ImageUpload } from "@/components/organizations/shared/ImageUpload";
 import { validateMetaTitle, validateMetaDescription } from "@/lib/utils/validation";
 import { X, Save, RotateCcw, Download, Upload } from "lucide-react";
+import Image from "next/image";
 
 interface TabBrandingSEOProps {
   organization: Organization;
 }
 
-export function TabBrandingSEO({ organization }: TabBrandingSEOProps) {
+export function TabBrandingSEO({ organization }: TabBrandingSEOProps | any) {
   const [formData, setFormData] = useState(organization.branding);
   const [hasChanges, setHasChanges] = useState(false);
+  const [accessToken, setAccessToken] = useState<string>("");
+  // Get access token from localStorage
+  useEffect(() => {
+    const token = localStorage.getItem("access_token");
+    if (token) {
+      setAccessToken(token);
+    }
+  }, []);
 
   const updateField = (field: string, value: any) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+    setFormData((prev: any) => ({ ...prev, [field]: value }));
     setHasChanges(true);
   };
 
@@ -44,7 +53,7 @@ export function TabBrandingSEO({ organization }: TabBrandingSEOProps) {
   };
 
   const removeKeyword = (keyword: string) => {
-    updateField("metaKeywords", formData.metaKeywords.filter((k) => k !== keyword));
+    updateField("metaKeywords", formData.metaKeywords.filter((k: string) => k !== keyword));
   };
 
   return (
@@ -83,6 +92,16 @@ export function TabBrandingSEO({ organization }: TabBrandingSEOProps) {
             value={formData.logo || null}
             onChange={(logo) => updateField("logo", logo)}
             required
+            // S3 Upload
+            uploadToS3={true}
+            organizationId={organization.id}
+            imageType="logos"
+            accessToken={accessToken}
+            isEdit={false}
+            onUploadComplete={(url) => {
+              console.log("Logo uploaded to S3:", url);
+              updateField("logoUrl", url);
+            }}
           />
 
           <ImageUpload
@@ -93,8 +112,17 @@ export function TabBrandingSEO({ organization }: TabBrandingSEOProps) {
             value={formData.favicon || null}
             onChange={(favicon) => updateField("favicon", favicon)}
             required
+            // S3 Upload
+            uploadToS3={true}
+            organizationId={organization.id}
+            imageType="logos"
+            accessToken={accessToken}
+            isEdit={false}
+            onUploadComplete={(url) => {
+              console.log("Favicon uploaded to S3:", url);
+              updateField("faviconUrl", url);
+            }}
           />
-
           <div className="space-y-2">
             <label className="text-sm font-medium text-foreground">Primary Color</label>
             <div className="flex gap-3">
@@ -171,7 +199,7 @@ export function TabBrandingSEO({ organization }: TabBrandingSEOProps) {
               }}
             />
             <div className="flex flex-wrap gap-2">
-              {formData.metaKeywords.map((keyword) => (
+              {formData.metaKeywords.map((keyword: string) => (
                 <span key={keyword} className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-sm text-primary">
                   {keyword}
                   <button onClick={() => removeKeyword(keyword)} className="hover:text-destructive">
@@ -188,6 +216,8 @@ export function TabBrandingSEO({ organization }: TabBrandingSEOProps) {
             maxSize={5 * 1024 * 1024}
             recommended={{ width: 1200, height: 630 }}
             value={formData.ogImage || null}
+            imageType="logos"
+            isEdit={false}
             onChange={(ogImage) => updateField("ogImage", ogImage)}
           />
         </div>
@@ -201,7 +231,7 @@ export function TabBrandingSEO({ organization }: TabBrandingSEOProps) {
               <p className="mb-2 text-xs font-medium text-muted-foreground">Portal Header</p>
               <div className="rounded-md p-4" style={{ backgroundColor: formData.primaryColor + "20" }}>
                 {formData.logo ? (
-                  <img src={formData.logo.preview} alt="Logo" className="h-12 object-contain" />
+                  <Image src={formData.logo} alt="Logo" width={48} height={48} className="h-12 object-contain" unoptimized />
                 ) : (
                   <div className="h-12 flex items-center text-sm text-muted-foreground">Logo preview</div>
                 )}
@@ -225,7 +255,7 @@ export function TabBrandingSEO({ organization }: TabBrandingSEOProps) {
               <p className="mb-2 text-xs font-medium text-muted-foreground">Social Media Card</p>
               <div className="overflow-hidden rounded-md border border-border">
                 {formData.ogImage ? (
-                  <img src={formData.ogImage.preview} alt="OG" className="h-32 w-full object-cover" />
+                  <Image src={formData.ogImage.preview} alt="OG" width={400} height={128} className="h-32 w-full object-cover" unoptimized />
                 ) : (
                   <div className="h-32 flex items-center justify-center bg-muted text-sm text-muted-foreground">
                     OG Image preview

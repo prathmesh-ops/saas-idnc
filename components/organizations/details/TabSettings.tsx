@@ -12,7 +12,7 @@ interface TabSettingsProps {
   organization: Organization;
 }
 
-export function TabSettings({ organization }: TabSettingsProps) {
+export function TabSettings({ organization }: TabSettingsProps | any) {
   const [expandedSections, setExpandedSections] = useState<string[]>(["general"]);
 
   const toggleSection = (section: string) => {
@@ -64,7 +64,7 @@ export function TabSettings({ organization }: TabSettingsProps) {
       </Card>
 
       {/* Access & Security */}
-      <Card>
+      {/* <Card>
         <CardHeader
           className="cursor-pointer hover:bg-accent/20/50"
           onClick={() => toggleSection("security")}
@@ -98,7 +98,7 @@ export function TabSettings({ organization }: TabSettingsProps) {
             <Button>Save Changes</Button>
           </CardContent>
         )}
-      </Card>
+      </Card> */}
 
       {/* Custom Domain */}
       <Card>

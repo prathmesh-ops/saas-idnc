@@ -7,6 +7,7 @@ import { WizardFormData } from "@/lib/types/organization";
 import { generateSlug, checkSlugAvailability } from "@/lib/utils/slugGenerator";
 import { useSelector } from "react-redux";
 import { RootState } from "@/store";
+import { useSearchParams } from "next/navigation";
 
 interface Step1BasicInfoProps {
   data: WizardFormData["step1"];
@@ -15,18 +16,69 @@ interface Step1BasicInfoProps {
 }
 
 export function Step1BasicInfo({ data, onChange, errors }: Step1BasicInfoProps) {
-  const { organizations } = useSelector((state: RootState) => state.admin);
+  const { organizations } = useSelector((state: RootState) => state.organizations);
+  
+  // Convert organizations data to match the expected type for slug checking
+  const organizationsForSlugCheck = organizations?.map((org: any) => ({
+    id: org.id,
+    name: org.organization_name,
+    slug: org.subdomain,
+    description: org.address,
+    status: org.status,
+    admin: {
+      name: '',
+      email: '',
+      phone: '',
+      status: 'active' as const,
+    },
+    tenant: {
+      subdomain: org.subdomain,
+      customDomain: org.custom_domain,
+      sslStatus: 'pending' as const,
+    },
+    branding: {
+      primaryColor: org.primary_color,
+      secondaryColor: org.secondary_color,
+      metaTitle: '',
+      metaDescription: '',
+      metaKeywords: [],
+    },
+    stats: {
+      totalAgents: 0,
+      activeAgents: 0,
+      pendingInvites: 0,
+      storageUsed: 0,
+      storageQuota: 0,
+    },
+    provisioning: {
+      status: 'complete' as const,
+      steps: {
+        infrastructure: true,
+        database: true,
+        ssl: false,
+        templates: true,
+      },
+    },
+    createdAt: '',
+    updatedAt: '',
+    tenant_id: '',
+  })) || [];
   const [slugChecking, setSlugChecking] = useState(false);
   const [slugAvailable, setSlugAvailable] = useState<boolean | null>(null);
   const [slugSuggestions, setSlugSuggestions] = useState<string[]>([]);
+  const searchParams = useSearchParams();
 
+ const editId = searchParams.get("edit");
+  const isEditMode = !!editId;
   // Auto-generate slug from name
   useEffect(() => {
-    if (data.name && !data.slug) {
-      const generated = generateSlug(data.name);
-      onChange({ slug: generated });
-    }
-  }, [data.name]);
+  // Only auto-generate if slug is explicitly undefined (not empty string)
+  if (data.name && data.slug === undefined) {
+    const generated = generateSlug(data.name);
+    onChange({ slug: generated });
+  }
+}, [data.name, data.slug, onChange]);
+
 
   // Check slug availability (debounced)
   useEffect(() => {
@@ -37,14 +89,14 @@ export function Step1BasicInfo({ data, onChange, errors }: Step1BasicInfoProps) 
 
     setSlugChecking(true);
     const timer = setTimeout(() => {
-      const result = checkSlugAvailability(data.slug, organizations);
+      const result = checkSlugAvailability(data.slug, organizationsForSlugCheck);
       setSlugAvailable(result.available);
       setSlugSuggestions(result.suggestions);
       setSlugChecking(false);
     }, 500);
 
     return () => clearTimeout(timer);
-  }, [data.slug, organizations]);
+  }, [data.slug, organizationsForSlugCheck]);
 
   const charCount = data.description?.length || 0;
   const maxChars = 500;
@@ -86,7 +138,11 @@ export function Step1BasicInfo({ data, onChange, errors }: Step1BasicInfoProps) 
           <Input
             placeholder="organization-slug"
             value={data.slug}
-            onChange={(e) => onChange({ slug: e.target.value.toLowerCase() })}
+            disabled={isEditMode}
+            onChange={(e) => {
+              const value = e.target.value.toLowerCase().replace(/[^a-z]/g, "");
+              onChange({ slug: value });
+            }}
             className={errors.slug || (slugAvailable === false) ? "border-destructive" : ""}
           />
           <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -122,7 +178,7 @@ export function Step1BasicInfo({ data, onChange, errors }: Step1BasicInfoProps) 
           <div className="rounded-lg bg-muted p-3">
             <p className="text-sm text-muted-foreground">Preview URL:</p>
             <p className="font-mono text-sm text-primary">
-              https://{data.slug}.idnc.app
+              https://{data.slug}.onpointsoft.com
             </p>
           </div>
         )}

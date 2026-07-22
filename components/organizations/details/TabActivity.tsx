@@ -9,7 +9,7 @@ import { Download, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface TabActivityProps {
-  organization: Organization;
+  organization: Organization | any;
 }
 
 const mockActivity = [
@@ -18,7 +18,7 @@ const mockActivity = [
   { id: "3", timestamp: "2024-11-02T16:45:00Z", user: "Admin User", action: "Created organization", details: "Organization setup completed", ipAddress: "192.168.1.100", actionType: "create" },
 ];
 
-export function TabActivity({ organization }: TabActivityProps) {
+export function TabActivity({ organization }: TabActivityProps | any) {
   const [searchQuery, setSearchQuery] = useState("");
   const [actionFilter, setActionFilter] = useState("all");
 
