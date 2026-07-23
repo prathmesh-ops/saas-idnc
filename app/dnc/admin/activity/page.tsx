@@ -67,12 +67,12 @@ import {
   Tooltip,
   ResponsiveContainer,
   LineChart,
-  Line,
+  Line as RechartsLine,
   PieChart,
   Pie,
   Cell,
   AreaChart,
-  Area,
+  Area as RechartsArea,
   RadarChart,
   PolarGrid,
   PolarAngleAxis,
@@ -80,6 +80,9 @@ import {
   Radar,
   Treemap,
 } from "recharts";
+
+const Area = RechartsArea as unknown as React.ComponentType<any>;
+const Line = RechartsLine as unknown as React.ComponentType<any>;
 
 // Dynamic imports for heavy components
 const ActivityDetailsModal = lazy(() => import("@/components/admin/activity/ActivityDetailsModal"));
@@ -738,7 +741,7 @@ function ActivityLogsPage() {
                       <XAxis
                         dataKey="hour"
                         stroke="#64748b"
-                        tickFormatter={(value) => `${value}:00`}
+                        tickFormatter={(value:any) => `${value}:00`}
                       />
                       <YAxis stroke="#64748b" />
                       <Tooltip
